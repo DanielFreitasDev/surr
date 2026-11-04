@@ -388,3 +388,30 @@ passar a ser a primeira amostra diferente de zero, com teto de 2,5 s:
 Buds2 Pro            996 ms
 USB (Samsung)        378 ms   (inclui a subida da sonda)
 ```
+
+---
+
+## 16. O `prompt` da Groq empurra a grafia, mas não garante (2026-11-04)
+
+Gravação real de 3 s, o usuário falando "GETRAN"
+(`surr-probe-audio` → `/run/user/1000/surr/ditado-1.wav`), enviada à Groq
+(`whisper-large-v3-turbo`, `language=pt`) com
+`surr-probe-transcribe <wav> groq "<prompt>"`, 2 ou 3 envios por linha, sempre
+a mesma resposta:
+
+```
+prompt                                   texto
+(nenhum) ............................... "Getran"
+"GETRAN" ............................... "GTRAN"
+"GETRAN." .............................. "GETRAN."
+"GETRAN, GETRAN, GETRAN." .............. "GETRAN."
+"Falamos sobre o GETRAN." .............. "GETRAN."
+"Vocabulário: GETRAN" .................. "G-TRAN"
+"GETRAN, Cepify, Fortaleza." ........... "G-TRAN"   (num envio posterior: "GETRAN.")
+"GETRAN. Cepify. Fortaleza." ........... "Getran."
+```
+
+No uso, o usuário relatou também `gtran` e `G-Tran`. Com a regra
+`G-Tran, G Tran, GTRAN, Getran = GETRAN` no `surrrc`, a linha `corrigido` da
+sonda deu `GETRAN` nos três casos testados (sem prompt, `GETRAN.` e
+`Vocabulário: GETRAN`).
