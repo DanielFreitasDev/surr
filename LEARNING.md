@@ -20,6 +20,7 @@ Medição bruta e reproduzível (comando + saída) mora em
 - [2026-08-31 — A janela de configurações herdava o layer-shell pelo ambiente, não pelo código](#2026-08-31--a-janela-de-configurações-herdava-o-layer-shell-pelo-ambiente-não-pelo-código)
 - [2026-09-01 — A chave salva na janela não chegava ao daemon, e o "Testar conexão" dizia OK](#2026-09-01--a-chave-salva-na-janela-não-chegava-ao-daemon-e-o-testar-conexão-dizia-ok)
 - [2026-10-28 — O microfone do fone Bluetooth sumia da lista: culpa do backend PipeWire do Qt](#2026-10-28--o-microfone-do-fone-bluetooth-sumia-da-lista-culpa-do-backend-pipewire-do-qt)
+- [2026-11-04 — "GETRAN" saía G-Tran/GTRAN: o Vocabulário não chegava à Groq](#2026-11-04--getran-saía-g-trangtran-o-vocabulário-não-chegava-à-groq)
 
 ### Pegadinhas de ambiente, dependências ou bibliotecas
 - [2026-08-31 — Reinício do portal apaga o app-id registrado; do terminal ele vira `org.kde.konsole`](#2026-08-31--reinício-do-portal-apaga-o-app-id-registrado-do-terminal-ele-vira-orgkdekonsole)
@@ -40,7 +41,7 @@ Medição bruta e reproduzível (comando + saída) mora em
 - [2026-10-28 — O servidor Whisper próprio não tem endereço padrão no código](#2026-10-28--o-servidor-whisper-próprio-não-tem-endereço-padrão-no-código)
 
 ### Abordagens que NÃO funcionaram
-_(vazio)_
+- [2026-11-04 — O `prompt` do Whisper sozinho não fixa a grafia de uma sigla](#2026-11-04--o-prompt-do-whisper-sozinho-não-fixa-a-grafia-de-uma-sigla)
 
 ### Notas de performance
 _(vazio)_
@@ -388,6 +389,38 @@ compare os dois backends com `QT_AUDIO_BACKEND`.
 
 ---
 
+### 2026-11-04 — "GETRAN" saía G-Tran/GTRAN: o Vocabulário não chegava à Groq
+
+**Categoria:** Bugs e soluções
+
+**Problema/Contexto:** O usuário dita o nome do projeto "GETRAN" e recebe
+`G-Tran`, `gtran`, `GTRAN` ou `G-TRAN`. O campo **Vocabulário** existia para
+isso, mas só aparecia com o Whisper próprio e só virava `hotwords`, campo
+exclusivo daquele servidor. Com a Groq nada era enviado: o
+`Options::prompt` existia no `OpenAiCompatibleProvider`, e ninguém o
+preenchia.
+
+**Solução ou insight:** Duas camadas.
+
+- Na Groq, o Vocabulário vai como `prompt`, **com ponto final acrescentado**
+  (o motivo está na entrada de *Abordagens que NÃO funcionaram*).
+- **Substituições** (`TextReplacer`, em `surr_core`): uma regra por linha,
+  `G-Tran, GTRAN, Getran = GETRAN`, palavra inteira, sem diferenciar
+  maiúsculas, aplicada no `finished` do provider, antes da máquina de estados.
+  É o que garante o resultado nos dois serviços. Ela é lida do `Settings` a
+  cada ciclo, sem cópia guardada, então o `reloadSettings` basta e o
+  `applyLiveSettings()` não precisa saber dela.
+
+A sonda `surr-probe-transcribe <wav> groq "<vocabulário>"` imprime `texto`
+(o que a API devolveu) e `corrigido` (depois das regras do `surrrc`). É o
+jeito de medir os dois sem precisar ditar.
+
+**Por que importa:** Campo que só funciona num dos serviços, sem aviso
+nenhum no outro, é o mesmo padrão de falha silenciosa do resto do projeto: a
+configuração existe, o usuário a preenche, e nada acontece.
+
+---
+
 ## Pegadinhas de ambiente, dependências ou bibliotecas
 
 ### 2026-08-31 — Reinício do portal apaga o app-id registrado; do terminal ele vira `org.kde.konsole`
@@ -722,6 +755,32 @@ e a janela reais, sem expor o resto da tela nem nenhum endereço ou chave.
 **Por que importa:** No Wayland nenhum programa consegue capturar a tela "por
 fora" sem o portal, mas o `spectacle` é do próprio KDE e captura direto.
 E o recorte rente é o que impede vazar o conteúdo dos outros monitores.
+
+---
+
+## Abordagens que NÃO funcionaram
+
+### 2026-11-04 — O `prompt` do Whisper sozinho não fixa a grafia de uma sigla
+
+**Categoria:** Abordagens que NÃO funcionaram
+
+**Problema/Contexto:** Para fazer "GETRAN" sair certo, a primeira tentativa
+foi mandar o Vocabulário cru como `prompt` na Groq. Medido com a voz real do
+usuário (tabela completa em `docs/ACHADOS-DO-AMBIENTE.md` §16): sem prompt
+saiu `Getran`; com prompt `GETRAN` saiu **`GTRAN`**, pior que sem nada.
+`GETRAN.` acertou, `Vocabulário: GETRAN` deu `G-TRAN`, e uma lista de três
+termos variou entre `G-TRAN`, `Getran.` e `GETRAN.`.
+
+**Solução ou insight:** O `prompt` funciona como "texto anterior" para o
+modelo: ele imita o estilo, não obedece a uma lista. Detalhes como o ponto
+final mudam o resultado, e não há como saber de antemão qual formato serve
+para cada palavra. Fica como empurrão (com o ponto final, que foi o que
+acertou), e a garantia mora no `TextReplacer`, depois da transcrição.
+
+**Por que importa:** "Ponha no prompt" é a resposta padrão para vocabulário
+no Whisper, e com uma palavra sozinha ela chega a piorar. Antes de confiar no
+prompt para outro termo, meça com a sonda: a coluna `texto` mostra o que o
+modelo fez, a `corrigido` mostra o que vai ser colado.
 
 ---
 
