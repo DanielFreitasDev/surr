@@ -2,13 +2,16 @@
  * Sonda de transcrição — envia um WAV ao provider e imprime o resultado.
  * Valida proxy, KWallet, multipart e a leitura da resposta com o serviço real.
  *
- * Uso: ./surr-probe-transcribe <arquivo.wav> [groq|cepify]
+ * Uso: ./surr-probe-transcribe <arquivo.wav> [groq|cepify] [vocabulário]
+ * O vocabulário vai como `prompt` na Groq e como `hotwords` no servidor
+ * próprio, igual ao daemon; serve para medir a grafia com e sem ele.
  */
 #include "CepifyProvider.h"
 #include "GroqProvider.h"
 #include "ProxyResolver.h"
 #include "SecretStore.h"
 #include "Settings.h"
+#include "TextReplacer.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -27,11 +30,12 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationName(QStringLiteral("surr"));
 
     if (argc < 2) {
-        say(QStringLiteral("uso: surr-probe-transcribe <arquivo.wav> [groq|cepify]"));
+        say(QStringLiteral("uso: surr-probe-transcribe <arquivo.wav> [groq|cepify] [vocabulário]"));
         return 2;
     }
     const QString wav = QString::fromUtf8(argv[1]);
     const QString which = argc > 2 ? QString::fromUtf8(argv[2]) : QStringLiteral("groq");
+    const QString vocabulary = argc > 3 ? QString::fromUtf8(argv[3]).trimmed() : QString();
 
     ProxyResolver::applyToApplication();
 
@@ -57,6 +61,7 @@ int main(int argc, char **argv)
             auto *p = new CepifyProvider(nam, &app);
             // O endereço não tem padrão no código; vem do mesmo surrrc do app.
             p->setBaseUrl(Settings().cepifyBaseUrl());
+            p->setHotwords(vocabulary);
             p->setApiKey(secrets->read(QLatin1String(SecretStore::kCepifyKey)));
             provider = p;
         } else {
@@ -78,6 +83,8 @@ int main(int argc, char **argv)
             say(QStringLiteral("  latência ... %1 ms").arg(r.latency.count()));
             say(QStringLiteral("  áudio ...... %1 bytes").arg(r.audioBytes));
             say(QStringLiteral("  texto ...... \"%1\"").arg(r.text));
+            // As mesmas regras que o daemon aplica antes de colar.
+            say(QStringLiteral("  corrigido .. \"%1\"").arg(TextReplacer(Settings().replacements()).apply(r.text)));
             qApp->quit();
         });
         QObject::connect(provider, &ITranscriptionProvider::failed,
@@ -92,6 +99,9 @@ int main(int argc, char **argv)
 
         ITranscriptionProvider::Options opts;
         opts.language = QStringLiteral("pt");
+        if (which == QLatin1String("groq")) {
+            opts.prompt = vocabulary;
+        }
         say(QStringLiteral("Enviando %1…").arg(wav));
         provider->transcribe(wav, opts);
     });

@@ -35,6 +35,10 @@ public:
     QString hotwords() const;
     void setHotwords(const QString &value);
 
+    /// Regras do TextReplacer, uma por linha ("a, b = C"); vazio = nenhuma.
+    QString replacements() const;
+    void setReplacements(const QString &value);
+
     // --- Áudio ---
     QString inputDeviceId() const;
     void setInputDeviceId(const QString &id);

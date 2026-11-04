@@ -175,6 +175,11 @@ Rápido e com plano gratuito.
 | Modelos | `whisper-large-v3-turbo` (padrão) · `whisper-large-v3` |
 | Limite de arquivo | 25 MB (grátis) · 100 MB (pago) |
 
+Nomes próprios e siglas que ele erra (ex.: GETRAN): ponha a forma certa em
+**Vocabulário** (vai como `prompt`, um empurrão para o modelo) e as grafias
+erradas em **Substituições** (`G-Tran, GTRAN, Getran = GETRAN`), que corrigem
+o texto na volta e valem para os dois serviços.
+
 </td>
 <td valign="top">
 

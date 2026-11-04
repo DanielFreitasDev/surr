@@ -53,6 +53,7 @@ struct SettingsBackend::Private {
         QString language;
         QString cepifyBaseUrl;
         QString hotwords;
+        QString replacements;
         QString inputDeviceId;
         bool autoPaste = true;
         bool terminalPaste = false;
@@ -72,6 +73,7 @@ struct SettingsBackend::Private {
         v.language = settings.language();
         v.cepifyBaseUrl = settings.cepifyBaseUrl();
         v.hotwords = settings.hotwords();
+        v.replacements = settings.replacements();
         v.inputDeviceId = settings.inputDeviceId();
         v.autoPaste = settings.autoPaste();
         v.terminalPaste = settings.terminalPasteMode();
@@ -134,6 +136,7 @@ SURR_STR_PROP(groqModel, setGroqModel, groqModel)
 SURR_STR_PROP(language, setLanguage, language)
 SURR_STR_PROP(cepifyBaseUrl, setCepifyBaseUrl, cepifyBaseUrl)
 SURR_STR_PROP(hotwords, setHotwords, hotwords)
+SURR_STR_PROP(replacements, setReplacements, replacements)
 SURR_STR_PROP(inputDeviceId, setInputDeviceId, inputDeviceId)
 SURR_VAL_PROP(bool, autoPaste, setAutoPaste, autoPaste)
 SURR_VAL_PROP(bool, terminalPaste, setTerminalPaste, terminalPaste)
@@ -295,6 +298,7 @@ void SettingsBackend::applyDraft()
     SURR_PUSH(language, setLanguage);
     SURR_PUSH(cepifyBaseUrl, setCepifyBaseUrl);
     SURR_PUSH(hotwords, setHotwords);
+    SURR_PUSH(replacements, setReplacements);
     SURR_PUSH(inputDeviceId, setInputDeviceId);
     SURR_PUSH(autoPaste, setAutoPaste);
     SURR_PUSH(terminalPaste, setTerminalPasteMode);
