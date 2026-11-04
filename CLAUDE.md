@@ -36,7 +36,8 @@ ctest --test-dir build -R statemachine --output-on-failure   # um alvo só
 ```
 
 Alvos de teste: `wavwriter`, `statemachine`, `provider`, `portalpaths`,
-`pcmconverter`, `proxyresolver`, `settings` (mais `appstreamtest`, do ECM).
+`pcmconverter`, `proxyresolver`, `textreplacer`, `settings` (mais
+`appstreamtest`, do ECM).
 
 ### Depurar
 

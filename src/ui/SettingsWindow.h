@@ -25,6 +25,7 @@ class SettingsBackend : public QObject
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed)
     Q_PROPERTY(QString cepifyBaseUrl READ cepifyBaseUrl WRITE setCepifyBaseUrl NOTIFY changed)
     Q_PROPERTY(QString hotwords READ hotwords WRITE setHotwords NOTIFY changed)
+    Q_PROPERTY(QString replacements READ replacements WRITE setReplacements NOTIFY changed)
     Q_PROPERTY(QString inputDeviceId READ inputDeviceId WRITE setInputDeviceId NOTIFY changed)
     Q_PROPERTY(bool autoPaste READ autoPaste WRITE setAutoPaste NOTIFY changed)
     Q_PROPERTY(bool terminalPaste READ terminalPaste WRITE setTerminalPaste NOTIFY changed)
@@ -57,6 +58,8 @@ public:
     void setCepifyBaseUrl(const QString &value);
     QString hotwords() const;
     void setHotwords(const QString &value);
+    QString replacements() const;
+    void setReplacements(const QString &value);
     QString inputDeviceId() const;
     void setInputDeviceId(const QString &value);
     bool autoPaste() const;

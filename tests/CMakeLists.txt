@@ -24,6 +24,10 @@ ecm_add_test(ProxyResolverTest.cpp
     TEST_NAME proxyresolver
     LINK_LIBRARIES surr_core Qt6::Test)
 
+ecm_add_test(TextReplacerTest.cpp
+    TEST_NAME textreplacer
+    LINK_LIBRARIES surr_core Qt6::Test)
+
 # Precisa do surr_platform: Settings usa KConfig.
 ecm_add_test(SettingsTest.cpp
     TEST_NAME settings

@@ -110,13 +110,44 @@ Rectangle {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    visible: backend.provider === "cepify"
                     Label { text: "Vocabulário"; Layout.preferredWidth: 150 }
                     TextField {
                         Layout.fillWidth: true
                         text: backend.hotwords
                         placeholderText: "termos do seu domínio, separados por vírgula"
                         onEditingFinished: backend.hotwords = text
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label {
+                        text: "Substituições"
+                        Layout.preferredWidth: 150
+                        Layout.alignment: Qt.AlignTop
+                        topPadding: 6
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+                        TextArea {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 72
+                            wrapMode: TextEdit.Wrap
+                            text: backend.replacements
+                            placeholderText: "G-Tran, GTRAN, Getran = GETRAN"
+                            // onTextChanged, não editingFinished: o TextArea só
+                            // termina a edição ao perder o foco, e quem digita e
+                            // clica direto em OK perderia a regra.
+                            onTextChanged: backend.replacements = text
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            opacity: 0.75
+                            font.pixelSize: 12
+                            text: "Uma regra por linha. Corrige o texto depois da transcrição, palavra inteira, sem diferenciar maiúsculas."
+                        }
                     }
                 }
             }

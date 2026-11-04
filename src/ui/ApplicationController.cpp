@@ -14,6 +14,7 @@
 #include "SecretStore.h"
 #include "Settings.h"
 #include "SurrDebug.h"
+#include "TextReplacer.h"
 #include "TrayIcon.h"
 #include "surr_config.h"
 
@@ -279,9 +280,21 @@ bool ApplicationController::start()
                 }
                 ITranscriptionProvider::Options options;
                 options.language = d->settings->language();
-                options.model = d->settings->provider() == QLatin1String(GroqProvider::kId)
-                    ? d->settings->groqModel()
-                    : QString();
+                const bool groq = d->settings->provider() == QLatin1String(GroqProvider::kId);
+                options.model = groq ? d->settings->groqModel() : QString();
+                // Na Groq, o Vocabulário vai como `prompt`: o Whisper tende a
+                // copiar a grafia que vê no contexto. O ponto final não é
+                // enfeite — medido com "GETRAN": prompt "GETRAN" devolveu
+                // "GTRAN", prompt "GETRAN." acertou. Mesmo assim é só um
+                // empurrão; quem garante é o TextReplacer, na volta. O
+                // servidor próprio recebe o texto como `hotwords`.
+                if (groq) {
+                    QString prompt = d->settings->hotwords().trimmed();
+                    if (!prompt.isEmpty() && !prompt.endsWith(QLatin1Char('.'))) {
+                        prompt.append(QLatin1Char('.'));
+                    }
+                    options.prompt = prompt;
+                }
                 d->active->transcribe(wav, options);
             });
     connect(d->machine, &DictationStateMachine::transcriptionCancelRequested, this,
@@ -295,7 +308,11 @@ bool ApplicationController::start()
         connect(provider, &ITranscriptionProvider::finished, this,
                 [this](const TranscriptionResult &result) {
                     cleanupAudio();
-                    d->machine->onTranscriptionSucceeded(result.text);
+                    // Lido a cada ciclo, sem cópia guardada: assim a regra
+                    // nova vale no ditado seguinte ao reloadSettings, sem
+                    // depender do applyLiveSettings().
+                    const TextReplacer replacer(d->settings->replacements());
+                    d->machine->onTranscriptionSucceeded(replacer.apply(result.text));
                 });
         connect(provider, &ITranscriptionProvider::failed, this,
                 [this](const TranscriptionFailure &failure) {

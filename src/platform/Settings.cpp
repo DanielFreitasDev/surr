@@ -65,6 +65,8 @@ void Settings::setCepifyBaseUrl(const QString &u) { SURR_SET("Transcription", "c
 
 QString Settings::hotwords() const { return SURR_GET("Transcription", "hotwords", QString()); }
 void Settings::setHotwords(const QString &v) { SURR_SET("Transcription", "hotwords", v); }
+QString Settings::replacements() const { return SURR_GET("Transcription", "replacements", QString()); }
+void Settings::setReplacements(const QString &v) { SURR_SET("Transcription", "replacements", v); }
 
 QString Settings::inputDeviceId() const { return SURR_GET("Audio", "inputDevice", QString()); }
 void Settings::setInputDeviceId(const QString &id) { SURR_SET("Audio", "inputDevice", id); }
