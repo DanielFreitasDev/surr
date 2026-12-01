@@ -46,6 +46,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Redimensionar uma janela viva e destruí-la em seguida perde o tamanho](docs/learning/gotcha-resize-antes-de-destroy.md) — o resize espera a plataforma confirmar; destrua antes, redimensione depois.
 - [Pegadinhas ao desenhar um estilo da cápsula](docs/learning/gotcha-pegadinhas-ao-desenhar-estilo-da-capsula.md) — medidas inteiras por software, borda do ShadowedRectangle, `left` FINAL, ondas sem contorno.
 - [A cápsula só aparece depois de o KWin responder](docs/learning/gotcha-capsula-espera-o-kwin.md) — sem barramento de sessão ela nunca aparece; instantâneo usa `grabWindow`.
+- [O `disconnect` nulo no fim do `--preview` é o Qt saindo](docs/learning/gotcha-aviso-do-qt-na-saida-da-previa.md) — `~QQuickWindow` depois de o app se desmontar; inofensivo. Origem de aviso do Qt: `%{backtrace}`.
 
 ## Decisões de arquitetura
 
