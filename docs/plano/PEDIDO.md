@@ -113,25 +113,25 @@ atendido em parte (com o que falta) ou não atendido (com o motivo).
 
 | # | Onde no plano | Situação |
 |---|---|---|
-| R1 | §1 "O que não muda"; F0.7; check `contrato-preservado`; F11.6 | |
-| R2 | F3, F4 | |
-| R3 | F4.1, F4.4; Apêndice A | |
-| R4 | §4 (medição); F3.6; F4.1; Apêndice A | |
-| R5 | F6 | |
-| R6 | F3.3, F5.2 | |
-| R7 | F9 | |
-| R8 | F7.2; Apêndice F.9 | |
-| R9 | F8; Apêndice B | |
-| R10 | F5.3, F5.1, F4.5, F4.6, F7.3, F7.5, F10 | |
-| R11 | §5 (cada decisão diz onde o surr faz melhor) | |
-| R12 | F2, e as páginas de F4 a F9 | |
-| R13 | F1; §3.8 | |
-| R14 | §6.0 e as fases | |
-| R15 | `docs/plano/AUDITORIA.md` | |
-| R16 | §2, §3 | |
-| R17 | §2, §3.5 | |
-| R18 | §3.1 | |
-| R19 | §0 item 6; §4; Apêndice F | |
-| R20 | §9; F12.6 a F12.9 | |
-| R21 | este arquivo; F1.7; F11.5 | |
-| R22 | §2; a seção 4 deste arquivo | |
+| R1 | §1 "O que não muda"; F0.7; check `contrato-preservado`; F11.6 | **Atendido.** Nada removido: `contrato-preservado` verde (15 chaves, 4 opções, 4 métodos D-Bus, 56 casos); cadeia de entrega sem nenhuma linha alterada; Groq e servidor próprio iguais (F12.4 iii). |
+| R2 | F3, F4 | **Atendido.** Serviço Local ao lado da Groq e do servidor próprio; provado no daemon instalado na GPU e na CPU (F12.4 i e ii). |
+| R3 | F4.1, F4.4; Apêndice A | **Atendido.** Whisper Large v3 Turbo Q8_0, o mesmo GGUF do Handy (`handy-computer`), revisão fixa e SHA conferido; download real interrompido e retomado (F4.4). |
+| R4 | §4 (medição); F3.6; F4.1; Apêndice A | **Atendido.** Parakeet Ultra medido: melhor média de erro em pt-BR (12,95%) e 15× mais rápido que o Turbo na CPU; está no catálogo como recomendado para CPU, ao lado do Parakeet TDT v3, Qwen3-ASR e Whisper Large v3. |
+| R5 | F6 | **Atendido.** Histórico com a gravação: ouvir, buscar, favoritar, copiar, comparar, retranscrever, refinar, exportar, apagar. |
+| R6 | F3.3, F5.2 | **Atendido.** Silero VAD v6.2 embutido, ligado por padrão, com falha aberta. |
+| R7 | F9 | **Atendido.** Pela janela e por `surr --transcribe` (txt, md, srt, vtt); 5 min em 6,9 s na GPU. |
+| R8 | F7.2; Apêndice F.9 | **Atendido.** Palavras personalizadas por som (95% de acerto, 0 falso positivo no conjunto fixo). Limite: palavra comum curta cadastrada como sigla ("IA") troca só a caixa — use a Substituição exata (DIARIO). |
+| R9 | F8; Apêndice B | **Atendido em parte.** Todos os provedores pedidos e os locais estão prontos; o Ollama foi provado de verdade (avaliação e ponta a ponta). Os que exigem chave foram provados só contra servidor simulado, porque não há chave deles nesta máquina — caixinha em "Só eu julgo". |
+| R10 | F5.3, F5.1, F4.5, F4.6, F7.3, F7.5, F10 | **Atendido.** Controle por linha de comando, modos alternar e híbrido, cancelar, pré-carga, descarregamento ocioso, sons, hesitações, gancho, espaço final, bandeja mais rica. |
+| R11 | §5 (cada decisão diz onde o surr faz melhor) | **Atendido.** Motor em processo separado (crash do driver não derruba o app), recuo para a CPU por ditado, loopback sem proxy, nenhuma falha colada, download retomável e conferido; detalhes em `docs/TERCEIROS.md` e `docs/learning/`. |
+| R12 | F2, e as páginas de F4 a F9 | **Atendido** (o "bonito" é dele: caixinha em "Só eu julgo"). Janela nova em Kirigami, temas claro e escuro, 10 páginas, instantâneos sem aviso. |
+| R13 | F1; §3.8 | **Atendido.** `AGENTS.md`, `CLAUDE.md` ponte, `LEARNING.md` índice com 35 tópicos, commits no padrão do guia. |
+| R14 | §6.0 e as fases | **Atendido.** Plano com caixinhas; cada uma marcada só depois da prova, registrada em `EVIDENCIAS.md`. |
+| R15 | `docs/plano/AUDITORIA.md` | **Atendido.** `docs/plano/AUDITORIA.md`. |
+| R16 | §2, §3 | **Atendido.** Executado sem ele, com as decisões registradas no `DIARIO.md`. |
+| R17 | §2, §3.5 | **Atendido.** GPU, `sudo -n` para dependências e 4 subagentes (nenhum em Fable). |
+| R18 | §3.1 | **Atendido.** Prazo em todo comando; o longo em segundo plano com log; nada travou. |
+| R19 | §0 item 6; §4; Apêndice F | **Atendido.** Suposições e limites escritos no `DIARIO.md`, nas evidências e no relatório. |
+| R20 | §9; F12.6 a F12.9 | **Atendido.** Testado, em commit, enviado, release v0.2.0 publicada e 0.2.0 instalada e funcionando (ver `RELATORIO.md`). |
+| R21 | este arquivo; F1.7; F11.5 | **Atendido.** Pedido, plano, diário, evidências, relatório e aprendizados em `docs/`. |
+| R22 | §2; a seção 4 deste arquivo | **Atendido.** A autorização foi usada dentro dos limites que ele mesmo escreveu (§2 e §3 do plano). |

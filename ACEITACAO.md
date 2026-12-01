@@ -189,5 +189,8 @@ Nada nesta seção é defeito. Nenhuma rodada de verificação deve relatá-las.
 
 ---
 
-DESCONGELADO em 2026-11-30 por pedido explícito do Daniel (plano 0.2,
-`docs/plano/PEDIDO.md`). Congelado antes em d645df9 — 2026-08-31.
+CONGELADO em 2026-12-01, na versão 0.2.0. Só mexer com pedido explícito meu ou
+defeito real de uso.
+
+Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
+2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).
