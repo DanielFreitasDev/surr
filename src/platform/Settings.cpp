@@ -98,6 +98,127 @@ void Settings::setOnboardingDone(bool v) { SURR_SET("App", "onboardingDone", v);
 bool Settings::debugKeepAudio() const { return SURR_GET("App", "debugKeepAudio", false); }
 void Settings::setDebugKeepAudio(bool v) { SURR_SET("App", "debugKeepAudio", v); }
 
+
+// --- 0.2 (Apêndice F.1 do plano) ---
+QString Settings::localModel() const { return SURR_GET("Local", "model", QStringLiteral("whisper-large-v3-turbo-q8_0")); }
+void Settings::setLocalModel(const QString &v) { SURR_SET("Local", "model", v); }
+QString Settings::localAccelerator() const { return SURR_GET("Local", "accelerator", QStringLiteral("auto")); }
+void Settings::setLocalAccelerator(const QString &v) { SURR_SET("Local", "accelerator", v); }
+QString Settings::localGpuDevice() const { return SURR_GET("Local", "gpuDevice", QString()); }
+void Settings::setLocalGpuDevice(const QString &v) { SURR_SET("Local", "gpuDevice", v); }
+int Settings::localThreads() const { return SURR_GET("Local", "threads", 0); }
+void Settings::setLocalThreads(int v) { SURR_SET("Local", "threads", v); }
+int Settings::localUnloadMinutes() const { return SURR_GET("Local", "unloadMinutes", 5); }
+void Settings::setLocalUnloadMinutes(int v) { SURR_SET("Local", "unloadMinutes", v); }
+bool Settings::vadEnabled() const { return SURR_GET("Vad", "enabled", true); }
+void Settings::setVadEnabled(bool v) { SURR_SET("Vad", "enabled", v); }
+double Settings::vadThreshold() const { return SURR_GET("Vad", "threshold", 0.30); }
+void Settings::setVadThreshold(double v) { SURR_SET("Vad", "threshold", v); }
+int Settings::vadPaddingMs() const { return SURR_GET("Vad", "paddingMs", 300); }
+void Settings::setVadPaddingMs(int v) { SURR_SET("Vad", "paddingMs", v); }
+int Settings::vadMinSpeechMs() const { return SURR_GET("Vad", "minSpeechMs", 250); }
+void Settings::setVadMinSpeechMs(int v) { SURR_SET("Vad", "minSpeechMs", v); }
+QString Settings::shortcutMode() const { return SURR_GET("Shortcut", "mode", QStringLiteral("hold")); }
+void Settings::setShortcutMode(const QString &v) { SURR_SET("Shortcut", "mode", v); }
+int Settings::hybridTapMs() const { return SURR_GET("Shortcut", "hybridTapMs", 300); }
+void Settings::setHybridTapMs(int v) { SURR_SET("Shortcut", "hybridTapMs", v); }
+bool Settings::postProcessShortcutEnabled() const { return SURR_GET("Shortcut", "postProcessShortcutEnabled", false); }
+void Settings::setPostProcessShortcutEnabled(bool v) { SURR_SET("Shortcut", "postProcessShortcutEnabled", v); }
+bool Settings::cancelShortcutEnabled() const { return SURR_GET("Shortcut", "cancelShortcutEnabled", false); }
+void Settings::setCancelShortcutEnabled(bool v) { SURR_SET("Shortcut", "cancelShortcutEnabled", v); }
+bool Settings::historyEnabled() const { return SURR_GET("History", "enabled", true); }
+void Settings::setHistoryEnabled(bool v) { SURR_SET("History", "enabled", v); }
+bool Settings::historyKeepAudio() const { return SURR_GET("History", "keepAudio", true); }
+void Settings::setHistoryKeepAudio(bool v) { SURR_SET("History", "keepAudio", v); }
+bool Settings::historyPaused() const { return SURR_GET("History", "paused", false); }
+void Settings::setHistoryPaused(bool v) { SURR_SET("History", "paused", v); }
+int Settings::historyTextRetentionDays() const { return SURR_GET("History", "textRetentionDays", 365); }
+void Settings::setHistoryTextRetentionDays(int v) { SURR_SET("History", "textRetentionDays", v); }
+int Settings::historyAudioRetentionDays() const { return SURR_GET("History", "audioRetentionDays", 30); }
+void Settings::setHistoryAudioRetentionDays(int v) { SURR_SET("History", "audioRetentionDays", v); }
+int Settings::historyAudioMaxMb() const { return SURR_GET("History", "audioMaxMb", 1024); }
+void Settings::setHistoryAudioMaxMb(int v) { SURR_SET("History", "audioMaxMb", v); }
+QString Settings::customWords() const { return SURR_GET("Text", "customWords", QString()); }
+void Settings::setCustomWords(const QString &v) { SURR_SET("Text", "customWords", v); }
+double Settings::customWordsThreshold() const { return SURR_GET("Text", "customWordsThreshold", 0.18); }
+void Settings::setCustomWordsThreshold(double v) { SURR_SET("Text", "customWordsThreshold", v); }
+bool Settings::fillerRemoval() const { return SURR_GET("Text", "fillerRemoval", false); }
+void Settings::setFillerRemoval(bool v) { SURR_SET("Text", "fillerRemoval", v); }
+bool Settings::trailingSpace() const { return SURR_GET("Text", "trailingSpace", false); }
+void Settings::setTrailingSpace(bool v) { SURR_SET("Text", "trailingSpace", v); }
+bool Settings::hookEnabled() const { return SURR_GET("Text", "hookEnabled", false); }
+void Settings::setHookEnabled(bool v) { SURR_SET("Text", "hookEnabled", v); }
+QString Settings::hookPath() const { return SURR_GET("Text", "hookPath", QString()); }
+void Settings::setHookPath(const QString &v) { SURR_SET("Text", "hookPath", v); }
+bool Settings::postProcessEnabled() const { return SURR_GET("PostProcess", "enabled", false); }
+void Settings::setPostProcessEnabled(bool v) { SURR_SET("PostProcess", "enabled", v); }
+bool Settings::postProcessAlways() const { return SURR_GET("PostProcess", "always", false); }
+void Settings::setPostProcessAlways(bool v) { SURR_SET("PostProcess", "always", v); }
+QString Settings::postProcessProvider() const { return SURR_GET("PostProcess", "provider", QString()); }
+void Settings::setPostProcessProvider(const QString &v) { SURR_SET("PostProcess", "provider", v); }
+QString Settings::postProcessPrompt() const { return SURR_GET("PostProcess", "prompt", QStringLiteral("clean")); }
+void Settings::setPostProcessPrompt(const QString &v) { SURR_SET("PostProcess", "prompt", v); }
+int Settings::postProcessTimeoutSeconds() const { return SURR_GET("PostProcess", "timeoutSeconds", 30); }
+void Settings::setPostProcessTimeoutSeconds(int v) { SURR_SET("PostProcess", "timeoutSeconds", v); }
+double Settings::postProcessMinLengthRatio() const { return SURR_GET("PostProcess", "minLengthRatio", 0.3); }
+void Settings::setPostProcessMinLengthRatio(double v) { SURR_SET("PostProcess", "minLengthRatio", v); }
+double Settings::postProcessMaxLengthRatio() const { return SURR_GET("PostProcess", "maxLengthRatio", 3.0); }
+void Settings::setPostProcessMaxLengthRatio(double v) { SURR_SET("PostProcess", "maxLengthRatio", v); }
+bool Settings::soundsEnabled() const { return SURR_GET("Feedback", "soundsEnabled", false); }
+void Settings::setSoundsEnabled(bool v) { SURR_SET("Feedback", "soundsEnabled", v); }
+double Settings::soundVolume() const { return SURR_GET("Feedback", "volume", 0.6); }
+void Settings::setSoundVolume(double v) { SURR_SET("Feedback", "volume", v); }
+
+QString Settings::postProcessBaseUrl(const QString &provider) const
+{
+    return KConfigGroup(&d->config, QStringLiteral("PostProcess.") + provider).readEntry(QStringLiteral("baseUrl"), QString());
+}
+void Settings::setPostProcessBaseUrl(const QString &provider, const QString &url)
+{
+    KConfigGroup(&d->config, QStringLiteral("PostProcess.") + provider).writeEntry(QStringLiteral("baseUrl"), url);
+    Q_EMIT changed();
+}
+QString Settings::postProcessModel(const QString &provider) const
+{
+    return KConfigGroup(&d->config, QStringLiteral("PostProcess.") + provider).readEntry(QStringLiteral("model"), QString());
+}
+void Settings::setPostProcessModel(const QString &provider, const QString &model)
+{
+    KConfigGroup(&d->config, QStringLiteral("PostProcess.") + provider).writeEntry(QStringLiteral("model"), model);
+    Q_EMIT changed();
+}
+QStringList Settings::userPromptIds() const
+{
+    QStringList ids;
+    const QStringList groups = d->config.groupList();
+    for (const QString &g : groups) {
+        if (g.startsWith(QLatin1String("Prompt."))) {
+            ids << g.mid(7);
+        }
+    }
+    return ids;
+}
+QString Settings::userPromptName(const QString &id) const
+{
+    return KConfigGroup(&d->config, QStringLiteral("Prompt.") + id).readEntry(QStringLiteral("name"), QString());
+}
+QString Settings::userPromptText(const QString &id) const
+{
+    return KConfigGroup(&d->config, QStringLiteral("Prompt.") + id).readEntry(QStringLiteral("text"), QString());
+}
+void Settings::setUserPrompt(const QString &id, const QString &name, const QString &text)
+{
+    KConfigGroup g(&d->config, QStringLiteral("Prompt.") + id);
+    g.writeEntry(QStringLiteral("name"), name);
+    g.writeEntry(QStringLiteral("text"), text);
+    Q_EMIT changed();
+}
+void Settings::removeUserPrompt(const QString &id)
+{
+    d->config.deleteGroup(QStringLiteral("Prompt.") + id);
+    Q_EMIT changed();
+}
+
 #undef SURR_GET
 #undef SURR_SET
 
