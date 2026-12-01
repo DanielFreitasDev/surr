@@ -214,7 +214,9 @@ de configurações visualmente estou achando muito feia"): a janela de
 configurações ganhou visual próprio — a identidade do banner, controles
 próprios, sem a barra de título do sistema, com o desfoque do KWin na barra
 lateral —, sem tirar nenhuma opção. Entrou junto a correção do aviso de modelo
-avulso no log. O congelamento continua valendo.
+avulso no log. A 0.3.0 não chegou a ter pacote: o teste de instalação do CI
+pegou um travamento da janela com outras fontes, corrigido na 0.3.1, publicada
+no mesmo dia. O congelamento continua valendo.
 
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).
