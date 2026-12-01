@@ -17,6 +17,7 @@ de contexto.
 |---|---|---|
 | 2026-11-30 22:57 | `systemd-inhibit --what=sleep` por 12 h (who=surr-plano) | expira sozinho; ou matar o PID do `systemd-inhibit` |
 | 2026-12-01 02:07 | 0.2.0 instalada em `~/.local` (daemon em uso) | é o entregável; volta: `tools/plano/reverter.sh` |
+| ~~2026-12-01 02:15~~ | ~~F12.4: `surrrc` alterado durante as rodadas~~ | **encerrada 02:10 (UTC 05:10)**: restaurado, SHA igual, `diff` limpo |
 
 - 2026-12-01 00:53: removidos `~/.local/share/surr/history.sqlite3` (+ `-wal`, `-shm`) e
   `recordings/` vazios, criados pela `surr-probe-history` rodada sem XDG isolado (0 registros,
