@@ -162,11 +162,11 @@ SurrPage {
                 }
             }
         }
-    }
-
-    FormCard.FormTextDelegate {
-        text: ""
-        description: models.benchNote
+        FormCard.FormDelegateSeparator {}
+        FormCard.FormTextDelegate {
+            text: ""
+            description: models.benchNote
+        }
     }
 
     Kirigami.PromptDialog {
