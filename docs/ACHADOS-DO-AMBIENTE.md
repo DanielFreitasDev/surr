@@ -473,3 +473,62 @@ na rodada do Turbo em CPU; o vigia (`tools/plano/vigia_temperatura.sh`) pausou
 o processo duas vezes até ela cair a 65 °C, e a leitura máxima registrada foi
 87 °C (o vigia lê a cada 3 s). A terceira medição do Turbo em CPU (13 186 ms)
 inclui uma pausa; a mediana não.
+
+## 18. Arquivo, pós-processamento, sons e o juiz da 0.2 (2026-12-01)
+
+Mesma máquina da §17. Comandos e saídas completas em
+`docs/plano/EVIDENCIAS.md` (F8.7, F9.3, F9.7, F10.1, F11.1).
+
+**Arquivo de 5 min** (`real5min.mp3` da bancada, 300,3 s, fala espontânea),
+`surr --transcribe … --provider local`, arquivo inteiro ao modelo:
+
+| Modelo | Acelerador | Carregar | Transcrever 300 s |
+|---|---|---|---|
+| Whisper Turbo Q8_0 | Vulkan (RTX 3060) | 1232 ms | **6,9 s** |
+| Parakeet Ultra Q8_0 | Vulkan (RTX 3060) | 515 ms | **5,2 s** |
+| Parakeet Ultra Q8_0 | CPU | 353 ms | 27,7 s (221 MB de memória) |
+
+O Whisper no arquivo inteiro devolve trechos sem a pontuação da fronteira dos
+segmentos ("…sobre mim Espero que…"); o Parakeet pontua.
+
+**Ditado com um arquivo transcrevendo ao lado** (os dois na CPU, Parakeet
+Ultra, processos separados): do `--start` ao fim do ciclo 9,52 s, contra 8,76 s
+sozinho — os dois números incluem os ~7 s de tocar o clipe. O ditado não espera
+o arquivo.
+
+**Pós-processamento no Ollama** (`qwen3:4b`, Ollama 0.33.2, API compatível com
+OpenAI), 26 casos fixos de `tools/eval/pos-processamento.json`:
+
+- 20 respostas aceitas, 6 falhas (5 "truncado", 1 vazio) que caíram no texto
+  original; idioma mantido em 24/24; pergunta e injeção não obedecidas em
+  11/11; latência média 28,9 s.
+- O `qwen3:4b` raciocina antes de responder e **não deixa desligar isso pela
+  API compatível**: `"think": false` é ignorado (o raciocínio continua no campo
+  `reasoning`, 832 caracteres para "diga oi") e `"reasoning_effort": "none"`
+  põe o raciocínio **dentro** do `content`, sem marcas `<think>` — pior, porque
+  não dá para tirar. `/no_think` no prompt de sistema também não funcionou.
+- Depois de o cliente desistir (prazo), o Ollama segue gerando por uns
+  segundos: a GPU ficou em 93–95% de uso e 85 °C com a sonda parada. Por isso a
+  avaliação espera a placa voltar a 65 °C antes de cada caso (`--esfriar`).
+- Ciclo completo na instância de teste, com o refinamento: 18,1 s só no LLM.
+
+**Som de início e microfone** (instância de teste, saída dos sons no
+`surr_e2e_sink`, cujo monitor é o microfone virtual — o som volta inteiro):
+
+```
+sem guarda:  RMS por janela de 50 ms nos primeiros 600 ms: [4566, 4626, 4802, 0, …]; pico 6905
+com guarda:  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29]; pico 0
+som de fim:  pico ≤ 58 nos últimos 300 ms (não entra: a captura já parou)
+```
+
+O som de início dura 130 ms e a guarda silencia a captura até 380 ms depois de
+tocar.
+
+**Juiz da 0.2:** `./verificar.sh` com 20 checks, do zero (inclui compilar o
+motor e renderizar as 10 páginas e os 8 estados da cápsula nos dois temas):
+**316 s**, `rc=0`.
+
+**Histórico criado sem querer:** a `surr-probe-history`, rodada uma vez sem XDG
+isolado, criou `~/.local/share/surr/history.sqlite3` vazio na pasta real
+(abrir o banco cria o arquivo). Removido (0 registros, conferido antes); a
+sonda agora não cria banco.

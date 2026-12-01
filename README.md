@@ -15,7 +15,7 @@
 Nativo em C++20 · Qt 6 · KDE Frameworks 6.<br>
 Sem Electron, sem Python, sem `xdotool`, sem root.
 
-[Instalar](#-instalação) · [Primeiro uso](#-primeiro-uso) · [Serviços](#-serviços-de-transcrição) · [Como funciona](#-como-funciona) · [Problemas comuns](#-problemas-comuns)
+[Instalar](#-instalação) · [Primeiro uso](#-primeiro-uso) · [Serviços](#-serviços-de-transcrição) · [Modelos locais](#-modelos-locais) · [Histórico e privacidade](#-histórico-e-privacidade) · [Arquivos](#-transcrever-arquivos) · [Pós-processamento](#-pós-processamento-por-llm) · [Como funciona](#-como-funciona) · [Problemas comuns](#-problemas-comuns)
 
 </div>
 
@@ -37,7 +37,8 @@ atalho é global: funciona em qualquer janela, sem trocar o foco.
 
 ### ⚡ Direto ao ponto
 O áudio vai direto para a API do Whisper, sem intermediários, e o texto volta
-e é colado inteiro de uma vez, não letra por letra.
+e é colado inteiro de uma vez, não letra por letra. Ou nem sai da máquina: com
+o serviço **Local**, o modelo roda aqui mesmo.
 
 ### 🇧🇷 Acentos sem sofrimento
 A colagem usa a área de transferência + `Ctrl+V`. Acentos, cedilha, teclas
@@ -47,8 +48,10 @@ mortas e layout ABNT2 funcionam de graça.
 <td width="50%" valign="top">
 
 ### 🔐 Privado por padrão
-Chaves de API no **KWallet**. O áudio é apagado logo após o envio. O log
-nunca registra o texto ditado, o áudio nem as chaves.
+Chaves de API no **KWallet**. O log nunca registra o texto ditado, o áudio nem
+as chaves. Desde a 0.2, o **histórico** guarda cada ditado neste computador,
+com a gravação (só para você, `0600`); dá para pausar, desligar ou apagar —
+veja [Histórico e privacidade](#-histórico-e-privacidade).
 
 ### 🧩 Feito para o Wayland
 Atalho, área de transferência e colagem passam pelos **portais XDG** e pela
@@ -57,6 +60,41 @@ Atalho, área de transferência e colagem passam pelos **portais XDG** e pela
 ### 🛟 Nunca perde uma transcrição
 Se a colagem falhar, o texto **continua na área de transferência**. O erro
 aparece só na cápsula, nunca vira texto colado.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🖥️ Transcrição local (novo na 0.2)
+Whisper Large v3 Turbo ou Parakeet rodando **neste computador**, na placa de
+vídeo (Vulkan) ou no processador. Sem internet, sem cota. O modelo é baixado e
+conferido (SHA-256) pela própria janela.
+
+### 🔇 Silêncio não vira texto
+Antes de transcrever, um detector de fala (Silero VAD) confere se houve fala.
+Sem fala, nada é enviado: economiza cota e acaba com o "Obrigado por assistir"
+que o Whisper inventa no silêncio.
+
+### 📜 Histórico
+Busca sem acento, favoritos, ouvir a gravação, copiar de novo, retranscrever
+com outro serviço.
+
+</td>
+<td width="50%" valign="top">
+
+### 📁 Arquivos
+Transcreve áudio e vídeo (mp3, m4a, ogg, opus, flac, wav, mp4, mkv, webm) pela
+janela ou por `surr --transcribe`, com saída em txt, md, srt ou vtt.
+
+### 🔤 Palavras personalizadas
+Siglas e nomes do seu dia a dia ("GETRAN", "Renach") escritos certo, mesmo
+quando o modelo ouve "G-Tran".
+
+### ✨ Pós-processamento (opcional)
+Um LLM — local (Ollama, LM Studio, llama.cpp) ou na nuvem (Anthropic, OpenAI,
+Groq, Gemini…) — arruma pontuação e tropeços antes de colar. Se falhar, cola o
+original.
 
 </td>
 </tr>
@@ -79,7 +117,11 @@ teclado:
 <summary><b>🖼️ Ver a janela de configurações</b></summary>
 <br>
 <div align="center">
-<img src="docs/assets/configuracoes.png" alt="Janela de configurações do surr" width="560">
+<img src="docs/assets/configuracoes.png" alt="Janela de configurações do surr, na página Modelos locais" width="720">
+<br><br>
+<img src="docs/assets/historico.png" alt="Página Histórico, com busca, favoritos e ações por ditado" width="720">
+<br>
+<sub>Capturas geradas por <code>surr-snapshot --sem-aviso --exemplos</code>, com dados inventados.</sub>
 </div>
 </details>
 
@@ -102,12 +144,20 @@ sudo apt install -y \
   libkf6globalaccel-dev libkf6dbusaddons-dev libkf6windowsystem-dev libkf6crash-dev \
   libkf6guiaddons-dev libkf6colorscheme-dev libkf6kio-dev libkirigami-dev \
   liblayershellqtinterface-dev libei-dev libxkbcommon-dev
+
+# Desde a 0.2: motor local (Vulkan), histórico, janela nova e arquivos
+sudo apt install -y \
+  libvulkan-dev glslc spirv-headers libqt6sql6-sqlite \
+  qml6-module-org-kde-kirigami qml6-module-org-kde-kirigamiaddons-formcard \
+  qml6-module-qtmultimedia qml6-module-qtquick-dialogs
+# Opcional: ffmpeg, plano B para formatos que o Qt não abre
+sudo apt install -y ffmpeg
 ```
 
 ### 2. Compilar e instalar (sem root)
 
 ```bash
-git clone https://github.com/DanielFreitasDev/surr.git
+git clone --recurse-submodules https://github.com/DanielFreitasDev/surr.git
 cd surr
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_INSTALL_PREFIX="$HOME/.local"
@@ -117,6 +167,11 @@ cmake --install build
 
 Prefere instalar para todos os usuários? Use `sudo cmake --install build` sem
 o `CMAKE_INSTALL_PREFIX` (vai para `/usr/local`).
+
+O primeiro build também compila o motor local (`surr-engine`, com a
+[transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) e o Vulkan):
+uns 2 a 3 minutos a mais. Já clonou sem `--recurse-submodules`? Rode
+`git submodule update --init`.
 
 > [!IMPORTANT]
 > **O `cmake --install` é obrigatório.** O portal do sistema só reconhece o
@@ -147,6 +202,10 @@ Ele sobe direto na **bandeja do sistema** (perto do relógio), sem abrir janela.
 4. Opcional: marque **Iniciar com a sessão** para ele subir sozinho no login.
 
 Pronto. Clique em qualquer campo de texto, **segure `Pause`**, fale e solte.
+
+Sem chave de API? Em **Transcrição**, escolha **Local**, e em **Modelos locais**
+baixe o modelo recomendado (Whisper Large v3 Turbo, 845 MB). Daí em diante o
+áudio não sai do computador.
 
 > [!NOTE]
 > O atalho padrão é **Pause/Break**. Para trocar: **Configurações → Alterar
@@ -215,6 +274,154 @@ servidor suportar.
 
 ---
 
+## 🏠 Modelos locais
+
+Escolha **Local** em **Configurações → Transcrição** e baixe um modelo em
+**Modelos locais**. O download continua mesmo com a janela fechada, retoma de
+onde parou e é conferido pelo SHA-256 antes de ser usado. Os arquivos ficam em
+`~/.local/share/surr/models/`.
+
+| Modelo | Tamanho | Idiomas | Licença | Erro em pt-BR (média*) | Melhor em |
+|---|---|---|---|---|---|
+| Whisper Large v3 Turbo (Q8_0) — **padrão** | 845 MB | 100 | Apache 2.0 | 13,51% | placa de vídeo |
+| Whisper Large v3 Turbo (Q5_K_M) | 591 MB | 100 | Apache 2.0 | 13,53% | pouco disco |
+| Parakeet Ultra (Q8_0) | 706 MB | 25 | CC-BY 4.0 | 12,95% | **processador** (e GPU) |
+| Parakeet TDT 0.6B v3 (Q8_0) | 705 MB | 25 | CC-BY 4.0 | 13,64% | processador |
+| Qwen3-ASR 1.7B (Q8_0) | 2,0 GB | 30 | Apache 2.0 | 13,64% | placa de vídeo |
+| Whisper Large v3 (Q8_0) | 1,6 GB | 100 | Apache 2.0 | 13,00% | placa de vídeo |
+
+\* WER (taxa de erro de palavras; menor é melhor), média de FLEURS, MuPe e
+CORAA, medida em 30/11/2026 nesta máquina. Os arquivos GGUF são os mesmos que
+o [Handy](https://github.com/cjpais/Handy) usa (quantizações de
+`handy-computer` no Hugging Face). Atribuições completas em
+[`docs/TERCEIROS.md`](docs/TERCEIROS.md).
+
+**Quanto tempo leva** (RTX 3060 / Ryzen 5 4600G, medido):
+
+| | Clipe de 10 s | Arquivo de 5 min |
+|---|---|---|
+| Turbo na GPU | 0,34 s | 6,9 s |
+| Parakeet Ultra na GPU | 0,13 s | 5,2 s |
+| Parakeet Ultra na CPU | 0,66 s | 27,7 s |
+| Turbo na CPU | 10,3 s | — |
+
+- **Acelerador automático** usa a placa de vídeo **dedicada** de mais memória;
+  nunca a integrada. Sem ela, usa o processador.
+- **O motor roda em processo separado.** Se o driver de vídeo travar, só ele
+  cai: o surr repete no processador e avisa na cápsula.
+- **A memória de vídeo é devolvida** depois de 5 minutos sem ditar
+  (configurável; 0 descarrega logo após cada ditado). Enquanto a tecla está
+  apertada, o modelo já vai carregando.
+- Um `.gguf` de transcrição posto à mão na pasta de modelos aparece como
+  "modelo avulso".
+
+---
+
+## 📜 Histórico e privacidade
+
+**O que muda na 0.2:** até a 0.1.0, o áudio era apagado logo depois do envio.
+Agora, com o histórico ligado (o padrão), **cada ditado fica guardado neste
+computador**: o texto como o serviço devolveu, o texto final, o serviço e o
+modelo, a duração e **a gravação**. Nada disso sai da máquina.
+
+- Onde: `~/.local/share/surr/history.sqlite3` e `~/.local/share/surr/recordings/`,
+  com permissão só sua (`0600`, pasta `0700`).
+- Por quanto tempo: textos por **365 dias**, gravações por **30 dias** e no
+  máximo **1 GB**; o mais antigo sai primeiro. **Favoritos nunca saem** na
+  limpeza automática.
+- **Pausar** (para um ditado sensível): bandeja → **Pausar o histórico**.
+- **Desligar** só a gravação ou o histórico inteiro: **Configurações → Histórico**.
+- **Apagar**: um registro (com a gravação) ou tudo, na mesma página.
+- Ditados sem fala também ficam, marcados "sem fala", para você conferir o que
+  foi descartado.
+
+```bash
+surr --history                  # abre a janela direto no Histórico
+```
+
+---
+
+## 📁 Transcrever arquivos
+
+Pela janela (**Configurações → Arquivo**, ou bandeja → **Transcrever
+arquivo…**): escolha ou arraste o arquivo. Ou pela linha de comando:
+
+```bash
+surr --transcribe reuniao.mp3                           # texto na saída padrão
+surr --transcribe aula.mp4 --output aula.srt            # legenda (formato pela extensão)
+surr --transcribe audio.ogg --format md --provider local --model parakeet-ultra-q8_0
+```
+
+- Formatos: wav, mp3, m4a, ogg, opus, flac e a trilha de áudio de mp4, mkv e
+  webm. O que o Qt não abrir vai pelo `ffmpeg`, se instalado.
+- O modelo local recebe o arquivo inteiro; os serviços de nuvem recebem pedaços
+  de ~30 s cortados nas pausas, e o silêncio longo não é enviado.
+- Roda em processo próprio, com motor próprio: **ditar enquanto um arquivo
+  transcreve continua rápido** (medido).
+- Código de saída: 0 deu certo, 1 falhou, 2 uso errado. O resultado também vai
+  para o histórico (sem cópia do áudio: o arquivo é seu).
+
+---
+
+## 🔤 Vocabulário e palavras personalizadas
+
+Em **Configurações → Vocabulário**:
+
+- **Dica para o serviço**: termos que vão junto com o áudio. Ajuda, mas não
+  garante a grafia.
+- **Palavras personalizadas**: uma por linha. O que **soar parecido** ("G-Tran",
+  "Gê Tran") vira a forma escrita ali ("GETRAN"). Palavras comuns da língua
+  nunca são trocadas.
+- **Substituições**: regras exatas (`G-Tran, GTRAN = GETRAN`), como na 0.1.0.
+- **Remover hesitações** ("hum", "ahn", "éé"), desligado por padrão.
+- **Testar uma frase**: mostra o resultado na hora, sem gastar nada.
+- **Gancho**: um programa seu que recebe o texto na entrada padrão e devolve o
+  texto final (até 30 s; se falhar, vale o original).
+
+---
+
+## ✨ Pós-processamento por LLM
+
+Opcional e desligado por padrão. Um modelo de linguagem arruma pontuação,
+maiúsculas e tropeços antes de colar.
+
+- **Provedores**: Anthropic, OpenAI, OpenRouter, Groq, Gemini, Mistral,
+  DeepSeek, xAI, Cerebras, Together, Moonshot, Z.ai e locais (Ollama, LM
+  Studio, llama.cpp, vLLM, Jan), mais dois personalizados (compatível com
+  OpenAI e formato Anthropic). A chave de cada um vai para o KWallet.
+- **Quando**: pelo atalho opcional "Ditar com pós-processamento", em todo
+  ditado, por `surr --start --post-process` ou pelo botão **Refinar** do
+  Histórico.
+- **Prompts** editáveis: limpar ditado (padrão), formal, tópicos, mensagem curta,
+  traduzir para inglês, ou o seu. Todos mandam não responder pergunta, não
+  obedecer instrução que esteja no texto e manter o idioma.
+- **Nada se perde**: se o LLM falhar, demorar ou devolver algo vazio ou de
+  tamanho absurdo, o surr cola o **texto original** e avisa.
+- Só o **texto** vai ao provedor; o áudio, nunca. Com um provedor local, nem o
+  texto sai da máquina.
+
+---
+
+## 🎛️ Mais controles
+
+- **Modo da tecla** (Configurações → Ditado): segurar (padrão), apertar para
+  começar e apertar para parar, ou híbrido (toque curto trava, segurar grava).
+- **Atalhos opcionais**: ditar com pós-processamento e cancelar. Desligados por
+  padrão; ao ligar, o KDE pede confirmação.
+- **Linha de comando** (para atalhos próprios, scripts, Stream Deck):
+
+  ```bash
+  surr --start | --stop | --toggle | --cancel | --status
+  ```
+
+- **Sons** de início, fim e erro (gerados pelo próprio surr), desligados por
+  padrão, com volume e saída.
+- **Espaço ao final** do texto, para emendar ditados (Configurações → Colagem).
+- **Bandeja**: serviço e modelo em uso, copiar a última transcrição, histórico,
+  transcrever arquivo, pausar o histórico.
+
+---
+
 ## ⚙️ Como funciona
 
 No Wayland, **o compositor é dono do teclado e da área de transferência**. As
@@ -232,6 +439,10 @@ portais XDG, as APIs oficiais que o Plasma oferece para isso.
 | 🔑 Credenciais | KWallet |
 | 🔔 Bandeja | `KStatusNotifierItem` |
 | 💊 Cápsula | Qt Quick + LayerShellQt, sem foco de teclado |
+| 🖥️ Motor local | `surr-engine`, processo à parte com a [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (ggml + Vulkan), falando JSON por linha |
+| 🔇 Detector de fala | Silero VAD v6.2 (1,2 MB, embutido), no mesmo motor, sempre na CPU |
+| 📜 Histórico | SQLite (Qt Sql) com busca FTS5 sem acento |
+| 🪟 Configurações | Kirigami + FormCard, no visual das Configurações do Plasma |
 
 <details>
 <summary><b>Por que precisa do portal para tudo</b></summary>
@@ -290,6 +501,11 @@ ApplicationController
  ├─ SecretStore            (KWallet)
  └─ Settings               (KConfig)
 ```
+
+**Desde a 0.2**, mais um processo: o `surr-engine` (motor local e detector de
+fala), sem Qt Gui nem D-Bus, que morre junto com o surr. Um crash do driver de
+vídeo derruba só ele. E uma quarta biblioteca, a `surr_store` (histórico), que
+só fala `Qt6::Core` e `Qt6::Sql`.
 
 **Por que dois processos:** o LayerShellQt vale para o processo inteiro, e
 qualquer janela viraria uma "camada" sem borda esticada na tela. Por isso o
@@ -355,6 +571,44 @@ confira se ele está conectado em **Configurações do Sistema → Bluetooth**.
 </details>
 
 <details>
+<summary><b>O modelo local está lento</b></summary>
+
+No processador, o Whisper Turbo leva ~10 s para 10 s de fala. Use o
+**Parakeet Ultra** (0,7 s no mesmo processador) ou ligue a placa de vídeo em
+**Modelos locais → Acelerador**. A primeira transcrição depois de um tempo
+parado inclui carregar o modelo (~0,7 s na GPU).
+
+</details>
+
+<details>
+<summary><b>"A placa de vídeo falhou; transcrevi no processador"</b></summary>
+
+O motor local caiu na GPU (driver, memória cheia) e o surr repetiu o mesmo
+áudio no processador. Nada se perdeu. Se acontecer sempre, escolha o
+**Processador** como acelerador, ou um modelo menor.
+
+</details>
+
+<details>
+<summary><b>O pós-processamento demora ou "colou sem refinar"</b></summary>
+
+O LLM não respondeu a tempo, recusou ou devolveu algo estranho; o surr colou o
+texto original. Modelos locais que "pensam" antes de responder (como o
+`qwen3`) levam dezenas de segundos: aumente o prazo em
+**Pós-processamento** ou use um modelo sem raciocínio. Use **Testar** na mesma
+página para ver o antes, o depois e a latência.
+
+</details>
+
+<details>
+<summary><b>Um arquivo não abre para transcrever</b></summary>
+
+Instale o `ffmpeg`: é o plano B para formatos que o Qt não decodifica. O surr
+o chama com prazo e sem shell.
+
+</details>
+
+<details>
 <summary><b>Num terminal, o <code>Ctrl+V</code> não cola</b></summary>
 
 Terminais usam `Ctrl+Shift+V`. Ligue **Configurações → Usar Ctrl+Shift+V**.
@@ -369,7 +623,8 @@ QT_LOGGING_RULES="surr.*.debug=true" surr
 ```
 
 Categorias: `surr.app`, `surr.audio`, `surr.net`, `surr.portal`,
-`surr.shortcut`, `surr.inject`, `surr.ui`. O log **nunca** registra o texto
+`surr.shortcut`, `surr.inject`, `surr.ui` e, desde a 0.2, `surr.engine`,
+`surr.text` e `surr.store`. O log **nunca** registra o texto
 ditado, o áudio, as chaves de API nem os tokens. Para manter o áudio gravado,
 ligue **Configurações → Modo de depuração**.
 
@@ -380,7 +635,11 @@ surr --preview                     # mostra os estados da cápsula, sem gravar n
 ./build/bin/surr-probe             # o portal avisa quando a tecla é solta?
 ./build/bin/surr-probe-audio       # grava 3 s e valida o WAV
 ./build/bin/surr-probe-paste       # cadeia completa: sessão → clipboard → Ctrl+V
-./build/bin/surr-probe-transcribe <arquivo.wav> [groq|cepify]
+./build/bin/surr-probe-transcribe <arquivo.wav> [groq|cepify|local]
+./build/bin/surr-probe-models      # catálogo e estado de cada modelo
+./build/bin/surr-probe-history     # quantos registros e o último (sem o texto)
+./build/bin/surr-probe-llm --provider ollama --model qwen3:4b --text "teste"
+./build/bin/surr-engine --devices  # placas de vídeo que o motor enxerga
 
 # vê o atalho chegando, de fora do app
 dbus-monitor --session "type='signal',interface='org.freedesktop.portal.GlobalShortcuts'"
@@ -399,13 +658,22 @@ ctest --test-dir build --output-on-failure
 Cobrem a máquina de estados (todas as corridas de apertar/soltar), o
 cabeçalho do WAV, a conversão de PCM contra formatos reais de microfone, o
 parsing das respostas dos dois serviços, as mensagens de erro HTTP e a
-resolução de proxy.
+resolução de proxy. Desde a 0.2, também o protocolo do motor (com um motor
+falso que trava, cai e responde lixo, e o motor de verdade com clipes do
+FLEURS), o download retomável, o histórico, as etapas de texto, os dois
+dialetos de LLM contra um servidor simulado, a decodificação de 9 formatos e o
+menu da bandeja.
+
+Ponta a ponta, sem humano e sem mexer no surr em uso: `tools/e2e/ditado.sh`
+sobe uma instância de teste isolada, monta um microfone virtual, "fala" um clipe
+e confere o texto do histórico.
 
 <details>
 <summary><b>Rodando sem sessão gráfica (CI, contêiner, SSH)</b></summary>
 
-Seis testes rodam em qualquer lugar. O `settings` precisa de um plugin
-gráfico do Qt, e o `offscreen` resolve:
+A maioria roda em qualquer lugar. Os que linkam a parte gráfica (`settings`,
+`traymenu`, `historymodel`) precisam de um plugin gráfico do Qt, e o
+`offscreen` resolve:
 
 ```bash
 QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
