@@ -139,6 +139,11 @@ ecm_add_test(ModelsPageTest.cpp
     TEST_NAME modelspage
     LINK_LIBRARIES surr_ui Qt6::Test)
 
+# A aparência da cápsula chega à janela: tamanho, borda, estilo e cor (0.4).
+ecm_add_test(OverlayAppearanceTest.cpp
+    TEST_NAME overlayappearance
+    LINK_LIBRARIES surr_ui Qt6::Test)
+
 # Chaves de LLM, uma por provedor, fora do surrrc (F8.4).
 ecm_add_test(LlmKeysTest.cpp
     TEST_NAME llmkeys

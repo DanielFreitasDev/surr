@@ -9,6 +9,7 @@
 #include <QDBusPendingReply>
 #include <QElapsedTimer>
 #include <QGuiApplication>
+#include <QPalette>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickItem>
@@ -24,12 +25,23 @@
 namespace surr {
 
 namespace {
-constexpr int kWidth = 340;
-constexpr int kHeight = 76;
-/// Distância da borda inferior, herdada do aplicativo anterior.
-constexpr int kBottomMargin = 66;
+/// Distância da cápsula até a borda de baixo da tela, herdada do aplicativo
+/// anterior: a janela ficava a 66 px da borda, e a cápsula, 8 px dentro dela.
+constexpr int kBottomGap = 74;
+/// Em cima, mais perto da borda: lá raramente há painel.
+constexpr int kTopGap = 48;
+/// Tamanho da janela até o QML informar a moldura (o mesmo de Styles.js).
+constexpr QSize kFallbackCanvas(560, 144);
+constexpr int kFallbackInset = 24;
 constexpr int kSuccessDismissMs = 1100;
 constexpr int kErrorDismissMs = 4200;
+
+QColor systemAccent()
+{
+    // No daemon (Plasma), o destaque da paleta é a cor de destaque escolhida
+    // nas Configurações do Sistema.
+    return QGuiApplication::palette().color(QPalette::Highlight);
+}
 } // namespace
 
 struct OverlayController::Private {
@@ -41,6 +53,13 @@ struct OverlayController::Private {
     /// Tela em que a superfície foi criada. Guardada por nós porque, sob
     /// layer-shell, `QWindow::screen()` nem sempre reflete a saída real.
     QScreen *surfaceScreen = nullptr;
+    CapsuleAppearance appearance;
+    /// Tamanho ou posição mudaram com a cápsula na tela: aplica ao sumir.
+    bool geometryPending = false;
+    /// A geometria aplicada por último (para não recriar a superfície à toa).
+    QSize canvas;
+    bool atTop = false;
+    int margin = -1;
 };
 
 OverlayController::OverlayController(QObject *parent) : QObject(parent), d(new Private)
@@ -78,7 +97,7 @@ bool OverlayController::initialize()
     d->view = new QQuickView;
     d->view->setResizeMode(QQuickView::SizeRootObjectToView);
     d->view->setColor(Qt::transparent);
-    d->view->resize(kWidth, kHeight);
+    d->view->resize(kFallbackCanvas);
 
     // Nem foco, nem entrada de mouse: a cápsula é puramente informativa.
     d->view->setFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint
@@ -92,8 +111,103 @@ bool OverlayController::initialize()
         return false;
     }
 
+    pushAppearance();
     applyLayerShell();
+    applyGeometry();
     return true;
+}
+
+void OverlayController::setAppearance(const CapsuleAppearance &appearance)
+{
+    if (appearance == d->appearance) {
+        return;
+    }
+    const bool geometryChanged = appearance.size != d->appearance.size
+        || appearance.position != d->appearance.position;
+    d->appearance = appearance;
+    if (!d->view) {
+        return; // o initialize() aplica
+    }
+    // Tamanho e posição recriam a superfície: com a cápsula na tela, ela
+    // piscaria no meio do ditado. Estilo e cor podem valer já. Uma mudança
+    // que já está esperando continua esperando, mesmo que a de agora seja
+    // só de cor (achado da revisão: a segunda chamada aplicava a primeira).
+    if ((geometryChanged || d->geometryPending) && d->view->isVisible()) {
+        d->geometryPending = true;
+        if (auto *root = d->view->rootObject()) {
+            root->setProperty("styleId", d->appearance.style);
+            root->setProperty("colorChoice", d->appearance.color);
+        }
+        return;
+    }
+    pushAppearance();
+    applyGeometry();
+}
+
+CapsuleAppearance OverlayController::appearance() const
+{
+    return d->appearance;
+}
+
+void OverlayController::pushAppearance()
+{
+    QObject *root = d->view ? d->view->rootObject() : nullptr;
+    if (!root) {
+        return;
+    }
+    root->setProperty("styleId", d->appearance.style);
+    root->setProperty("colorChoice", d->appearance.color);
+    root->setProperty("sizeId", d->appearance.size);
+    root->setProperty("placement", d->appearance.position);
+    root->setProperty("systemAccent", systemAccent());
+}
+
+void OverlayController::applyGeometry()
+{
+    d->geometryPending = false;
+    if (!d->view) {
+        return;
+    }
+    // A moldura vem do QML (Styles.js): o tamanho de cada opção mora num
+    // lugar só, e a prévia das Configurações usa a mesma conta.
+    QSize size = kFallbackCanvas;
+    int inset = kFallbackInset;
+    if (QObject *root = d->view->rootObject()) {
+        const QSize fromQml(root->property("canvasWidth").toInt(), root->property("canvasHeight").toInt());
+        if (!fromQml.isEmpty()) {
+            size = fromQml;
+            inset = root->property("edgeInset").toInt();
+        }
+    }
+    const bool top = d->appearance.position == QLatin1String("top");
+    // A janela é maior que a cápsula (folga para brilho e sombra): a margem
+    // desconta a folga, e a cápsula fica sempre à mesma distância da borda.
+    const int margin = qMax(0, (top ? kTopGap : kBottomGap) - inset);
+    if (size == d->canvas && top == d->atTop && margin == d->margin) {
+        return;
+    }
+    d->canvas = size;
+    d->atTop = top;
+    d->margin = margin;
+
+#ifdef SURR_HAS_LAYERSHELL
+    if (auto *layer = LayerShellQt::Window::get(d->view)) {
+        // Numa superfície já criada, tamanho e âncora novos não pegam de
+        // forma confiável: destruí-la (a cápsula está oculta aqui) força o
+        // compositor a recriá-la no próximo show(), como na troca de tela.
+        // Destrói ANTES do resize: com a superfície viva, o resize só vale
+        // quando a plataforma confirma, e destruí-la antes disso perdia o
+        // tamanho novo (pego pelo OverlayAppearanceTest).
+        d->view->destroy();
+        d->surfaceScreen = nullptr;
+        // Ancorar só numa borda; ancorar nas quatro (o padrão) faria a
+        // cápsula esticar pela tela inteira.
+        layer->setAnchors(top ? LayerShellQt::Window::AnchorTop : LayerShellQt::Window::AnchorBottom);
+        layer->setMargins(top ? QMargins(0, margin, 0, 0) : QMargins(0, 0, 0, margin));
+        layer->setDesiredSize(size);
+    }
+#endif
+    d->view->resize(size);
 }
 
 void OverlayController::applyLayerShell()
@@ -105,13 +219,9 @@ void OverlayController::applyLayerShell()
         // O ponto mais importante do arquivo: sem teclado, o Ctrl+V da
         // entrega vai para o aplicativo do usuário, não para cá.
         layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
-        // Ancorar só embaixo; ancorar nas quatro bordas (o padrão) faria a
-        // cápsula esticar pela tela inteira.
-        layer->setAnchors(LayerShellQt::Window::AnchorBottom);
+        // Âncora, margem e tamanho dependem da aparência: applyGeometry().
         // Zona exclusiva zero: não reserva espaço, não empurra maximizadas.
         layer->setExclusiveZone(0);
-        layer->setMargins({0, 0, 0, kBottomMargin});
-        layer->setDesiredSize(QSize(kWidth, kHeight));
         layer->setActivateOnShow(false);
         layer->setScope(QStringLiteral("surr-overlay"));
         // Deliberadamente FALSE. Com true, o LayerShellQt passa uma saída
@@ -208,8 +318,11 @@ void OverlayController::placeOn(QScreen *screen)
     d->surfaceScreen = screen;
     d->view->setScreen(screen);
     const QRect geometry = screen->availableGeometry();
-    d->view->setPosition(geometry.x() + (geometry.width() - kWidth) / 2,
-                         geometry.y() + geometry.height() - kHeight - kBottomMargin);
+    const QSize size = d->view->size();
+    const int margin = qMax(0, d->margin);
+    d->view->setPosition(geometry.x() + (geometry.width() - size.width()) / 2,
+                         d->atTop ? geometry.y() + margin
+                                  : geometry.y() + geometry.height() - size.height() - margin);
 }
 
 void OverlayController::setState(State state)
@@ -232,6 +345,8 @@ void OverlayController::beginRecording()
         root->setProperty("message", QString());
         root->setProperty("seconds", 0.0);
         root->setProperty("level", 0.0);
+        // A cor de destaque do Plasma pode ter mudado desde a última vez.
+        root->setProperty("systemAccent", systemAccent());
     }
     setState(State::Preparing);
     // O show() acontece quando o KWin responder qual é a tela ativa.
@@ -308,6 +423,10 @@ void OverlayController::dismiss()
     setState(State::Hidden);
     if (d->view) {
         d->view->hide();
+        if (d->geometryPending) {
+            pushAppearance();
+            applyGeometry();
+        }
     }
 }
 

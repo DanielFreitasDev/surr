@@ -899,6 +899,14 @@ void ApplicationController::applyLiveSettings()
         d->shortcuts->setOptionalShortcuts(d->settings->postProcessShortcutEnabled(),
                                            d->settings->cancelShortcutEnabled());
     }
+
+    // --- 0.4: a cápsula personalizada ---
+    CapsuleAppearance look;
+    look.style = d->settings->capsuleStyle();
+    look.color = d->settings->capsuleColor();
+    look.size = d->settings->capsuleSize();
+    look.position = d->settings->capsulePosition();
+    d->overlay->setAppearance(look);
 }
 
 void ApplicationController::applySecrets()

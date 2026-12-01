@@ -20,6 +20,8 @@
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickView>
+#include <QPointer>
+#include <QProcess>
 
 #include <KLocalizedContext>
 #include <KWindowEffects>
@@ -91,6 +93,10 @@ const QList<GenericField> &genericFields()
     {QStringLiteral("Feedback/soundsEnabled"), [](const Settings &s) { return QVariant(s.soundsEnabled()); }, [](Settings &s, const QVariant &v) { s.setSoundsEnabled(v.toBool()); }},
     {QStringLiteral("Feedback/volume"), [](const Settings &s) { return QVariant(s.soundVolume()); }, [](Settings &s, const QVariant &v) { s.setSoundVolume(v.toDouble()); }},
     {QStringLiteral("Feedback/outputDevice"), [](const Settings &s) { return QVariant(s.soundOutputDevice()); }, [](Settings &s, const QVariant &v) { s.setSoundOutputDevice(v.toString()); }},
+    {QStringLiteral("Capsule/style"), [](const Settings &s) { return QVariant(s.capsuleStyle()); }, [](Settings &s, const QVariant &v) { s.setCapsuleStyle(v.toString()); }},
+    {QStringLiteral("Capsule/color"), [](const Settings &s) { return QVariant(s.capsuleColor()); }, [](Settings &s, const QVariant &v) { s.setCapsuleColor(v.toString()); }},
+    {QStringLiteral("Capsule/size"), [](const Settings &s) { return QVariant(s.capsuleSize()); }, [](Settings &s, const QVariant &v) { s.setCapsuleSize(v.toString()); }},
+    {QStringLiteral("Capsule/position"), [](const Settings &s) { return QVariant(s.capsulePosition()); }, [](Settings &s, const QVariant &v) { s.setCapsulePosition(v.toString()); }},
     {QStringLiteral("Delivery/pasteDelayMs"), [](const Settings &s) { return QVariant(s.pasteDelayMs()); }, [](Settings &s, const QVariant &v) { s.setPasteDelayMs(v.toInt()); }}
     };
     return fields;
@@ -198,6 +204,8 @@ struct SettingsBackend::Private {
     QStringList outputNames;
     QStringList outputIds;
     QString shortcutText;
+    /// A prévia da cápsula na tela (`surr --preview`), se estiver rodando.
+    QPointer<QProcess> preview;
 
     /**
      * Rascunho da tela. O QML escreve aqui; só o Aplicar leva para o
@@ -311,7 +319,16 @@ SettingsBackend::SettingsBackend(QObject *parent) : QObject(parent), d(new Priva
     d->draft = d->stored;
 }
 
-SettingsBackend::~SettingsBackend() { delete d; }
+SettingsBackend::~SettingsBackend()
+{
+    // Fechar a janela não corta a prévia: ela some sozinha em alguns
+    // segundos. O QProcess sai da árvore de objetos para não morrer junto
+    // (o destrutor dele mataria o filho e esperaria, bloqueando a saída).
+    if (d->preview && d->preview->state() != QProcess::NotRunning) {
+        d->preview->setParent(nullptr);
+    }
+    delete d;
+}
 
 // Escrevem no rascunho, nunca no Settings: quem grava é o apply().
 // Duas variantes porque QString entra por referência const e os escalares
@@ -509,6 +526,44 @@ void SettingsBackend::authorizePaste()
     const auto reply = QDBusConnection::sessionBus().call(message, QDBus::NoBlock);
     Q_UNUSED(reply)
     setStatus(QStringLiteral("Pedido enviado — confirme no diálogo do sistema."));
+}
+
+void SettingsBackend::previewCapsule(const QString &style, const QString &color, const QString &size,
+                                     const QString &position)
+{
+    // Uma prévia por vez: clicar de novo (com outro estilo) troca a da tela.
+    // Encerrada por nós não é erro: sai do aviso antes do kill.
+    if (d->preview && d->preview->state() != QProcess::NotRunning) {
+        disconnect(d->preview, &QProcess::errorOccurred, nullptr, nullptr);
+        d->preview->kill();
+    }
+    auto *process = new QProcess(this);
+    connect(process, &QProcess::finished, process, [process](int exitCode, QProcess::ExitStatus status) {
+        // Sair com erro não é errorOccurred do QProcess: sem isto, a prévia
+        // que não abre passaria em silêncio.
+        if (status == QProcess::NormalExit && exitCode != 0) {
+            qCWarning(SURR_UI) << "a prévia da cápsula saiu com código" << exitCode;
+        }
+        process->deleteLater();
+    });
+    connect(process, &QProcess::errorOccurred, process, [process](QProcess::ProcessError error) {
+        qCWarning(SURR_UI) << "a prévia da cápsula não abriu:" << error;
+        if (error == QProcess::FailedToStart) {
+            process->deleteLater();
+        }
+    });
+    // Saída do filho direto na do pai: sem canos, a prévia não morre de
+    // SIGPIPE ao escrever no log depois que a janela fechou.
+    process->setProcessChannelMode(QProcess::ForwardedChannels);
+    process->setProgram(QCoreApplication::applicationFilePath());
+    process->setArguments({QStringLiteral("--preview"),
+                           QStringLiteral("--capsule-style"), style,
+                           QStringLiteral("--capsule-color"), color,
+                           QStringLiteral("--capsule-size"), size,
+                           QStringLiteral("--capsule-position"), position});
+    process->start();
+    d->preview = process;
+    setStatus(QStringLiteral("A cápsula aparece na tela por alguns segundos, sem gravar nada."));
 }
 
 void SettingsBackend::configureShortcut()
