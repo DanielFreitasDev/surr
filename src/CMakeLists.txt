@@ -186,6 +186,7 @@ qt_add_qml_module(surr_ui
         qml/Settings.qml
         qml/pages/SurrPage.qml
         qml/pages/NoWheelComboBox.qml
+        qml/pages/GrowingTextArea.qml
         qml/pages/PageTranscription.qml
         qml/pages/PageModels.qml
         qml/pages/PageDictation.qml
