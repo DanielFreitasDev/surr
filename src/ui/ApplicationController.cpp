@@ -27,6 +27,7 @@
 #include "CustomWords.h"
 #include "UserHook.h"
 #include "PostProcessor.h"
+#include "Services.h"
 #include "PromptLibrary.h"
 #include "TrayIcon.h"
 #include "surr_config.h"
@@ -721,25 +722,7 @@ void ApplicationController::wireModels()
 
 PostProcessConfig ApplicationController::postProcessConfig() const
 {
-    PostProcessConfig c;
-    c.providerId = d->settings->postProcessProvider();
-    c.baseUrl = d->settings->postProcessBaseUrl(c.providerId);
-    c.model = d->settings->postProcessModel(c.providerId);
-    // A chave é lida na hora, do KWallet: nenhuma cópia para ficar velha
-    // quando a janela trocar a chave.
-    d->secrets->refresh();
-    c.apiKey = d->secrets->read(SecretStore::llmKeyName(c.providerId));
-    const QString promptId = d->settings->postProcessPrompt();
-    c.promptName = promptId;
-    c.promptText = d->settings->userPromptText(promptId);
-    if (c.promptText.trimmed().isEmpty()) {
-        const PromptEntry *b = PromptLibrary::builtin(promptId);
-        c.promptText = (b ? b : PromptLibrary::builtin(QStringLiteral("clean")))->text;
-    }
-    c.timeoutSeconds = d->settings->postProcessTimeoutSeconds();
-    c.minLengthRatio = d->settings->postProcessMinLengthRatio();
-    c.maxLengthRatio = d->settings->postProcessMaxLengthRatio();
-    return c;
+    return Services::postProcessConfig(*d->settings, *d->secrets);
 }
 
 TextContext ApplicationController::textContext() const
