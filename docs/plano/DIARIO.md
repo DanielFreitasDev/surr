@@ -5,7 +5,10 @@ de contexto.
 
 ## Estado
 
-- Fase atual: F4–F6 quase completas (faltam as páginas: F4.7, F5.6 instantâneos, F5.7, F6.4, F6.5). Próximo: F2 (janela nova + instantâneos), depois F7, F8, F9, F10.
+- Fase atual (2026-12-01 00:55): F9 em commit (`384c91e`, `15cbbd2`); páginas Modelos, Vocabulário,
+  Pós-processamento, Histórico e Arquivo escritas, a conferir por instantâneo. Avaliação do
+  pós-processamento no Ollama rodando em segundo plano, com pausa de temperatura. Depois: evidências
+  F2/F4.7/F5–F9, F10, F11, F12.
 - Reinícios do daemon real: **1 de 4** (F0.5, 2026-11-30 22:58, saudável em 2 s)
 
 ## Alterações vivas na máquina
@@ -13,6 +16,10 @@ de contexto.
 | Desde | O quê | Como desfazer |
 |---|---|---|
 | 2026-11-30 22:57 | `systemd-inhibit --what=sleep` por 12 h (who=surr-plano) | expira sozinho; ou matar o PID do `systemd-inhibit` |
+
+- 2026-12-01 00:53: removidos `~/.local/share/surr/history.sqlite3` (+ `-wal`, `-shm`) e
+  `recordings/` vazios, criados pela `surr-probe-history` rodada sem XDG isolado (0 registros,
+  0 gravações, conferido antes). A sonda agora não cria banco. Os modelos em `models/` ficam (F4).
 
 ## Fatos medidos que divergem do plano ou o completam
 
@@ -58,6 +65,17 @@ de contexto.
   fixada no primeiro registro. Trocar de acelerador sobe outro processo.
 - **Commit `f018e7f` não compila sozinho** (a sonda usa `Settings::localModel`, que entrou no commit
   seguinte `58616ac`). Já estava enviado; não reescrevo histórico. Daqui em diante, conferir a ordem.
+
+- **Sem `fallbacks` do lado da Anthropic:** o modelo é escolha do usuário e, se o LLM recusar ou
+  falhar, o surr já cola o texto original e avisa. Um segundo modelo escolhido pelo servidor mudaria o
+  custo e o comportamento sem o usuário ver.
+- **Prompts editados e chaves de LLM gravam na hora**, fora do rascunho (Aplicar/OK): são, como as
+  chaves de transcrição, coisas com botão "Salvar" próprio; o resto da página segue o rascunho.
+- **Serviços montados num lugar só** (`Services::makeTranscriber`, `Services::postProcessConfig`):
+  daemon, janela e linha de comando montam igual, e a chave é lida do KWallet na hora.
+- **Avaliação no Ollama com `--esfriar`:** a GPU passou de 78 °C várias vezes com o qwen3:4b (o
+  emulador Android e o whisper-turbo-api do Daniel dividem a placa). Pausar a sonda não esfria nada —
+  quem gera é o Ollama —, então a sonda espera a placa voltar a 65 °C antes de cada caso.
 
 ## Pendências
 
