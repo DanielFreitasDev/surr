@@ -1,0 +1,86 @@
+# Arquitetura do surr: o que não é óbvio
+
+Texto que morava no `CLAUDE.md` até a 0.1.0, movido para cá sem mudança de
+sentido quando o `AGENTS.md` passou a ser a entrada comum (plano 0.2, F1.2).
+O `AGENTS.md` traz o resumo de cada regra; aqui fica a explicação completa.
+
+
+**A separação em três bibliotecas é imposta pelo linker, não é decoração.**
+`surr_core` linka só `Qt6::Core` e `Qt6::Network`. Um `#include <QDBusMessage>`
+perdido na máquina de estados vira **erro de compilação** — é isso que mantém
+a suíte de testes rodando sem sessão gráfica. Não adicione DBus, Gui ou
+Multimedia a `surr_core` para "resolver" um include.
+
+**Nenhum event loop aninhado na thread principal.** Toda chamada de portal e o
+`KWallet::openWallet` são assíncronos. Uma chamada bloqueante roda um event
+loop aninhado e pode **reordenar os sinais `Activated`/`Deactivated`** do
+portal — ou seja, quebrar o push-to-talk. A única exceção deliberada é o
+`Registry.Register` no `main.cpp`, que precisa terminar antes de qualquer
+outra conversa com o portal.
+
+**Instalar é requisito, não conveniência.** O `Registry.Register` resolve o
+app-id com `g_desktop_app_info_new()`, que devolve `NULL` se não existir um
+`.desktop` instalado **ou** se o binário do `Exec` não estiver no `PATH` — e o
+`PATH` do portal (serviço systemd de usuário) não inclui `~/.local/bin`. Daí o
+`.desktop` ser gerado pelo CMake com caminho absoluto. Rodando de `build/` sem
+instalar, a permissão de colagem é guardada sob o app-id de quem lançou o
+processo (foi assim que a permissão do app anterior foi parar em
+`org.kde.konsole`).
+
+**O `restore_token` do portal é de uso único.** O `Start` devolve um novo a
+cada restauração bem-sucedida; não gravar o novo perde a permissão na próxima
+vez. Ele mora no KWallet junto das chaves de API, porque é uma capacidade de
+injetar teclas — não um dado comum.
+
+**Dois processos de propósito.** `LayerShellQt::Shell::useLayerShell()` vale
+para o processo inteiro: toda janela vira superfície de layer-shell. Por isso
+o daemon tem só a cápsula e `--settings` roda separado, conversando por D-Bus
+em `/Control` (`br.com.cepify.Surr.Control`). Caminho próprio porque
+`/MainApplication` já pertence ao `KDBusService`.
+
+Só que a separação **não basta sozinha**: `useLayerShell()` é um
+`qputenv("QT_WAYLAND_SHELL_INTEGRATION", "layer-shell")`, e o
+`QProcess::startDetached` repassa o ambiente ao filho. Por isso o `main.cpp`
+faz `qunsetenv` dessa variável no modo `--settings`. Antes de confiar que um
+processo separado isola alguma coisa, verifique se a biblioteca não trabalha
+por variável de ambiente.
+
+**Configuração não atravessa os dois processos sozinha.** A janela de
+configurações trabalha num rascunho em memória; só o Aplicar/OK grava
+(`KConfig::sync()`, via `Settings::save()`) e chama `/Control.reloadSettings`,
+que faz `reparseConfiguration()` no daemon e repassa os valores em
+`applyLiveSettings()`. Sem esse aviso o daemon seguiria com o que leu na
+partida — o KConfig não percebe que outro processo gravou. Pelo mesmo motivo o
+`shutdown()` do daemon **não** chama `save()`: despejaria a cópia velha por
+cima do que a janela acabou de gravar. **Valor novo que alguma peça guarde em
+cópia entra no `applyLiveSettings()`** — senão ele só passa a valer no próximo
+boot, e isso não dá erro nenhum.
+
+**A máquina de estados não conhece áudio, rede nem UI.** Mudança de política
+(o que conta como ditado válido, o que acontece num erro) vai nela; o
+`ApplicationController` só liga peças e reporta. É o que torna as corridas de
+apertar/soltar testáveis — no Wayland não dá para simular a tecla.
+
+**Contrato QML↔C++ por inteiro cru.** `Overlay.qml` recebe `state` como `int`
+espelhando `OverlayController::State`. Reordenar o enum quebra a cápsula em
+silêncio; os dois lados mudam juntos.
+
+**Regra de privacidade no log:** nunca registrar o texto transcrito, amostras
+de áudio, chaves de API ou restore tokens. Só tamanhos, durações e códigos.
+O WAV é apagado logo após o envio, salvo com **Modo de depuração** ligado.
+
+**Nenhuma falha vira texto colado.** Mensagem de erro só aparece na cápsula, e
+se a colagem falhar o texto **continua na área de transferência** — nunca se
+perde uma transcrição.
+
+## Onde o estado mora
+
+| O quê | Onde |
+|---|---|
+| Configuração | `~/.config/surrrc` (KConfig) — gravado só no Aplicar/OK |
+| Chaves de API e `restore_token` | KWallet, pasta `surr` (refúgio `secrets.json` 0600) |
+| Autostart | `~/.config/autostart/br.com.cepify.Surr.desktop` (cópia do instalado) |
+| WAV do ciclo | `$XDG_RUNTIME_DIR/surr/ditado-<runId>.wav` |
+
+`GROQ_API_KEY` no ambiente vence o KWallet — conveniência de desenvolvimento,
+nunca gravada em disco.
