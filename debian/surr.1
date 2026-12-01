@@ -1,0 +1,62 @@
+.TH SURR 1 "2026-12-01" "surr" "Comandos do usuário"
+.SH NOME
+surr \- ditado por voz para KDE Plasma 6 no Wayland
+.SH SINOPSE
+.B surr
+.RB [ \-\-settings | \-\-history | \-\-preview ]
+.PP
+.B surr \-\-transcribe
+.I arquivo
+.RI [ opções ]
+.PP
+.B surr
+.RB { \-\-start | \-\-stop | \-\-toggle | \-\-cancel | \-\-status }
+.SH DESCRIÇÃO
+Sem argumentos, abre o aplicativo na bandeja do Plasma. Por padrão,
+segurar Pause inicia a gravação. Soltar a tecla envia o áudio ao serviço de
+transcrição escolhido. Autorize a colagem na bandeja para receber o texto
+no aplicativo em que o cursor estava.
+.SH OPÇÕES
+.TP
+.B \-\-settings
+Abre as configurações de microfone, serviço, modelos locais e colagem.
+.TP
+.B \-\-history
+Abre o histórico para consultar, ouvir ou copiar um ditado anterior.
+.TP
+.B \-\-preview
+Mostra os estados da cápsula de gravação.
+.TP
+.BR \-\-start ", " \-\-stop ", " \-\-toggle ", " \-\-cancel ", " \-\-status
+Controlam o ditado do surr que já está rodando. Respectivamente, iniciam,
+encerram, alternam ou cancelam a gravação, ou consultam o estado atual.
+Use \fB\-\-start \-\-post-process\fR para refinar esse ditado.
+.TP
+.BI \-\-transcribe " arquivo"
+Transcreve um arquivo de áudio ou vídeo. O texto vai para a saída padrão.
+.TP
+.BI \-\-output " saída"
+Grava a transcrição no arquivo indicado. A extensão determina o formato
+entre txt, md, srt e vtt.
+.TP
+.BI \-\-provider " serviço"
+Escolhe groq, cepify (servidor Whisper próprio) ou local para esse arquivo.
+.TP
+.BI \-\-model " modelo"
+Escolhe um modelo local já baixado.
+.TP
+.B \-\-help
+Lista as opções disponíveis e termina.
+.TP
+.B \-\-version
+Mostra a versão do aplicativo e termina.
+.SH EXEMPLO
+.EX
+surr \-\-transcribe aula.mp4 \-\-provider local \-\-output aula.srt
+.EE
+.SH ARQUIVOS
+Com os caminhos XDG padrão, a configuração fica em \fI~/.config/surrrc\fR.
+Histórico, gravações e modelos ficam em \fI~/.local/share/surr/\fR.
+.SH CÓDIGOS DE SAÍDA
+Na transcrição de arquivo, 0 indica sucesso, 1 indica falha e 2 indica
+erro nos argumentos.

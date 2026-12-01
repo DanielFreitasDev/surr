@@ -116,11 +116,19 @@ O Wayland não deixa simular a tecla Pause, então nenhum script vai testar isto
 
 ---
 
+## Distribuição
+
+A release oferece um `.deb` para Kubuntu 26.04 LTS, arquitetura amd64.
+A validação do pacote instala o arquivo com APT em um Ubuntu 26.04 limpo,
+confere o lançador e a versão, renderiza as configurações e a cápsula e roda
+o motor com o detector de fala e o clipe instalados. Depois remove o pacote.
+Esse teste complementa os 20 checks do aplicativo. [Procedimento](docs/EMPACOTAMENTO.md)
+
 ## NÃO faz parte
 
 - Outro ambiente de desktop, outro compositor Wayland, ou X11. Só KDE Plasma 6
   no Wayland.
-- Empacotamento para distribuição (`.deb`, Flatpak, AUR, PPA).
+- Distribuição por Flatpak, AUR ou PPA.
 - Tradução para outros idiomas além do pt-BR.
 - Digitar caractere a caractere. O texto sempre vai pela área de transferência —
   é o que resolve Unicode, layout ABNT2 e dead keys de graça.
@@ -195,6 +203,9 @@ defeito real de uso.
 Atualizado para a 0.2.1 em 2026-12-01, por pedido explícito do Daniel: caixas
 de texto que crescem (defeito de uso) e o prompt "Ditado natural" como padrão.
 O congelamento continua valendo.
+
+Em 2026-12-01 o escopo passou a incluir a distribuição por `.deb`, publicada
+como revisão de pacote da 0.2.1 por pedido explícito do Daniel.
 
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).
