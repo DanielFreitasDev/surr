@@ -27,6 +27,8 @@
 #include <functional>
 
 #include "WavWriter.h"
+#include "TextPipeline.h"
+#include "PagesBackend.h"
 
 namespace surr {
 
@@ -282,6 +284,24 @@ void SettingsBackend::setV(const QString &key, const QVariant &value)
     ++d->revision;
     Q_EMIT changed();
     Q_EMIT dirtyChanged();
+}
+
+Settings *SettingsBackend::settingsStore() const { return &d->settings; }
+SecretStore *SettingsBackend::secretStore() const { return &d->secrets; }
+void SettingsBackend::notifyChanged(const QString &message) { secretChanged(message); }
+void SettingsBackend::showStatus(const QString &message) { setStatus(message); }
+
+QString SettingsBackend::testPhrase(const QString &text) const
+{
+    TextContext c;
+    c.vocabulary = d->draft.hotwords;
+    c.customWords = v(QStringLiteral("Text/customWords")).toString();
+    c.customWordsThreshold = v(QStringLiteral("Text/customWordsThreshold")).toDouble();
+    c.removeFillers = v(QStringLiteral("Text/fillerRemoval")).toBool();
+    c.replacements = d->draft.replacements;
+    c.speechMs = 5000; // frase de teste: fala de verdade, sem guarda de fantasma
+    const TextOutcome o = TextPipeline::process(text, c);
+    return o.noSpeech ? QStringLiteral("(descartado como \"sem fala\": %1)").arg(o.reason) : o.text;
 }
 
 bool SettingsBackend::hasGroqKey() const
@@ -549,6 +569,17 @@ SettingsWindow::SettingsWindow(QObject *parent, const QString &initialPage) : QO
     m_view->rootContext()->setContextObject(new KLocalizedContext(m_view->engine()));
     m_view->rootContext()->setContextProperty(QStringLiteral("backend"), m_backend);
     m_view->rootContext()->setContextProperty(QStringLiteral("initialPage"), initialPage);
+    auto *nam = new QNetworkAccessManager(this);
+    m_models = new ModelsBackend(m_backend, this);
+    m_history = new HistoryModel(m_backend->settingsStore(), m_backend->secretStore(), nam, this);
+    m_file = new FileBackend(m_backend->settingsStore(), m_backend->secretStore(), this);
+    m_post = new PostProcessBackend(m_backend, m_backend->settingsStore(), m_backend->secretStore(), nam, this);
+    connect(m_history, &HistoryModel::notice, m_backend, &SettingsBackend::showStatus);
+    connect(m_post, &PostProcessBackend::notice, m_backend, &SettingsBackend::showStatus);
+    m_view->rootContext()->setContextProperty(QStringLiteral("models"), m_models);
+    m_view->rootContext()->setContextProperty(QStringLiteral("history"), m_history);
+    m_view->rootContext()->setContextProperty(QStringLiteral("fileJob"), m_file);
+    m_view->rootContext()->setContextProperty(QStringLiteral("post"), m_post);
     m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/surr/qml/Settings.qml")));
 
     if (m_view->status() != QQuickView::Ready) {

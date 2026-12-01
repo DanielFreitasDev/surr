@@ -2,7 +2,7 @@
  * surr-snapshot — renderiza cada página das Configurações em PNG, sem tela.
  *
  *   surr-snapshot <pasta-de-saída> [--tema claro|escuro] [--tamanho LxA]
- *                 [--paginas a,b,c] [--capsula]
+ *                 [--paginas a,b,c] [--capsula] [--exemplos]
  *
  * Roda com QT_QPA_PLATFORM=offscreen (posto aqui, se ninguém pôs) e XDG
  * isolados por quem chama; nada do usuário é lido nem gravado. Sai com
@@ -10,8 +10,10 @@
  * `qml` do verificar.sh.
  *
  * Com --capsula, renderiza a cápsula em cada estado (Hidden fica de fora).
+ * Com --exemplos, o histórico isolado ganha registros inventados.
  */
 #include "OverlayController.h"
+#include "HistoryStore.h"
 #include "SecretStore.h"
 #include "SettingsWindow.h"
 
@@ -96,7 +98,7 @@ int main(int argc, char **argv)
 
     const QStringList args = app.arguments().mid(1);
     if (args.isEmpty()) {
-        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula]\n");
+        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--exemplos]\n");
         return 2;
     }
     const QString outDir = args.first();
@@ -104,6 +106,7 @@ int main(int argc, char **argv)
     QSize size(980, 700);
     QStringList pages;
     bool capsule = false;
+    bool samples = false;
     for (int i = 1; i < args.size(); ++i) {
         if (args[i] == QLatin1String("--tema") && i + 1 < args.size()) {
             ++i; // já lido antes do QApplication
@@ -114,9 +117,44 @@ int main(int argc, char **argv)
             pages = args[++i].split(QLatin1Char(','), Qt::SkipEmptyParts);
         } else if (args[i] == QLatin1String("--capsula")) {
             capsule = true;
+        } else if (args[i] == QLatin1String("--exemplos")) {
+            samples = true;
         }
     }
 
+
+    // Registros inventados (nada do usuário) para fotografar o Histórico
+    // cheio, com os três estados e um favorito.
+    if (samples) {
+        surr::HistoryStore store;
+        if (store.open()) {
+            const QDateTime now = QDateTime::currentDateTimeUtc();
+            auto add = [&](int minutesAgo, const QString &raw, const QString &fin, const QString &status, bool fav,
+                           const QString &source = QStringLiteral("dictation")) {
+                surr::HistoryEntry e;
+                e.createdAt = now.addSecs(-60 * minutesAgo);
+                e.source = source;
+                e.sourceName = source == QLatin1String("file") ? QStringLiteral("reuniao.mp3") : QString();
+                e.rawText = raw;
+                e.finalText = fin;
+                e.provider = QStringLiteral("local");
+                e.model = QStringLiteral("whisper-large-v3-turbo-q8_0");
+                e.durationMs = 4200 + minutesAgo * 10;
+                e.latencyMs = 380;
+                e.status = status;
+                e.favorite = fav;
+                if (status == QLatin1String("failed")) {
+                    e.error = QStringLiteral("O serviço não respondeu a tempo.");
+                }
+                store.insert(e);
+            };
+            add(90, QStringLiteral("reuniao de planejamento com a equipe do G-Tran"), QStringLiteral("Reunião de planejamento com a equipe do GETRAN."), QStringLiteral("ok"), false, QStringLiteral("file"));
+            add(30, QString(), QString(), QStringLiteral("failed"), false);
+            add(12, QString(), QString(), QStringLiteral("no_speech"), false);
+            add(5, QStringLiteral("abri o G-Tran e conferi o Renac do condutor"), QStringLiteral("Abri o GETRAN e conferi o Renach do condutor."), QStringLiteral("ok"), true);
+            add(1, QStringLiteral("o processo ta parado desde segunda"), QStringLiteral("O processo está parado desde segunda."), QStringLiteral("ok"), false);
+        }
+    }
 
     int written = 0;
     if (capsule) {
