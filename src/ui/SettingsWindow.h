@@ -43,6 +43,10 @@ class SettingsBackend : public QObject
     /// acende o botão Aplicar — e o que o faz apagar sozinho quando o valor
     /// volta ao original, que é o ponto de esbarrar sem querer num controle.
     Q_PROPERTY(bool dirty READ isDirty NOTIFY dirtyChanged)
+    /// Muda a cada alteração do rascunho genérico: as ligações do QML com
+    /// `backend.v(chave, backend.revision)` se reavaliam por ela.
+    Q_PROPERTY(int revision READ revision NOTIFY changed)
+    Q_PROPERTY(QString version READ version CONSTANT)
 
 public:
     explicit SettingsBackend(QObject *parent = nullptr);
@@ -81,6 +85,16 @@ public:
     QStringList inputDeviceIds() const;
     QString statusMessage() const;
     bool isDirty() const;
+    int revision() const;
+    QString version() const;
+
+    /**
+     * Rascunho genérico das chaves da 0.2 (Apêndice F.1), por "Grupo/chave".
+     * Mesmo modelo das de 0.1.0: o QML escreve aqui, o Aplicar grava.
+     * Também aceita "PostProcess.<provedor>/baseUrl" e ".../model".
+     */
+    Q_INVOKABLE QVariant v(const QString &key, int revision = 0) const;
+    Q_INVOKABLE void setV(const QString &key, const QVariant &value);
 
     Q_INVOKABLE void setGroqKey(const QString &key);
     Q_INVOKABLE void clearGroqKey();
@@ -126,9 +140,12 @@ class SettingsWindow : public QObject
 {
     Q_OBJECT
 public:
-    explicit SettingsWindow(QObject *parent = nullptr);
+    /// @p initialPage é o nome de uma página (`transcricao`, `historico`…).
+    explicit SettingsWindow(QObject *parent = nullptr, const QString &initialPage = QString());
     ~SettingsWindow() override;
     void show();
+    /// Para a ferramenta de instantâneos.
+    QQuickView *view() const { return m_view; }
 
 private:
     QQuickView *m_view = nullptr;

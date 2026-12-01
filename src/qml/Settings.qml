@@ -1,458 +1,204 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 
 /*
  * Configurações. Roda no processo `--settings`, que não liga o layer-shell,
  * então esta é uma janela normal, com decoração e barra de tarefas.
+ *
+ * Desde a 0.2: navegação lateral, no visual das Configurações do Plasma
+ * (Kirigami + FormCard), segue o tema claro ou escuro sozinha. O modelo de
+ * rascunho é o de sempre: nada vai para o disco antes do Aplicar ou do OK.
+ * Histórico e Arquivo agem na hora; chaves de API têm botão próprio.
  */
-Rectangle {
+Item {
     id: root
-    color: palette.window
 
-    property int pad: 18
+    Kirigami.Theme.colorSet: Kirigami.Theme.Window
+    Kirigami.Theme.inherit: false
 
-    ScrollView {
-        id: scroller
+    /// Índice da página aberta; a ferramenta de instantâneos o muda por fora.
+    property int currentPage: 0
+
+    readonly property var pages: [
+        { key: "transcricao", title: "Transcrição", icon: "audio-input-microphone", source: "pages/PageTranscription.qml" },
+        { key: "modelos", title: "Modelos locais", icon: "drive-harddisk", source: "pages/PageModels.qml" },
+        { key: "ditado", title: "Ditado", icon: "input-keyboard", source: "pages/PageDictation.qml" },
+        { key: "vocabulario", title: "Vocabulário", icon: "accessories-dictionary", source: "pages/PageVocabulary.qml" },
+        { key: "pos", title: "Pós-processamento", icon: "tools-wizard", source: "pages/PagePostProcess.qml" },
+        { key: "historico", title: "Histórico", icon: "view-history", source: "pages/PageHistory.qml" },
+        { key: "arquivo", title: "Arquivo", icon: "document-open", source: "pages/PageFile.qml" },
+        { key: "audio", title: "Áudio", icon: "audio-volume-high", source: "pages/PageAudio.qml" },
+        { key: "colagem", title: "Colagem", icon: "edit-paste", source: "pages/PagePaste.qml" },
+        { key: "aplicativo", title: "Aplicativo", icon: "configure", source: "pages/PageApp.qml" }
+    ]
+
+    Component.onCompleted: {
+        if (typeof initialPage === "string" && initialPage !== "") {
+            for (var i = 0; i < pages.length; ++i) {
+                if (pages[i].key === initialPage) currentPage = i
+            }
+        }
+        sidebar.forceActiveFocus()
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: Kirigami.Theme.backgroundColor
+    }
+
+    RowLayout {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: statusArea.top
-        anchors.margins: 0
-        contentWidth: availableWidth
-        clip: true
+        anchors.bottom: footer.top
+        spacing: 0
 
-        ColumnLayout {
-            // availableWidth desconta a barra de rolagem; root.width não.
-            // Medido nesta janela: width=640, availableWidth=619,
-            // rightPadding=21 — a largura da barra. Com root.width a coluna
-            // ia até 640 e os 18px de root.pad ficavam POR BAIXO da barra
-            // (sobra real de −3px), então Apagar, Alterar atalho... e
-            // Autorizar... encostavam nela.
-            width: scroller.availableWidth
-            spacing: 0
+        // ---- Navegação lateral ------------------------------------------
+        Rectangle {
+            Layout.fillHeight: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+            Kirigami.Theme.colorSet: Kirigami.Theme.View
+            Kirigami.Theme.inherit: false
+            color: Kirigami.Theme.backgroundColor
 
-            // ---- Transcrição -------------------------------------------
-            Section {
-                title: "Transcrição"
-                Layout.fillWidth: true
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
 
                 RowLayout {
-                    Layout.fillWidth: true
-                    Label { text: "Serviço"; Layout.preferredWidth: 150 }
-                    ComboBox {
-                        id: providerBox
-                        Layout.fillWidth: true
-                        textRole: "label"
-                        valueRole: "id"
-                        model: [
-                            { id: "groq", label: "Groq (nuvem)" },
-                            { id: "cepify", label: "Whisper próprio" }
-                        ]
-                        Component.onCompleted: currentIndex = indexOfValue(backend.provider)
-                        onActivated: backend.provider = currentValue
-                        // Roda do mouse trocando o valor sem querer é um
-                        // clássico de formulário; desligada de propósito.
-                        WheelHandler { onWheel: (e) => e.accepted = true }
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: backend.provider === "groq"
-                    Label { text: "Modelo"; Layout.preferredWidth: 150 }
-                    ComboBox {
-                        Layout.fillWidth: true
-                        textRole: "label"
-                        valueRole: "id"
-                        model: [
-                            { id: "whisper-large-v3-turbo", label: "whisper-large-v3-turbo (rápido)" },
-                            { id: "whisper-large-v3", label: "whisper-large-v3 (mais preciso)" }
-                        ]
-                        Component.onCompleted: currentIndex = indexOfValue(backend.groqModel)
-                        onActivated: backend.groqModel = currentValue
-                        WheelHandler { onWheel: (e) => e.accepted = true }
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Label { text: "Idioma"; Layout.preferredWidth: 150 }
-                    ComboBox {
-                        Layout.fillWidth: true
-                        textRole: "label"
-                        valueRole: "id"
-                        // Vazio = detecção automática: o parâmetro é omitido.
-                        // A API espera ISO-639-1, então "pt", nunca "pt-BR".
-                        model: [
-                            { id: "", label: "Automático" },
-                            { id: "pt", label: "Português" },
-                            { id: "en", label: "Inglês" },
-                            { id: "es", label: "Espanhol" }
-                        ]
-                        Component.onCompleted: currentIndex = indexOfValue(backend.language)
-                        onActivated: backend.language = currentValue
-                        WheelHandler { onWheel: (e) => e.accepted = true }
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: backend.provider === "cepify"
-                    Label { text: "Endereço"; Layout.preferredWidth: 150 }
-                    TextField {
-                        Layout.fillWidth: true
-                        text: backend.cepifyBaseUrl
-                        placeholderText: "https://whisper.exemplo.com.br"
-                        onEditingFinished: backend.cepifyBaseUrl = text
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Label { text: "Vocabulário"; Layout.preferredWidth: 150 }
-                    TextField {
-                        Layout.fillWidth: true
-                        text: backend.hotwords
-                        placeholderText: "termos do seu domínio, separados por vírgula"
-                        onEditingFinished: backend.hotwords = text
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Label {
-                        text: "Substituições"
-                        Layout.preferredWidth: 150
-                        Layout.alignment: Qt.AlignTop
-                        topPadding: 6
+                    Layout.margins: Kirigami.Units.largeSpacing
+                    spacing: Kirigami.Units.smallSpacing
+                    Kirigami.Icon {
+                        source: "audio-input-microphone"
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
                     }
                     ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-                        TextArea {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 72
-                            wrapMode: TextEdit.Wrap
-                            text: backend.replacements
-                            placeholderText: "G-Tran, GTRAN, Getran = GETRAN"
-                            // onTextChanged, não editingFinished: o TextArea só
-                            // termina a edição ao perder o foco, e quem digita e
-                            // clica direto em OK perderia a regra.
-                            onTextChanged: backend.replacements = text
-                        }
-                        Label {
-                            Layout.fillWidth: true
-                            wrapMode: Text.Wrap
-                            opacity: 0.75
-                            font.pixelSize: 12
-                            text: "Uma regra por linha. Corrige o texto depois da transcrição, palavra inteira, sem diferenciar maiúsculas."
+                        spacing: 0
+                        Kirigami.Heading { level: 3; text: "Surr" }
+                        QQC2.Label {
+                            text: "versão " + backend.version
+                            opacity: 0.7
+                            font: Kirigami.Theme.smallFont
                         }
                     }
                 }
-            }
 
-            // ---- Credenciais -------------------------------------------
-            Section {
-                title: "Credenciais"
-                Layout.fillWidth: true
-
-                Label {
+                ListView {
+                    id: sidebar
                     Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    opacity: 0.75
-                    font.pixelSize: 12
-                    text: backend.walletAvailable
-                          ? "As chaves ficam no KWallet, nunca em arquivo de configuração. A variável de ambiente GROQ_API_KEY, se definida, tem prioridade sobre a carteira."
-                          : "O KWallet não está disponível. As chaves ficam num arquivo local com permissão restrita (0600)."
-                }
+                    Layout.fillHeight: true
+                    clip: true
+                    model: root.pages
+                    currentIndex: root.currentPage
+                    keyNavigationEnabled: true
+                    activeFocusOnTab: true
+                    onCurrentIndexChanged: root.currentPage = currentIndex
+                    Accessible.role: Accessible.List
+                    Accessible.name: "Seções das configurações"
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: backend.provider === "groq"
-                    Label { text: "Chave Groq"; Layout.preferredWidth: 150 }
-                    TextField {
-                        id: groqKeyField
-                        Layout.fillWidth: true
-                        echoMode: TextInput.Password
-                        placeholderText: backend.groqKeyFromEnvironment
-                                         ? "definida pela variável de ambiente"
-                                         : (backend.hasGroqKey ? "•••••••• (configurada)" : "gsk_…")
-                        enabled: !backend.groqKeyFromEnvironment
-                    }
-                    Button {
-                        text: "Salvar"
-                        enabled: groqKeyField.text.length > 0
-                        onClicked: { backend.setGroqKey(groqKeyField.text); groqKeyField.clear() }
-                    }
-                    Button {
-                        text: "Apagar"
-                        enabled: backend.hasGroqKey && !backend.groqKeyFromEnvironment
-                        onClicked: backend.clearGroqKey()
-                    }
-                }
-
-                Button {
-                    visible: backend.provider === "groq" && backend.legacyKeyAvailable()
-                             && !backend.hasGroqKey
-                    text: "Importar a chave do Sussurro"
-                    onClicked: backend.importLegacyKey()
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: backend.provider === "cepify"
-                    Label { text: "Chave"; Layout.preferredWidth: 150 }
-                    TextField {
-                        id: cepifyKeyField
-                        Layout.fillWidth: true
-                        echoMode: TextInput.Password
-                        placeholderText: backend.hasCepifyKey ? "•••••••• (configurada)" : "chave da API"
-                    }
-                    Button {
-                        text: "Salvar"
-                        enabled: cepifyKeyField.text.length > 0
-                        onClicked: { backend.setCepifyKey(cepifyKeyField.text); cepifyKeyField.clear() }
-                    }
-                }
-
-                Button {
-                    text: "Testar conexão"
-                    onClicked: backend.testProvider()
-                }
-            }
-
-            // ---- Áudio --------------------------------------------------
-            Section {
-                title: "Áudio"
-                Layout.fillWidth: true
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Label { text: "Microfone"; Layout.preferredWidth: 150 }
-                    ComboBox {
-                        Layout.fillWidth: true
-                        model: ["Padrão do sistema"].concat(backend.inputDevices)
-                        Component.onCompleted: {
-                            var i = backend.inputDeviceIds.indexOf(backend.inputDeviceId)
-                            currentIndex = i < 0 ? 0 : i + 1
+                    delegate: QQC2.ItemDelegate {
+                        required property var modelData
+                        required property int index
+                        width: ListView.view.width
+                        highlighted: ListView.isCurrentItem
+                        icon.name: modelData.icon
+                        text: modelData.title
+                        onClicked: {
+                            sidebar.currentIndex = index
+                            sidebar.forceActiveFocus()
                         }
-                        onActivated: backend.inputDeviceId =
-                            currentIndex === 0 ? "" : backend.inputDeviceIds[currentIndex - 1]
-                        WheelHandler { onWheel: (e) => e.accepted = true }
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Label { text: "Duração mínima"; Layout.preferredWidth: 150 }
-                    SpinBox {
-                        from: 0; to: 2000; stepSize: 50
-                        value: backend.minimumHoldMs
-                        onValueModified: backend.minimumHoldMs = value
-                        textFromValue: (v) => v + " ms"
-                        WheelHandler { onWheel: (e) => e.accepted = true }
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        opacity: 0.7
-                        font.pixelSize: 11
-                        text: "Toques mais curtos que isso são descartados sem chamar a API."
+                        Accessible.name: modelData.title
                     }
                 }
             }
+        }
 
-            // ---- Atalho e colagem ---------------------------------------
-            Section {
-                title: "Atalho e colagem"
-                Layout.fillWidth: true
+        Kirigami.Separator { Layout.fillHeight: true }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    Label {
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        text: "O atalho é gerenciado pelo sistema. Sugestão inicial: Pause/Break."
-                    }
-                    Button {
-                        text: "Alterar atalho…"
-                        onClicked: backend.configureShortcut()
-                    }
-                }
-
-                CheckBox {
-                    text: "Colar automaticamente onde o cursor estiver"
-                    checked: backend.autoPaste
-                    onToggled: backend.autoPaste = checked
-                }
-
-                CheckBox {
-                    text: "Usar Ctrl+Shift+V (colagem em terminais)"
-                    checked: backend.terminalPaste
-                    onToggled: backend.terminalPaste = checked
-                    enabled: backend.autoPaste
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Label {
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        opacity: 0.75
-                        font.pixelSize: 12
-                        text: "A colagem automática usa o portal do sistema. A autorização é pedida uma vez e fica guardada."
-                    }
-                    Button {
-                        text: "Autorizar…"
-                        onClicked: backend.authorizePaste()
-                    }
-                }
-            }
-
-            // ---- Aplicativo ----------------------------------------------
-            Section {
-                title: "Aplicativo"
-                Layout.fillWidth: true
-
-                CheckBox {
-                    text: "Iniciar com a sessão"
-                    checked: backend.autostart
-                    onToggled: backend.autostart = checked
-                }
-                CheckBox {
-                    text: "Modo de depuração: manter os arquivos de áudio"
-                    checked: backend.debugKeepAudio
-                    onToggled: backend.debugKeepAudio = checked
-                }
-                Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    opacity: 0.7
-                    font.pixelSize: 11
-                    text: "Por padrão o áudio é apagado logo após a transcrição, e nem o áudio nem o texto vão para os logs."
-                }
-            }
-
-            Item { Layout.preferredHeight: 8 }
+        // ---- Página -----------------------------------------------------
+        Loader {
+            id: pageLoader
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            // Carrega só a página aberta: a do Histórico, por exemplo, abre o
+            // banco; não há por que fazer isso ao abrir a janela em outra.
+            source: root.pages[root.currentPage].source
+            // O conteúdo da página nunca desenha por cima do rodapé (medido
+            // nos instantâneos de 760×520: o cartão vazava por baixo dele).
+            clip: true
         }
     }
 
-    // Barra de status: uma linha, sempre visível, sem diálogo modal.
+    // Fundo opaco do rodapé inteiro (mensagem + botões), por cima da página.
     Rectangle {
-        id: statusArea
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: footer.top
-        // Altura zero quando escondida: com a barra ancorada ao rodapé, uma
-        // altura residual viraria uma faixa vazia acima dos botões.
-        height: visible ? statusLabel.implicitHeight + 20 : 0
-        visible: backend.statusMessage !== ""
-        color: Qt.rgba(palette.highlight.r, palette.highlight.g, palette.highlight.b, 0.14)
-
-        Label {
-            id: statusLabel
-            anchors.fill: parent
-            anchors.margins: 10
-            wrapMode: Text.Wrap
-            text: backend.statusMessage
-        }
+        anchors.fill: footer
+        z: 9
+        color: Kirigami.Theme.backgroundColor
     }
 
-    /*
-     * Rodapé fixo: OK | Aplicar | Cancelar.
-     *
-     * A ordem é a do estilo da plataforma, medida nesta máquina com um
-     * QDialogButtonBox(Ok|Apply|Cancel) — o Breeze devolve OK, Aplicar,
-     * Cancelar da esquerda para a direita. O usuário acha o botão pela
-     * posição, então divergir disso custa mais do que parece.
-     *
-     * Nada nesta tela vai para o disco antes do Aplicar ou do OK, então
-     * Cancelar (e o X da janela) só precisa fechar: não há o que desfazer.
-     */
-    Rectangle {
+    // Barra de status + rodapé fixo.
+    ColumnLayout {
         id: footer
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: footerRow.implicitHeight + 24
-        color: palette.window
+        spacing: 0
+        z: 10
 
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            height: 1
-            color: Qt.rgba(palette.text.r, palette.text.g, palette.text.b, 0.12)
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            visible: backend.statusMessage !== ""
+            text: backend.statusMessage
+            type: Kirigami.MessageType.Information
+            showCloseButton: true
         }
 
-        RowLayout {
-            id: footerRow
-            anchors.fill: parent
-            anchors.topMargin: 12
-            anchors.bottomMargin: 12
-            anchors.leftMargin: root.pad
-            anchors.rightMargin: root.pad
-            spacing: 8
+        Kirigami.Separator { Layout.fillWidth: true }
 
-            Label {
+        /*
+         * OK | Aplicar | Cancelar, na ordem do estilo da plataforma (medida
+         * com um QDialogButtonBox(Ok|Apply|Cancel): o Breeze põe OK, Aplicar,
+         * Cancelar da esquerda para a direita).
+         *
+         * Nada destas páginas vai para o disco antes do Aplicar ou do OK, então
+         * Cancelar (e o X da janela) só precisa fechar.
+         */
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 opacity: 0.75
-                font.pixelSize: 11
+                font: Kirigami.Theme.smallFont
                 text: backend.dirty ? "Há alterações não aplicadas." : ""
             }
-
-            Button {
+            QQC2.Button {
                 text: "OK"
+                icon.name: "dialog-ok"
                 // applyAndClose, não apply + Qt.quit: sair na mesma linha
                 // descarta o aviso ao daemon antes de ele ir para o socket.
                 onClicked: backend.applyAndClose()
             }
-            Button {
+            QQC2.Button {
                 text: "Aplicar"
+                icon.name: "dialog-ok-apply"
                 // Acende só quando o rascunho difere do gravado, e apaga
-                // sozinho se o valor voltar ao que era: é o que denuncia um
-                // controle esbarrado sem querer.
+                // sozinho se o valor voltar ao que era.
                 enabled: backend.dirty
                 onClicked: backend.apply()
             }
-            Button {
+            QQC2.Button {
                 text: "Cancelar"
+                icon.name: "dialog-cancel"
                 onClicked: Qt.quit()
             }
-        }
-    }
-
-    // Cabeçalho + conteúdo recuado. O conteúdo vai para o layout interno
-    // via default property, para herdar as margens sem repeti-las em cada item.
-    component Section: ColumnLayout {
-        id: section
-        property string title: ""
-        default property alias content: inner.data
-        spacing: 8
-
-        Item { Layout.preferredHeight: 10 }
-        Label {
-            text: section.title
-            font.bold: true
-            font.pixelSize: 14
-            Layout.leftMargin: root.pad
-            Layout.rightMargin: root.pad
-        }
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.leftMargin: root.pad
-            Layout.rightMargin: root.pad
-            Layout.preferredHeight: 1
-            color: Qt.rgba(palette.text.r, palette.text.g, palette.text.b, 0.12)
-        }
-        ColumnLayout {
-            id: inner
-            Layout.fillWidth: true
-            Layout.leftMargin: root.pad
-            Layout.rightMargin: root.pad
-            spacing: 10
         }
     }
 }

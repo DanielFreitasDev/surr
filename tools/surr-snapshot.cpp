@@ -1,0 +1,218 @@
+/*
+ * surr-snapshot — renderiza cada página das Configurações em PNG, sem tela.
+ *
+ *   surr-snapshot <pasta-de-saída> [--tema claro|escuro] [--tamanho LxA]
+ *                 [--paginas a,b,c] [--capsula]
+ *
+ * Roda com QT_QPA_PLATFORM=offscreen (posto aqui, se ninguém pôs) e XDG
+ * isolados por quem chama; nada do usuário é lido nem gravado. Sai com
+ * código diferente de zero se o QML emitir qualquer aviso ou erro: é o check
+ * `qml` do verificar.sh.
+ *
+ * Com --capsula, renderiza a cápsula em cada estado (Hidden fica de fora).
+ */
+#include "OverlayController.h"
+#include "SecretStore.h"
+#include "SettingsWindow.h"
+
+
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
+#include <QImage>
+#include <QQuickItem>
+#include <QQuickView>
+#include <QQuickWindow>
+#include <QTimer>
+
+#include <chrono>
+#include <cstdio>
+#include <functional>
+
+namespace {
+QStringList g_problems;
+
+void handler(QtMsgType type, const QMessageLogContext &ctx, const QString &msg)
+{
+    const bool fromQml = (ctx.file && (QByteArray(ctx.file).startsWith("qrc:") || QByteArray(ctx.file).startsWith("file:")))
+        || msg.contains(QLatin1String("qrc:/")) || msg.contains(QLatin1String(".qml"));
+    if (type >= QtWarningMsg && fromQml) {
+        g_problems << msg;
+    }
+    std::fprintf(stderr, "%s\n", qPrintable(msg));
+}
+
+void settle(int ms)
+{
+    // Deixa animações, carregamento e layout assentarem antes da captura.
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+    while (std::chrono::steady_clock::now() < until) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    }
+}
+} // namespace
+
+int main(int argc, char **argv)
+{
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
+    qputenv("QT_QUICK_CONTROLS_STYLE", "org.kde.desktop");
+
+    // XDG isolado sempre, criado aqui: a ferramenta nunca lê nem grava a
+    // configuração do usuário. O tema entra por um kdeglobals com o esquema de
+    // cores, que é o que o tema da plataforma do KDE lê na sessão de verdade
+    // (só trocar a paleta do aplicativo não chega ao Kirigami — medido: o
+    // escuro saía branco).
+    QString theme = QStringLiteral("claro");
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (qstrcmp(argv[i], "--tema") == 0) {
+            theme = QString::fromLocal8Bit(argv[i + 1]);
+        }
+    }
+    QTemporaryDir isolated;
+    const QString config = isolated.path() + QStringLiteral("/config");
+    QDir().mkpath(config);
+    QDir().mkpath(isolated.path() + QStringLiteral("/data"));
+    qputenv("XDG_CONFIG_HOME", QFile::encodeName(config));
+    qputenv("XDG_DATA_HOME", QFile::encodeName(isolated.path() + QStringLiteral("/data")));
+    qputenv("QT_QPA_PLATFORMTHEME", "kde");
+    const QString scheme = theme == QLatin1String("escuro") ? QStringLiteral("BreezeDark") : QStringLiteral("BreezeLight");
+    QFile::copy(QStringLiteral("/usr/share/color-schemes/%1.colors").arg(scheme), config + QStringLiteral("/kdeglobals"));
+    QFile::setPermissions(config + QStringLiteral("/kdeglobals"), QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    {
+        QFile g(config + QStringLiteral("/kdeglobals"));
+        if (g.open(QIODevice::Append)) {
+            g.write("\n[General]\nColorScheme=" + scheme.toUtf8() + "\n");
+        }
+    }
+    qInstallMessageHandler(handler);
+    QApplication app(argc, argv);
+    QApplication::setApplicationName(QStringLiteral("surr-snapshot"));
+    // Ferramenta de teste nunca toca no KWallet: um aplicativo desconhecido
+    // pode disparar o diálogo de acesso da carteira, e não há quem clique.
+    surr::SecretStore::forceFileFallback(true);
+
+    const QStringList args = app.arguments().mid(1);
+    if (args.isEmpty()) {
+        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula]\n");
+        return 2;
+    }
+    const QString outDir = args.first();
+    QDir().mkpath(outDir);
+    QSize size(980, 700);
+    QStringList pages;
+    bool capsule = false;
+    for (int i = 1; i < args.size(); ++i) {
+        if (args[i] == QLatin1String("--tema") && i + 1 < args.size()) {
+            ++i; // já lido antes do QApplication
+        } else if (args[i] == QLatin1String("--tamanho") && i + 1 < args.size()) {
+            const QStringList wh = args[++i].split(QLatin1Char('x'));
+            size = QSize(wh.value(0).toInt(), wh.value(1).toInt());
+        } else if (args[i] == QLatin1String("--paginas") && i + 1 < args.size()) {
+            pages = args[++i].split(QLatin1Char(','), Qt::SkipEmptyParts);
+        } else if (args[i] == QLatin1String("--capsula")) {
+            capsule = true;
+        }
+    }
+
+
+    int written = 0;
+    if (capsule) {
+        surr::OverlayController overlay;
+        if (!overlay.initialize()) {
+            return 1;
+        }
+        const QList<QPair<QString, std::function<void()>>> states{
+            {QStringLiteral("1-preparando"), [&] { overlay.beginRecording(); }},
+            {QStringLiteral("2-gravando"), [&] { overlay.markLive(); overlay.setLevel(0.7f); }},
+            {QStringLiteral("3-transcrevendo"), [&] { overlay.showTranscribing(); }},
+            {QStringLiteral("4-pronto"), [&] { overlay.showSuccess(QStringLiteral("Pronto")); }},
+            {QStringLiteral("5-erro"), [&] { overlay.showError(QStringLiteral("A Groq recusou a chave de API.")); }},
+            {QStringLiteral("6-carregando-modelo"), [&] { overlay.showLoadingModel(); }},
+            {QStringLiteral("7-refinando"), [&] { overlay.showRefining(); }},
+            {QStringLiteral("8-aviso"), [&] { overlay.showNotice(QStringLiteral("Não ouvi fala")); }},
+        };
+        for (const auto &[name, enter] : states) {
+            enter();
+            settle(700);
+            QQuickWindow *w = nullptr;
+            for (QWindow *win : QGuiApplication::allWindows()) {
+                if (auto *qw = qobject_cast<QQuickWindow *>(win)) {
+                    w = qw;
+                }
+            }
+            if (!w) {
+                g_problems << QStringLiteral("a cápsula não criou janela");
+                break;
+            }
+            const QImage img = w->grabWindow();
+            if (img.save(outDir + QStringLiteral("/capsula-%1.png").arg(name))) {
+                ++written;
+            }
+        }
+    } else {
+        const QStringList all{QStringLiteral("transcricao"), QStringLiteral("modelos"), QStringLiteral("ditado"),
+                              QStringLiteral("vocabulario"), QStringLiteral("pos"), QStringLiteral("historico"),
+                              QStringLiteral("arquivo"), QStringLiteral("audio"), QStringLiteral("colagem"),
+                              QStringLiteral("aplicativo")};
+        surr::SettingsWindow window;
+        QQuickView *view = window.view();
+        view->resize(size);
+        view->show();
+        settle(800);
+        if (!view->rootObject()) {
+            std::fprintf(stderr, "a janela não carregou\n");
+            return 1;
+        }
+        for (int i = 0; i < all.size(); ++i) {
+            if (!pages.isEmpty() && !pages.contains(all[i])) {
+                continue;
+            }
+            view->rootObject()->setProperty("currentPage", i);
+            settle(700);
+            if (qEnvironmentVariableIsSet("SURR_SNAPSHOT_ONDE")) {
+                // Diagnóstico: quais itens visíveis cobrem um ponto da janela.
+                const QStringList xy = qEnvironmentVariable("SURR_SNAPSHOT_ONDE").split(QLatin1Char(','));
+                const QPointF pt(xy.value(0).toDouble(), xy.value(1).toDouble());
+                std::function<void(QQuickItem *, int)> walk = [&](QQuickItem *it, int depth) {
+                    if (!it->isVisible()) {
+                        return;
+                    }
+                    const QRectF r = it->mapRectToScene(QRectF(0, 0, it->width(), it->height()));
+                    if (r.contains(pt)) {
+                        std::fprintf(stderr, "%*s%s %s z=%g clip=%d (%g,%g %gx%g)\n", depth, "", it->metaObject()->className(),
+                                     qPrintable(it->objectName()), it->z(), it->clip(), r.x(), r.y(), r.width(), r.height());
+                    }
+                    for (QQuickItem *c : it->childItems()) {
+                        walk(c, depth + 1);
+                    }
+                };
+                walk(view->contentItem(), 0);
+            }
+            const QImage img = view->grabWindow();
+            const QString file = outDir + QStringLiteral("/%1-%2-%3x%4.png")
+                                              .arg(i + 1, 2, 10, QLatin1Char('0'))
+                                              .arg(all[i] + QLatin1Char('-') + theme)
+                                              .arg(size.width())
+                                              .arg(size.height());
+            if (img.isNull() || !img.save(file)) {
+                g_problems << QStringLiteral("não foi possível salvar %1").arg(file);
+            } else {
+                ++written;
+            }
+        }
+    }
+
+    std::printf("%d imagem(ns) em %s\n", written, qPrintable(outDir));
+    if (!g_problems.isEmpty()) {
+        std::printf("FALHOU: %lld aviso(s) do QML\n", qlonglong(g_problems.size()));
+        for (const QString &p : std::as_const(g_problems)) {
+            std::printf("  %s\n", qPrintable(p));
+        }
+        return 1;
+    }
+    std::printf("sem avisos do QML\n");
+    return 0;
+}
