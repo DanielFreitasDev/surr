@@ -131,13 +131,13 @@ teclado:
 
 ### Kubuntu 26.04 LTS · Intel ou AMD de 64 bits (amd64)
 
-**[Baixar o surr 0.2.1 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.2.1/surr_0.2.1-1_amd64.deb)**
+**[Baixar o surr 0.3.0 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.3.0/surr_0.3.0-1_amd64.deb)**
 
 Abra um terminal na pasta em que salvou o arquivo e instale com o APT. Ele
 busca as dependências e registra o Surr no menu de aplicativos do Plasma.
 
 ```bash
-sudo apt install ./surr_0.2.1-1_amd64.deb
+sudo apt install ./surr_0.3.0-1_amd64.deb
 ```
 
 Abra **Surr** pelo menu de aplicativos na sessão **Plasma (Wayland)**. Ele
@@ -153,7 +153,7 @@ arquivo pelo APT e abra o aplicativo novamente. Para desinstalar, desmarque
 na sua conta de usuário.
 
 A release também oferece o código-fonte completo, a soma SHA-256 e as
-instruções para conferir a origem do pacote. [Arquivos da versão 0.2.1](https://github.com/DanielFreitasDev/surr/releases/tag/v0.2.1)
+instruções para conferir a origem do pacote. [Arquivos da versão 0.3.0](https://github.com/DanielFreitasDev/surr/releases/tag/v0.3.0)
 
 <details>
 <summary>Já uso o Surr compilado em <code>~/.local</code>. Como migrar?</summary>
@@ -501,7 +501,7 @@ portais XDG, as APIs oficiais que o Plasma oferece para isso.
 | 🖥️ Motor local | `surr-engine`, processo à parte com a [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (ggml + Vulkan), falando JSON por linha |
 | 🔇 Detector de fala | Silero VAD v6.2 (1,2 MB, embutido), no mesmo motor, sempre na CPU |
 | 📜 Histórico | SQLite (Qt Sql) com busca FTS5 sem acento |
-| 🪟 Configurações | Qt Quick com controles próprios (QtQuick.Templates) e a identidade do banner; claro e escuro do sistema; barra lateral com o desfoque do KWin |
+| 🪟 Configurações | Qt Quick com controles próprios (QtQuick.Templates) e a identidade do banner; claro e escuro do sistema; sem a moldura do sistema, com sombra e desfoque do KWin |
 
 <details>
 <summary><b>Por que precisa do portal para tudo</b></summary>
