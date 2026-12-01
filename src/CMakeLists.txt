@@ -29,6 +29,9 @@ add_library(surr_core STATIC
     core/CustomWords.cpp
     core/TextPipeline.cpp
     core/UserHook.cpp
+    core/LlmClient.cpp
+    core/PromptLibrary.cpp
+    core/PostProcessor.cpp
     core/catalog/catalog.qrc
 
     # Cabeçalhos com Q_OBJECT precisam constar aqui: o AUTOMOC só gera o moc
@@ -45,6 +48,8 @@ add_library(surr_core STATIC
     core/LocalProvider.h
     core/VadAnalyzer.h
     core/UserHook.h
+    core/LlmClient.h
+    core/PostProcessor.h
 )
 
 target_include_directories(surr_core PUBLIC
@@ -216,3 +221,8 @@ target_link_libraries(surr-probe-history PRIVATE surr_store)
 # Instantâneos das Configurações e da cápsula, sem tela (check `qml`).
 add_executable(surr-snapshot ${CMAKE_SOURCE_DIR}/tools/surr-snapshot.cpp)
 target_link_libraries(surr-snapshot PRIVATE surr_ui KF6::ColorScheme KF6::ConfigCore)
+
+# Pós-processamento pela mesma via do daemon: uma frase, a lista de modelos ou
+# a avaliação fixa de tools/eval/.
+add_executable(surr-probe-llm ${CMAKE_SOURCE_DIR}/tools/surr-probe-llm.cpp)
+target_link_libraries(surr-probe-llm PRIVATE surr_platform)
