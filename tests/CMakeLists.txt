@@ -90,3 +90,8 @@ ecm_add_test(DictationStateMachineStagesTest.cpp
 ecm_add_test(ShortcutListTest.cpp
     TEST_NAME shortcutlist
     LINK_LIBRARIES surr_platform Qt6::Test)
+
+# 0.2: o histórico (surr_store só linka Qt6::Core e Qt6::Sql).
+ecm_add_test(HistoryStoreTest.cpp
+    TEST_NAME historystore
+    LINK_LIBRARIES surr_store Qt6::Sql Qt6::Test)

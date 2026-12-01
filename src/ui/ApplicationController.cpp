@@ -15,6 +15,7 @@
 #include "ControlClient.h"
 #include "GlobalShortcutManager.h"
 #include "GroqProvider.h"
+#include "HistoryStore.h"
 #include "OverlayController.h"
 #include "ProxyResolver.h"
 #include "RemoteDesktopSession.h"
@@ -87,6 +88,18 @@ struct ApplicationController::Private {
     /// "Copiar última transcrição" em curso: a entrega é só cópia, e a
     /// colagem automática volta ao que estava quando ela termina.
     bool copyingLast = false;
+
+    HistoryStore *history = nullptr;
+    QTimer *retention = nullptr;
+    /// Do ciclo em curso, para o registro do histórico. Nunca vai ao log.
+    struct Cycle {
+        QString rawText;
+        QString provider;
+        QString model;
+        qint64 latencyMs = 0;
+        QString error;
+        bool recorded = false;
+    } cycle;
 
     bool shuttingDown = false;
     int eisRetries = 0;
@@ -167,6 +180,27 @@ bool ApplicationController::start()
     d->downloader = new ModelDownloader(d->nam, this);
     d->downloader->setAllowedHosts(d->models->catalog().allowedHosts());
     d->models->refresh();
+
+    // Histórico: um erro aqui nunca derruba o ditado — sem banco, o ciclo
+    // segue igual ao da 0.1.0 (áudio apagado depois do envio).
+    d->history = new HistoryStore(this);
+    if (!d->history->open()) {
+        qCWarning(SURR_APP) << "histórico indisponível; os ditados seguem sem registro";
+    }
+    // Limpeza fora do ditado: 1 min depois da partida e a cada 6 h; se um
+    // ciclo estiver em curso, fica para a próxima.
+    auto runRetention = [this] {
+        if (!d->machine->isBusy() && d->history->isOpen()) {
+            d->history->applyRetention(QDateTime::currentDateTimeUtc(), d->settings->historyTextRetentionDays(),
+                                       d->settings->historyAudioRetentionDays(),
+                                       qint64(d->settings->historyAudioMaxMb()) * 1024 * 1024);
+        }
+    };
+    d->retention = new QTimer(this);
+    d->retention->setInterval(6 * 60 * 60 * 1000);
+    connect(d->retention, &QTimer::timeout, this, runRetention);
+    d->retention->start();
+    QTimer::singleShot(60'000, this, runRetention);
 
     d->session = new RemoteDesktopSession(this);
     d->clipboard = new ClipboardManager(this);
@@ -335,6 +369,7 @@ bool ApplicationController::start()
 
     // ---- Máquina de estados -------------------------------------------
     connect(d->machine, &DictationStateMachine::startCaptureRequested, this, [this](quint64 id) {
+        d->cycle = Private::Cycle();
         d->speechMs = -1;
         d->trimmedPath.clear();
         d->notice.clear();
@@ -444,7 +479,15 @@ bool ApplicationController::start()
         connect(provider, &ITranscriptionProvider::finished, this,
                 [this](const TranscriptionResult &result) {
                     d->notice = result.notice;
-                    cleanupAudio();
+                    d->cycle.rawText = result.text;
+                    d->cycle.provider = result.provider;
+                    d->cycle.model = result.model;
+                    d->cycle.latencyMs = result.latency.count();
+                    // Com histórico, o áudio vai para ele na hora do registro;
+                    // sem histórico, é apagado já, como na 0.1.0.
+                    if (!historyActive()) {
+                        cleanupAudio();
+                    }
                     // Lido a cada ciclo, sem cópia guardada: assim a regra
                     // nova vale no ditado seguinte ao reloadSettings, sem
                     // depender do applyLiveSettings().
@@ -453,6 +496,12 @@ bool ApplicationController::start()
                 });
         connect(provider, &ITranscriptionProvider::failed, this,
                 [this](const TranscriptionFailure &failure) {
+                    d->cycle.error = failure.message;
+                    if (d->active) {
+                        d->cycle.provider = d->active->id();
+                    }
+                    // Falha com áudio guardado: dá para retranscrever depois.
+                    record(QStringLiteral("failed"), QString());
                     cleanupAudio();
                     d->machine->onTranscriptionFailed(failure.message);
                 });
@@ -473,6 +522,10 @@ bool ApplicationController::start()
         d->machine->onPostProcessFailed(d->notice);
     });
 
+    // O registro vem ANTES da entrega (conexão feita antes da do
+    // DeliveryCoordinator): uma colagem que falhe não perde nada.
+    connect(d->machine, &DictationStateMachine::deliveryRequested, this,
+            [this](quint64, const QString &text) { record(QStringLiteral("ok"), text); });
     connect(d->machine, &DictationStateMachine::deliveryRequested, d->delivery,
             &DeliveryCoordinator::deliver);
     connect(d->delivery, &DeliveryCoordinator::finished, this,
@@ -509,6 +562,11 @@ bool ApplicationController::start()
             });
     connect(d->machine, &DictationStateMachine::cycleAborted, this,
             [this](quint64, DictationStateMachine::AbortReason reason, const QString &message) {
+                // "Sem fala" vira registro com o áudio, para o usuário poder
+                // conferir o que foi descartado; antes de o áudio ser apagado.
+                if (reason == DictationStateMachine::AbortReason::NoSpeech) {
+                    record(QStringLiteral("no_speech"), QString());
+                }
                 cleanupAudio();
                 d->tray->setStatus(TrayIcon::Status::Idle);
                 using Reason = DictationStateMachine::AbortReason;
@@ -586,6 +644,51 @@ void ApplicationController::wireModels()
                                     true);
                 }
             });
+}
+
+bool ApplicationController::historyActive() const
+{
+    return d->history && d->history->isOpen() && !d->history->isReadOnly() && d->settings->historyEnabled()
+        && !d->settings->historyPaused();
+}
+
+void ApplicationController::record(const QString &status, const QString &finalText)
+{
+    if (!historyActive() || d->cycle.recorded) {
+        return;
+    }
+    d->cycle.recorded = true;
+    const QString wav = d->recorder->currentPath();
+    HistoryEntry e;
+    e.createdAt = QDateTime::currentDateTimeUtc();
+    e.source = QStringLiteral("dictation");
+    e.rawText = d->cycle.rawText;
+    e.finalText = finalText;
+    e.provider = !d->cycle.provider.isEmpty() ? d->cycle.provider : (d->active ? d->active->id() : QString());
+    e.model = d->cycle.model;
+    if (e.model.isEmpty()) {
+        // Falha antes da resposta: o modelo é o que estava configurado.
+        e.model = d->active == d->local ? d->local->modelId()
+            : d->active == d->groq      ? d->settings->groqModel()
+                                        : QString();
+    }
+    e.language = d->settings->language();
+    const qint64 size = QFileInfo(wav).size();
+    e.durationMs = size > 44 ? (size - 44) / 32 : 0;
+    e.speechMs = d->speechMs;
+    e.latencyMs = d->cycle.latencyMs;
+    e.status = status;
+    e.error = d->cycle.error;
+    // A gravação original (não o recorte do VAD): permite retranscrever sem
+    // VAD depois. Sem "guardar áudio", o arquivo segue o caminho de sempre.
+    if (d->settings->historyKeepAudio() && QFile::exists(wav)) {
+        e.audioFile = d->history->adoptRecording(wav, e.createdAt);
+    }
+    if (d->history->insert(e) > 0) {
+        Q_EMIT historyChanged();
+    } else {
+        qCWarning(SURR_APP) << "não foi possível registrar o ditado no histórico";
+    }
 }
 
 void ApplicationController::finishCycle(quint64 runId, const QString &result)
@@ -791,13 +894,21 @@ void ApplicationController::setHistoryPaused(bool paused)
 
 void ApplicationController::copyLastTranscription()
 {
-    if (d->lastText.isEmpty() || d->machine->isBusy()) {
+    // Do histórico quando existe (sobrevive a reinícios); senão, da memória.
+    QString text = d->lastText;
+    if (d->history && d->history->isOpen()) {
+        const QString fromHistory = d->history->lastOk().finalText;
+        if (!fromHistory.isEmpty()) {
+            text = fromHistory;
+        }
+    }
+    if (text.isEmpty() || d->machine->isBusy()) {
         return;
     }
     // Só cópia: nunca colar sozinho algo que o usuário não acabou de ditar.
     d->copyingLast = true;
     d->delivery->setAutoPaste(false);
-    d->delivery->deliver(0, d->lastText);
+    d->delivery->deliver(0, text);
 }
 
 void ApplicationController::shutdown()

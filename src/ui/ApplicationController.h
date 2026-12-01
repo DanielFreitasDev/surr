@@ -102,6 +102,11 @@ private:
     void wirePortal();
     void wireModels();
     void finishCycle(quint64 runId, const QString &result);
+    /// O histórico está ligado, aberto, gravável e não pausado.
+    bool historyActive() const;
+    /// Grava o ciclo em curso no histórico (uma vez por ciclo): `ok` antes
+    /// da entrega, `failed` e `no_speech` com o áudio. Nunca derruba o ditado.
+    void record(const QString &status, const QString &finalText);
 
     struct Private;
     Private *d;
