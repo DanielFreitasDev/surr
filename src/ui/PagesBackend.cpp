@@ -500,7 +500,11 @@ bool HistoryModel::exportEntry(qlonglong id, const QString &fileUrl)
     const QString content = path.endsWith(QLatin1String(".md"))
         ? QStringLiteral("# Ditado de %1\n\n%2\n").arg(when, e.finalText)
         : e.finalText + QLatin1Char('\n');
-    f.write(content.toUtf8());
+    const QByteArray bytes = content.toUtf8();
+    if (f.write(bytes) != bytes.size() || !f.flush()) {
+        Q_EMIT notice(QStringLiteral("Não foi possível gravar o arquivo."));
+        return false;
+    }
     Q_EMIT notice(QStringLiteral("Exportado para %1.").arg(QFileInfo(path).fileName()));
     return true;
 }
@@ -660,7 +664,12 @@ bool FileBackend::save(const QString &fileUrl)
         Q_EMIT changed();
         return false;
     }
-    f.write(FileTranscriber::render(d->result, FileTranscriber::formatFromPath(path), d->fileName).toUtf8());
+    const QByteArray bytes = FileTranscriber::render(d->result, FileTranscriber::formatFromPath(path), d->fileName).toUtf8();
+    if (f.write(bytes) != bytes.size() || !f.flush()) {
+        d->error = QStringLiteral("Não foi possível gravar o arquivo.");
+        Q_EMIT changed();
+        return false;
+    }
     return true;
 }
 
