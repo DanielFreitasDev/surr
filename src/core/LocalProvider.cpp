@@ -236,8 +236,12 @@ void LocalProvider::ensureLoaded(std::function<void(bool ok, const QString &code
         } else {
             // O motor descarrega o modelo anterior antes de carregar outro:
             // depois de uma falha, nada está carregado (achado da revisão da 0.2).
+            const bool was = d->loaded;
             d->loaded = false;
             d->loadedKey.clear();
+            if (was) {
+                Q_EMIT self->loadedChanged(false, QString());
+            }
             qCWarning(SURR_ENGINE) << "falha ao carregar o modelo local:" << r.code << r.message;
         }
         const auto waiting = std::move(d->waitingLoad);
@@ -320,6 +324,7 @@ void LocalProvider::startTranscription()
                     // (sem isto ele seguia na CPU até o descarregamento ocioso).
                     d->loaded = false;
                     d->loadedKey.clear();
+                    Q_EMIT self->loadedChanged(false, QString());
                 }
                 result.notice = !d->notice.isEmpty() ? d->notice : d->loadNotice;
                 d->loadNotice.clear();

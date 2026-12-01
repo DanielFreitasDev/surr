@@ -417,6 +417,17 @@ void LlmClientTest::hardeningFromTheReview()
                        QStringLiteral("k"), [&](const QStringList &, const QString &) { done = true; });
     QVERIFY(QTest::qWaitFor([&] { return done; }, 10000));
     QVERIFY(int(server->requests.size()) - pagesBefore <= 2);
+
+    // Lista de modelos por http remoto com chave: recusa sem enviar (e sem
+    // usar a função de laço depois de soltá-la — achado da segunda rodada).
+    QString error;
+    bool listed = false;
+    const int beforeList = int(server->requests.size());
+    client->listModels(*LlmProfiles::find(QStringLiteral("custom-openai")), QStringLiteral("http://192.0.2.10/v1"),
+                       QStringLiteral("k"), [&](const QStringList &, const QString &e) { error = e; listed = true; });
+    QVERIFY(listed);
+    QVERIFY(error.contains(QStringLiteral("https")));
+    QCOMPARE(int(server->requests.size()), beforeList);
 }
 
 QTEST_GUILESS_MAIN(LlmClientTest)

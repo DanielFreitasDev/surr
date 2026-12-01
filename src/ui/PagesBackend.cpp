@@ -836,6 +836,11 @@ void PostProcessBackend::test(const QString &text)
     c.baseUrl = d->draft->v(QStringLiteral("PostProcess.%1/baseUrl").arg(c.providerId)).toString();
     c.model = d->draft->v(QStringLiteral("PostProcess.%1/model").arg(c.providerId)).toString();
     c.apiKey = d->secrets->read(SecretStore::llmKeyName(c.providerId));
+    // Como o ditado (Services::postProcessConfig): a Groq aceita a chave da
+    // transcrição quando não há uma própria e o endereço é o padrão.
+    if (c.apiKey.isEmpty() && c.providerId == QLatin1String("groq") && c.baseUrl.trimmed().isEmpty()) {
+        c.apiKey = d->secrets->groqApiKey();
+    }
     const QString promptId = d->draft->v(QStringLiteral("PostProcess/prompt")).toString();
     c.promptName = promptId;
     c.promptText = promptText(promptId);
