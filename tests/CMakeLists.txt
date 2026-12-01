@@ -78,3 +78,9 @@ add_dependencies(localprovider fake-surr-engine)
 target_compile_definitions(localprovider PRIVATE
     FAKE_ENGINE_PATH="$<TARGET_FILE:fake-surr-engine>")
 set_tests_properties(localprovider PROPERTIES LABELS "engine")
+
+# 0.2: as etapas e os modos novos da máquina de estados. Os casos da 0.1.0
+# ficam intactos em DictationStateMachineTest.cpp.
+ecm_add_test(DictationStateMachineStagesTest.cpp
+    TEST_NAME statemachinestages
+    LINK_LIBRARIES surr_core Qt6::Test)
