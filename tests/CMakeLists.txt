@@ -105,3 +105,19 @@ ecm_add_test(TextPipelineTest.cpp
 ecm_add_test(LlmClientTest.cpp
     TEST_NAME llmclient
     LINK_LIBRARIES surr_core Qt6::Test)
+
+# 0.2: transcrição de arquivo — o núcleo (sem áudio) e o rótulo "media"
+# (arquivos de verdade em cada formato, gerados pelo ffmpeg).
+ecm_add_test(FileChunksTest.cpp
+    TEST_NAME filechunks
+    LINK_LIBRARIES surr_core Qt6::Test)
+target_compile_definitions(filechunks PRIVATE SURR_FIXTURES="${SURR_FIXTURES}")
+
+ecm_add_test(MediaDecodeTest.cpp
+    TEST_NAME mediadecode
+    LINK_LIBRARIES surr_platform Qt6::Test)
+add_dependencies(mediadecode surr_engine_build)
+target_compile_definitions(mediadecode PRIVATE
+    SURR_FIXTURES="${SURR_FIXTURES}"
+    SURR_ENGINE_BIN="${SURR_ENGINE_BUILD_BIN}")
+set_tests_properties(mediadecode PROPERTIES LABELS "media" TIMEOUT 300)

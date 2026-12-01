@@ -32,6 +32,7 @@ add_library(surr_core STATIC
     core/LlmClient.cpp
     core/PromptLibrary.cpp
     core/PostProcessor.cpp
+    core/FileChunks.cpp
     core/catalog/catalog.qrc
 
     # Cabeçalhos com Q_OBJECT precisam constar aqui: o AUTOMOC só gera o moc
@@ -99,6 +100,9 @@ add_library(surr_platform STATIC
     platform/Settings.cpp
     platform/DeliveryCoordinator.cpp
     platform/ControlClient.cpp
+    platform/audio/AudioFileDecoder.cpp
+    platform/FileTranscriptionJob.cpp
+    platform/FileTranscriber.cpp
 
     platform/portal/PortalTypes.h
     platform/portal/PortalRequest.h
@@ -112,6 +116,9 @@ add_library(surr_platform STATIC
     platform/Settings.h
     platform/DeliveryCoordinator.h
     platform/ControlClient.h
+    platform/audio/AudioFileDecoder.h
+    platform/FileTranscriptionJob.h
+    platform/FileTranscriber.h
 )
 
 target_include_directories(surr_platform PUBLIC
