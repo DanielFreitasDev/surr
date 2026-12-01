@@ -5,7 +5,8 @@
 #
 #   tools/e2e/ditado.sh [--bin <surr>] [--clip <wav>] [--provider local|groq|cepify]
 #                       [--model <id>] [--accelerator auto|gpu|cpu] [--daemon-real]
-#                       [--post-process] [--keep]
+#                       [--post-process] [--keep] [--expect <resultado>]
+#                       [--set Grupo/chave=valor]... [--readonly-history]
 #
 # O que faz:
 #   1. monta um microfone virtual (saída falsa + monitor remapeado como fonte);
@@ -35,6 +36,9 @@ INSTANCE="e2e"
 REAL=0
 PP=""
 KEEP=0
+EXPECT=""
+EXTRA=()
+RO_HISTORY=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --bin) BIN="$2"; shift ;;
@@ -45,6 +49,9 @@ while [ $# -gt 0 ]; do
         --daemon-real) REAL=1 ;;
         --post-process) PP="--post-process" ;;
         --keep) KEEP=1 ;;
+        --expect) EXPECT="$2"; shift ;;
+        --set) EXTRA+=("$2"); shift ;;
+        --readonly-history) RO_HISTORY=1 ;;
         *) echo "opção desconhecida: $1" >&2; exit 2 ;;
     esac
     shift
@@ -112,6 +119,17 @@ model=$MODEL
 language=pt
 provider=$PROVIDER
 EOF
+    # Chaves extras (--set Grupo/chave=valor), cada uma no seu grupo.
+    for kv in "${EXTRA[@]}"; do
+        grupo="${kv%%/*}"; resto="${kv#*/}"
+        printf '\n[%s]\n%s\n' "$grupo" "$resto" >> "$XDG_CONFIG_HOME/surrrc"
+    done
+    if [ "$RO_HISTORY" -eq 1 ]; then
+        # Um banco que existe mas não se deixa gravar: o ditado tem de seguir.
+        mkdir -p "$XDG_DATA_HOME/surr"
+        touch "$XDG_DATA_HOME/surr/history.sqlite3"
+        chmod 0400 "$XDG_DATA_HOME/surr/history.sqlite3"
+    fi
     QT_QPA_PLATFORM=offscreen QT_LOGGING_RULES="surr.*.info=true" \
         "$BIN" --instance "$INSTANCE" --no-portal > "$TMP/surr.log" 2>&1 &
     PID_SURR=$!
@@ -155,9 +173,40 @@ echo "sinal: ${RES:-nenhum}"
 LC_NUMERIC=C printf 'do --start ao fim: %.2f s (inclui tocar o clipe)\n' "$(echo "$T1 - $T0" | bc)"
 if [ "$REAL" -eq 0 ]; then
     grep -E "surr\.(app|engine)" "$TMP/surr.log" | grep -vE "carteira|proxy" | tail -8
-    if [ -x "$(dirname "$BIN")/surr-probe-history" ]; then
-        "$(dirname "$BIN")/surr-probe-history" --last-text
+    SONDA="$(dirname "$BIN")/surr-probe-history"
+    if [ -x "$SONDA" ]; then
+        "$SONDA"
+        TEXTO="$("$SONDA" --last-text)"
+        echo "texto do histórico: $TEXTO"
+        REF="$(python3 -c 'import json,sys,os; d=json.load(open(sys.argv[1])); n=os.path.basename(sys.argv[2])[:-4]; print(d.get(n,{}).get("ref",""))' \
+               "$RAIZ/tests/fixtures/audio/referencias.json" "$CLIP" 2>/dev/null)"
+        if [ -n "$REF" ]; then
+            python3 - "$REF" "$TEXTO" <<'PYEOF'
+import re, sys, unicodedata
+def norm(s):
+    s = unicodedata.normalize("NFC", s.lower())
+    return re.sub(r"[^\w\s]", " ", s).split()
+r, h = norm(sys.argv[1]), norm(sys.argv[2])
+d = [[0] * (len(h) + 1) for _ in range(len(r) + 1)]
+for i in range(len(r) + 1):
+    d[i][0] = i
+for j in range(len(h) + 1):
+    d[0][j] = j
+for i in range(1, len(r) + 1):
+    for j in range(1, len(h) + 1):
+        d[i][j] = min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (r[i-1] != h[j-1]))
+print("referência:", sys.argv[1])
+print("WER: %.1f%% (%d erros em %d palavras)" % (100.0 * d[-1][-1] / max(1, len(r)), d[-1][-1], len(r)))
+PYEOF
+        fi
     fi
+fi
+if [ "$REAL" -eq 0 ]; then
+    echo "gravações guardadas: $(find "$XDG_DATA_HOME/surr/recordings" -name '*.wav' 2>/dev/null | wc -l)"
+    echo "WAV sobrando no runtime da instância: $(find "$XDG_RUNTIME_DIR" -name '*.wav' 2>/dev/null | wc -l)"
+fi
+if [ -n "$EXPECT" ]; then
+    case "$RES" in *"'$EXPECT'"*) exit 0 ;; *) exit 1 ;; esac
 fi
 case "$RES" in
     *"'copied'"*|*"'delivered'"*) exit 0 ;;

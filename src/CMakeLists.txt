@@ -57,6 +57,20 @@ target_link_libraries(surr_core PUBLIC
 set_target_properties(surr_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # ---------------------------------------------------------------------------
+# surr_store — o histórico (SQLite) e as gravações. Só Qt6::Core e Qt6::Sql:
+# a mesma promessa do surr_core (testável sem sessão gráfica), agora imposta
+# pelo linker também aqui.
+# ---------------------------------------------------------------------------
+add_library(surr_store STATIC
+    store/HistoryStore.cpp
+    store/HistoryStore.h
+    store/StoreDebug.h
+)
+target_include_directories(surr_store PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/store)
+target_link_libraries(surr_store PUBLIC Qt6::Core Qt6::Sql)
+set_target_properties(surr_store PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# ---------------------------------------------------------------------------
 # surr_platform — precisa do barramento de sessão, mas não de display.
 #
 # A separação é enforcement, não decoração: como surr_core não linka
@@ -101,6 +115,7 @@ target_include_directories(surr_platform PUBLIC
 
 target_link_libraries(surr_platform PUBLIC
     surr_core
+    surr_store
     Qt6::DBus
     PkgConfig::LIBEI
     PkgConfig::XKBCOMMON
@@ -177,3 +192,7 @@ install(TARGETS surr ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 # Modelos locais pela mesma via do daemon: listar, baixar (com retomada) e importar.
 add_executable(surr-probe-models ${CMAKE_SOURCE_DIR}/tools/surr-probe-models.cpp)
 target_link_libraries(surr-probe-models PRIVATE surr_core)
+
+# O histórico sem precisar do sqlite3: contagem, último registro, JSON.
+add_executable(surr-probe-history ${CMAKE_SOURCE_DIR}/tools/surr-probe-history.cpp)
+target_link_libraries(surr-probe-history PRIVATE surr_store)
