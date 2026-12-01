@@ -66,9 +66,14 @@ EngineClient::~EngineClient()
     // Sem esperar o processo: o motor sai sozinho ao ver a entrada fechar, e
     // morre junto com o pai de qualquer forma (PR_SET_PDEATHSIG).
     if (d->process) {
-        d->process->disconnect(this);
-        d->process->closeWriteChannel();
-        d->process->kill();
+        // O QProcess sobrevive ao cliente só o bastante para o processo sair:
+        // apagá-lo com o filho vivo daria aviso e um zumbi até o fim do pai.
+        QProcess *proc = d->process;
+        proc->disconnect(this);
+        proc->setParent(nullptr);
+        QObject::connect(proc, &QProcess::finished, proc, &QObject::deleteLater);
+        proc->closeWriteChannel();
+        proc->kill();
     }
     delete d;
 }
@@ -307,9 +312,10 @@ void EngineClient::abandonProcess(bool killNow)
     // fechado (medido no teste do prazo: sem isto, o pedido seguinte ia para o
     // processo moribundo e falhava com "stopped").
     proc->disconnect(this);
+    proc->setParent(nullptr); // vive até sair, mesmo que o cliente acabe antes
     d->process = nullptr;
     d->buffer.clear();
-    connect(proc, &QProcess::finished, proc, &QObject::deleteLater);
+    QObject::connect(proc, &QProcess::finished, proc, &QObject::deleteLater);
     proc->closeWriteChannel();
     if (killNow) {
         proc->kill();
