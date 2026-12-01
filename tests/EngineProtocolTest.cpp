@@ -2,8 +2,10 @@
 
 #include <QFile>
 #include <QJsonArray>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QTest>
+
 
 using namespace surr;
 
@@ -37,6 +39,7 @@ private Q_SLOTS:
     void transcribeWithoutModelIsNotLoaded();
     void unknownOperationIsBadRequest();
     void invalidWavIsAudioInvalid();
+    void chainedRequestsAreNeverBusy();
 
 private:
     EngineReply call(const QJsonObject &req, int timeoutMs = 15000)
@@ -155,6 +158,33 @@ void EngineProtocolTest::invalidWavIsAudioInvalid()
                                 {QStringLiteral("wav"), f.fileName()}});
     QVERIFY(!r.ok);
     QCOMPARE(r.code, QStringLiteral("audio_invalid"));
+}
+
+
+// Regressão (revisão da 0.2): o motor escrevia a resposta antes de marcar que
+// estava livre, e um pedido mandado logo que a resposta chegava (como o
+// LocalProvider faz com load → transcribe) às vezes voltava "busy" — medido
+// pelo revisor: 930 de 20 000. Fala direto com o processo, sem o EngineClient,
+// para mandar o próximo pedido no mesmo instante.
+void EngineProtocolTest::chainedRequestsAreNeverBusy()
+{
+    QProcess engine;
+    engine.start(QStringLiteral(SURR_ENGINE_BIN), {QStringLiteral("--accelerator"), QStringLiteral("cpu")});
+    QVERIFY(engine.waitForStarted(10000));
+    constexpr int kTotal = 5000;
+    int busy = 0;
+    for (int i = 0; i < kTotal; ++i) {
+        engine.write(QByteArrayLiteral("{\"op\":\"hello\",\"protocol\":1,\"id\":") + QByteArray::number(i)
+                     + QByteArrayLiteral("}\n"));
+        while (!engine.canReadLine()) {
+            QVERIFY2(engine.waitForReadyRead(10000), "o motor não respondeu");
+        }
+        const QByteArray line = engine.readLine();
+        busy += line.contains("\"busy\"") ? 1 : 0;
+    }
+    engine.closeWriteChannel();
+    QVERIFY(engine.waitForFinished(10000));
+    QCOMPARE(busy, 0);
 }
 
 QTEST_GUILESS_MAIN(EngineProtocolTest)
