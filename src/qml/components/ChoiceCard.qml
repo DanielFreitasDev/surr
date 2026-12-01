@@ -112,26 +112,18 @@ T.AbstractButton {
                 ColorAnimation { duration: Kirigami.Units.longDuration }
             }
         }
-        // Luz que segue o mouse dentro do cartão. Margem de 6 px: o recorte
-        // é reto, e longe das bordas o brilho nunca encosta nos cantos
-        // arredondados.
-        Item {
+        // Luz que segue o mouse, com a forma do cartão: chega até a borda e
+        // acende a borda perto do ponteiro, sem recorte reto (ver Spotlight).
+        Spotlight {
             anchors.fill: parent
-            anchors.margins: 6
-            clip: true
-            Glow {
-                readonly property real size: Kirigami.Units.gridUnit * 9
-                width: size
-                height: size
-                x: spotlight.point.position.x - 6 - size / 2
-                y: spotlight.point.position.y - 6 - size / 2
-                tint: control.hue[0]
-                strength: control.dark ? 0.26 : 0.18
-                opacity: spotlight.hovered ? 1 : 0
-                Behavior on opacity {
-                    NumberAnimation { duration: Kirigami.Units.longDuration }
-                }
-            }
+            radius: Brand.radiusCard
+            edge: control.selected ? 2 : 1.5
+            tint: control.hue[0]
+            strength: control.dark ? 0.26 : 0.18
+            edgeStrength: control.dark ? 0.75 : 0.6
+            pointX: spotlight.point.position.x
+            pointY: spotlight.point.position.y
+            active: spotlight.hovered
         }
         FocusRing {
             visible: control.visualFocus
