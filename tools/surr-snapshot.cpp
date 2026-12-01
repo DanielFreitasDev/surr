@@ -2,7 +2,7 @@
  * surr-snapshot — renderiza cada página das Configurações em PNG, sem tela.
  *
  *   surr-snapshot <pasta-de-saída> [--tema claro|escuro] [--tamanho LxA]
- *                 [--paginas a,b,c] [--capsula] [--exemplos]
+ *                 [--paginas a,b,c] [--capsula] [--exemplos] [--sem-aviso]
  *
  * Roda com QT_QPA_PLATFORM=offscreen (posto aqui, se ninguém pôs) e XDG
  * isolados por quem chama; nada do usuário é lido nem gravado. Sai com
@@ -11,6 +11,7 @@
  *
  * Com --capsula, renderiza a cápsula em cada estado (Hidden fica de fora).
  * Com --exemplos, o histórico isolado ganha registros inventados.
+ * Com --sem-aviso, a barra de status fica vazia (capturas para o README).
  */
 #include "OverlayController.h"
 #include "HistoryStore.h"
@@ -99,7 +100,7 @@ int main(int argc, char **argv)
 
     const QStringList args = app.arguments().mid(1);
     if (args.isEmpty()) {
-        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--exemplos]\n");
+        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--exemplos] [--sem-aviso]\n");
         return 2;
     }
     const QString outDir = args.first();
@@ -108,6 +109,7 @@ int main(int argc, char **argv)
     QStringList pages;
     bool capsule = false;
     bool samples = false;
+    bool clean = false;
     for (int i = 1; i < args.size(); ++i) {
         if (args[i] == QLatin1String("--tema") && i + 1 < args.size()) {
             ++i; // já lido antes do QApplication
@@ -120,6 +122,8 @@ int main(int argc, char **argv)
             capsule = true;
         } else if (args[i] == QLatin1String("--exemplos")) {
             samples = true;
+        } else if (args[i] == QLatin1String("--sem-aviso")) {
+            clean = true;
         }
     }
 
@@ -239,6 +243,14 @@ int main(int argc, char **argv)
                 }
             }
             settle(700);
+            if (clean) {
+                // Para o README: sem a faixa "KWallet não está disponível",
+                // que só aparece porque a ferramenta isola as chaves.
+                if (QObject *b = view->rootContext()->contextProperty(QStringLiteral("backend")).value<QObject *>()) {
+                    QMetaObject::invokeMethod(b, "showStatus", Q_ARG(QString, QString()));
+                    settle(200);
+                }
+            }
             if (qEnvironmentVariableIsSet("SURR_SNAPSHOT_ONDE")) {
                 // Diagnóstico: quais itens visíveis cobrem um ponto da janela.
                 const QStringList xy = qEnvironmentVariable("SURR_SNAPSHOT_ONDE").split(QLatin1Char(','));
