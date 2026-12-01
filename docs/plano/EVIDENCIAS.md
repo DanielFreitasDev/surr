@@ -1021,3 +1021,30 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
     `--language` (`5a831bb`; conferido: `('file', 'en', 'ok')`).
   - Sem verificar por script (vão para "Só eu julgo" ou para a F12.4): a tecla Pause de verdade, a voz do
     Daniel, provedores de LLM com chave, multi-monitor.
+
+## F12.1 — Revisão independente
+- Quando: 2026-12-01 05:10–06:10 · HEAD revisado `5a831bb` (rodada 1) e `63f4a4e..8863eb8` (rodada 2)
+- Revisores de contexto limpo, só leitura, com o diff e os requisitos (sem o DIARIO, as EVIDENCIAS nem o
+  learning): (a) motor, modelos e download — sonnet/high; (b) máquina de estados, histórico e privacidade —
+  sonnet/high; (c) LLM, texto e gancho, segurança — opus/high; (d) rodada 2 sobre as correções — sonnet/high.
+  Nenhum em Fable. Quatro subagentes no total.
+- Destino de cada achado:
+
+  | Revisor | Gravidade | Achado | Destino |
+  |---|---|---|---|
+  | c, b | alta | cancelar durante o refinamento colava o texto; cancelar a transcrição virava registro `failed` e dois fins de ciclo | **corrigido** `8c1c82d`: o ciclo termina antes de cancelar a etapa; teste `cancelAnsweredSynchronouslyNeverDelivers` (vermelho antes: `delivery.count() = 1`); e2e `--cancel-after`: antes 2 fins (`failed`, `cancelled`) e 1 registro, depois 1 fim e 0 registro |
+  | a | alta | o motor respondia antes de ficar livre → `busy` em pedidos encadeados | **corrigido** `ff2f9d1`; teste `chainedRequestsAreNeverBusy` (vermelho antes: 11 de 5000), verde 3× |
+  | a | média | recuo para a CPU não chegava ao cliente; aviso da pré-carga perdido; falha de load mantinha "carregado" | **corrigido** `f519254`, `160a835` |
+  | b | média | WAV do ditado ficava no runtime com o histórico ligado e a gravação desligada; gravação adotada órfã se o registro falhasse | **corrigido** `8c1c82d` |
+  | c | média | palavras personalizadas trocam só a caixa de palavra comum ("IA" → "eu IA falar") | **registrado** (DIARIO): sem dicionário não há como distinguir "ia" de uma sigla; a lista de palavras comuns protege as frequentes; o usuário usa as Substituições exatas para esses casos |
+  | c | média-baixa | folga de +200 caracteres aceita resposta longa a ditado curto | **decidido não mudar** (DIARIO): a folga existe para prompts que expandem (tópicos, formal); a defesa contra injeção é o prompt, que barrou 11/11 na avaliação |
+  | c | baixa | marcas `<transcricao>` na saída e na entrada; chave por http remoto; redirecionamento; paginação sem fim; teto de 16 000 tokens; sonda com prompt desconhecido; chave da Groq só na sonda; nome possivelmente real na avaliação | **corrigidos** `2e9b620` (teste `hardeningFromTheReview`, vermelho no código antigo) |
+  | b | baixa | `secure_delete`, checkpoint depois do VACUUM; "última transcrição" do banco e não da sessão; exportar sem conferir a escrita | **corrigidos** `aeb442c`, `8c1c82d` |
+  | b | baixa | folga dos pedaços sobrepunha vizinhos (palavra duplicada) | **corrigido** `8863eb8` (teste `paddingNeverOverlapsNeighbours`) |
+  | d | média | rodada 2: `listModels` usava a função do laço depois de soltá-la (ramo `insecure`) | **corrigido** `160a835` (teste do caminho) |
+  | d | baixa | chave da Groq reaproveitada para qualquer host; Testar sem o reaproveitamento; bandeja sem saber do descarregamento | **corrigidos** `160a835` |
+  | a | baixa | callbacks sem número de geração (cancelar no meio do load), reentrância no timeout do `EngineClient`, apagar durante a verificação, corrompido re-somado a cada `refresh`, retomada assíncrona do download, `importFile`, falta de `fsync` | **registrados** (DIARIO, pendências da 0.3): cada um depende de um tempo raro, o SHA final pega a corrupção, e nenhum perde transcrição |
+  | b | baixa | texto bruto perdido se o daemon encerra durante o refinamento; falha num pedaço descarta o arquivo; aplicar configuração no meio do ditado; WAV da instância e do daemon com o mesmo nome; guarda do som corta o começo; falha atrasada da Groq no ciclo seguinte já em Transcribing | **registrados** (DIARIO); a guarda do som está nas Limitações aceitas |
+  | c | baixa | o gancho herda o ambiente do daemon | **registrado**: é o comportamento esperado de um programa do próprio usuário |
+
+- Depois das correções: `ctest` 26/26; o juiz roda de novo na F12.2.
