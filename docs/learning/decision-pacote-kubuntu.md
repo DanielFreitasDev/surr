@@ -23,6 +23,14 @@ O motor já havia saído, mas o PID continuava visível ao `kill -0` do teste.
 Com um init que recolhe os processos filhos, o mesmo teste passou em 0,42 s.
 Por isso o workflow usa `docker run --init` para executar a suíte.
 
+**APT na integração contínua.** No primeiro build do GitHub, os índices
+padrão por HTTP falharam e o APT ficou sem candidato até para o compilador.
+O espelho oficial `azure.archive.ubuntu.com` serviu os índices por HTTPS.
+O contêiner mínimo ainda não tinha o pacote de certificados. O APT da imagem
+de teste usa as raízes públicas do executor para o TLS e as chaves da imagem
+Ubuntu para a assinatura do arquivo. O próprio `.deb` depende de
+`ca-certificates` para os serviços de transcrição e os downloads de modelos.
+
 **Aplicação.** Antes de publicar, instale o pacote em uma segunda imagem com
 `--no-install-recommends`. O `dpkg-shlibdeps` calcula dependências ELF,
 mas não enxerga os módulos que o QML importa nem o driver SQLite que o Qt
