@@ -100,3 +100,8 @@ ecm_add_test(HistoryStoreTest.cpp
 ecm_add_test(TextPipelineTest.cpp
     TEST_NAME textpipeline
     LINK_LIBRARIES surr_core Qt6::Test)
+
+# 0.2: pós-processamento por LLM, contra servidor simulado.
+ecm_add_test(LlmClientTest.cpp
+    TEST_NAME llmclient
+    LINK_LIBRARIES surr_core Qt6::Test)
