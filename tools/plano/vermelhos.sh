@@ -77,7 +77,7 @@ qualquer motor && prova motor-limiar c_motor "limiar do VAD invertido (0,30 → 
     'sed -i "s/toDouble(0.30)/toDouble(1.01)/" engine/Engine.cpp && compilar' \
     'git checkout -- engine/Engine.cpp && compilar'
 qualquer motor-isolado && prova motor-isolado c_motor_isolado "Qt6::Gui linkado e usado no surr-engine" \
-    'sed -i "s/^\(target_link_libraries(surr-engine[^)]*\))/\1 Qt6::Gui)/; s/find_package(Qt6 REQUIRED COMPONENTS Core)/find_package(Qt6 REQUIRED COMPONENTS Core Gui)/" engine/CMakeLists.txt \
+    'sed -i "s/^\(target_link_libraries(surr-engine[^)]*\))/\1 Qt6::Gui)/; s/COMPONENTS Core)/COMPONENTS Core Gui)/" engine/CMakeLists.txt \
      && sed -i "0,/^int main/s//#include <QGuiApplication>\nstatic const QString kPlantado = QGuiApplication::platformName();\nint main/" engine/main.cpp && compilar' \
     'git checkout -- engine/CMakeLists.txt engine/main.cpp && compilar'
 qualquer catalogo && prova catalogo c_catalogo "SHA-256 com 63 caracteres" \
