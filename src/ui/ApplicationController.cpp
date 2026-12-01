@@ -23,6 +23,9 @@
 #include "Settings.h"
 #include "SurrDebug.h"
 #include "TextReplacer.h"
+#include "TextPipeline.h"
+#include "CustomWords.h"
+#include "UserHook.h"
 #include "TrayIcon.h"
 #include "surr_config.h"
 
@@ -90,6 +93,7 @@ struct ApplicationController::Private {
     bool copyingLast = false;
 
     HistoryStore *history = nullptr;
+    UserHook *hook = nullptr;
     QTimer *retention = nullptr;
     /// Do ciclo em curso, para o registro do histórico. Nunca vai ao log.
     struct Cycle {
@@ -183,6 +187,7 @@ bool ApplicationController::start()
 
     // Histórico: um erro aqui nunca derruba o ditado — sem banco, o ciclo
     // segue igual ao da 0.1.0 (áudio apagado depois do envio).
+    d->hook = new UserHook(this);
     d->history = new HistoryStore(this);
     if (!d->history->open()) {
         qCWarning(SURR_APP) << "histórico indisponível; os ditados seguem sem registro";
@@ -460,7 +465,15 @@ bool ApplicationController::start()
                 // empurrão; quem garante é o TextReplacer, na volta. O
                 // servidor próprio recebe o texto como `hotwords`.
                 if (groq) {
-                    QString prompt = d->settings->hotwords().trimmed();
+                    // As palavras personalizadas também vão, no fim: o mesmo
+                    // empurrão que o Vocabulário (F7.2).
+                    QStringList parts{d->settings->hotwords().trimmed()};
+                    const QStringList custom = CustomWords(d->settings->customWords()).terms();
+                    if (!custom.isEmpty()) {
+                        parts << custom.join(QStringLiteral(", "));
+                    }
+                    parts.removeAll(QString());
+                    QString prompt = parts.join(QStringLiteral(", "));
                     if (!prompt.isEmpty() && !prompt.endsWith(QLatin1Char('.'))) {
                         prompt.append(QLatin1Char('.'));
                     }
@@ -491,8 +504,16 @@ bool ApplicationController::start()
                     // Lido a cada ciclo, sem cópia guardada: assim a regra
                     // nova vale no ditado seguinte ao reloadSettings, sem
                     // depender do applyLiveSettings().
-                    const TextReplacer replacer(d->settings->replacements());
-                    d->machine->onTranscriptionSucceeded(replacer.apply(result.text));
+                    // Etapas de texto em ordem fixa (guardas → hesitações →
+                    // palavras personalizadas → substituições). Lidas a cada
+                    // ciclo, sem cópia guardada: o reloadSettings basta.
+                    const TextOutcome outcome = TextPipeline::process(result.text, textContext());
+                    if (outcome.noSpeech) {
+                        qCInfo(SURR_TEXT) << "transcrição descartada:" << outcome.reason;
+                        d->machine->onTranscriptionRejectedAsNoSpeech();
+                        return;
+                    }
+                    d->machine->onTranscriptionSucceeded(outcome.text);
                 });
         connect(provider, &ITranscriptionProvider::failed, this,
                 [this](const TranscriptionFailure &failure) {
@@ -522,12 +543,32 @@ bool ApplicationController::start()
         d->machine->onPostProcessFailed(d->notice);
     });
 
-    // O registro vem ANTES da entrega (conexão feita antes da do
-    // DeliveryCoordinator): uma colagem que falhe não perde nada.
+    // Antes de entregar: gancho do usuário (se ligado), espaço final (se
+    // ligado) e o registro no histórico — nesta ordem (F.4, passos 7 a 10).
+    // O registro vem ANTES da entrega: uma colagem que falhe não perde nada.
     connect(d->machine, &DictationStateMachine::deliveryRequested, this,
-            [this](quint64, const QString &text) { record(QStringLiteral("ok"), text); });
-    connect(d->machine, &DictationStateMachine::deliveryRequested, d->delivery,
-            &DeliveryCoordinator::deliver);
+            [this](quint64 id, const QString &text) {
+                auto deliver = [this, id](const QString &finalText) {
+                    if (d->machine->runId() != id
+                        || d->machine->state() != DictationStateMachine::State::Delivering) {
+                        return;
+                    }
+                    QString out = finalText;
+                    if (d->settings->trailingSpace() && !out.endsWith(QLatin1Char(' '))) {
+                        out.append(QLatin1Char(' '));
+                    }
+                    record(QStringLiteral("ok"), out);
+                    d->lastText = out;
+                    d->delivery->deliver(id, out);
+                };
+                if (!d->settings->hookEnabled()) {
+                    deliver(text);
+                    return;
+                }
+                const QString path = d->settings->hookPath().isEmpty() ? UserHook::defaultPath()
+                                                                       : d->settings->hookPath();
+                d->hook->run(path, text, [deliver](const QString &result, bool, const QString &) { deliver(result); });
+            });
     connect(d->delivery, &DeliveryCoordinator::finished, this,
             [this](quint64, bool pasted, const QString &note) {
                 if (d->copyingLast) {
@@ -555,9 +596,8 @@ bool ApplicationController::start()
             });
 
     connect(d->machine, &DictationStateMachine::cycleCompleted, this,
-            [this](quint64 id, const QString &text, bool pasted) {
+            [this](quint64 id, const QString &, bool pasted) {
                 d->tray->setStatus(TrayIcon::Status::Idle);
-                d->lastText = text;
                 finishCycle(id, pasted ? QStringLiteral("delivered") : QStringLiteral("copied"));
             });
     connect(d->machine, &DictationStateMachine::cycleAborted, this,
@@ -646,6 +686,18 @@ void ApplicationController::wireModels()
             });
 }
 
+TextContext ApplicationController::textContext() const
+{
+    TextContext c;
+    c.vocabulary = d->settings->hotwords();
+    c.customWords = d->settings->customWords();
+    c.customWordsThreshold = d->settings->customWordsThreshold();
+    c.removeFillers = d->settings->fillerRemoval();
+    c.replacements = d->settings->replacements();
+    c.speechMs = d->machine->analysisEnabled() ? d->speechMs : -1;
+    return c;
+}
+
 bool ApplicationController::historyActive() const
 {
     return d->history && d->history->isOpen() && !d->history->isReadOnly() && d->settings->historyEnabled()
@@ -710,7 +762,24 @@ void ApplicationController::applyLiveSettings()
     d->recorder->setDeviceId(d->settings->inputDeviceId());
     d->tray->setAutostartEnabled(d->settings->autostart());
     d->cepify->setBaseUrl(d->settings->cepifyBaseUrl());
-    d->cepify->setHotwords(d->settings->hotwords());
+    // O servidor próprio recebe o Vocabulário e as palavras personalizadas
+    // como `hotwords`; o modelo local, como vocabulário (quando aceita).
+    {
+        QStringList hot{d->settings->hotwords().trimmed()};
+        const QStringList custom = CustomWords(d->settings->customWords()).terms();
+        if (!custom.isEmpty()) {
+            hot << custom.join(QStringLiteral(", "));
+        }
+        hot.removeAll(QString());
+        d->cepify->setHotwords(hot.join(QStringLiteral(", ")));
+        QStringList vocab;
+        for (const QString &h : d->settings->hotwords().split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+            vocab << h.trimmed();
+        }
+        vocab << custom;
+        vocab.removeAll(QString());
+        d->local->setVocabulary(vocab);
+    }
     d->delivery->setAutoPaste(d->settings->autoPaste());
     d->delivery->setTerminalMode(d->settings->terminalPasteMode());
     d->delivery->setPasteDelayMs(d->settings->pasteDelayMs());
