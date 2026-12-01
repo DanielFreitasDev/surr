@@ -1,0 +1,6 @@
+surr (0.2.1-1) resolute; urgency=medium
+
+  * Primeiro pacote para Kubuntu 26.04, com motor local, detector de fala
+    e integração com o KDE Plasma 6 no Wayland.
+
+ -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Tue, 01 Dec 2026 11:00:00 -0300

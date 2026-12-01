@@ -44,6 +44,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O veredito de "pronto" é o `rc` do `verificar.sh`](docs/learning/decision-veredito-e-o-rc-do-verificar.md) — só entra check que a máquina decide e que se sabe deixar vermelho.
 - [Congelamento do projeto](docs/learning/decision-projeto-congelado.md) — sem auditoria espontânea; mudar só com pedido explícito do Daniel ou defeito real.
 - [Motor local: transcribe.cpp em processo separado, com Vulkan](docs/learning/decision-motor-local.md) — crash do driver mata só o filho; sair devolve a VRAM; auto = GPU dedicada.
+- [Pacote para Kubuntu](docs/learning/decision-pacote-kubuntu.md) — CPU portátil, módulos de execução e o init que recolhe o motor órfão no teste em contêiner.
 - [O servidor Whisper próprio não tem endereço padrão](docs/learning/decision-sem-endereco-padrao-do-servidor-proprio.md) — repositório público; padrão vazio até o usuário digitar.
 - [O som de início silencia o comecinho da gravação](docs/learning/decision-som-de-inicio-silencia-o-comeco.md) — 380 ms de guarda, medidos com o microfone virtual.
 - [Serviços montados num lugar só](docs/learning/decision-servicos-montados-num-lugar-so.md) — daemon, janela e CLI pelo mesmo código; chave lida na hora.

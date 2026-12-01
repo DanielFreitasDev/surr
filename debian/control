@@ -1,0 +1,74 @@
+Source: surr
+Section: kde
+Priority: optional
+Maintainer: Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ cmake (>= 3.22),
+ extra-cmake-modules (>= 6.0),
+ glslc,
+ libei-dev,
+ libkf6colorscheme-dev,
+ libkf6config-dev,
+ libkf6coreaddons-dev,
+ libkf6dbusaddons-dev,
+ libkf6i18n-dev,
+ libkf6iconthemes-dev,
+ libkf6kio-dev,
+ libkf6notifications-dev,
+ libkf6statusnotifieritem-dev,
+ libkf6wallet-dev,
+ libkf6windowsystem-dev,
+ liblayershellqtinterface-dev,
+ libvulkan-dev,
+ libxkbcommon-dev,
+ ninja-build,
+ pkgconf,
+ qt6-base-private-dev,
+ qt6-declarative-dev,
+ qt6-declarative-dev-tools,
+ qt6-multimedia-dev,
+ qt6-shadertools-dev,
+ qt6-wayland-dev,
+ spirv-headers,
+ appstream <!nocheck>,
+ ffmpeg <!nocheck>,
+ libqt6sql6-sqlite <!nocheck>,
+ qml6-module-org-kde-desktop <!nocheck>,
+ qml6-module-qttest <!nocheck>,
+ qt6-qpa-plugins <!nocheck>,
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/DanielFreitasDev/surr
+Vcs-Git: https://github.com/DanielFreitasDev/surr.git
+Vcs-Browser: https://github.com/DanielFreitasDev/surr
+
+Package: surr
+Architecture: linux-any
+Depends:
+ ${misc:Depends},
+ ${shlibs:Depends},
+ kwallet6,
+ layer-shell-qt,
+ libqt6sql6-sqlite,
+ qml6-module-org-kde-desktop,
+ qml6-module-org-kde-kirigami,
+ qml6-module-org-kde-kirigamiaddons-formcard,
+ qml6-module-qtmultimedia,
+ qml6-module-qtquick,
+ qml6-module-qtquick-controls,
+ qml6-module-qtquick-dialogs,
+ qml6-module-qtquick-effects,
+ qml6-module-qtquick-layouts,
+ qt6-svg-plugins,
+ qt6-wayland,
+ xdg-desktop-portal,
+ xdg-desktop-portal-kde,
+Recommends: ffmpeg
+Description: Ditado por voz para KDE Plasma 6 no Wayland
+ Segure uma tecla, fale e solte para colar a transcrição no aplicativo
+ em uso. O surr usa os portais do Plasma e guarda as credenciais no KWallet.
+ .
+ Transcreve pela Groq, por um servidor Whisper próprio ou por um modelo
+ local na CPU ou na GPU com Vulkan. Inclui o motor local e o detector de
+ fala. Os modelos de transcrição podem ser baixados na janela do aplicativo.

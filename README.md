@@ -129,10 +129,53 @@ teclado:
 
 ## 📦 Instalação
 
-> Testado no **Kubuntu 26.04** (KDE Plasma 6, sessão Wayland). Outras
-> distribuições com Plasma 6 devem funcionar, mas os nomes dos pacotes mudam.
+### Kubuntu 26.04 LTS · Intel ou AMD de 64 bits (amd64)
 
-### 1. Dependências
+**[Baixar o surr 0.2.1 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.2.1/surr_0.2.1-1_amd64.deb)**
+
+Abra um terminal na pasta em que salvou o arquivo e instale com o APT. Ele
+busca as dependências e registra o Surr no menu de aplicativos do Plasma.
+
+```bash
+sudo apt install ./surr_0.2.1-1_amd64.deb
+```
+
+Abra **Surr** pelo menu de aplicativos na sessão **Plasma (Wayland)**. Ele
+aparece na bandeja, perto do relógio. O motor local já vem no pacote. Para
+ditar sem internet, baixe um modelo em **Configurações → Modelos locais**
+e escolha **Local** em **Transcrição**.
+
+Para atualizar, baixe o novo `.deb`, saia do Surr pela bandeja, instale o
+arquivo pelo APT e abra o aplicativo novamente. Para desinstalar, desmarque
+**Iniciar com a sessão** se estiver ativo, saia pela bandeja e rode
+`sudo apt remove surr`. O histórico, as gravações e as configurações ficam
+na sua conta de usuário.
+
+A release também oferece o código-fonte completo, a soma SHA-256 e as
+instruções para conferir a origem do pacote. [Arquivos da versão 0.2.1](https://github.com/DanielFreitasDev/surr/releases/tag/v0.2.1)
+
+<details>
+<summary>Já uso o Surr compilado em <code>~/.local</code>. Como migrar?</summary>
+
+1. Na bandeja, desmarque **Iniciar com a sessão** se estiver ativo e escolha
+   **Sair**. O autostart guarda uma cópia do lançador com o caminho antigo.
+2. Instale o `.deb` e renomeie os dois arquivos da instalação antiga
+   `~/.local/bin/surr` e `~/.local/share/applications/br.com.cepify.Surr.desktop`,
+   acrescentando `.anterior` ao fim de cada nome. Assim o terminal e o menu
+   encontram a versão em `/usr/bin/surr`. Se usou outro prefixo, ajuste esses caminhos.
+3. Abra `/usr/bin/surr` e volte a marcar **Iniciar com a sessão** se usava
+   essa opção. O app-id continua o mesmo, assim como o acesso ao KWallet,
+   ao histórico e aos modelos já baixados.
+
+</details>
+
+<details>
+<summary>Compilar a partir do código-fonte</summary>
+
+Testado no **Kubuntu 26.04**. Em outras distribuições com Plasma 6,
+os nomes das dependências podem mudar.
+
+#### 1. Dependências
 
 ```bash
 sudo apt install -y \
@@ -154,7 +197,7 @@ sudo apt install -y \
 sudo apt install -y ffmpeg
 ```
 
-### 2. Compilar e instalar (sem root)
+#### 2. Compilar e instalar (sem root)
 
 ```bash
 git clone --recurse-submodules https://github.com/DanielFreitasDev/surr.git
@@ -179,7 +222,7 @@ uns 2 a 3 minutos a mais. Já clonou sem `--recurse-submodules`? Rode
 > `build/`, a permissão de colagem acaba registrada no nome do terminal, não
 > no do surr.
 
-### 3. Rodar
+#### 3. Rodar
 
 ```bash
 surr
@@ -190,6 +233,11 @@ Ele sobe direto na **bandeja do sistema** (perto do relógio), sem abrir janela.
 > [!TIP]
 > Se o comando `surr` não for encontrado, o `~/.local/bin` não está no seu
 > `PATH`. Abra um terminal novo ou rode `~/.local/bin/surr`.
+
+</details>
+
+Para gerar o pacote em uma máquina de desenvolvimento, veja o
+[guia de empacotamento](docs/EMPACOTAMENTO.md).
 
 ---
 
