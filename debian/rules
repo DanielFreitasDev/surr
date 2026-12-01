@@ -1,0 +1,10 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@ --buildsystem=cmake+ninja
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DCMAKE_BUILD_TYPE=Release -DSURR_DISTRIBUTION_BUILD=ON
+
+override_dh_auto_test:
+	QT_QPA_PLATFORM=offscreen SURR_VAD_MODEL="$(CURDIR)/data/models/silero-vad-v6.2-F32.gguf" dh_auto_test

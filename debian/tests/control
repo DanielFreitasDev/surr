@@ -1,0 +1,3 @@
+Tests: instalacao
+Depends: @
+Restrictions: superficial

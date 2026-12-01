@@ -4,6 +4,17 @@ build-*/
 .cache/
 compile_commands.json
 
+# Diretórios de trabalho do dpkg-buildpackage e do debhelper.
+/obj-*/
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/*.debhelper.log
+/debian/*.substvars
+/debian/files
+/debian/surr/
+/debian/surr-dbgsym/
+/debian/tmp/
+
 # Plano 0.2: nada de modelo, gravação, banco ou temporário no repositório.
 # O único modelo versionado é o do VAD, em data/models/ (ver docs/TERCEIROS.md).
 *.gguf
