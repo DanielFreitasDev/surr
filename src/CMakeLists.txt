@@ -20,6 +20,10 @@ add_library(surr_core STATIC
     core/ProxyResolver.cpp
     core/TextReplacer.cpp
     core/EngineClient.cpp
+    core/ModelCatalog.cpp
+    core/ModelStore.cpp
+    core/ModelDownloader.cpp
+    core/catalog/catalog.qrc
 
     # Cabeçalhos com Q_OBJECT precisam constar aqui: o AUTOMOC só gera o moc
     # de um header se ele estiver na lista de fontes ou casar com um .cpp
@@ -30,6 +34,8 @@ add_library(surr_core STATIC
     core/CepifyProvider.h
     core/DictationStateMachine.h
     core/EngineClient.h
+    core/ModelStore.h
+    core/ModelDownloader.h
 )
 
 target_include_directories(surr_core PUBLIC
@@ -160,3 +166,7 @@ add_executable(surr main.cpp)
 target_link_libraries(surr PRIVATE surr_ui KF6::DBusAddons)
 
 install(TARGETS surr ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+
+# Modelos locais pela mesma via do daemon: listar, baixar (com retomada) e importar.
+add_executable(surr-probe-models ${CMAKE_SOURCE_DIR}/tools/surr-probe-models.cpp)
+target_link_libraries(surr-probe-models PRIVATE surr_core)
