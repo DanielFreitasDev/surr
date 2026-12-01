@@ -48,6 +48,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O som de início silencia o comecinho da gravação](docs/learning/decision-som-de-inicio-silencia-o-comeco.md) — 380 ms de guarda, medidos com o microfone virtual.
 - [Serviços montados num lugar só](docs/learning/decision-servicos-montados-num-lugar-so.md) — daemon, janela e CLI pelo mesmo código; chave lida na hora.
 - [Caixa de várias linhas cresce com o texto](docs/learning/decision-caixas-de-texto-crescem.md) — altura fixa escondia o fim da lista; `GrowingTextArea` cresce e a página segue o cursor.
+- [O prompt padrão é o "Ditado natural"](docs/learning/decision-prompt-ditado-natural.md) — autocorreção, listas, comandos falados; grafia do usuário vai ao LLM; 50/50 no Haiku 5.5.
 
 ## Abordagens que NÃO funcionaram
 

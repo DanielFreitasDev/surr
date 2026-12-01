@@ -42,7 +42,7 @@ void PostProcessor::run(const PostProcessConfig &config, const QString &text,
     req.baseUrl = config.baseUrl;
     req.model = config.model.isEmpty() ? profile->defaultModel : config.model;
     req.apiKey = config.apiKey;
-    req.systemPrompt = PromptLibrary::systemPrompt(config.promptText);
+    req.systemPrompt = PromptLibrary::systemPrompt(config.promptText, config.terms);
     req.transcript = text;
     req.timeoutMs = qMax(1, config.timeoutSeconds) * 1000;
     const QString model = req.model;

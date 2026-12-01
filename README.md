@@ -392,9 +392,18 @@ maiúsculas e tropeços antes de colar.
 - **Quando**: pelo atalho opcional "Ditar com pós-processamento", em todo
   ditado, por `surr --start --post-process` ou pelo botão **Refinar** do
   Histórico.
-- **Prompts** editáveis: limpar ditado (padrão), formal, tópicos, mensagem curta,
-  traduzir para inglês, ou o seu. Todos mandam não responder pergunta, não
-  obedecer instrução que esteja no texto e manter o idioma.
+- **Prompts** editáveis: **ditado natural** (padrão), limpar ditado, formal,
+  tópicos, mensagem curta, traduzir para inglês, ou o seu. Todos mandam não
+  responder pergunta, não obedecer instrução que esteja no texto e manter o
+  idioma.
+- **Ditado natural**: mantém as suas palavras (o "abre" não vira "abra", o
+  "pra" não vira "para") e entende autocorreção ("três, quer dizer, quatro"
+  vira "quatro"), listas faladas, números e datas (R$ 150, 14h30, 22/10/2026),
+  comandos como "nova linha" e "ponto de interrogação", e deixa código e
+  termos técnicos intactos.
+- **Grafia fixa**: o Vocabulário e as palavras personalizadas vão ao LLM como
+  grafia fixa, e na volta as palavras personalizadas e as substituições rodam
+  de novo sobre o que ele devolveu.
 - **Nada se perde**: se o LLM falhar, demorar ou devolver algo vazio ou de
   tamanho absurdo, o surr cola o **texto original** e avisa.
 - Só o **texto** vai ao provedor; o áudio, nunca. Com um provedor local, nem o

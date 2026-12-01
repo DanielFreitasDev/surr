@@ -154,7 +154,21 @@ TextOutcome process(const QString &raw, const TextContext &context)
 
 QString afterPostProcess(const QString &text, const TextContext &context)
 {
-    return TextReplacer(context.replacements).apply(text);
+    // As palavras personalizadas também: o LLM pode reescrever um termo de um
+    // jeito que nenhuma substituição prevê ("Renavi", "G-Trans").
+    const QString words = CustomWords(context.customWords, context.customWordsThreshold).apply(text);
+    return TextReplacer(context.replacements).apply(words);
+}
+
+QStringList fixedTerms(const QString &vocabulary, const QString &customWords)
+{
+    QStringList out;
+    for (const QString &t : termsOf(vocabulary, customWords)) {
+        if (!out.contains(t, Qt::CaseInsensitive)) {
+            out << t;
+        }
+    }
+    return out;
 }
 
 QString withTrailingSpace(const QString &text, bool enabled)

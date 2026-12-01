@@ -156,7 +156,7 @@ bool Settings::postProcessAlways() const { return SURR_GET("PostProcess", "alway
 void Settings::setPostProcessAlways(bool v) { SURR_SET("PostProcess", "always", v); }
 QString Settings::postProcessProvider() const { return SURR_GET("PostProcess", "provider", QString()); }
 void Settings::setPostProcessProvider(const QString &v) { SURR_SET("PostProcess", "provider", v); }
-QString Settings::postProcessPrompt() const { return SURR_GET("PostProcess", "prompt", QStringLiteral("clean")); }
+QString Settings::postProcessPrompt() const { return SURR_GET("PostProcess", "prompt", QStringLiteral("ditado")); }
 void Settings::setPostProcessPrompt(const QString &v) { SURR_SET("PostProcess", "prompt", v); }
 int Settings::postProcessTimeoutSeconds() const { return SURR_GET("PostProcess", "timeoutSeconds", 30); }
 void Settings::setPostProcessTimeoutSeconds(int v) { SURR_SET("PostProcess", "timeoutSeconds", v); }

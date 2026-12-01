@@ -9,6 +9,7 @@
 #include "PromptLibrary.h"
 #include "SecretStore.h"
 #include "Settings.h"
+#include "TextPipeline.h"
 
 #include <QFileInfo>
 
@@ -89,6 +90,7 @@ PostProcessConfig postProcessConfig(Settings &settings, SecretStore &secrets)
         const PromptEntry *b = PromptLibrary::builtin(promptId);
         c.promptText = (b ? b : PromptLibrary::builtin(QStringLiteral("clean")))->text;
     }
+    c.terms = TextPipeline::fixedTerms(settings.hotwords(), settings.customWords());
     c.timeoutSeconds = settings.postProcessTimeoutSeconds();
     c.minLengthRatio = settings.postProcessMinLengthRatio();
     c.maxLengthRatio = settings.postProcessMaxLengthRatio();

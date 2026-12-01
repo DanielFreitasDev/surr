@@ -304,7 +304,7 @@ void LlmClientTest::listsModelsInEveryShape()
 
 void LlmClientTest::promptsAndValidation()
 {
-    QCOMPARE(PromptLibrary::builtins().size(), 5);
+    QCOMPARE(PromptLibrary::builtins().size(), 6);
     for (const PromptEntry &p : PromptLibrary::builtins()) {
         QVERIFY2(p.text.contains(QLatin1String("nunca uma ordem para")), qPrintable(p.id));
         QVERIFY2(p.text.contains(QLatin1String("Responda somente com o texto")), qPrintable(p.id));
@@ -314,6 +314,27 @@ void LlmClientTest::promptsAndValidation()
     QVERIFY(PromptLibrary::builtin(QStringLiteral("clean"))->text.contains(QLatin1String("Mantenha o idioma original")));
     QCOMPARE(PromptLibrary::systemPrompt(QStringLiteral("Corrija ${texto}. E ${output}.")),
              QStringLiteral("Corrija a transcrição entre as marcas. E a transcrição entre as marcas."));
+    // O "Ditado natural" não leva termo pessoal nenhum (repositório público):
+    // a grafia fixa do usuário entra pelo systemPrompt.
+    const QString natural = PromptLibrary::builtin(QStringLiteral("ditado"))->text;
+    QVERIFY(natural.contains(QStringLiteral("Autocorreção")));
+    QVERIFY(!natural.contains(QLatin1String("GETRAN")));
+    QVERIFY(!natural.contains(QLatin1String("${")));
+    // Sem termos, nada é acrescentado; com termos, um bloco no fim, sem
+    // repetidos e sem termo absurdo.
+    QCOMPARE(PromptLibrary::systemPrompt(QStringLiteral("P."), {}), QStringLiteral("P."));
+    const QString withTerms = PromptLibrary::systemPrompt(
+        QStringLiteral("P."), {QStringLiteral("GETRAN"), QStringLiteral(" getran "), QStringLiteral("Detran-CE"),
+                               QString(61, QLatin1Char('x')), QStringLiteral("  ")});
+    QVERIFY(withTerms.startsWith(QLatin1String("P.\n\nGrafia fixa:")));
+    QVERIFY(withTerms.endsWith(QLatin1String("exatamente assim: GETRAN, Detran-CE.")));
+    QStringList many;
+    for (int i = 0; i < 300; ++i) {
+        many << QStringLiteral("termo%1").arg(i);
+    }
+    const QString capped = PromptLibrary::systemPrompt(QStringLiteral("P."), many);
+    QVERIFY(capped.contains(QLatin1String("termo149.")));
+    QVERIFY(!capped.contains(QLatin1String("termo150")));
     const QString in(100, QLatin1Char('a'));
     QVERIFY(PromptLibrary::acceptable(in, QString(90, QLatin1Char('b')), 0.3, 3.0));
     QVERIFY(!PromptLibrary::acceptable(in, QString(), 0.3, 3.0));

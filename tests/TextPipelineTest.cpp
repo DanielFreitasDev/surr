@@ -26,6 +26,8 @@ private Q_SLOTS:
     void doesNotCrossPunctuationAndKeepsIt();
     void orderIsGuardsFillersWordsReplacements();
     void replacementsRunAgainAfterPostProcess();
+    void customWordsRunAgainAfterPostProcess();
+    void fixedTermsJoinVocabularyAndCustomWords();
     void fillersRemovedOnlyNonWords();
     void fillersCollapseTripleRepeats();
     void vocabularyEchoIsNoSpeech();
@@ -192,6 +194,28 @@ void TextPipelineTest::replacementsRunAgainAfterPostProcess()
     TextContext c;
     c.replacements = QStringLiteral("G-Tran = GETRAN");
     QCOMPARE(TextPipeline::afterPostProcess(QStringLiteral("O G-Tran caiu."), c), QStringLiteral("O GETRAN caiu."));
+}
+
+void TextPipelineTest::customWordsRunAgainAfterPostProcess()
+{
+    // O LLM pode reescrever um termo de um jeito que nenhuma substituição
+    // prevê; a palavra personalizada pega na volta.
+    TextContext c;
+    c.customWords = QStringLiteral("Teodósio");
+    c.customWordsThreshold = 0.18;
+    QCOMPARE(TextPipeline::afterPostProcess(QStringLiteral("Fala com o Teodózio amanhã."), c),
+             QStringLiteral("Fala com o Teodósio amanhã."));
+    // Palavra comum continua intocada.
+    QCOMPARE(TextPipeline::afterPostProcess(QStringLiteral("A renda subiu."), c), QStringLiteral("A renda subiu."));
+}
+
+void TextPipelineTest::fixedTermsJoinVocabularyAndCustomWords()
+{
+    QCOMPARE(TextPipeline::fixedTerms(QStringLiteral("GETRAN, SNA , merge request"),
+                                      QStringLiteral("Detran-CE\n\ngetran\nTeodósio")),
+             (QStringList{QStringLiteral("GETRAN"), QStringLiteral("SNA"), QStringLiteral("merge request"),
+                          QStringLiteral("Detran-CE"), QStringLiteral("Teodósio")}));
+    QVERIFY(TextPipeline::fixedTerms(QString(), QString()).isEmpty());
 }
 
 void TextPipelineTest::fillersRemovedOnlyNonWords()

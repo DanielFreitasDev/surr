@@ -4,6 +4,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 
 #include <functional>
 
@@ -18,6 +19,7 @@ struct PostProcessConfig {
     QString apiKey;
     QString promptName;
     QString promptText;
+    QStringList terms;     ///< grafia fixa (Vocabulário + palavras personalizadas)
     int timeoutSeconds = 30;
     double minLengthRatio = 0.3;
     double maxLengthRatio = 3.0;
