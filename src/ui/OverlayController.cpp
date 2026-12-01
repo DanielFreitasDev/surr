@@ -274,6 +274,33 @@ void OverlayController::showError(const QString &message)
     d->dismissTimer->start(kErrorDismissMs);
 }
 
+void OverlayController::showLoadingModel()
+{
+    d->durationTimer->stop();
+    setState(State::LoadingModel);
+}
+
+void OverlayController::showRefining()
+{
+    d->durationTimer->stop();
+    setState(State::Refining);
+}
+
+void OverlayController::showNotice(const QString &message)
+{
+    d->durationTimer->stop();
+    if (d->view && d->view->rootObject()) {
+        d->view->rootObject()->setProperty("message", message);
+    }
+    // A cápsula pode estar oculta (cancelamento pela linha de comando antes
+    // de ela aparecer): um aviso sem tela não diz nada a ninguém.
+    if (d->view && !d->view->isVisible()) {
+        showOnActiveScreen();
+    }
+    setState(State::Notice);
+    d->dismissTimer->start(kErrorDismissMs / 2);
+}
+
 void OverlayController::dismiss()
 {
     d->dismissTimer->stop();

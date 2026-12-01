@@ -29,7 +29,12 @@ class OverlayController : public QObject
 {
     Q_OBJECT
 public:
-    enum class State { Hidden, Preparing, Recording, Transcribing, Success, Error };
+    // Valor novo sempre no FIM: o QML recebe o estado como inteiro cru
+    // (ver decision-estado-da-capsula-como-inteiro.md). Da 0.2: LoadingModel
+    // (o modelo local carregando), Refining (o LLM refinando) e Notice (aviso
+    // neutro, sem a cor de erro: "Não ouvi fala", "Cancelado"). Sem comentário
+    // dentro das chaves: o check qml-enum lê a lista separada por vírgulas.
+    enum class State { Hidden, Preparing, Recording, Transcribing, Success, Error, LoadingModel, Refining, Notice };
     Q_ENUM(State)
 
     explicit OverlayController(QObject *parent = nullptr);
@@ -47,6 +52,10 @@ public Q_SLOTS:
     void showTranscribing();
     void showSuccess(const QString &message);
     void showError(const QString &message);
+    void showLoadingModel();
+    void showRefining();
+    /// Aviso neutro, sem a cor de erro.
+    void showNotice(const QString &message);
     void dismiss();
 
 private:

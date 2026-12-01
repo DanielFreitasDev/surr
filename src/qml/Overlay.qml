@@ -11,17 +11,21 @@ import QtQuick.Effects
 Item {
     id: root
 
-    // 0 Hidden · 1 Preparing · 2 Recording · 3 Transcribing · 4 Success · 5 Error
+    // 0 Hidden · 1 Preparing · 2 Recording · 3 Transcribing · 4 Success · 5 Error · 6 LoadingModel · 7 Refining · 8 Notice
     property int state: 0
     property real level: 0.0
     property real seconds: 0.0
     property string message: ""
 
     readonly property bool isRecording: state === 1 || state === 2
+    // "Trabalhando" é o mesmo visual para transcrever, carregar o modelo e
+    // refinar: pontinhos azuis. O que muda é o texto.
+    readonly property bool isWorking: state === 3 || state === 6 || state === 7
     readonly property color accent: {
         if (state === 5) return "#e05252"
         if (state === 4) return "#4caf72"
-        if (state === 3) return "#5a9fd4"
+        if (state === 8) return "#c9a227"
+        if (isWorking) return state === 7 ? "#9b7fd4" : "#5a9fd4"
         return "#e05252"
     }
 
@@ -130,7 +134,7 @@ Item {
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 5
-                visible: root.state === 3
+                visible: root.isWorking
                 Repeater {
                     model: 3
                     Rectangle {
@@ -138,7 +142,7 @@ Item {
                         color: root.accent
                         anchors.verticalCenter: parent.verticalCenter
                         SequentialAnimation on opacity {
-                            running: root.state === 3
+                            running: root.isWorking
                             loops: Animation.Infinite
                             PauseAnimation { duration: index * 150 }
                             NumberAnimation { to: 0.25; duration: 380 }
@@ -146,6 +150,23 @@ Item {
                             PauseAnimation { duration: (2 - index) * 150 }
                         }
                     }
+                }
+            }
+
+            // Aviso neutro: "i" num círculo, sem a cor de erro.
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.state === 8
+                width: 18; height: 18; radius: 9
+                color: "transparent"
+                border.color: root.accent
+                border.width: 1.5
+                Text {
+                    anchors.centerIn: parent
+                    text: "i"
+                    color: root.accent
+                    font.pixelSize: 12
+                    font.bold: true
                 }
             }
 
@@ -167,6 +188,9 @@ Item {
                     if (root.state === 3) return "Transcrevendo…"
                     if (root.state === 4) return root.message !== "" ? root.message : "Pronto"
                     if (root.state === 5) return root.message
+                    if (root.state === 6) return "Carregando modelo…"
+                    if (root.state === 7) return "Refinando…"
+                    if (root.state === 8) return root.message
                     return ""
                 }
                 color: root.state === 5 ? "#ffb4b4" : "#f2f2f4"
