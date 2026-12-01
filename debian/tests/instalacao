@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+export QT_QPA_PLATFORM=offscreen
+desktop=/usr/share/applications/br.com.cepify.Surr.desktop
+grep -Fxq 'Exec=/usr/bin/surr' "$desktop"
+version=$(dpkg-query -W -f='${Version}' surr)
+test "$(/usr/bin/surr --version)" = "Surr ${version%-*}"
+
+# O libexec do KDE varia com a arquitetura. O autoteste encontra o VAD
+# instalado pelo próprio pacote e confere fala e silêncio fora do checkout.
+engine=$(dpkg-query -L surr | awk '/\/surr-engine$/ { print }')
+"$engine" --accelerator cpu --selftest /usr/share/surr/clips/teste-ptbr.wav
