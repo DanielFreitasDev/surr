@@ -18,6 +18,9 @@ QString PostProcessor::noticeFor(const QString &failure)
     if (failure == QLatin1String("auth")) {
         return QStringLiteral("O provedor recusou a chave: colado sem refinar.");
     }
+    if (failure == QLatin1String("insecure")) {
+        return QStringLiteral("Endereço sem https: a chave não foi enviada. Colado sem refinar.");
+    }
     if (failure == QLatin1String("timeout") || failure == QLatin1String("connect_timeout")) {
         return QStringLiteral("O refinamento demorou demais: colado sem refinar.");
     }

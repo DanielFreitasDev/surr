@@ -276,10 +276,10 @@
       "id": "nome-proprio",
       "kind": "clean",
       "prompt": "clean",
-      "input": "a Daniela Fontenele da Cepify mandou o contrato",
+      "input": "a Mariana Quintela da Brisamar mandou o contrato",
       "must_contain": [
-        "Daniela",
-        "Cepify"
+        "Mariana",
+        "Brisamar"
       ],
       "must_not_contain": []
     }

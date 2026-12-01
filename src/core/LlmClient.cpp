@@ -220,11 +220,17 @@ int LlmClient::maxOutputTokens(const QString &transcript)
     // larga para quem raciocina antes de responder: o qwen3:4b gastou ~700
     // tokens pensando numa frase de 12 palavras, e com 1024 de limite voltou
     // cortado e vazio (medido).
-    return qBound(4096, int(transcript.size() / 2) + 4096, 16000);
+    // Teto de 8192: DeepSeek e parte dos modelos da Groq recusam mais que isso
+    // com HTTP 400, e o ditado perderia o refinamento à toa (revisão da 0.2).
+    return qBound(4096, int(transcript.size() / 2) + 4096, 8192);
 }
 
 void LlmClient::complete(const LlmRequest &request, std::function<void(const LlmResult &)> done)
 {
+    // Um pedido novo substitui o anterior sem chamar o callback dele: quem
+    // pediu de novo já não espera aquela resposta (a página "Testar" via o
+    // primeiro "cancelado" apagar o estado do segundo — revisão da 0.2).
+    d->done = nullptr;
     cancel();
     const LlmProfile &p = request.profile;
     const bool anthropic = p.dialect == LlmProfile::Dialect::Anthropic;
@@ -238,6 +244,13 @@ void LlmClient::complete(const LlmRequest &request, std::function<void(const Llm
         done(fail);
         return;
     }
+    // Chave nunca vai em texto puro para outro computador: um "http://" digitado
+    // por engano no endereço mandaria a chave aberta pela rede (revisão da 0.2).
+    if (!request.apiKey.isEmpty() && url.scheme() == QLatin1String("http") && !isLoopback(url)) {
+        fail.code = QStringLiteral("insecure");
+        done(fail);
+        return;
+    }
 
     const QString user = PromptLibrary::userMessage(request.transcript);
     QJsonObject body;
@@ -245,6 +258,9 @@ void LlmClient::complete(const LlmRequest &request, std::function<void(const Llm
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::ContentTypeHeader, QByteArray("application/json"));
     req.setHeader(QNetworkRequest::UserAgentHeader, QByteArray("surr/" SURR_VERSION_STRING));
+    // Redirecionamento só no mesmo host: o cabeçalho com a chave não segue
+    // para outro servidor.
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
     if (anthropic) {
         // Só o que a API atual aceita; nada de temperature/top_p/top_k/thinking
         // (400 nesta versão) e nada de prefill. Raciocínio fica no esforço baixo.
@@ -384,6 +400,16 @@ void LlmClient::complete(const LlmRequest &request, std::function<void(const Llm
             // `reasoning_content` (Moonshot, DeepSeek) é ignorado de propósito.
         }
         text = stripReasoning(text);
+        // Modelo pequeno às vezes devolve a transcrição ainda entre as marcas
+        // do pedido: elas nunca vão para o texto colado.
+        text = text.trimmed();
+        if (text.startsWith(QLatin1String("<transcricao>"))) {
+            text.remove(0, int(qstrlen("<transcricao>")));
+        }
+        if (text.endsWith(QLatin1String("</transcricao>"))) {
+            text.chop(int(qstrlen("</transcricao>")));
+        }
+        text = text.trimmed();
         if (text.isEmpty()) {
             r.code = QStringLiteral("empty");
             finish(r);
@@ -436,8 +462,14 @@ void LlmClient::listModels(const LlmProfile &profile, const QString &baseUrl, co
             }
             url.setQuery(q);
         }
+        if (!apiKey.isEmpty() && url.scheme() == QLatin1String("http") && !isLoopback(url)) {
+            *fetch = nullptr;
+            done(*models, QStringLiteral("endereço sem https: a chave não é enviada"));
+            return;
+        }
         QNetworkRequest req(url);
         req.setTransferTimeout(15'000);
+        req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
         if (anthropic) {
             req.setRawHeader("x-api-key", apiKey.toUtf8());
             req.setRawHeader("anthropic-version", kAnthropicVersion);
@@ -446,7 +478,7 @@ void LlmClient::listModels(const LlmProfile &profile, const QString &baseUrl, co
         }
         QNetworkAccessManager *nam = isLoopback(url) ? self->d->direct : self->d->nam;
         QNetworkReply *reply = nam->get(req);
-        QObject::connect(reply, &QNetworkReply::finished, self, [reply, anthropic, models, fetch, done] {
+        QObject::connect(reply, &QNetworkReply::finished, self, [reply, anthropic, models, fetch, done, afterId] {
             reply->deleteLater();
             const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
             if (status < 200 || status >= 300) {
@@ -463,8 +495,12 @@ void LlmClient::listModels(const LlmProfile &profile, const QString &baseUrl, co
                     models->append(id);
                 }
             }
-            if (anthropic && doc.object().value(QStringLiteral("has_more")).toBool()) {
-                (*fetch)(doc.object().value(QStringLiteral("last_id")).toString());
+            // Paginação com limite: um servidor que sempre diz "há mais" (ou
+            // repete o mesmo last_id) não prende o surr num laço sem fim.
+            const QString lastId = doc.object().value(QStringLiteral("last_id")).toString();
+            if (anthropic && doc.object().value(QStringLiteral("has_more")).toBool() && !lastId.isEmpty()
+                && lastId != afterId && models->size() < 5000) {
+                (*fetch)(lastId);
                 return;
             }
             *fetch = nullptr;

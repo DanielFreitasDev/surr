@@ -104,7 +104,12 @@ QString systemPrompt(const QString &promptText)
 
 QString userMessage(const QString &transcript)
 {
-    return QStringLiteral("<transcricao>\n%1\n</transcricao>").arg(transcript);
+    // A transcrição nunca fecha o bloco de dado antes da hora: as marcas que
+    // vierem dentro dela (texto colado, arquivo) são neutralizadas.
+    QString safe = transcript;
+    safe.replace(QLatin1String("<transcricao>"), QStringLiteral("‹transcricao›"));
+    safe.replace(QLatin1String("</transcricao>"), QStringLiteral("‹/transcricao›"));
+    return QStringLiteral("<transcricao>\n%1\n</transcricao>").arg(safe);
 }
 
 bool acceptable(const QString &input, const QString &output, double minRatio, double maxRatio)

@@ -185,7 +185,13 @@ int main(int argc, char **argv)
             PostProcessConfig ci = c;
             const QString promptId = k.value(QStringLiteral("prompt")).toString(QStringLiteral("clean"));
             ci.promptName = promptId;
-            ci.promptText = PromptLibrary::builtin(promptId)->text;
+            const PromptEntry *pe = PromptLibrary::builtin(promptId);
+            if (!pe) {
+                say(QStringLiteral("prompt desconhecido no caso %1: %2").arg(k.value(QStringLiteral("id")).toString(), promptId));
+                qApp->exit(2);
+                return;
+            }
+            ci.promptText = pe->text;
             const QString input = k.value(QStringLiteral("input")).toString();
             pp->run(ci, input, [=](const PostProcessOutcome &o) {
                 ++tally->run;
