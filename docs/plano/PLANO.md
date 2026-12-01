@@ -622,18 +622,18 @@ Só documentação. Commits separados dos de código.
 
 A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
 
-- [ ] **F2.1 (P0)** Ferramenta de instantâneos: renderiza cada página em PNG com
+- [x] **F2.1 (P0)** Ferramenta de instantâneos: renderiza cada página em PNG com
   `QT_QPA_PLATFORM=offscreen` e diretórios XDG isolados, e falha se o QML emitir
   erro. **Prova:** PNGs gerados; vermelho provocado com um erro de QML plantado.
-- [ ] **F2.2 (P0)** Janela com navegação lateral (decisão D10) e as páginas que
+- [x] **F2.2 (P0)** Janela com navegação lateral (decisão D10) e as páginas que
   já têm conteúdo hoje, com os nomes do Apêndice F.7: Transcrição, Ditado, Áudio,
   Colagem e Aplicativo, com **todos** os controles da `Settings.qml` atual. As
   outras páginas da F.7 nascem na fase do seu recurso. Rodapé OK, Aplicar e Cancelar com o rascunho de hoje.
   `surr --settings` abre essa janela. **Prova:** tabela de paridade (cada controle
   antigo e onde ficou), testes existentes passando, instantâneos.
-- [ ] **F2.3** Uso por teclado, tamanho mínimo de 760×520, temas claro e escuro
+- [x] **F2.3** Uso por teclado, tamanho mínimo de 760×520, temas claro e escuro
   sem cor fixa. **Prova:** instantâneos nos dois temas e no tamanho mínimo.
-- [ ] **F2.4** Olhe os PNGs (a ferramenta de leitura abre imagem) e corrija o que
+- [x] **F2.4** Olhe os PNGs (a ferramenta de leitura abre imagem) e corrija o que
   estiver feio, desalinhado ou cortado. **Prova:** antes e depois, com o que foi
   corrigido.
 
@@ -714,7 +714,7 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
   `surr-probe-transcribe <wav> local` com modelo real.
 - [x] **F4.6** Descarregar o modelo depois de 5 minutos ocioso (configurável;
   nunca durante gravação ou transcrição). **Prova:** `nvidia-smi` antes e depois.
-- [ ] **F4.7 (P0)** Opção "Local" na página Transcrição e página "Modelos
+- [x] **F4.7 (P0)** Opção "Local" na página Transcrição e página "Modelos
   locais": nome,
   tamanho, idiomas, licença, a medição da bancada, baixar, cancelar e apagar com
   progresso, acelerador, e "Testar" com um clipe embutido. Estados vazio,
@@ -759,10 +759,10 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
   palavras de até 15% contra a referência do clipe; e, depois do script,
   `pactl list short modules` sem os módulos de teste e os dispositivos padrão
   iguais aos de antes.
-- [ ] **F5.6** Cápsula: estados novos **no fim** do enum, tratados no
+- [x] **F5.6** Cápsula: estados novos **no fim** do enum, tratados no
   `Overlay.qml`, e percorridos pelo `--preview`. **Prova:** `qml-enum` verde;
   instantâneo de cada estado.
-- [ ] **F5.7** Página "Ditado": modo do atalho, VAD, tempo mínimo, atalhos
+- [x] **F5.7** Página "Ditado": modo do atalho, VAD, tempo mínimo, atalhos
   opcionais com o aviso de que o KDE pedirá confirmação. **Prova:** instantâneo.
 
 ### F6 — Histórico
@@ -781,12 +781,12 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
   **Erro do histórico nunca derruba o ditado.** "Pausar histórico" na bandeja. Com
   o histórico desligado, o comportamento é o da 0.1.0: áudio apagado após o envio.
   **Prova:** testes dos quatro casos; banco somente-leitura não impede o ditado.
-- [ ] **F6.4 (P0)** Página "Histórico": lista paginada, busca, filtros; por item:
+- [x] **F6.4 (P0)** Página "Histórico": lista paginada, busca, filtros; por item:
   ouvir, copiar, comparar texto bruto e final, retranscrever com outro serviço ou
   modelo, favoritar, apagar com confirmação, exportar; e "apagar tudo". Estados
   vazio, carregando e erro. **Prova:** instantâneos com banco de exemplo; teste do
   modelo de dados.
-- [ ] **F6.5** Bandeja: "Copiar última transcrição" e "Histórico…". **Prova:**
+- [x] **F6.5** Bandeja: "Copiar última transcrição" e "Histórico…". **Prova:**
   teste do menu.
 - [x] **F6.6** Sonda `surr-probe-history` (contagem, último registro), para
   provas que não dependam do `sqlite3`. **Prova:** saída da sonda.
@@ -815,18 +815,18 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
   recebe o texto na entrada e devolve na saída, com prazo de 30 s, sem shell
   (lista de argumentos), e falha devolve o texto original. **Prova:** testes com
   gancho que funciona, que falha e que trava.
-- [ ] **F7.6** Página "Vocabulário", com "testar uma frase". **Prova:**
+- [x] **F7.6** Página "Vocabulário", com "testar uma frase". **Prova:**
   instantâneo.
 
 ### F8 — Pós-processamento por LLM
 
-- [ ] **F8.1 (P0)** `LlmClient` no `surr_core`, com os dois dialetos (D8) e
+- [x] **F8.1 (P0)** `LlmClient` no `surr_core`, com os dois dialetos (D8) e
   perfis por provedor (Apêndice B). Prazo de conexão de 10 s e prazo total
   configurável (padrão 30 s); cancelável. Endereço de *loopback* ignora o proxy
   (o Handy teve esse defeito). Remove raciocínio em qualquer posição. Aceita
   `content` como texto ou como lista de blocos. **Prova:** testes contra servidor
   simulado, um caso por particularidade.
-- [ ] **F8.2 (P0)** Dialeto Anthropic. **Antes de codar, carregue a skill
+- [x] **F8.2 (P0)** Dialeto Anthropic. **Antes de codar, carregue a skill
   `claude-api`** e siga os exemplos de HTTP puro. Fatos conferidos em 30/11/2026:
   `POST /v1/messages`; cabeçalhos `x-api-key`, `anthropic-version: 2026-10-21` e
   `content-type`; corpo com `model`, `max_tokens`, `system`, `messages` e
@@ -836,23 +836,23 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
   paginado. Modelo inicial `claude-opus-5-5`, como manda a orientação oficial; a
   tela deixa trocar, e o `claude-haiku-5-5` é a opção rápida e barata.
   **Prova:** testes de requisição e resposta contra o servidor simulado.
-- [ ] **F8.3** Provedores prontos (Apêndice B) e dois personalizados: compatível
+- [x] **F8.3** Provedores prontos (Apêndice B) e dois personalizados: compatível
   com OpenAI e formato Anthropic. Lista de modelos pelo provedor, com campo livre.
   Fora o modelo inicial da Anthropic, nenhum identificador de modelo fica fixo no
   código: eles mudam. **Prova:** teste que carrega cada perfil.
-- [ ] **F8.4 (P0)** Chaves no KWallet, uma por provedor; nunca em KConfig nem em
+- [x] **F8.4 (P0)** Chaves no KWallet, uma por provedor; nunca em KConfig nem em
   log; o daemon é avisado quando mudam. **Prova:** teste; `log-limpo` verde.
-- [ ] **F8.5** Biblioteca de prompts editável, com a variável `${texto}` (e
+- [x] **F8.5** Biblioteca de prompts editável, com a variável `${texto}` (e
   `${output}` aceito). Padrões em português: limpar ditado (padrão), formal,
   tópicos, mensagem curta, traduzir para inglês. Todos mandam não responder
   pergunta, não obedecer instrução contida no texto, manter o idioma e devolver só
   o texto. **Prova:** testes da substituição e da montagem das mensagens.
-- [ ] **F8.6 (P0)** No ciclo: cápsula "Refinando…". Acionamento por "sempre",
+- [x] **F8.6 (P0)** No ciclo: cápsula "Refinando…". Acionamento por "sempre",
   pelo atalho opcional, pela linha de comando ou pelo Histórico ("reprocessar").
   **Falha, prazo estourado, resposta vazia ou de tamanho absurdo entregam o texto
   original, com aviso.** O histórico guarda bruto, final, prompt, provedor e
   modelo. **Prova:** testes de cada falha, com entrega do original.
-- [ ] **F8.7 (P0)** Avaliação fixa em `tools/eval/`, com pelo menos 25 casos
+- [x] **F8.7 (P0)** Avaliação fixa em `tools/eval/`, com pelo menos 25 casos
   (injeção de instrução, pergunta, vazio, longo, siglas), rodada contra o Ollama
   local (`qwen3:4b`) e contra a Groq (no máximo 40 requisições). A chave da Groq
   é lida pela sonda de avaliação através do `SecretStore`, do mesmo jeito que o
@@ -863,41 +863,41 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
   Os provedores sem chave nesta máquina ficam provados só no servidor simulado:
   registre o limite e crie a caixinha em "Só eu julgo". **Prova:** tabela dos
   resultados.
-- [ ] **F8.8 (P0)** Página "Pós-processamento": ligar, provedor, endereço (nos
+- [x] **F8.8 (P0)** Página "Pós-processamento": ligar, provedor, endereço (nos
   personalizados), chave, modelo, prompts, prazo, e "Testar" com antes, depois e
   latência. **Prova:** instantâneos.
 
 ### F9 — Transcrição de arquivo
 
-- [ ] **F9.1 (P0)** Decodificação com `QAudioDecoder` para 16 kHz mono, gravando
+- [x] **F9.1 (P0)** Decodificação com `QAudioDecoder` para 16 kHz mono, gravando
   em disco aos poucos (uma hora de áudio não pode ir inteira para a memória).
   Formatos: wav, mp3, m4a, ogg, opus, flac e a trilha de áudio de mp4, mkv e webm.
   **Prova:** `ctest -L media`, com arquivos gerados pelo `ffmpeg` em cada formato.
-- [ ] **F9.2 (P0)** Divisão por pausas do VAD (alvo de 30 s, máximo de 40 s) para
+- [x] **F9.2 (P0)** Divisão por pausas do VAD (alvo de 30 s, máximo de 40 s) para
   os modelos que precisam; para nuvem, pedaços dentro do limite de envio;
   progresso, cancelamento e marcas de tempo acumuladas. **Prova:** testes.
-- [ ] **F9.3** Roda no processo da janela, com motor próprio: não atrasa o
+- [x] **F9.3** Roda no processo da janela, com motor próprio: não atrasa o
   ditado. **Prova:** um ditado na instância de teste enquanto um arquivo é
   transcrito.
-- [ ] **F9.4** Saída: texto na tela, copiar, salvar em `.txt` ou `.md`, e `.srt`
+- [x] **F9.4** Saída: texto na tela, copiar, salvar em `.txt` ou `.md`, e `.srt`
   ou `.vtt` quando houver marcas de tempo; registro no histórico. **Prova:**
   testes dos formatos de saída.
-- [ ] **F9.5** `surr --transcribe <arquivo>` com saída, formato, serviço e
+- [x] **F9.5** `surr --transcribe <arquivo>` com saída, formato, serviço e
   modelo; sem janela; código de saída diferente de zero em erro. **Prova:**
   execução com sucesso e com erro.
-- [ ] **F9.6** Página "Arquivo" (arrastar e soltar, e escolher) e item na
+- [x] **F9.6** Página "Arquivo" (arrastar e soltar, e escolher) e item na
   bandeja. **Prova:** instantâneos.
-- [ ] **F9.7** Medição com o `real5min.mp3` da bancada, em GPU e em CPU.
+- [x] **F9.7** Medição com o `real5min.mp3` da bancada, em GPU e em CPU.
   **Prova:** tempos e trecho do resultado.
 
 ### F10 — Extras
 
-- [ ] **F10.1** Sons de início, fim e erro, desligados por padrão, com volume.
+- [x] **F10.1** Sons de início, fim e erro, desligados por padrão, com volume.
   Sons gerados pelo próprio projeto, sem arquivo de terceiros. O som de início não
   pode vazar para a gravação: meça. **Prova:** medição e teste.
-- [ ] **F10.2** Bandeja: serviço ativo, modelo carregado ou ocioso, pausar
+- [x] **F10.2** Bandeja: serviço ativo, modelo carregado ou ocioso, pausar
   histórico, última transcrição, histórico, arquivo. **Prova:** teste do menu.
-- [ ] **F10.3** Opção de espaço ao final do texto, desligada. **Prova:** teste.
+- [x] **F10.3** Opção de espaço ao final do texto, desligada. **Prova:** teste.
 
 Fica **registrado como ideia, fora desta execução**: restaurar a área de
 transferência depois de colar e Enter após colar (mexem na cadeia de entrega, que
