@@ -121,3 +121,15 @@ target_compile_definitions(mediadecode PRIVATE
     SURR_FIXTURES="${SURR_FIXTURES}"
     SURR_ENGINE_BIN="${SURR_ENGINE_BUILD_BIN}")
 set_tests_properties(mediadecode PROPERTIES LABELS "media" TIMEOUT 300)
+
+# Bandeja, sons e o modelo da página Histórico (F6.4, F6.5, F10.1, F10.2).
+# Os de interface precisam de QT_QPA_PLATFORM=offscreen sem sessão gráfica.
+ecm_add_test(TrayMenuTest.cpp
+    TEST_NAME traymenu
+    LINK_LIBRARIES surr_ui Qt6::Test)
+ecm_add_test(FeedbackSoundsTest.cpp
+    TEST_NAME feedbacksounds
+    LINK_LIBRARIES surr_platform Qt6::Test)
+ecm_add_test(HistoryModelTest.cpp
+    TEST_NAME historymodel
+    LINK_LIBRARIES surr_ui Qt6::Test)

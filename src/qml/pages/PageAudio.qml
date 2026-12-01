@@ -27,7 +27,7 @@ SurrPage {
         FormCard.FormSwitchDelegate {
             id: sounds
             text: "Tocar sons de início, fim e erro"
-            description: "Gerados pelo próprio surr. O som de início termina antes de o microfone abrir, para não vazar para a gravação."
+            description: "Gerados pelo próprio surr. Enquanto o som de início toca, o que o microfone capta é silenciado, para ele não entrar na gravação."
             checked: backend.v("Feedback/soundsEnabled", backend.revision)
             onToggled: backend.setV("Feedback/soundsEnabled", checked)
         }
@@ -46,6 +46,18 @@ SurrPage {
                 }
                 QQC2.Label { text: Math.round(backend.v("Feedback/volume", backend.revision) * 100) + "%" }
             }
+        }
+        FormCard.FormDelegateSeparator {}
+        NoWheelComboBox {
+            enabled: sounds.checked
+            text: "Saída dos sons"
+            model: ["Padrão do sistema"].concat(backend.outputDevices)
+            Component.onCompleted: {
+                var i = backend.outputDeviceIds.indexOf(backend.v("Feedback/outputDevice", 0))
+                currentIndex = i < 0 ? 0 : i + 1
+            }
+            onActivated: backend.setV("Feedback/outputDevice",
+                currentIndex === 0 ? "" : backend.outputDeviceIds[currentIndex - 1])
         }
     }
 

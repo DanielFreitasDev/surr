@@ -1,5 +1,7 @@
 #include "AudioEngine.h"
 
+#include <QDateTime>
+
 #include "SurrDebug.h"
 
 #include <QAudioSource>
@@ -58,6 +60,7 @@ struct AudioEngine::Private {
 
     quint64 runId = 0;
     bool live = false;
+    qint64 muteUntilMs = 0;
     float intervalPeak = 0.0f;
 };
 
@@ -95,6 +98,8 @@ void AudioEngine::fail(const QString &message)
     d->writer.discard();
     Q_EMIT captureFailed(id, message);
 }
+
+void AudioEngine::muteUntil(qint64 epochMs) { d->muteUntilMs = epochMs; }
 
 void AudioEngine::start(quint64 runId, const QString &deviceId, const QString &wavPath)
 {
@@ -189,7 +194,7 @@ void AudioEngine::onReadyRead()
         return;
     }
 
-    const QByteArray pcm = d->converter->convert(raw);
+    QByteArray pcm = d->converter->convert(raw);
     d->intervalPeak = std::max(d->intervalPeak, d->converter->lastPeak());
 
     // "Vivo" é a primeira amostra diferente de zero, não o primeiro buffer.
@@ -203,6 +208,13 @@ void AudioEngine::onReadyRead()
         markLive();
     }
 
+    if (d->muteUntilMs > 0) {
+        if (QDateTime::currentMSecsSinceEpoch() < d->muteUntilMs) {
+            pcm.fill('\0');
+        } else {
+            d->muteUntilMs = 0;
+        }
+    }
     if (!pcm.isEmpty() && !d->writer.write(pcm)) {
         fail(QStringLiteral("Falha ao gravar o áudio em disco."));
     }

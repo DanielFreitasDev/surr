@@ -166,6 +166,8 @@ double Settings::postProcessMaxLengthRatio() const { return SURR_GET("PostProces
 void Settings::setPostProcessMaxLengthRatio(double v) { SURR_SET("PostProcess", "maxLengthRatio", v); }
 bool Settings::soundsEnabled() const { return SURR_GET("Feedback", "soundsEnabled", false); }
 void Settings::setSoundsEnabled(bool v) { SURR_SET("Feedback", "soundsEnabled", v); }
+QString Settings::soundOutputDevice() const { return SURR_GET("Feedback", "outputDevice", QString()); }
+void Settings::setSoundOutputDevice(const QString &v) { SURR_SET("Feedback", "outputDevice", v); }
 double Settings::soundVolume() const { return SURR_GET("Feedback", "volume", 0.6); }
 void Settings::setSoundVolume(double v) { SURR_SET("Feedback", "volume", v); }
 

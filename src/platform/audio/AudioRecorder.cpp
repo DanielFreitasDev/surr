@@ -96,6 +96,11 @@ void AudioRecorder::start(quint64 runId)
                               Q_ARG(QString, d->currentPath));
 }
 
+void AudioRecorder::muteUntil(qint64 epochMs)
+{
+    QMetaObject::invokeMethod(d->engine, "muteUntil", Qt::QueuedConnection, Q_ARG(qint64, epochMs));
+}
+
 void AudioRecorder::stop(quint64 runId)
 {
     QMetaObject::invokeMethod(d->engine, "stop", Qt::QueuedConnection, Q_ARG(quint64, runId));

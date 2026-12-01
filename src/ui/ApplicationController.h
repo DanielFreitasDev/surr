@@ -43,6 +43,8 @@ public:
 
 public Q_SLOTS:
     void openSettings();
+    /// As Configurações abertas direto numa página (`historico`, `arquivo`).
+    void openSettingsPage(const QString &page);
     void shutdown();
 
     // Expostos no barramento para o processo `--settings`, que não pode

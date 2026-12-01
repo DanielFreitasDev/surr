@@ -42,6 +42,8 @@ class SettingsBackend : public QObject
     Q_PROPERTY(bool walletAvailable READ walletAvailable NOTIFY secretsChanged)
     Q_PROPERTY(QStringList inputDevices READ inputDevices CONSTANT)
     Q_PROPERTY(QStringList inputDeviceIds READ inputDeviceIds CONSTANT)
+    Q_PROPERTY(QStringList outputDevices READ outputDevices CONSTANT)
+    Q_PROPERTY(QStringList outputDeviceIds READ outputDeviceIds CONSTANT)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusChanged)
     /// Verdadeiro quando o rascunho difere do que está gravado. É o que
     /// acende o botão Aplicar — e o que o faz apagar sozinho quando o valor
@@ -87,6 +89,8 @@ public:
     bool walletAvailable() const;
     QStringList inputDevices() const;
     QStringList inputDeviceIds() const;
+    QStringList outputDevices() const;
+    QStringList outputDeviceIds() const;
     QString statusMessage() const;
     bool isDirty() const;
     int revision() const;

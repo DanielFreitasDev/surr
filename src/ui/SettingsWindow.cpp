@@ -30,6 +30,9 @@
 #include "TextPipeline.h"
 #include "PagesBackend.h"
 
+#include <QAudioDevice>
+#include <QMediaDevices>
+
 namespace surr {
 
 namespace {
@@ -78,6 +81,7 @@ const QList<GenericField> &genericFields()
     {QStringLiteral("PostProcess/maxLengthRatio"), [](const Settings &s) { return QVariant(s.postProcessMaxLengthRatio()); }, [](Settings &s, const QVariant &v) { s.setPostProcessMaxLengthRatio(v.toDouble()); }},
     {QStringLiteral("Feedback/soundsEnabled"), [](const Settings &s) { return QVariant(s.soundsEnabled()); }, [](Settings &s, const QVariant &v) { s.setSoundsEnabled(v.toBool()); }},
     {QStringLiteral("Feedback/volume"), [](const Settings &s) { return QVariant(s.soundVolume()); }, [](Settings &s, const QVariant &v) { s.setSoundVolume(v.toDouble()); }},
+    {QStringLiteral("Feedback/outputDevice"), [](const Settings &s) { return QVariant(s.soundOutputDevice()); }, [](Settings &s, const QVariant &v) { s.setSoundOutputDevice(v.toString()); }},
     {QStringLiteral("Delivery/pasteDelayMs"), [](const Settings &s) { return QVariant(s.pasteDelayMs()); }, [](Settings &s, const QVariant &v) { s.setPasteDelayMs(v.toInt()); }}
     };
     return fields;
@@ -100,6 +104,8 @@ struct SettingsBackend::Private {
     QString status;
     QStringList deviceNames;
     QStringList deviceIds;
+    QStringList outputNames;
+    QStringList outputIds;
 
     /**
      * Rascunho da tela. O QML escreve aqui; só o Aplicar leva para o
@@ -194,6 +200,10 @@ SettingsBackend::SettingsBackend(QObject *parent) : QObject(parent), d(new Priva
     for (const auto &[id, name] : AudioRecorder::availableInputs()) {
         d->deviceIds.append(id);
         d->deviceNames.append(name);
+    }
+    for (const QAudioDevice &o : QMediaDevices::audioOutputs()) {
+        d->outputIds.append(QString::fromUtf8(o.id()));
+        d->outputNames.append(o.description());
     }
 
     connect(&d->secrets, &SecretStore::readyChanged, this, [this](bool) {
@@ -316,6 +326,8 @@ bool SettingsBackend::groqKeyFromEnvironment() { return SecretStore::groqKeyCome
 bool SettingsBackend::walletAvailable() const { return !d->secrets.isUsingFallback(); }
 QStringList SettingsBackend::inputDevices() const { return d->deviceNames; }
 QStringList SettingsBackend::inputDeviceIds() const { return d->deviceIds; }
+QStringList SettingsBackend::outputDevices() const { return d->outputNames; }
+QStringList SettingsBackend::outputDeviceIds() const { return d->outputIds; }
 QString SettingsBackend::statusMessage() const { return d->status; }
 
 void SettingsBackend::setStatus(const QString &message)
