@@ -21,6 +21,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QQmlContext>
 #include <QTemporaryDir>
 #include <QImage>
 #include <QQuickItem>
@@ -123,6 +124,24 @@ int main(int argc, char **argv)
     }
 
 
+    // Modelos em cada estado da página: o Turbo pronto (link só leitura para
+    // o arquivo já baixado e conferido, se existir), o Q5_K_M corrompido
+    // (arquivo de tamanho errado) e, depois da janela abrir, um baixando.
+    if (samples) {
+        const QString realDir = QDir::homePath() + QStringLiteral("/.local/share/surr/models");
+        const QString dir = isolated.path() + QStringLiteral("/data/surr/models");
+        QDir().mkpath(dir);
+        const QString turbo = QStringLiteral("whisper-large-v3-turbo-Q8_0.gguf");
+        if (QFile::exists(realDir + QLatin1Char('/') + turbo)) {
+            QFile::link(realDir + QLatin1Char('/') + turbo, dir + QLatin1Char('/') + turbo);
+            QFile::copy(realDir + QStringLiteral("/.verificados.json"), dir + QStringLiteral("/.verificados.json"));
+        }
+        QFile bad(dir + QStringLiteral("/whisper-large-v3-turbo-Q5_K_M.gguf"));
+        if (bad.open(QIODevice::WriteOnly)) {
+            bad.write("isto não é um modelo");
+        }
+    }
+
     // Registros inventados (nada do usuário) para fotografar o Histórico
     // cheio, com os três estados e um favorito.
     if (samples) {
@@ -209,6 +228,16 @@ int main(int argc, char **argv)
                 continue;
             }
             view->rootObject()->setProperty("currentPage", i);
+            if (samples && all[i] == QLatin1String("modelos")) {
+                // "Baixando": o progresso chega do daemon por D-Bus; aqui ele
+                // é entregue direto ao backend da página.
+                if (QObject *models = view->rootContext()->contextProperty(QStringLiteral("models")).value<QObject *>()) {
+                    const QString id = QStringLiteral("parakeet-ultra-q8_0");
+                    QMetaObject::invokeMethod(models, "onModelState", Q_ARG(QString, id), Q_ARG(QString, QStringLiteral("downloading")));
+                    QMetaObject::invokeMethod(models, "onProgress", Q_ARG(QString, id), Q_ARG(qlonglong, 420),
+                                              Q_ARG(qlonglong, 1000));
+                }
+            }
             settle(700);
             if (qEnvironmentVariableIsSet("SURR_SNAPSHOT_ONDE")) {
                 // Diagnóstico: quais itens visíveis cobrem um ponto da janela.
