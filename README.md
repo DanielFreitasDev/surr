@@ -143,7 +143,8 @@ sudo apt install ./surr_0.2.1-1_amd64.deb
 Abra **Surr** pelo menu de aplicativos na sessão **Plasma (Wayland)**. Ele
 aparece na bandeja, perto do relógio. O motor local já vem no pacote. Para
 ditar sem internet, baixe um modelo em **Configurações → Modelos locais**
-e escolha **Local** em **Transcrição**.
+e escolha **Local** em **Transcrição**. Para usar o surr no terminal,
+consulte `man surr`.
 
 Para atualizar, baixe o novo `.deb`, saia do Surr pela bandeja, instale o
 arquivo pelo APT e abra o aplicativo novamente. Para desinstalar, desmarque

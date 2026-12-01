@@ -62,7 +62,9 @@ jobs:
               apt-get update
               apt-get install -y --no-install-recommends /saida/dist/*.deb
               /testes/instalacao
-              QT_QUICK_BACKEND=software /saida/surr-snapshot /tmp/capturas --capsula --exemplos
+              export QT_QUICK_BACKEND=software
+              /saida/surr-snapshot /tmp/janelas --exemplos
+              /saida/surr-snapshot /tmp/capsula --capsula
               apt-get remove -y surr
               test ! -e /usr/bin/surr
             '
