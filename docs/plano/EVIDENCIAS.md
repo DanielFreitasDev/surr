@@ -1048,3 +1048,25 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   | c | baixa | o gancho herda o ambiente do daemon | **registrado**: é o comportamento esperado de um programa do próprio usuário |
 
 - Depois das correções: `ctest` 26/26; o juiz roda de novo na F12.2.
+
+## F12.3 — Instalação de verdade
+- Quando: 2026-12-01 02:07 (horário local) · HEAD `5d6507a` · reinício **2 de 4**
+- (1) `cmake -S . -B build-install -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local"`
+  e `cmake --build build-install`: do zero, 254 passos, 219 s, `Surr 0.2.0`.
+- (2) `systemctl --user stop app-br.com.cepify.Surr@autostart.service` → rc 0; (3) `cmake --install build-install`
+  → rc 0; (4) `systemctl --user start …` → rc 0.
+- Fumaça (log da unidade desde a partida):
+  ```
+  surr.store: histórico migrado da versão 0 para 1
+  surr.app: surr 0.2.0 pronto
+  surr.app: carteira aberta
+  surr.shortcut: atalho registrado; gatilho: "Pause"
+  surr.portal: sessão RemoteDesktop iniciada; teclado= true clipboard= true
+  surr.portal: EIS conectado
+  surr.inject: teclado virtual pronto
+  ```
+  As três linhas da partida saudável em **3 s**; nenhum diálogo (sessão restaurada com o token). O aviso
+  `qt.qpa.services: Failed to register with host portal … already associated` já aparecia igual na 0.1.0
+  (log da F0.5): é o Qt tentando registrar depois do `Registry.Register` do surr.
+- `~/.local/bin/surr --version` → `Surr 0.2.0`; `surr --status` → `estado=idle servico=cepify modelo=-`, rc 0.
+- Motor instalado em `~/.local/lib/x86_64-linux-gnu/libexec/surr-engine`; VAD em `~/.local/share/surr/models/`.

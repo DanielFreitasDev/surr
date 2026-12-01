@@ -8,13 +8,15 @@ de contexto.
 - Fase atual (2026-12-01 04:35 UTC): F0 a F10 provadas e marcadas. Próximo: F11 (checks novos do
   `verificar.sh`, ACEITACAO 0.2, README, TERCEIROS, versão 0.2.0, aprendizados, releitura do diff), depois
   F12.
-- Reinícios do daemon real: **1 de 4** (F0.5, 2026-11-30 22:58, saudável em 2 s)
+- Reinícios do daemon real: **2 de 4** (F0.5, 2026-11-30 22:58, saudável em 2 s; F12.3, 2026-12-01 02:07,
+  instalação da 0.2.0, saudável em 3 s)
 
 ## Alterações vivas na máquina
 
 | Desde | O quê | Como desfazer |
 |---|---|---|
 | 2026-11-30 22:57 | `systemd-inhibit --what=sleep` por 12 h (who=surr-plano) | expira sozinho; ou matar o PID do `systemd-inhibit` |
+| 2026-12-01 02:07 | 0.2.0 instalada em `~/.local` (daemon em uso) | é o entregável; volta: `tools/plano/reverter.sh` |
 
 - 2026-12-01 00:53: removidos `~/.local/share/surr/history.sqlite3` (+ `-wal`, `-shm`) e
   `recordings/` vazios, criados pela `surr-probe-history` rodada sem XDG isolado (0 registros,
