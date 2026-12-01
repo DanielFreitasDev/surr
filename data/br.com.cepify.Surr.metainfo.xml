@@ -30,8 +30,16 @@
       atalho global, a área de transferência e a colagem, sem privilégios
       elevados e sem gambiarras de X11 no Wayland.
     </p>
-    <p>Transcription runs on Groq or on a self-hosted Whisper-compatible server.</p>
-    <p xml:lang="pt_BR">A transcrição roda na Groq ou num servidor Whisper próprio.</p>
+    <p>
+      Transcription runs on Groq, on a self-hosted Whisper-compatible server,
+      or entirely on this computer with a local model (Whisper or Parakeet, on
+      the GPU through Vulkan or on the CPU).
+    </p>
+    <p xml:lang="pt_BR">
+      A transcrição roda na Groq, num servidor Whisper próprio ou inteira neste
+      computador, com um modelo local (Whisper ou Parakeet, na placa de vídeo
+      pelo Vulkan ou no processador).
+    </p>
   </description>
 
   <launchable type="desktop-id">br.com.cepify.Surr.desktop</launchable>
@@ -52,6 +60,26 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.2.0" date="2026-12-01">
+      <description>
+        <p>Local transcription, history with audio, file transcription and post-processing.</p>
+        <p xml:lang="pt_BR">Transcrição local, histórico com áudio, transcrição de arquivo e pós-processamento.</p>
+        <ul>
+          <li>Local models (Whisper Large v3 Turbo, Parakeet) on the GPU or CPU, downloaded and verified inside the app</li>
+          <li xml:lang="pt_BR">Modelos locais (Whisper Large v3 Turbo, Parakeet) na placa de vídeo ou no processador, baixados e conferidos pelo próprio app</li>
+          <li>Voice activity detection: a silent recording is dropped before any service is called</li>
+          <li xml:lang="pt_BR">Detecção de fala: gravação sem fala é descartada antes de chamar qualquer serviço</li>
+          <li>History with search, favorites, playback and re-transcription</li>
+          <li xml:lang="pt_BR">Histórico com busca, favoritos, reprodução e retranscrição</li>
+          <li>Audio and video file transcription, also from the command line, to txt, md, srt or vtt</li>
+          <li xml:lang="pt_BR">Transcrição de arquivos de áudio e vídeo, também pela linha de comando, em txt, md, srt ou vtt</li>
+          <li>Custom words, filler removal and optional post-processing by any LLM, local or cloud</li>
+          <li xml:lang="pt_BR">Palavras personalizadas, remoção de hesitações e pós-processamento opcional por qualquer LLM, local ou na nuvem</li>
+          <li>Toggle and hybrid key modes, cancel, external control, sounds and a new settings window</li>
+          <li xml:lang="pt_BR">Modos de tecla alternar e híbrido, cancelar, controle externo, sons e uma janela de configurações nova</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-08-31">
       <description><p>First working release.</p></description>
     </release>
