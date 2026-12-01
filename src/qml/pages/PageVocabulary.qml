@@ -11,8 +11,15 @@ import org.kde.kirigamiaddons.formcard as FormCard
  * rascunho de agora, sem serviço nenhum.
  */
 SurrPage {
+    id: page
     title: "Vocabulário"
     subtitle: "Siglas, nomes e termos do seu dia a dia, escritos do jeito certo."
+
+    // Os argumentos além do texto só existem para a ligação recalcular quando
+    // o rascunho muda (revision, substituições, vocabulário).
+    function phraseResult(text, revision, replacements, hotwords) {
+        return backend.testPhrase(text)
+    }
 
     FormCard.FormHeader { title: "Dica para o serviço" }
     FormCard.FormCard {
@@ -140,7 +147,7 @@ SurrPage {
             text: "Resultado"
             // Recalcula a cada mudança do rascunho (revision) ou da frase.
             description: phrase.text === "" ? "Digite uma frase acima."
-                       : (backend.revision, backend.replacements, backend.hotwords, backend.testPhrase(phrase.text))
+                       : page.phraseResult(phrase.text, backend.revision, backend.replacements, backend.hotwords)
             descriptionItem.textFormat: Text.PlainText
         }
     }

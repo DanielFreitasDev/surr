@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+#
+# vermelhos.sh — prova que cada check novo do verificar.sh sabe ficar
+# vermelho (plano 0.2, F11.1).
+#
+#   tools/plano/vermelhos.sh [check...]
+#
+# Monta uma árvore de trabalho temporária no HEAD (o submódulo do motor entra
+# por link, só leitura), compila e instala uma vez, e para cada check:
+#   1. roda o check no código real: tem de passar;
+#   2. planta o defeito da coluna "o que eu teria de quebrar" (§7 do plano);
+#   3. roda o check de novo: tem de falhar;
+#   4. desfaz o defeito (git checkout / reinstalação) e confere o verde.
+# As funções dos checks são lidas do próprio verificar.sh, sem cópia.
+#
+# Nada fora da árvore temporária é tocado; ela é apagada no fim.
+
+set -u -o pipefail
+
+RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+W="$(mktemp -d)"
+ARVORE="$W/arvore"
+TMP="$W/tmp"
+BUILD="$W/build"
+PREFIXO="$W/prefixo"
+mkdir -p "$TMP"
+limpar() {
+    git -C "$RAIZ" worktree remove --force "$ARVORE" >/dev/null 2>&1
+    rm -rf "$W"
+}
+trap limpar EXIT
+
+git -C "$RAIZ" worktree add --detach "$ARVORE" HEAD >/dev/null 2>&1 || { echo "worktree falhou"; exit 2; }
+rmdir "$ARVORE/third_party/transcribe.cpp" 2>/dev/null
+ln -s "$RAIZ/third_party/transcribe.cpp" "$ARVORE/third_party/transcribe.cpp"
+cd "$ARVORE" || exit 2
+
+# As funções c_* e exige_build do verificar.sh, sem rodar o script.
+eval "$(sed -n '/^exige_build() {/,/^}/p; /^c_[a-z_]*() {/,/^}/p' verificar.sh)"
+
+compilar() {
+    cmake --build "$BUILD" >"$TMP/build.log" 2>&1 || { tail -20 "$TMP/build.log"; return 1; }
+    cmake --install "$BUILD" >"$TMP/install.log" 2>&1 || { tail -20 "$TMP/install.log"; return 1; }
+}
+
+echo "árvore temporária: $ARVORE"
+cmake -S . -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIXO" \
+    >"$TMP/cmake.log" 2>&1 || { tail -20 "$TMP/cmake.log"; exit 2; }
+compilar || exit 2
+touch "$TMP/build-ok"
+
+RESULTADO=()
+# prova <check> <função> <descrição do defeito> <plantar> <desfazer>
+prova() {
+    local nome="$1" fn="$2" defeito="$3" plantar="$4" desfazer="$5"
+    local antes depois volta saida
+    "$fn" >"$TMP/$nome.antes" 2>&1; antes=$?
+    eval "$plantar" >"$TMP/$nome.plantar" 2>&1 || { echo "plantar falhou: $nome"; tail -5 "$TMP/$nome.plantar"; }
+    saida="$("$fn" 2>&1)"; depois=$?
+    eval "$desfazer" >"$TMP/$nome.desfazer" 2>&1 || { echo "desfazer falhou: $nome"; tail -5 "$TMP/$nome.desfazer"; }
+    "$fn" >"$TMP/$nome.volta" 2>&1; volta=$?
+    local ok="NÃO"
+    [ "$antes" -eq 0 ] && [ "$depois" -ne 0 ] && [ "$volta" -eq 0 ] && ok="sim"
+    RESULTADO+=("| \`$nome\` | $defeito | $antes | $depois | $volta | $ok |")
+    printf '\n== %s: verde=%s vermelho=%s de-volta=%s\n' "$nome" "$antes" "$depois" "$volta"
+    printf '%s\n' "$saida" | head -6 | sed 's/^/   │ /'
+}
+
+quer() { [ $# -eq 0 ] && return 0; local c; for c in "${ALVOS[@]}"; do [ "$c" = "$1" ] && return 0; done; return 1; }
+ALVOS=("$@")
+qualquer() { [ ${#ALVOS[@]} -eq 0 ] || quer "$1"; }
+
+qualquer motor && prova motor c_motor "modelo do VAD fora da instalação" \
+    'rm "$PREFIXO/share/surr/models/silero-vad-v6.2-F32.gguf"' \
+    'cmake --install "$BUILD"'
+qualquer motor && prova motor-limiar c_motor "limiar do VAD invertido (0,30 → 1,01: nada é fala)" \
+    'sed -i "s/toDouble(0.30)/toDouble(1.01)/" engine/Engine.cpp && compilar' \
+    'git checkout -- engine/Engine.cpp && compilar'
+qualquer motor-isolado && prova motor-isolado c_motor_isolado "Qt6::Gui linkado e usado no surr-engine" \
+    'sed -i "s/^\(target_link_libraries(surr-engine[^)]*\))/\1 Qt6::Gui)/; s/find_package(Qt6 REQUIRED COMPONENTS Core)/find_package(Qt6 REQUIRED COMPONENTS Core Gui)/" engine/CMakeLists.txt \
+     && sed -i "0,/^int main/s//#include <QGuiApplication>\nstatic const QString kPlantado = QGuiApplication::platformName();\nint main/" engine/main.cpp && compilar' \
+    'git checkout -- engine/CMakeLists.txt engine/main.cpp && compilar'
+qualquer catalogo && prova catalogo c_catalogo "SHA-256 com 63 caracteres" \
+    'python3 -c "import json;p=\"src/core/catalog/models.json\";d=json.load(open(p));d[\"models\"][0][\"sha256\"]=d[\"models\"][0][\"sha256\"][:63];json.dump(d,open(p,\"w\"),indent=4)"' \
+    'git checkout -- src/core/catalog/models.json'
+qualquer contrato-preservado && prova contrato-preservado c_contrato_preservado "chave minimumHoldMs renomeada" \
+    'sed -i "s/\"minimumHoldMs\"/\"minHoldMs\"/g" src/platform/Settings.cpp' \
+    'git checkout -- src/platform/Settings.cpp'
+qualquer contrato-preservado && prova contrato-preservado-preview c_contrato_preservado "opção --preview removida" \
+    'sed -i "s/QStringLiteral(\"preview\")/QStringLiteral(\"previa\")/" src/main.cpp && compilar' \
+    'git checkout -- src/main.cpp && compilar'
+qualquer atalhos-padrao && prova atalhos-padrao c_atalhos_padrao "atalho de cancelar ligado por padrão" \
+    'sed -i "s/SURR_GET(\"Shortcut\", \"cancelShortcutEnabled\", false)/SURR_GET(\"Shortcut\", \"cancelShortcutEnabled\", true)/" src/platform/Settings.cpp && compilar' \
+    'git checkout -- src/platform/Settings.cpp && compilar'
+qualquer sem-segredos && prova sem-segredos c_sem_segredos "chave de exemplo colada num teste" \
+    'printf "// exemplo\nconst char *k = \"gsk_%s\";\n" "$(head -c 64 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 52)" > tests/ChaveDeExemplo.cpp' \
+    'rm -f tests/ChaveDeExemplo.cpp'
+qualquer qml && prova qml c_qml "import inexistente numa página" \
+    'sed -i "1i import Nao.Existe" src/qml/pages/PageApp.qml' \
+    'git checkout -- src/qml/pages/PageApp.qml'
+qualquer historico && prova historico c_historico "banco criado com a permissão padrão" \
+    'sed -i "s/kFile0600)/QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther)/g" src/store/HistoryStore.cpp && compilar' \
+    'git checkout -- src/store/HistoryStore.cpp && compilar'
+qualquer camadas && prova camadas-store c_camadas "surr_store usando QGuiApplication" \
+    'sed -i "s/target_link_libraries(surr_store PUBLIC Qt6::Core Qt6::Sql)/target_link_libraries(surr_store PUBLIC Qt6::Core Qt6::Sql Qt6::Gui)/" src/CMakeLists.txt \
+     && sed -i "0,/^namespace surr {/s//#include <QGuiApplication>\nnamespace surr {\nQString plantado() { return QGuiApplication::platformName(); }/" src/store/HistoryStore.cpp && compilar' \
+    'git checkout -- src/CMakeLists.txt src/store/HistoryStore.cpp && compilar'
+qualquer log-limpo && prova log-limpo c_log_limpo "texto final do histórico num log" \
+    'printf "\nvoid plantado(const surr::HistoryEntry &e) { qCInfo(SURR_STORE) << e.finalText; }\n" >> src/store/HistoryStore.cpp' \
+    'git checkout -- src/store/HistoryStore.cpp'
+
+echo
+echo "| Check | Defeito plantado | rc no real | rc com o defeito | rc desfeito | sabe ficar vermelho |"
+echo "|---|---|---|---|---|---|"
+printf '%s\n' "${RESULTADO[@]}"
+for r in "${RESULTADO[@]}"; do
+    case "$r" in *"| NÃO |") exit 1 ;; esac
+done
+exit 0
