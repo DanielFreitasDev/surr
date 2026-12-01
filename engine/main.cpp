@@ -293,10 +293,19 @@ int main(int argc, char **argv)
                                              {QStringLiteral("message"), QStringLiteral("operação desconhecida")}}}};
         }
         reply.insert(QStringLiteral("op"), op);
+        // Livre ANTES de responder: quem recebe a resposta pode mandar o
+        // próximo pedido na mesma hora (o LocalProvider faz load → transcribe
+        // no callback), e com a ordem inversa a leitura às vezes ainda via
+        // "ocupado" e devolvia busy (11 de 5000 no teste
+        // chainedRequestsAreNeverBusy; achado da revisão da 0.2).
+        bool closing = false;
+        {
+            std::lock_guard<std::mutex> lock(q.mutex);
+            q.busy = false;
+            closing = q.closing;
+        }
         writeLine(withId(reply, req.value(QStringLiteral("id"))));
-        std::lock_guard<std::mutex> lock(q.mutex);
-        q.busy = false;
-        if (q.closing) {
+        if (closing) {
             break;
         }
     }
