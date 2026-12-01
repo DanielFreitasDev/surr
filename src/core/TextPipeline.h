@@ -46,6 +46,10 @@ bool isPhantomPhrase(const QString &text, qint64 speechMs);
 /// Remove hesitações ("hã", "ahn", "hum", "éé…") e colapsa três ou mais
 /// repetições seguidas da mesma palavra. Nunca toca em "é", "né" ou "então".
 QString removeFillers(const QString &text);
+/// Opção "espaço ao final" (F10.3): acrescenta um espaço para emendar o
+/// próximo ditado, a menos que o texto esteja vazio ou já termine em espaço
+/// ou quebra de linha.
+QString withTrailingSpace(const QString &text, bool enabled);
 
 } // namespace TextPipeline
 } // namespace surr
