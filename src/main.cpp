@@ -1,4 +1,6 @@
 #include "ApplicationController.h"
+#include "ControlClient.h"
+#include "SecretStore.h"
 #include "AudioRecorder.h"
 #include "OverlayController.h"
 #include "SettingsWindow.h"
@@ -58,6 +60,64 @@ void registerAppId()
     }
 }
 
+
+/// As opções da 0.2. As da 0.1.0 (`--settings`, `--preview`) continuam
+/// declaradas no `main`, como antes; o `--help` lista todas.
+struct CliOptions {
+    QCommandLineOption start{QStringLiteral("start"), i18n("Começa um ditado, como se a tecla fosse apertada.")};
+    QCommandLineOption stop{QStringLiteral("stop"), i18n("Encerra o ditado em curso, como se a tecla fosse solta.")};
+    QCommandLineOption toggle{QStringLiteral("toggle"),
+                              i18n("Começa um ditado se estiver parado; encerra se estiver gravando.")};
+    QCommandLineOption cancel{QStringLiteral("cancel"), i18n("Descarta o ditado em curso, em qualquer etapa.")};
+    QCommandLineOption status{QStringLiteral("status"),
+                              i18n("Imprime uma linha com o estado, o serviço ativo e o modelo carregado.")};
+    QCommandLineOption postProcess{QStringLiteral("post-process"),
+                                   i18n("Com --start ou --toggle: passa o texto pelo pós-processamento.")};
+    QCommandLineOption history{QStringLiteral("history"), i18n("Abre a janela na página Histórico.")};
+    QCommandLineOption transcribe{QStringLiteral("transcribe"),
+                                  i18n("Transcreve um arquivo de áudio ou vídeo, sem abrir janela."),
+                                  QStringLiteral("arquivo")};
+    QCommandLineOption output{QStringLiteral("output"), i18n("Com --transcribe: arquivo de saída."),
+                              QStringLiteral("arquivo")};
+    QCommandLineOption format{QStringLiteral("format"), i18n("Com --transcribe: txt, md, srt ou vtt."),
+                              QStringLiteral("formato")};
+    QCommandLineOption provider{QStringLiteral("provider"),
+                                i18n("Com --transcribe: groq, cepify ou local."), QStringLiteral("serviço")};
+    QCommandLineOption model{QStringLiteral("model"), i18n("Com --transcribe: modelo local."),
+                             QStringLiteral("id")};
+    QCommandLineOption language{QStringLiteral("language"),
+                                i18n("Com --transcribe: idioma (ISO-639-1, ex.: pt)."), QStringLiteral("código")};
+    QCommandLineOption instance{QStringLiteral("instance"),
+                                i18n("Só para teste: outro nome no barramento, chaves em arquivo, sem bandeja."),
+                                QStringLiteral("nome")};
+    QCommandLineOption noPortal{QStringLiteral("no-portal"),
+                                i18n("Só para teste: não fala com o portal (sem atalho e sem colagem).")};
+
+    void addTo(QCommandLineParser &p)
+    {
+        for (QCommandLineOption *o : {&start, &stop, &toggle, &cancel, &status,
+                                      &postProcess, &history, &transcribe, &output, &format, &provider,
+                                      &model, &language, &instance, &noPortal}) {
+            p.addOption(*o);
+        }
+    }
+};
+
+/// Valor de uma opção com argumento, lido antes de existir QCoreApplication.
+QString rawValue(int argc, char **argv, const char *name)
+{
+    const QByteArray eq = QByteArray(name) + '=';
+    for (int i = 1; i < argc; ++i) {
+        if (qstrcmp(argv[i], name) == 0 && i + 1 < argc) {
+            return QString::fromLocal8Bit(argv[i + 1]);
+        }
+        if (QByteArray(argv[i]).startsWith(eq)) {
+            return QString::fromLocal8Bit(argv[i] + eq.size());
+        }
+    }
+    return {};
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -66,12 +126,40 @@ int main(int argc, char **argv)
     // daemon pode ligar o layer-shell.
     bool settingsMode = false;
     bool previewMode = false;
+    bool historyMode = false;
+    bool helpOrVersion = false;
+    QString controlCommand;
     for (int i = 1; i < argc; ++i) {
         if (qstrcmp(argv[i], "--settings") == 0) {
             settingsMode = true;
         } else if (qstrcmp(argv[i], "--preview") == 0) {
             previewMode = true;
+        } else if (qstrcmp(argv[i], "--history") == 0) {
+            historyMode = true;
+            settingsMode = true; // a mesma janela, aberta noutra página
+        } else if (qstrcmp(argv[i], "--help") == 0 || qstrcmp(argv[i], "-h") == 0
+                   || qstrcmp(argv[i], "--version") == 0 || qstrcmp(argv[i], "-v") == 0) {
+            helpOrVersion = true;
+        } else {
+            for (const char *c : {"start", "stop", "toggle", "cancel", "status"}) {
+                if (QByteArray(argv[i]) == QByteArray("--") + QByteArray(c)) {
+                    controlCommand = QString::fromLatin1(c);
+                }
+            }
         }
+    }
+    const QString instanceName = rawValue(argc, argv, "--instance");
+
+    // Opções de controle: só falam com /Control e saem. Tratadas ANTES da
+    // instância única e do registro no portal — senão, sem daemon rodando,
+    // esta execução viraria o daemon e conversaria com o portal.
+    if (!controlCommand.isEmpty() && !helpOrVersion) {
+        QCoreApplication app(argc, argv);
+        bool postProcess = false;
+        for (int i = 1; i < argc; ++i) {
+            postProcess = postProcess || qstrcmp(argv[i], "--post-process") == 0;
+        }
+        return surr::ControlClient::run(controlCommand, postProcess, instanceName);
     }
 
     // useLayerShell() não é chamada de API: é um
@@ -137,6 +225,8 @@ int main(int argc, char **argv)
         QStringLiteral("preview"),
         i18n("Mostra a cápsula por alguns segundos, sem gravar nem chamar a API."));
     parser.addOption(previewOption);
+    CliOptions cli;
+    cli.addTo(parser);
     parser.process(app);
 
     surr::registerPortalTypes();
@@ -163,10 +253,15 @@ int main(int argc, char **argv)
             levels->stop();
             overlay->showTranscribing();
         });
-        QTimer::singleShot(6000, overlay, [overlay] {
+        // Os estados da 0.2, na ordem do enum: carregando o modelo local,
+        // refinando pelo LLM e o aviso neutro.
+        QTimer::singleShot(5700, overlay, &surr::OverlayController::showLoadingModel);
+        QTimer::singleShot(6900, overlay, &surr::OverlayController::showRefining);
+        QTimer::singleShot(8100, overlay, [overlay] { overlay->showNotice(QStringLiteral("Não ouvi fala")); });
+        QTimer::singleShot(9500, overlay, [overlay] {
             overlay->showSuccess(QStringLiteral("Pronto"));
         });
-        QTimer::singleShot(8000, &app, &QCoreApplication::quit);
+        QTimer::singleShot(11500, &app, &QCoreApplication::quit);
         return app.exec();
     }
 
@@ -179,13 +274,36 @@ int main(int argc, char **argv)
         return app.exec();
     }
 
+    surr::ApplicationController::Options options;
+    options.instance = parser.value(cli.instance);
+    // Instância de teste nunca fala com o portal: um atalho ou uma sessão de
+    // colagem registrados por ela abririam diálogo do sistema sem ninguém
+    // para responder.
+    options.noPortal = parser.isSet(cli.noPortal) || !options.instance.isEmpty();
+
+    if (!options.instance.isEmpty()) {
+        // Outro nome no barramento (nunca o do daemon real) e chaves num
+        // arquivo dentro do XDG isolado do teste: o KWallet nem é tocado.
+        surr::SecretStore::forceFileFallback(true);
+        const QString name = surr::ControlClient::serviceName(options.instance);
+        if (!QDBusConnection::sessionBus().registerService(name)) {
+            qCWarning(SURR_APP) << "o nome" << name << "já está em uso no barramento";
+            return 1;
+        }
+        auto *controller = new surr::ApplicationController(options, &app);
+        if (!controller->start()) {
+            return 1;
+        }
+        return app.exec();
+    }
+
     // Instância única do daemon. Uma segunda execução vira uma mensagem
     // para a que já roda, em vez de um segundo processo disputando a tecla.
     KDBusService service(KDBusService::Unique);
 
     registerAppId();
 
-    auto *controller = new surr::ApplicationController(&app);
+    auto *controller = new surr::ApplicationController(options, &app);
     QObject::connect(&service, &KDBusService::activateRequested, controller,
                      [controller](const QStringList &, const QString &) {
                          controller->openSettings();

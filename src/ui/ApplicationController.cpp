@@ -6,6 +6,13 @@
 #include "DeliveryCoordinator.h"
 #include "DictationStateMachine.h"
 #include "EisInjector.h"
+#include "EnginePaths.h"
+#include "LocalProvider.h"
+#include "ModelCatalog.h"
+#include "ModelDownloader.h"
+#include "ModelStore.h"
+#include "VadAnalyzer.h"
+#include "ControlClient.h"
 #include "GlobalShortcutManager.h"
 #include "GroqProvider.h"
 #include "OverlayController.h"
@@ -23,8 +30,12 @@
 #include <QDBusMessage>
 #include <QDBusServiceWatcher>
 #include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QTimer>
 
 namespace surr {
@@ -39,6 +50,7 @@ constexpr int kMaxEisRetries = 3;
 } // namespace
 
 struct ApplicationController::Private {
+    Options options;
     Settings *settings = nullptr;
     SecretStore *secrets = nullptr;
     QNetworkAccessManager *nam = nullptr;
@@ -56,7 +68,25 @@ struct ApplicationController::Private {
 
     GroqProvider *groq = nullptr;
     CepifyProvider *cepify = nullptr;
+    LocalProvider *local = nullptr;
     ITranscriptionProvider *active = nullptr;
+
+    // 0.2
+    VadAnalyzer *vad = nullptr;
+    ModelStore *models = nullptr;
+    ModelDownloader *downloader = nullptr;
+    /// Do ciclo em curso: a fala medida pelo VAD (−1 = não medida) e o
+    /// recorte gerado, que é apagado no fim do ciclo.
+    qint64 speechMs = -1;
+    QString trimmedPath;
+    /// Aviso que acompanha a entrega (ex.: "a GPU falhou; transcrito na CPU").
+    QString notice;
+    /// Última transcrição entregue, para "Copiar última transcrição" quando o
+    /// histórico está desligado. Só em memória.
+    QString lastText;
+    /// "Copiar última transcrição" em curso: a entrega é só cópia, e a
+    /// colagem automática volta ao que estava quando ela termina.
+    bool copyingLast = false;
 
     bool shuttingDown = false;
     int eisRetries = 0;
@@ -66,6 +96,36 @@ struct ApplicationController::Private {
 };
 
 ApplicationController::ApplicationController(QObject *parent) : QObject(parent), d(new Private) {}
+
+ApplicationController::ApplicationController(const Options &options, QObject *parent)
+    : QObject(parent), d(new Private)
+{
+    d->options = options;
+}
+
+namespace {
+QString stateName(DictationStateMachine::State s)
+{
+    using S = DictationStateMachine::State;
+    switch (s) {
+    case S::Idle:
+        return QStringLiteral("idle");
+    case S::Recording:
+        return QStringLiteral("recording");
+    case S::FinalizingAudio:
+        return QStringLiteral("finalizing");
+    case S::Analyzing:
+        return QStringLiteral("analyzing");
+    case S::Transcribing:
+        return QStringLiteral("transcribing");
+    case S::PostProcessing:
+        return QStringLiteral("refining");
+    case S::Delivering:
+        return QStringLiteral("delivering");
+    }
+    return QStringLiteral("idle");
+}
+} // namespace
 
 ApplicationController::~ApplicationController() { delete d; }
 
@@ -91,10 +151,22 @@ bool ApplicationController::start()
         qCWarning(SURR_UI) << "a cápsula não pôde ser criada; seguindo sem ela";
     }
 
-    d->tray = new TrayIcon(this);
+    // A instância de teste não aparece na bandeja do usuário.
+    d->tray = new TrayIcon(this, d->options.instance.isEmpty());
 
     d->groq = new GroqProvider(d->nam, this);
     d->cepify = new CepifyProvider(d->nam, this);
+    d->local = new LocalProvider(this);
+    d->local->setEnginePath(EnginePaths::engine());
+
+    d->vad = new VadAnalyzer(this);
+    d->vad->setEnginePath(EnginePaths::engine());
+    d->vad->setModelPath(EnginePaths::vadModel());
+
+    d->models = new ModelStore(ModelCatalog::builtin(), ModelStore::defaultDirectory(), this);
+    d->downloader = new ModelDownloader(d->nam, this);
+    d->downloader->setAllowedHosts(d->models->catalog().allowedHosts());
+    d->models->refresh();
 
     d->session = new RemoteDesktopSession(this);
     d->clipboard = new ClipboardManager(this);
@@ -122,6 +194,9 @@ bool ApplicationController::start()
         d->session->setRestoreToken(d->secrets->read(QLatin1String(SecretStore::kRestoreToken)));
         // Só aquece a sessão se já houver autorização guardada; sem token,
         // abrir o diálogo sozinho na partida roubaria foco sem o usuário pedir.
+        if (d->options.noPortal) {
+            return;
+        }
         QTimer::singleShot(kPortalWarmupMs, this, [this] {
             if (!d->secrets->read(QLatin1String(SecretStore::kRestoreToken)).isEmpty()) {
                 d->session->open(QString(), /*interactive=*/false);
@@ -146,7 +221,19 @@ bool ApplicationController::start()
         d->tray->setStatus(TrayIcon::Status::Error, QStringLiteral("Atalho indisponível"));
         d->tray->notify(QStringLiteral("Atalho global indisponível"), why, true);
     });
-    d->shortcuts->bind();
+    connect(d->shortcuts, &GlobalShortcutManager::postProcessPressed, d->machine,
+            &DictationStateMachine::onPostProcessShortcutPressed);
+    connect(d->shortcuts, &GlobalShortcutManager::postProcessReleased, d->machine,
+            &DictationStateMachine::onPostProcessShortcutReleased);
+    connect(d->shortcuts, &GlobalShortcutManager::cancelPressed, this,
+            &ApplicationController::cancelDictation);
+    // Os atalhos opcionais entram na lista antes do primeiro bind: com eles
+    // desligados (o padrão), a lista é a da 0.1.0 e nenhum diálogo abre.
+    d->shortcuts->setOptionalShortcuts(d->settings->postProcessShortcutEnabled(),
+                                       d->settings->cancelShortcutEnabled());
+    if (!d->options.noPortal) {
+        d->shortcuts->bind();
+    }
 
     // ---- Sessão do portal / entrega ------------------------------------
     connect(d->session, &RemoteDesktopSession::restoreTokenChanged, this,
@@ -221,7 +308,7 @@ bool ApplicationController::start()
                                             QDBusServiceWatcher::WatchForOwnerChange, this);
     connect(watcher, &QDBusServiceWatcher::serviceOwnerChanged, this,
             [this](const QString &, const QString &oldOwner, const QString &newOwner) {
-                if (d->shuttingDown) {
+                if (d->shuttingDown || d->options.noPortal) {
                     return;
                 }
                 if (newOwner.isEmpty()) {
@@ -248,10 +335,49 @@ bool ApplicationController::start()
 
     // ---- Máquina de estados -------------------------------------------
     connect(d->machine, &DictationStateMachine::startCaptureRequested, this, [this](quint64 id) {
+        d->speechMs = -1;
+        d->trimmedPath.clear();
+        d->notice.clear();
         d->overlay->beginRecording();
         d->tray->setStatus(TrayIcon::Status::Recording);
         d->recorder->start(id);
+        // Pré-carga: o modelo local carrega enquanto o usuário fala. Quando a
+        // tecla é solta ele já está pronto (Turbo: ~0,7 s para carregar).
+        if (d->active == d->local) {
+            d->local->setCycleActive(true);
+            d->local->preload();
+        }
     });
+    connect(d->machine, &DictationStateMachine::stateChanged, this,
+            [this](DictationStateMachine::State s) { Q_EMIT stateChanged(stateName(s)); });
+
+    // ---- Análise de fala (VAD), antes de qualquer serviço -------------
+    connect(d->machine, &DictationStateMachine::analysisRequested, this,
+            [this](quint64 id, const QString &wav) {
+                // A análise dura milissegundos; usa o visual de "transcrevendo".
+                d->overlay->showTranscribing();
+                d->tray->setStatus(TrayIcon::Status::Working);
+                VadParams params;
+                params.threshold = d->settings->vadThreshold();
+                params.paddingMs = d->settings->vadPaddingMs();
+                params.minSpeechMs = d->settings->vadMinSpeechMs();
+                QString trimTo = wav;
+                trimTo.replace(QRegularExpression(QStringLiteral("\\.wav$")), QStringLiteral(".recorte.wav"));
+                d->vad->analyze(wav, params, trimTo, [this, id](const VadResult &r) {
+                    if (d->machine->runId() != id) {
+                        return;
+                    }
+                    if (!r.ok) {
+                        d->machine->onAnalysisFailed();
+                        return;
+                    }
+                    d->speechMs = r.speechMs;
+                    d->trimmedPath = r.trimmedPath;
+                    d->machine->onAnalysisFinished(r.speechMs, r.trimmedPath);
+                });
+            });
+    connect(d->machine, &DictationStateMachine::analysisCancelRequested, this,
+            [this](quint64) { d->vad->cancel(); });
     connect(d->machine, &DictationStateMachine::stopCaptureRequested, d->recorder,
             &AudioRecorder::stop);
     connect(d->machine, &DictationStateMachine::abortCaptureRequested, d->recorder,
@@ -271,7 +397,13 @@ bool ApplicationController::start()
 
     connect(d->machine, &DictationStateMachine::transcriptionRequested, this,
             [this](quint64, const QString &wav) {
-                d->overlay->showTranscribing();
+                // Modelo local ainda carregando (a pré-carga não terminou):
+                // a cápsula diz isso, em vez de "transcrevendo" parado.
+                if (d->active == d->local && !d->local->isLoaded()) {
+                    d->overlay->showLoadingModel();
+                } else {
+                    d->overlay->showTranscribing();
+                }
                 d->tray->setStatus(TrayIcon::Status::Working);
                 if (!d->active) {
                     d->machine->onTranscriptionFailed(
@@ -280,6 +412,10 @@ bool ApplicationController::start()
                 }
                 ITranscriptionProvider::Options options;
                 options.language = d->settings->language();
+                if (d->active == d->local) {
+                    d->active->transcribe(wav, options);
+                    return;
+                }
                 const bool groq = d->settings->provider() == QLatin1String(GroqProvider::kId);
                 options.model = groq ? d->settings->groqModel() : QString();
                 // Na Groq, o Vocabulário vai como `prompt`: o Whisper tende a
@@ -307,6 +443,7 @@ bool ApplicationController::start()
     auto wireProvider = [this](ITranscriptionProvider *provider) {
         connect(provider, &ITranscriptionProvider::finished, this,
                 [this](const TranscriptionResult &result) {
+                    d->notice = result.notice;
                     cleanupAudio();
                     // Lido a cada ciclo, sem cópia guardada: assim a regra
                     // nova vale no ditado seguinte ao reloadSettings, sem
@@ -322,31 +459,72 @@ bool ApplicationController::start()
     };
     wireProvider(d->groq);
     wireProvider(d->cepify);
+    wireProvider(d->local);
+    connect(d->local, &LocalProvider::loadedChanged, this, [this](bool loaded, const QString &) {
+        if (loaded && d->machine->state() == DictationStateMachine::State::Transcribing) {
+            d->overlay->showTranscribing();
+        }
+    });
+
+    // Pós-processamento: ligado na F8. Até lá, um pedido (só possível pela
+    // linha de comando) segue com o texto original em vez de travar o ciclo.
+    connect(d->machine, &DictationStateMachine::postProcessRequested, this, [this](quint64, const QString &) {
+        d->notice = QStringLiteral("Pós-processamento não configurado; colado sem refinar.");
+        d->machine->onPostProcessFailed(d->notice);
+    });
 
     connect(d->machine, &DictationStateMachine::deliveryRequested, d->delivery,
             &DeliveryCoordinator::deliver);
     connect(d->delivery, &DeliveryCoordinator::finished, this,
             [this](quint64, bool pasted, const QString &note) {
+                if (d->copyingLast) {
+                    d->copyingLast = false;
+                    d->delivery->setAutoPaste(d->settings->autoPaste());
+                    return;
+                }
                 if (!note.isEmpty()) {
                     d->overlay->showSuccess(note);
+                } else if (!d->notice.isEmpty()) {
+                    d->overlay->showNotice(d->notice);
                 } else {
                     d->overlay->showSuccess(QString());
                 }
                 d->machine->onDeliveryFinished(pasted);
             });
     connect(d->delivery, &DeliveryCoordinator::failed, this,
-            [this](quint64, const QString &message) { d->machine->onDeliveryFailed(message); });
+            [this](quint64, const QString &message) {
+                if (d->copyingLast) {
+                    d->copyingLast = false;
+                    d->delivery->setAutoPaste(d->settings->autoPaste());
+                    return;
+                }
+                d->machine->onDeliveryFailed(message);
+            });
 
     connect(d->machine, &DictationStateMachine::cycleCompleted, this,
-            [this](quint64, const QString &, bool) {
+            [this](quint64 id, const QString &text, bool pasted) {
                 d->tray->setStatus(TrayIcon::Status::Idle);
+                d->lastText = text;
+                finishCycle(id, pasted ? QStringLiteral("delivered") : QStringLiteral("copied"));
             });
     connect(d->machine, &DictationStateMachine::cycleAborted, this,
             [this](quint64, DictationStateMachine::AbortReason reason, const QString &message) {
                 cleanupAudio();
                 d->tray->setStatus(TrayIcon::Status::Idle);
                 using Reason = DictationStateMachine::AbortReason;
+                finishCycle(d->machine->runId(),
+                            reason == Reason::TooShort       ? QStringLiteral("too_short")
+                            : reason == Reason::NoSpeech     ? QStringLiteral("no_speech")
+                            : reason == Reason::Cancelled
+                                    || reason == Reason::ShuttingDown
+                                ? QStringLiteral("cancelled")
+                                : QStringLiteral("failed"));
                 if (reason == Reason::ShuttingDown) {
+                    return;
+                }
+                if (reason == Reason::NoSpeech) {
+                    // Aviso neutro, não erro: falar baixo ou nada não é falha.
+                    d->overlay->showNotice(message);
                     return;
                 }
                 if (message.isEmpty()) {
@@ -370,14 +548,57 @@ bool ApplicationController::start()
 
     // Caminho próprio: /MainApplication já pertence ao KDBusService
     // (interface org.freedesktop.Application), e registrar por cima falha.
+    wireModels();
+
     if (!QDBusConnection::sessionBus().registerObject(
             QStringLiteral("/Control"), QStringLiteral("br.com.cepify.Surr.Control"), this,
-            QDBusConnection::ExportScriptableSlots)) {
+            QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)) {
         qCWarning(SURR_APP) << "não foi possível exportar a interface de controle";
     }
 
     qCInfo(SURR_APP) << "surr" << SURR_VERSION_STRING << "pronto";
     return true;
+}
+
+void ApplicationController::wireModels()
+{
+    connect(d->models, &ModelStore::stateChanged, this, [this](const QString &id, ModelStore::State s) {
+        Q_EMIT modelStateChanged(id, ModelStore::stateName(s));
+        // O modelo escolhido ficou pronto (ou sumiu): refaz a escolha do
+        // serviço, que é quem decide "Configuração pendente" na bandeja.
+        if (id == d->settings->localModel()) {
+            applyLiveSettings();
+            selectActiveProvider();
+        }
+    });
+    connect(d->downloader, &ModelDownloader::progress, this,
+            [this](const QString &id, qint64 got, qint64 total) { Q_EMIT modelDownloadProgress(id, got, total); });
+    connect(d->downloader, &ModelDownloader::finished, this, [this](const QString &id, const QString &) {
+        d->models->markVerified(id);
+        d->models->setDownloading(id, false);
+    });
+    connect(d->downloader, &ModelDownloader::failed, this,
+            [this](const QString &id, const QString &code, const QString &) {
+                d->models->setDownloading(id, false);
+                if (code != QLatin1String("cancelled")) {
+                    d->tray->notify(QStringLiteral("Surr"),
+                                    QStringLiteral("O download do modelo falhou. Tente de novo em Configurações → Modelos locais."),
+                                    true);
+                }
+            });
+}
+
+void ApplicationController::finishCycle(quint64 runId, const QString &result)
+{
+    if (d->local) {
+        d->local->setCycleActive(false);
+    }
+    if (!d->trimmedPath.isEmpty() && !d->settings->debugKeepAudio()) {
+        QFile::remove(d->trimmedPath);
+    }
+    d->trimmedPath.clear();
+    qCInfo(SURR_APP) << "ciclo" << runId << "terminou:" << result;
+    Q_EMIT cycleFinished(runId, result);
 }
 
 void ApplicationController::applyLiveSettings()
@@ -390,6 +611,34 @@ void ApplicationController::applyLiveSettings()
     d->delivery->setAutoPaste(d->settings->autoPaste());
     d->delivery->setTerminalMode(d->settings->terminalPasteMode());
     d->delivery->setPasteDelayMs(d->settings->pasteDelayMs());
+
+    // --- 0.2 ---
+    using Mode = DictationStateMachine::ShortcutMode;
+    const QString mode = d->settings->shortcutMode();
+    d->machine->setShortcutMode(mode == QLatin1String("toggle")   ? Mode::Toggle
+                                : mode == QLatin1String("hybrid") ? Mode::Hybrid
+                                                                  : Mode::Hold);
+    d->machine->setHybridTapMs(d->settings->hybridTapMs());
+    // O VAD só entra se houver motor: sem ele, falha aberta de qualquer jeito,
+    // e o ciclo pularia uma etapa à toa.
+    d->machine->setAnalysisEnabled(d->settings->vadEnabled() && !EnginePaths::engine().isEmpty());
+    d->machine->setMinSpeechMs(d->settings->vadMinSpeechMs());
+    d->vad->setModelPath(EnginePaths::vadModel());
+
+    const QString model = d->settings->localModel();
+    d->local->setModel(model, d->models->filePath(model));
+    if (d->models->state(model) != ModelStore::State::Ready) {
+        // Arquivo ausente, baixando ou corrompido: o serviço não está pronto.
+        d->local->setModel(model, QString());
+    }
+    d->local->setAccelerator(d->settings->localAccelerator());
+    d->local->setGpuDevice(d->settings->localGpuDevice());
+    d->local->setThreads(d->settings->localThreads());
+    d->local->setUnloadMinutes(d->settings->localUnloadMinutes());
+    if (d->shortcuts) {
+        d->shortcuts->setOptionalShortcuts(d->settings->postProcessShortcutEnabled(),
+                                           d->settings->cancelShortcutEnabled());
+    }
 }
 
 void ApplicationController::applySecrets()
@@ -401,9 +650,18 @@ void ApplicationController::applySecrets()
 
 void ApplicationController::selectActiveProvider()
 {
-    const bool useCepify = d->settings->provider() == QLatin1String(CepifyProvider::kId);
-    d->active = useCepify ? static_cast<ITranscriptionProvider *>(d->cepify)
-                          : static_cast<ITranscriptionProvider *>(d->groq);
+    const QString provider = d->settings->provider();
+    if (provider == QLatin1String(LocalProvider::kId)) {
+        d->active = d->local;
+    } else if (provider == QLatin1String(CepifyProvider::kId)) {
+        d->active = d->cepify;
+    } else {
+        d->active = d->groq;
+    }
+    // Saiu do Local: o motor não fica segurando memória à toa.
+    if (d->active != d->local && d->local->isLoaded()) {
+        d->local->unload();
+    }
     d->tray->setProviderName(d->active->displayName());
     d->tray->setStatus(d->active->isConfigured() ? TrayIcon::Status::Idle
                                                  : TrayIcon::Status::Unconfigured);
@@ -434,6 +692,9 @@ void ApplicationController::cleanupAudio()
     const QString path = d->recorder->currentPath();
     if (!path.isEmpty()) {
         QFile::remove(path);
+    }
+    if (!d->trimmedPath.isEmpty()) {
+        QFile::remove(d->trimmedPath);
     }
 }
 
@@ -470,6 +731,75 @@ QString ApplicationController::triggerDescription() const
     return d->shortcuts ? d->shortcuts->triggerDescription() : QString();
 }
 
+void ApplicationController::startDictation(bool postProcess) { d->machine->startExternal(postProcess); }
+void ApplicationController::stopDictation() { d->machine->stopExternal(); }
+void ApplicationController::toggleDictation(bool postProcess) { d->machine->toggleExternal(postProcess); }
+void ApplicationController::cancelDictation() { d->machine->cancel(); }
+
+QString ApplicationController::status() const
+{
+    QString model = QStringLiteral("-");
+    if (d->active == d->local) {
+        model = d->local->modelId() + (d->local->isLoaded() ? QStringLiteral(" (carregado)")
+                                                            : QStringLiteral(" (ocioso)"));
+    }
+    return QStringLiteral("estado=%1 servico=%2 modelo=%3")
+        .arg(stateName(d->machine->state()), d->active ? d->active->id() : QStringLiteral("-"), model);
+}
+
+void ApplicationController::downloadModel(const QString &id)
+{
+    const ModelEntry *e = d->models->catalog().find(id);
+    if (!e || d->downloader->isActive(id)) {
+        return;
+    }
+    d->models->setDownloading(id, true);
+    DownloadSpec spec{e->id, e->url(), d->models->directory(), e->file, e->bytes, e->sha256};
+    if (!d->downloader->start(spec)) {
+        d->models->setDownloading(id, false);
+    }
+}
+
+void ApplicationController::cancelModelDownload(const QString &id) { d->downloader->cancel(id); }
+
+void ApplicationController::deleteModel(const QString &id)
+{
+    // O modelo em uso pelo motor não pode sumir debaixo dele (mmap).
+    if (id == d->local->modelId() && d->local->isLoaded()) {
+        d->local->unload();
+    }
+    d->models->remove(id);
+}
+
+QString ApplicationController::modelStates() const
+{
+    QJsonObject o;
+    for (const ModelEntry &e : d->models->catalog().models()) {
+        o.insert(e.id, ModelStore::stateName(d->models->state(e.id)));
+    }
+    for (const QString &c : d->models->customModels()) {
+        o.insert(c, QStringLiteral("ready"));
+    }
+    return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact));
+}
+
+void ApplicationController::setHistoryPaused(bool paused)
+{
+    d->settings->setHistoryPaused(paused);
+    d->settings->save();
+}
+
+void ApplicationController::copyLastTranscription()
+{
+    if (d->lastText.isEmpty() || d->machine->isBusy()) {
+        return;
+    }
+    // Só cópia: nunca colar sozinho algo que o usuário não acabou de ditar.
+    d->copyingLast = true;
+    d->delivery->setAutoPaste(false);
+    d->delivery->deliver(0, d->lastText);
+}
+
 void ApplicationController::shutdown()
 {
     d->shuttingDown = true;
@@ -477,6 +807,8 @@ void ApplicationController::shutdown()
     cleanupAudio();
     d->injector->detach();
     d->session->close();
+    d->local->unload();
+    d->vad->stop();
     // Sem save() aqui de propósito. O único ponto em que o daemon escreve
     // configuração é o autostart da bandeja, que já sincroniza na hora; um
     // sync na saída só teria o efeito de despejar a cópia em memória por
