@@ -1,0 +1,207 @@
+/*
+ * Os controles próprios da janela (src/qml/components) fazem o que os do
+ * Kirigami/FormCard faziam, e mais:
+ *   - a linha inteira liga e desliga o interruptor (clique e Espaço);
+ *   - o segmentado devolve o valor da opção clicada;
+ *   - o filete aparece só entre linhas visíveis, e acompanha quem some;
+ *   - a roda do mouse não troca combo nem número: rola a página (o combo
+ *     antigo engolia a roda, e a página parava);
+ *   - o número só avisa mudança feita pelo usuário, e o digitado sem Enter
+ *     vale ao sair do campo;
+ *   - o combo anda pelas setas, e o segmentado também;
+ *   - o atalho "Ctrl++" vira as teclas Ctrl e "+";
+ *   - no diálogo, Enter confirma a ação comum e cancela a destrutiva.
+ * Cada caso fica vermelho se o comportamento correspondente sumir.
+ */
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import QtTest
+import "../../src/qml/components"
+
+Item {
+    width: 640
+    height: 480
+
+    QQC2.ScrollView {
+        id: sv
+        anchors.fill: parent
+        contentWidth: availableWidth
+
+        ColumnLayout {
+            width: sv.availableWidth
+            spacing: 8
+
+            Card {
+                SettingRow { id: rowA; title: "A"; visible: false }
+                SettingRow { id: rowB; title: "B" }
+                SwitchRow { id: sw; text: "Ligar"; description: "Uma descrição." }
+            }
+            Segmented {
+                id: seg
+                property var last: null
+                options: [
+                    { value: "a", label: "Um" },
+                    { value: "b", label: "Dois" },
+                    { value: "c", label: "Três" }
+                ]
+                value: "a"
+                onActivated: (value) => last = value
+            }
+            Select {
+                id: combo
+                model: ["x", "y", "z"]
+            }
+            Stepper {
+                id: stepper
+                property int modified: 0
+                from: 0
+                to: 100
+                stepSize: 10
+                value: 50
+                onValueModified: modified++
+            }
+            Field { id: otherField }
+            KeyCombo { id: keys }
+            Item { Layout.preferredHeight: 1600 }
+        }
+    }
+
+    ConfirmDialog {
+        id: plainDialog
+        property int accepts: 0
+        property int rejects: 0
+        title: "Retranscrever?"
+        confirmText: "Retranscrever"
+        confirmTone: "primary"
+        onAccepted: accepts++
+        onRejected: rejects++
+    }
+    ConfirmDialog {
+        id: dangerDialog
+        property int accepts: 0
+        property int rejects: 0
+        title: "Apagar?"
+        onAccepted: accepts++
+        onRejected: rejects++
+    }
+
+    TestCase {
+        name: "Componentes"
+        when: windowShown
+
+        function divider(row) {
+            return findChild(row, "rowDivider")
+        }
+
+        // Cada caso começa do mesmo lugar: uma falha não contamina a seguinte.
+        function init() {
+            rowA.visible = false
+            sw.checked = false
+            seg.last = null
+            combo.currentIndex = 0
+            stepper.value = 50
+            stepper.modified = 0
+            sv.contentItem.contentY = 0
+            wait(50)
+        }
+
+        function test_fileteSoEntreLinhasVisiveis() {
+            verify(!divider(rowB).visible, "B é a primeira visível: sem filete")
+            verify(divider(sw).visible, "o interruptor vem depois de B: com filete")
+            rowA.visible = true
+            wait(50)
+            verify(!divider(rowA).visible, "A voltou a ser a primeira")
+            verify(divider(rowB).visible, "B ganhou o filete")
+        }
+
+        function test_linhaInteiraLigaOInterruptor() {
+            // Clique no texto, longe do desenho do interruptor.
+            mouseClick(sw, 30, sw.height / 2)
+            verify(sw.checked, "clique no título ligou")
+            sw.forceActiveFocus()
+            keyClick(Qt.Key_Space)
+            verify(!sw.checked, "Espaço desligou")
+        }
+
+        function test_segmentadoDevolveOValor() {
+            mouseClick(seg, seg.width * 5 / 6, seg.height / 2)
+            compare(seg.last, "c")
+            mouseClick(seg, seg.width / 2, seg.height / 2)
+            compare(seg.last, "b")
+        }
+
+        function test_rodaRolaAPaginaENaoMudaValores() {
+            const flick = sv.contentItem
+            mouseWheel(combo, 10, combo.height / 2, 0, -120)
+            mouseWheel(stepper, 10, stepper.height / 2, 0, -120)
+            wait(400)
+            compare(combo.currentIndex, 0, "a roda não trocou o combo")
+            compare(stepper.value, 50, "a roda não mexeu no número")
+            compare(stepper.modified, 0)
+            verify(flick.contentY > 0, "a página rolou: " + flick.contentY)
+        }
+
+        function test_numeroSoAvisaMudancaDoUsuario() {
+            stepper.value = 30
+            compare(stepper.modified, 0, "mudança pelo programa não conta")
+            const spin = findChild(stepper, "spin")
+            verify(spin !== null)
+            mouseClick(spin, spin.width - 8, spin.height / 2)
+            compare(stepper.value, 40)
+            compare(stepper.modified, 1)
+        }
+
+        function test_numeroDigitadoValeAoSairDoCampo() {
+            const spin = findChild(stepper, "spin")
+            spin.forceActiveFocus()
+            spin.contentItem.selectAll()
+            keyClick(Qt.Key_7)
+            keyClick(Qt.Key_0)
+            compare(stepper.modified, 0, "ainda digitando")
+            otherField.forceActiveFocus()
+            compare(stepper.value, 70)
+            compare(stepper.modified, 1, "confirmado ao perder o foco")
+        }
+
+        function test_segmentadoAndaPelasSetas() {
+            mouseClick(seg, seg.width / 6, seg.height / 2)
+            compare(seg.last, "a")
+            keyClick(Qt.Key_Right)
+            compare(seg.last, "b", "seta para a direita escolhe a próxima")
+            seg.value = "b"
+            keyClick(Qt.Key_Left)
+            compare(seg.last, "a")
+        }
+
+        function test_atalhoComMaisVira2Teclas() {
+            compare(keys.keys("Ctrl++"), ["Ctrl", "+"])
+            compare(keys.keys("Meta+Shift+D"), ["Meta", "Shift", "D"])
+            compare(keys.keys("Pause, Meta+D"), ["Pause"])
+            compare(keys.keys(""), [])
+        }
+
+        function test_enterNoDialogo() {
+            plainDialog.open()
+            tryCompare(plainDialog, "opened", true)
+            keyClick(Qt.Key_Return)
+            tryCompare(plainDialog, "visible", false)
+            compare(plainDialog.accepts, 1, "Enter confirmou a ação comum")
+
+            dangerDialog.open()
+            tryCompare(dangerDialog, "opened", true)
+            keyClick(Qt.Key_Return)
+            tryCompare(dangerDialog, "visible", false)
+            compare(dangerDialog.accepts, 0, "Enter nunca apaga")
+            compare(dangerDialog.rejects, 1)
+        }
+
+        function test_comboAndaPelasSetas() {
+            combo.forceActiveFocus()
+            keyClick(Qt.Key_Down)
+            compare(combo.currentIndex, 1)
+            keyClick(Qt.Key_Up)
+            compare(combo.currentIndex, 0)
+        }
+    }
+}

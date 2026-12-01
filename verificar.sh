@@ -560,7 +560,7 @@ c_qml() {
     local lint=/usr/lib/qt6/bin/qmllint
     [ -x "$lint" ] || lint="$(command -v qmllint6 || command -v qmllint || true)"
     [ -n "$lint" ] || { echo "qmllint não encontrado"; return 1; }
-    "$lint" --unqualified disable -W 0 src/qml/*.qml src/qml/pages/*.qml >"$TMP/qmllint.log" 2>&1 || {
+    "$lint" --unqualified disable -W 0 src/qml/*.qml src/qml/pages/*.qml src/qml/components/*.qml >"$TMP/qmllint.log" 2>&1 || {
         grep -E '^(Warning|Info|Error)' -A1 "$TMP/qmllint.log" | head -30; return 1; }
     local snap="$BUILD/bin/surr-snapshot" tema
     [ -x "$snap" ] || { echo "não achei $snap"; return 1; }
