@@ -82,6 +82,10 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - **Dois processos de propósito:** daemon (cápsula em layer-shell, bandeja) e
   `surr --settings`, falando por D-Bus em `/Control`. `useLayerShell()` é variável
   de ambiente: o `--settings` faz `qunsetenv`.
+- **A janela de configurações não tem a moldura do sistema:** a faixa de título,
+  os botões de janela e as bordas de redimensionar são do QML (`Settings.qml`);
+  a sombra e o desfoque da barra lateral, do KWin (`SettingsWindow`). O visual é
+  próprio (`src/qml/components`, paleta em `Brand.js`), nos temas claro e escuro.
 - **Configuração não atravessa os processos sozinha:** a janela grava no
   Aplicar/OK e chama `reloadSettings`; valor que alguma peça guarde em cópia entra
   em `applyLiveSettings()` (ou `applySecrets()`, se for credencial).
