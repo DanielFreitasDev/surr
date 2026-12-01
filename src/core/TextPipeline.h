@@ -28,14 +28,18 @@ struct TextOutcome {
  *
  *   guardas → hesitações (se ligado) → palavras personalizadas → substituições
  *
- * Depois do pós-processamento, só as substituições rodam de novo
- * (`afterPostProcess`): a garantia de grafia do usuário vale também para o que
- * o LLM devolve.
+ * Depois do pós-processamento, as palavras personalizadas e as substituições
+ * rodam de novo (`afterPostProcess`): a garantia de grafia do usuário vale
+ * também para o que o LLM devolve.
  */
 namespace TextPipeline {
 
 TextOutcome process(const QString &raw, const TextContext &context);
 QString afterPostProcess(const QString &text, const TextContext &context);
+/// Os termos de grafia fixa do usuário: Vocabulário (por vírgula) e palavras
+/// personalizadas (por linha), sem repetidos, na ordem cadastrada. É o que o
+/// pós-processamento manda ao LLM como grafia fixa.
+QStringList fixedTerms(const QString &vocabulary, const QString &customWords);
 
 /// Guarda de eco: a saída tem 3 ou mais termos do vocabulário, na mesma
 /// ordem, cobrindo 75% ou mais das palavras (F.10).

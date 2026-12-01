@@ -2,6 +2,7 @@
 
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 namespace surr {
 
@@ -27,7 +28,10 @@ const PromptEntry *builtin(const QString &id);
 
 /// O texto vai como mensagem de sistema. `${texto}` e `${output}` viram "a
 /// transcrição entre as marcas" — a transcrição nunca entra na instrução.
-QString systemPrompt(const QString &promptText);
+/// Com `terms` (Vocabulário e palavras personalizadas), um bloco de grafia
+/// fixa vai no fim: o prompt de fábrica fica genérico, e o LLM já escreve
+/// certo o que as palavras personalizadas só consertariam na volta.
+QString systemPrompt(const QString &promptText, const QStringList &terms = {});
 /// A mensagem do usuário: a transcrição entre `<transcricao>` e `</transcricao>`.
 QString userMessage(const QString &transcript);
 

@@ -1,3 +1,4 @@
+#include "PromptLibrary.h"
 #include "Settings.h"
 
 #include <QStandardPaths>
@@ -51,6 +52,9 @@ void SettingsTest::defaultsAreUsable()
     QVERIFY(!s.debugKeepAudio());
     // O servidor próprio não tem padrão: o endereço é de cada usuário.
     QVERIFY(s.cepifyBaseUrl().isEmpty());
+    // O prompt do pós-processamento é o "Ditado natural" e ele existe.
+    QCOMPARE(s.postProcessPrompt(), QStringLiteral("ditado"));
+    QVERIFY(PromptLibrary::builtin(s.postProcessPrompt()));
 }
 
 void SettingsTest::roundTripsValues()

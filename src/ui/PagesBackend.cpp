@@ -17,6 +17,7 @@
 #include "Settings.h"
 #include "SettingsWindow.h"
 #include "SurrDebug.h"
+#include "TextPipeline.h"
 #include "TextReplacer.h"
 #include "surr_config.h"
 
@@ -576,7 +577,12 @@ void HistoryModel::reprocess(qlonglong id)
             return;
         }
         HistoryEntry e = d->store.get(id);
-        e.finalText = TextReplacer(d->settings->replacements()).apply(o.text);
+        // As mesmas garantias de grafia do ditado depois do LLM.
+        TextContext context;
+        context.customWords = d->settings->customWords();
+        context.customWordsThreshold = d->settings->customWordsThreshold();
+        context.replacements = d->settings->replacements();
+        e.finalText = TextPipeline::afterPostProcess(o.text, context);
         e.postProcessed = true;
         e.promptName = c.promptName;
         e.llmProvider = c.providerId;
@@ -844,6 +850,8 @@ void PostProcessBackend::test(const QString &text)
     const QString promptId = d->draft->v(QStringLiteral("PostProcess/prompt")).toString();
     c.promptName = promptId;
     c.promptText = promptText(promptId);
+    c.terms = TextPipeline::fixedTerms(d->draft->v(QStringLiteral("Transcription/hotwords")).toString(),
+                                       d->draft->v(QStringLiteral("Text/customWords")).toString());
     c.timeoutSeconds = d->draft->v(QStringLiteral("PostProcess/timeoutSeconds")).toInt();
     c.minLengthRatio = d->draft->v(QStringLiteral("PostProcess/minLengthRatio")).toDouble();
     c.maxLengthRatio = d->draft->v(QStringLiteral("PostProcess/maxLengthRatio")).toDouble();

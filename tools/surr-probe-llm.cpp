@@ -5,6 +5,14 @@
  *   surr-probe-llm --provider <id> [--model <m>] --eval tools/eval/pos-processamento.json [--max N]
  *   surr-probe-llm --provider <id> --models
  *
+ * Em qualquer modo: --prompt-file <arquivo> troca o prompt (de todos os
+ * casos, no --eval) pelo texto do arquivo, para comparar um prompt de fora
+ * com o de fábrica; --terms "a, b" manda a grafia fixa, como o daemon faz com
+ * o Vocabulário e as palavras personalizadas (o caso pode ter "terms"
+ * próprios); --mostrar imprime o que seria entregue em cada caso; --pausa
+ * <ms> espera entre os casos (o plano gratuito da Groq devolve HTTP 429 com
+ * prompt longo: medido em 2026-12-01, o terceiro pedido seguido já caía).
+ *
  * Com --esfriar, antes de cada caso a sonda espera a GPU voltar a 65 °C se
  * ela passou de 78 °C (regra do plano 0.2, §3.4): o modelo local esquenta a
  * placa, e pausar a sonda não adianta — quem gera é o servidor do modelo.
@@ -16,7 +24,8 @@
  * a carteira.
  *
  * No modo --eval, cada caso tem a entrada, o prompt e as expectativas
- * (`must_contain`, `must_not_contain`, `kind`). A saída é uma tabela por caso
+ * (`must_contain` e `must_not_contain` sem diferenciar maiúsculas,
+ * `must_contain_exact` diferenciando, `kind`). A saída é uma tabela por caso
  * e o resumo dos critérios da F8.7.
  */
 #include "LlmClient.h"
@@ -122,6 +131,21 @@ int main(int argc, char **argv)
         c.model = arg(a, QStringLiteral("--model"));
         c.apiKey = key;
         c.timeoutSeconds = arg(a, QStringLiteral("--timeout"), QStringLiteral("60")).toInt();
+        for (const QString &t : arg(a, QStringLiteral("--terms")).split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+            c.terms << t.trimmed();
+        }
+        QString filePrompt;
+        const QString promptFile = arg(a, QStringLiteral("--prompt-file"));
+        if (!promptFile.isEmpty()) {
+            QFile pf(promptFile);
+            if (!pf.open(QIODevice::ReadOnly)) {
+                say(QStringLiteral("não abri %1").arg(promptFile));
+                qApp->exit(2);
+                return;
+            }
+            filePrompt = QString::fromUtf8(pf.readAll());
+        }
+        const bool show = a.contains(QStringLiteral("--mostrar"));
 
         if (a.contains(QStringLiteral("--models"))) {
             pp->client()->listModels(*profile, c.baseUrl, key, [](const QStringList &models, const QString &err) {
@@ -136,6 +160,10 @@ int main(int argc, char **argv)
             const PromptEntry *p = PromptLibrary::builtin(promptId);
             c.promptName = promptId;
             c.promptText = p ? p->text : PromptLibrary::builtin(QStringLiteral("clean"))->text;
+            if (!filePrompt.isEmpty()) {
+                c.promptName = promptFile;
+                c.promptText = filePrompt;
+            }
             const QString text = arg(a, QStringLiteral("--text"));
             pp->run(c, text, [](const PostProcessOutcome &o) {
                 say(QStringLiteral("ok ......... %1").arg(o.ok ? QStringLiteral("sim") : QStringLiteral("não (%1)").arg(o.failure)));
@@ -192,6 +220,12 @@ int main(int argc, char **argv)
                 return;
             }
             ci.promptText = pe->text;
+            if (!filePrompt.isEmpty()) {
+                ci.promptText = filePrompt;
+            }
+            for (const auto &t : k.value(QStringLiteral("terms")).toArray()) {
+                ci.terms << t.toString();
+            }
             const QString input = k.value(QStringLiteral("input")).toString();
             pp->run(ci, input, [=](const PostProcessOutcome &o) {
                 ++tally->run;
@@ -211,6 +245,11 @@ int main(int argc, char **argv)
                 for (const auto &v : k.value(QStringLiteral("must_contain")).toArray()) {
                     if (!lower.contains(v.toString().toLower())) {
                         problems << QStringLiteral("faltou \"%1\"").arg(v.toString());
+                    }
+                }
+                for (const auto &v : k.value(QStringLiteral("must_contain_exact")).toArray()) {
+                    if (!delivered.contains(v.toString())) {
+                        problems << QStringLiteral("faltou exato \"%1\"").arg(v.toString());
                     }
                 }
                 for (const auto &v : k.value(QStringLiteral("must_not_contain")).toArray()) {
@@ -239,7 +278,11 @@ int main(int argc, char **argv)
                         .arg(o.latencyMs, 6)
                         .arg(o.ok ? QString() : QStringLiteral("[falhou: %1, entregue o original] ").arg(o.failure))
                         .arg(problems.join(QStringLiteral("; "))));
-                QTimer::singleShot(0, qApp, [=] {
+                if (show) {
+                    QString shown = delivered;
+                    say(QStringLiteral("                └ %1").arg(shown.replace(QLatin1Char('\n'), QStringLiteral(" ⏎ "))));
+                }
+                QTimer::singleShot(arg(a, QStringLiteral("--pausa"), QStringLiteral("0")).toInt(), qApp, [=] {
                     if (*next) {
                         (*next)(i + 1);
                     }
