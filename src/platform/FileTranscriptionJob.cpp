@@ -99,12 +99,7 @@ void FileTranscriptionJob::start(const QString &inputFile, std::function<void(co
                 return;
             }
             if (r.ok) {
-                // Folga de 300 ms nas pontas de cada trecho, como no ditado.
-                QList<QPair<qint64, qint64>> padded;
-                for (const auto &[s, e] : r.segments) {
-                    padded.append({qMax<qint64>(0, s - 300), qMin(d->durationMs, e + 300)});
-                }
-                d->chunks = FileChunks::plan(padded);
+                d->chunks = FileChunks::plan(FileChunks::pad(r.segments, 300, d->durationMs));
             } else {
                 // Falha aberta: sem VAD, pedaços fixos de 30 s.
                 for (qint64 s = 0; s < d->durationMs; s += 30'000) {

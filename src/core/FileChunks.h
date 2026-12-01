@@ -29,6 +29,11 @@ namespace FileChunks {
  * na pausa mais longa, então isso é raro).
  */
 QList<Chunk> plan(const QList<QPair<qint64, qint64>> &speech, qint64 targetMs = 30'000, qint64 maxMs = 40'000);
+/// Folga de @p padMs nas pontas de cada trecho de fala, sem passar de 0 nem de
+/// @p durationMs e **sem sobrepor** trechos vizinhos: quando as folgas se
+/// cruzariam, os dois cortam no meio da pausa (senão a palavra da fronteira
+/// saía duas vezes — revisão da 0.2).
+QList<QPair<qint64, qint64>> pad(const QList<QPair<qint64, qint64>> &speech, qint64 padMs, qint64 durationMs);
 
 /// Copia [startMs, endMs) de um WAV 16 kHz mono 16 bits para outro (0600).
 bool sliceWav(const QString &input, const QString &output, qint64 startMs, qint64 endMs, QString *error = nullptr);

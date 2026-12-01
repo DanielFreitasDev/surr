@@ -18,6 +18,7 @@ private Q_SLOTS:
     void mergeOffsetsTimestamps();
     void outputFormats();
     void sliceKeepsTheRightBytes();
+    void paddingNeverOverlapsNeighbours();
 };
 
 void FileChunksTest::groupsSpeechNearTargetCuttingAtPauses()
@@ -98,6 +99,24 @@ void FileChunksTest::sliceKeepsTheRightBytes()
     b.seek(44);
     QCOMPARE(b.read(64000), a.read(64000));
     QCOMPARE(b.permissions() & (QFile::ReadOther | QFile::ReadGroup), QFile::Permissions());
+}
+
+void FileChunksTest::paddingNeverOverlapsNeighbours()
+{
+    // Pausa de 200 ms entre dois trechos: com 300 ms de folga cada lado, eles
+    // se cruzariam; cortam no meio da pausa.
+    const auto p = FileChunks::pad({{1000, 2000}, {2200, 3000}, {9000, 9500}}, 300, 9600);
+    QCOMPARE(p.size(), 3);
+    QCOMPARE(p[0], (QPair<qint64, qint64>{700, 2100}));
+    QCOMPARE(p[1], (QPair<qint64, qint64>{2100, 3300}));
+    QCOMPARE(p[2], (QPair<qint64, qint64>{8700, 9600})); // limitado ao fim do arquivo
+    for (int i = 1; i < p.size(); ++i) {
+        QVERIFY(p[i].first >= p[i - 1].second);
+    }
+    // Pausa larga: folga inteira dos dois lados; começo limitado a zero.
+    const auto q = FileChunks::pad({{100, 500}, {5000, 6000}}, 300, 10000);
+    QCOMPARE(q[0], (QPair<qint64, qint64>{0, 800}));
+    QCOMPARE(q[1], (QPair<qint64, qint64>{4700, 6300}));
 }
 
 QTEST_GUILESS_MAIN(FileChunksTest)
