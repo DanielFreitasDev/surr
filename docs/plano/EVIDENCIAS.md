@@ -118,3 +118,110 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Conteúdo: 15 chaves do `surrrc` com padrão; `--help --version --settings --preview`;
   `authorizePaste configureShortcut reloadSettings triggerDescription`; 56 casos em 8
   arquivos; SHA-256 de `DictationStateMachineTest.cpp` e `TextReplacerTest.cpp`.
+
+## F0.8 — `.gitignore` e commit do plano
+- Quando: 2026-11-30 23:10 · Commits: `56080c1` (plano), `217d585` (.gitignore), `d87bdbe` (contrato), `ccc0494` (reversão)
+- Comandos:
+  ```
+  $ git check-ignore -v foo.gguf x.part a.wav h.sqlite3 data/models/silero-vad-v6.2-F32.gguf tests/fixtures/a.wav
+  .gitignore:9:*.gguf  foo.gguf
+  .gitignore:12:*.part x.part
+  .gitignore:13:*.wav  a.wav
+  .gitignore:15:*.sqlite3 h.sqlite3
+  .gitignore:10:!data/models/silero-vad-v6.2-F32.gguf  (reincluído de propósito)
+  .gitignore:14:!tests/fixtures/**/*.wav             (reincluído de propósito)
+  $ git push -u origin plano/0.2
+   * [new branch]      plano/0.2 -> plano/0.2
+  $ git status --short     (vazio depois dos commits)
+  ```
+
+## F1.1 — Guias lidos e regras que mudam o projeto
+- Quando: 2026-11-30 23:15
+- Lidos: `COMUNICACAO_COMIGO.md`, `guides/ENGENHARIA.md`, `guides/CONTEXT.md` (inteiro),
+  `guides/COMMITS.md`, `ORQUESTRACAO.md` (§1–9).
+- Anotação: seção "Regras dos guias que mudam o que o projeto fazia" do `DIARIO.md`.
+
+## F1.2 — `AGENTS.md`
+- Quando: 2026-11-30 23:25
+- `wc -l AGENTS.md` → **129** linhas (alvo 60–140).
+- Comandos citados e o que foi executado nesta sessão:
+  ```
+  cmake -S . -B build-dev … && cmake --build build-dev     → rc 0 (log em $XDG_RUNTIME_DIR/surr-plano/dev-build.log)
+  QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev …   → 100% tests passed, 0 tests failed out of 9
+  ./verificar.sh > … 2>&1; rc=$?                            → PASSOU 12/12, rc=0 (F0.3)
+  systemctl --user restart app-br.com.cepify.Surr@autostart.service → saudável em 2 s (F0.5)
+  ```
+  Depuração e sondas estão marcadas "(não verificado nesta sessão)" no próprio arquivo.
+- O que saiu do `CLAUDE.md` e para onde: as regras viraram itens curtos em
+  "Convenções e restrições"; a explicação completa de "Arquitetura: o que não é óbvio"
+  foi movida sem mudança de sentido para `docs/ARQUITETURA.md` (86 linhas). As regras
+  do `LEARNING.md` viraram o bloco "Aprendizado" do CONTEXT §2.5.
+
+## F1.3 — `CLAUDE.md` como ponte
+- Quando: 2026-11-30 23:27
+- `CLAUDE.md` com 12 linhas: `@AGENTS.md`, `@LEARNING.md` e duas regras só do Claude
+  Code (subagentes sem Fable; reler o diário após resumo). A menção ao Fable foi
+  retirada do `AGENTS.md` para não duplicar.
+- Os dois importes resolvem (`test -f AGENTS.md`, `test -f LEARNING.md`), sem ciclo
+  (o `AGENTS.md` não cita o `CLAUDE.md`).
+
+## F1.4 — `LEARNING.md` migrado para índice e tópicos
+- Quando: 2026-11-30 23:20
+- Comando: `git show pre-plano-0.2:LEARNING.md > antigo.md; python3 tools/plano/conferir_migracao_learning.py antigo.md .`
+- Saída logo após a migração (antes das duas correções pedidas pelo plano):
+  ```
+  entradas antes: 21
+  tópicos migrados depois: 21
+  entradas preservadas byte a byte: 21
+  links no índice: 22 · quebrados: 0 · tópicos sem link: 0
+  linhas do LEARNING.md: 54
+  rc=0
+  ```
+- Depois das correções pedidas (referência morta ao `PROMPT_DE_VERIFICACAO.md` e
+  atualização da entrada "CONGELADO"), a mesma conferência aponta exatamente os dois
+  tópicos editados de propósito e nenhum outro:
+  ```
+  NÃO PRESERVADA: ### 2026-08-31 — O veredito de "pronto" é o código de saída do `verificar.sh`
+  NÃO PRESERVADA: ### 2026-08-31 — O projeto está CONGELADO: auditoria nova só com defeito real de uso
+  entradas preservadas byte a byte: 19
+  links no índice: 22 · quebrados: 0 · tópicos sem link: 0
+  ```
+  Nos dois, a data, a evidência e o motivo continuam; só a frase com o arquivo
+  inexistente foi trocada (com nota "Correção em 2026-11-30") e a entrada do
+  congelamento ganhou uma "Atualização em 2026-11-30" no topo.
+- `grep -rn PROMPT_DE_VERIFICACAO docs/learning LEARNING.md` → só a nota de correção.
+
+## F1.5 — `ACEITACAO.md` descongelado
+- Quando: 2026-11-30 23:28
+- `git diff ACEITACAO.md`:
+  ```
+  -- Qualquer provider de transcrição além da Groq e do servidor Whisper próprio.
+  -- Edição, formatação ou pós-processamento do texto transcrito. O surr entrega o
+  -  que a API devolveu.
+  -CONGELADO em d645df9 — 2026-08-31. Só mexer com pedido explícito meu ou defeito
+  -real de uso.
+  +DESCONGELADO em 2026-11-30 por pedido explícito do Daniel (plano 0.2,
+  +`docs/plano/PEDIDO.md`). Congelado antes em d645df9 — 2026-08-31.
+  ```
+
+## F1.6 — Verificação do CONTEXT §4.5
+- Quando: 2026-11-30 23:30
+- Estática: `AGENTS.md` na raiz e suficiente sem o `CLAUDE.md` (comandos, restrições,
+  aprendizado); ponte com importes reais; bloco de aprendizado portátil no
+  `AGENTS.md`; 22 links do índice resolvendo (F1.4); só guias existentes citados.
+- De execução, numa sessão nova e limpa:
+  ```
+  $ timeout 120 claude -p --model haiku "…só com o que já está no seu contexto… (1) primeira regra de
+    'Como o Daniel quer que se trabalhe aqui'? (2) primeiro link de 'Bugs e soluções'?…" \
+    --disallowedTools "Bash,Read,Grep,Glob,Edit,Write"
+  (1) … no `AGENTS.md` é **"Acrescentar, nunca remover"** …
+  (2) … no `LEARNING.md` é **"No boot, o surr nasce antes do portal e monta as sessões em dobro"**.
+  As duas respostas vêm só do contexto carregado, sem consultar arquivos.
+  ```
+
+## F1.7 — Memória do pedido
+- Quando: 2026-11-30 23:26
+- 1. `docs/plano/PEDIDO.md` intocado (só a coluna de situação será preenchida na F12.6).
+- 2. `AGENTS.md`, seção "Como o Daniel quer que se trabalhe aqui" (6 regras).
+- 3. `docs/learning/feedback-como-o-daniel-quer-o-trabalho.md` (`type: feedback`), com
+  link no índice, seção "Como o Daniel quer o trabalho" — conferido na F1.4 (0 quebrados).

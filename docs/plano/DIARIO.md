@@ -5,8 +5,8 @@ de contexto.
 
 ## Estado
 
-- Fase atual: F0
-- Próximo passo: F0.8 (commit do plano)
+- Fase atual: F1 concluída; próxima F2
+- Próximo passo: F2.1 (ferramenta de instantâneos)
 - Reinícios do daemon real: **1 de 4** (F0.5, 2026-11-30 22:58, saudável em 2 s)
 
 ## Alterações vivas na máquina
@@ -24,6 +24,25 @@ de contexto.
   `terminalPaste=true` e um microfone USB escolhido. A F12.4 (iii) usa esse
   serviço.
 - Linha de base do `verificar.sh` no `main` intocado: 12/12, `rc=0`.
+
+## Regras dos guias que mudam o que o projeto fazia (F1.1)
+
+- **CONTEXT:** `AGENTS.md` passa a ser a entrada comum e obrigatória; o
+  `CLAUDE.md` vira ponte (`@AGENTS.md`, `@LEARNING.md`); o `LEARNING.md` vira
+  índice com menos de 200 linhas e um tópico por arquivo em `docs/learning/`,
+  com cabeçalho (`name`, `description`, `type`, `category`, `date`).
+- **COMMITS:** Conventional Commits em pt-BR (antes: "Área: frase"); sem rodapé de
+  atribuição a IA (prevalece sobre o lembrete automático do Claude Code); nunca
+  `git add -A` às cegas.
+- **ENGENHARIA:** §8 prazo em toda chamada de rede e processo externo; §7 SQL
+  parametrizado, `CHECK`/`NOT NULL`, datas em UTC; §10 estados carregando, vazio,
+  erro e sucesso em toda página; §14 teste de regressão primeiro, nunca afrouxar
+  teste; §15 injeção de prompt é o risco nº 1, saída do LLM é dado não confiável,
+  avaliação com conjunto fixo de casos; §18 revisão do diff antes de entregar.
+- **ORQUESTRAÇÃO:** `model` e `effort` explícitos; escrita num fio só; no máximo 10
+  subagentes na tarefa sem "ok"; nunca Fable.
+- **COMUNICAÇÃO:** relatório em pt-BR didático: o que mudou, por quê, como foi
+  validado; explicar termo técnico na primeira vez.
 
 ## Decisões
 
