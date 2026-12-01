@@ -131,6 +131,11 @@ public:
     Q_INVOKABLE QString testPhrase(const QString &text) const;
     /// Uma mensagem na barra de status.
     Q_INVOKABLE void showStatus(const QString &message);
+    /// Mostra a cápsula de verdade, na tela, com a aparência do rascunho
+    /// (página Cápsula). Roda `surr --preview` noutro processo: só ele pode
+    /// ligar o layer-shell. Uma prévia por vez; fechar a janela não a corta.
+    Q_INVOKABLE void previewCapsule(const QString &style, const QString &color, const QString &size,
+                                    const QString &position);
 
     // Para os outros backends da janela (C++ só).
     Settings *settingsStore() const;

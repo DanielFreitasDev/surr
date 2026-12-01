@@ -1,6 +1,7 @@
 #include "PromptLibrary.h"
 #include "Settings.h"
 
+#include <QFile>
 #include <QStandardPaths>
 #include <QTest>
 
@@ -16,7 +17,16 @@ class SettingsTest : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        // Os padrões têm de vir do código, não de sobra de outra rodada: o
+        // roundTripsValues grava valores que o wipe() não desfaz (a chave
+        // Capsule/style da 0.4 ficava "aurora" na rodada seguinte). É o
+        // surrrc do modo de teste (~/.qttest), nunca o do usuário.
+        QFile::remove(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+                      + QStringLiteral("/surrrc"));
+    }
 
     void defaultsAreUsable();
     void roundTripsValues();
@@ -32,6 +42,10 @@ private:
         s.setGroqModel(QStringLiteral("whisper-large-v3-turbo"));
         s.setMinimumHoldMs(450);
         s.setAutoPaste(true);
+        s.setCapsuleStyle(QStringLiteral("classica"));
+        s.setCapsuleColor(QString());
+        s.setCapsuleSize(QStringLiteral("medium"));
+        s.setCapsulePosition(QStringLiteral("bottom"));
         s.save();
     }
 };
@@ -55,6 +69,12 @@ void SettingsTest::defaultsAreUsable()
     // O prompt do pós-processamento é o "Ditado natural" e ele existe.
     QCOMPARE(s.postProcessPrompt(), QStringLiteral("ditado"));
     QVERIFY(PromptLibrary::builtin(s.postProcessPrompt()));
+    // A cápsula de quem nunca abriu a página Cápsula é a de antes da 0.4:
+    // Clássica, na cor do estilo, tamanho médio, embaixo.
+    QCOMPARE(s.capsuleStyle(), QStringLiteral("classica"));
+    QVERIFY(s.capsuleColor().isEmpty());
+    QCOMPARE(s.capsuleSize(), QStringLiteral("medium"));
+    QCOMPARE(s.capsulePosition(), QStringLiteral("bottom"));
 }
 
 void SettingsTest::roundTripsValues()
@@ -67,6 +87,10 @@ void SettingsTest::roundTripsValues()
     s.setAutoPaste(false);
     s.setTerminalPasteMode(true);
     s.setHotwords(QStringLiteral("Cepify, Fortaleza"));
+    s.setCapsuleStyle(QStringLiteral("aurora"));
+    s.setCapsuleColor(QStringLiteral("#1fd1c1"));
+    s.setCapsuleSize(QStringLiteral("large"));
+    s.setCapsulePosition(QStringLiteral("top"));
 
     QCOMPARE(s.provider(), QStringLiteral("cepify"));
     QCOMPARE(s.groqModel(), QStringLiteral("whisper-large-v3"));
@@ -75,6 +99,10 @@ void SettingsTest::roundTripsValues()
     QVERIFY(!s.autoPaste());
     QVERIFY(s.terminalPasteMode());
     QCOMPARE(s.hotwords(), QStringLiteral("Cepify, Fortaleza"));
+    QCOMPARE(s.capsuleStyle(), QStringLiteral("aurora"));
+    QCOMPARE(s.capsuleColor(), QStringLiteral("#1fd1c1"));
+    QCOMPARE(s.capsuleSize(), QStringLiteral("large"));
+    QCOMPARE(s.capsulePosition(), QStringLiteral("top"));
     wipe();
 }
 

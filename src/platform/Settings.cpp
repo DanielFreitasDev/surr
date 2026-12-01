@@ -170,6 +170,16 @@ QString Settings::soundOutputDevice() const { return SURR_GET("Feedback", "outpu
 void Settings::setSoundOutputDevice(const QString &v) { SURR_SET("Feedback", "outputDevice", v); }
 double Settings::soundVolume() const { return SURR_GET("Feedback", "volume", 0.6); }
 void Settings::setSoundVolume(double v) { SURR_SET("Feedback", "volume", v); }
+// Padrões da cápsula: exatamente a de antes da 0.4 (Clássica, vermelha, do
+// mesmo tamanho e no mesmo lugar).
+QString Settings::capsuleStyle() const { return SURR_GET("Capsule", "style", QStringLiteral("classica")); }
+void Settings::setCapsuleStyle(const QString &v) { SURR_SET("Capsule", "style", v); }
+QString Settings::capsuleColor() const { return SURR_GET("Capsule", "color", QString()); }
+void Settings::setCapsuleColor(const QString &v) { SURR_SET("Capsule", "color", v); }
+QString Settings::capsuleSize() const { return SURR_GET("Capsule", "size", QStringLiteral("medium")); }
+void Settings::setCapsuleSize(const QString &v) { SURR_SET("Capsule", "size", v); }
+QString Settings::capsulePosition() const { return SURR_GET("Capsule", "position", QStringLiteral("bottom")); }
+void Settings::setCapsulePosition(const QString &v) { SURR_SET("Capsule", "position", v); }
 
 QString Settings::postProcessBaseUrl(const QString &provider) const
 {

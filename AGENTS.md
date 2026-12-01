@@ -29,11 +29,19 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   São 20 checks, ~5 min do zero (verificado em 2026-12-01). Check novo se prova
   vermelho com `tools/plano/vermelhos.sh` (árvore de trabalho temporária).
 - Instantâneos da janela e da cápsula, sem tela, em XDG isolado e sem D-Bus:
-  `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--exemplos] [--capsula] [--sem-aviso] [--atalho Pause]`
+  `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--exemplos] [--capsula] [--estilos a,b] [--sem-aviso] [--atalho Pause]`
   (verificado em 2026-12-01). Sai 1 se o QML avisar qualquer coisa. Desenha por
   software; para ver os efeitos de GPU (vidro, brilho), o mesmo comando dentro
   de `xvfb-run -a -s "-screen 0 1920x1200x24" env QT_QPA_PLATFORM=xcb …`
-  (verificado em 2026-12-01).
+  (verificado em 2026-12-01). `--capsula` percorre todo estilo do catálogo.
+- Laboratório de estilos da cápsula, sem compilar (lê o QML do fonte, salva
+  PNG de cada fase na pasta atual, reprova qualquer aviso):
+  `QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tools/capsulas/tst_laboratorio.qml [Laboratorio::test_estilo:<id>]`
+  (verificado em 2026-12-01; GPU com o mesmo `xvfb-run … QT_QPA_PLATFORM=xcb`).
+- Experimentar um estilo na tela, sem mudar o surrrc:
+  `surr --preview --capsule-style neon [--capsule-color '#1fd1c1'] [--capsule-size large] [--capsule-position top]`
+  (verificado no Xvfb em 2026-12-01; a pergunta ao KWin precisa do barramento
+  da sessão, sem ele a cápsula nunca aparece).
 - Ditado de ponta a ponta sem humano e sem tocar no surr em uso:
   `tools/e2e/ditado.sh --bin build-dev/bin/surr --provider local --model parakeet-ultra-q8_0 --accelerator cpu`
   (instância isolada, microfone virtual; verificado em 2026-12-01).
@@ -92,7 +100,13 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - **A máquina de estados não conhece áudio, rede nem UI:** política vai nela; o
   `ApplicationController` liga peças e reporta.
 - **Enum que cruza para o QML** (`OverlayController::State`): valor novo só no fim,
-  e os dois lados mudam juntos (check `qml-enum`).
+  e os dois lados mudam juntos (check `qml-enum`). O inteiro vira fase só no
+  `capsules/CapsuleView.qml`; estilo lê a fase, nunca o inteiro.
+- **Estilo novo da cápsula:** um arquivo `src/qml/capsules/Capsule<Nome>.qml`
+  que herda o contrato do `CapsuleStyle.qml` (leia as regras lá: cabe em
+  512 × 96, brilho se apaga em 24 px, anima só com `animating`, texto fora de
+  `layer`), uma entrada no `Styles.js` e uma linha no `src/CMakeLists.txt`.
+  Prove no laboratório, na GPU e por software, nos dois fundos.
 - **Privacidade:** o log nunca registra texto transcrito, áudio, prompt, resposta
   de LLM, chave ou token — só tamanhos, durações e códigos. Chave só no KWallet.
 - **Nenhuma falha vira texto colado**, e nenhuma transcrição se perde: se a

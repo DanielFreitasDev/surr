@@ -1,3 +1,14 @@
+surr (0.4.0-1) resolute; urgency=medium
+
+  * Cápsula do seu jeito: dez estilos (a Clássica de sempre continua a
+    padrão), cor do estilo, do Plasma ou escolhida, três tamanhos e
+    posição embaixo ou em cima, na nova página Cápsula das Configurações.
+  * A página mostra a cápsula de verdade passando pelas fases, e o "Ver
+    na tela" a põe no lugar real antes de aplicar.
+  * O brilho que segue o mouse nos cartões não aparece mais num quadrado.
+
+ -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Tue, 01 Dec 2026 18:12:00 -0300
+
 surr (0.3.1-1) resolute; urgency=medium
 
   * Corrige o travamento da janela de configurações com algumas fontes e

@@ -29,6 +29,9 @@ QQC2.ScrollView {
     readonly property real scrollY: flickable ? flickable.contentY : 0
     /// O item com o foco na janela (o anexo Window o acompanha).
     readonly property Item focusedItem: Window.activeFocusItem
+    /// Animação contínua permitida: janela ativa, Plasma animando e alguém
+    /// mexendo nela há pouco (o `ambient` do Settings.qml, que liga isto).
+    property bool ambient: true
     default property alias content: body.data
 
     /*

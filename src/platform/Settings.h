@@ -184,6 +184,22 @@ public:
     QString soundOutputDevice() const;
     void setSoundOutputDevice(const QString &v);
 
+    // --- Cápsula (0.4) ---
+    /// `Capsule/style`: Estilo da cápsula (id do catálogo em
+    /// src/qml/capsules/Styles.js). Desconhecido vira a Clássica.
+    QString capsuleStyle() const;
+    void setCapsuleStyle(const QString &v);
+    /// `Capsule/color`: Cor da cápsula. Vazio = a do estilo; "system" = a cor
+    /// de destaque do Plasma; "#rrggbb" = a escolhida.
+    QString capsuleColor() const;
+    void setCapsuleColor(const QString &v);
+    /// `Capsule/size`: "small", "medium" ou "large".
+    QString capsuleSize() const;
+    void setCapsuleSize(const QString &v);
+    /// `Capsule/position`: "bottom" ou "top": perto de que borda da tela.
+    QString capsulePosition() const;
+    void setCapsulePosition(const QString &v);
+
     /// Grupo `PostProcess.<provedor>`: endereço e modelo escolhidos para cada
     /// provedor. Vazio = o do perfil.
     QString postProcessBaseUrl(const QString &provider) const;
