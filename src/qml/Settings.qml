@@ -9,8 +9,13 @@ import "pages"
 import "components/Brand.js" as Brand
 
 /*
- * Configurações. Roda no processo `--settings`, que não liga o layer-shell,
- * então esta é uma janela normal, com decoração e barra de tarefas.
+ * Configurações. Roda no processo `--settings`, que não liga o layer-shell:
+ * é uma janela normal, com barra de tarefas — mas sem a moldura do sistema
+ * (Qt::FramelessWindowHint, no SettingsWindow). A barra de título do Breeze
+ * destoava do visual (pedido do Daniel em 2026-12-01: "uma barra meio feia");
+ * no lugar dela, a faixa de cima arrasta a janela, o clique duplo maximiza,
+ * os botões de janela ficam no canto e as bordas redimensionam. Cantos
+ * arredondados e sombra (do KWin, pelo KWindowShadow) completam a moldura.
  *
  * Visual próprio (desde o redesenho "aurora"): a identidade do banner do
  * README — violeta → turquesa, brilhos difusos, a grade fina —, com paleta
@@ -73,6 +78,11 @@ Item {
     // Sem GPU (renderizador por software dos instantâneos) não há desfoque de
     // conteúdo: a barra de ações fica quase opaca para o texto seguir legível.
     readonly property bool softwareRendering: GraphicsInfo.api === GraphicsInfo.Software
+    readonly property bool maximized: Window.visibility === Window.Maximized
+                                      || Window.visibility === Window.FullScreen
+    /// Raio dos cantos da janela; o C++ desenha a sombra e o desfoque com o
+    /// mesmo valor. Maximizada, a janela encosta nas bordas: canto reto.
+    readonly property int windowRadius: maximized ? 0 : 12
 
     readonly property var pages: [
         { key: "transcricao", title: "Transcrição", icon: "audio-input-microphone-symbolic", source: "pages/PageTranscription.qml", group: "Captura" },
@@ -130,491 +140,576 @@ Item {
         }
     }
 
-    // A janela tem fundo transparente (para o desfoque da barra lateral): cada
-    // área pinta o próprio fundo, e nenhuma fica sem pintar.
-    Rectangle {
-        anchors.left: sidebarPane.right
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        color: Brand.windowBg(root.dark)
-    }
+    // Tudo o que se vê mora aqui. Com GPU, o conjunto é recortado com os cantos
+    // arredondados da janela (a máscara abaixo); no software dos instantâneos,
+    // fica reto — melhor que sumir, que é o que um efeito sem GPU faria.
+    Item {
+        id: frame
+        anchors.fill: parent
+        layer.enabled: !root.softwareRendering && root.windowRadius > 0
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: windowMask
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
+        }
 
-    // ---- Barra lateral ---------------------------------------------------
-    Rectangle {
-        id: sidebarPane
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        width: Kirigami.Units.gridUnit * 14
-        // Translúcida o bastante para o papel de parede desfocado aparecer, e
-        // opaca o bastante para o texto manter o contraste sobre qualquer um.
-        color: root.translucentSidebar ? Qt.alpha(Brand.sidebarBg(root.dark), root.dark ? 0.74 : 0.70)
-                                       : Brand.sidebarBg(root.dark)
-
+        // A janela tem fundo transparente (para o desfoque da barra lateral): cada
+        // área pinta o próprio fundo, e nenhuma fica sem pintar.
         Rectangle {
+            anchors.left: sidebarPane.right
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            width: 1
-            color: Brand.border(root.dark)
+            color: Brand.windowBg(root.dark)
         }
 
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.rightMargin: 1
-            spacing: 0
+        // ---- Barra lateral ---------------------------------------------------
+        Rectangle {
+            id: sidebarPane
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: Kirigami.Units.gridUnit * 14
+            // Translúcida o bastante para o papel de parede desfocado aparecer, e
+            // opaca o bastante para o texto manter o contraste sobre qualquer um.
+            color: root.translucentSidebar ? Qt.alpha(Brand.sidebarBg(root.dark), root.dark ? 0.74 : 0.70)
+                                           : Brand.sidebarBg(root.dark)
 
-            // Marca
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.margins: Kirigami.Units.gridUnit
-                Layout.bottomMargin: Kirigami.Units.largeSpacing
-                spacing: Math.round(Kirigami.Units.gridUnit * 0.65)
-
-                BrandMark {}
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-                    QQC2.Label {
-                        text: "surr"
-                        color: Brand.text(root.dark)
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.55
-                        font.bold: true
-                        font.letterSpacing: -0.6
-                        Accessible.name: "Surr"
-                    }
-                    QQC2.Label {
-                        Layout.fillWidth: true
-                        text: "Configurações · " + backend.version
-                        color: Brand.text2(root.dark)
-                        font.pointSize: Kirigami.Theme.smallFont.pointSize
-                        elide: Text.ElideRight
-                    }
-                }
+            Rectangle {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: 1
+                color: Brand.border(root.dark)
             }
 
-            ListView {
-                id: sidebar
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.leftMargin: Kirigami.Units.largeSpacing
-                Layout.rightMargin: Kirigami.Units.largeSpacing
-                clip: true
-                model: root.pages
-                currentIndex: root.currentPage
-                keyNavigationEnabled: true
-                activeFocusOnTab: true
-                highlightFollowsCurrentItem: false
-                boundsBehavior: Flickable.StopAtBounds
-                onCurrentIndexChanged: {
-                    root.currentPage = currentIndex
-                    // Sem o highlight seguindo o item, a lista não rola sozinha
-                    // até ele (janela baixa, navegação pelas setas).
-                    positionViewAtIndex(currentIndex, ListView.Contain)
-                }
-                Accessible.role: Accessible.List
-                Accessible.name: "Seções das configurações"
+            // O topo da barra lateral, com a marca, também move a janela.
+            WindowDragArea {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: brandHeader.y + brandHeader.height + Kirigami.Units.largeSpacing
+                z: 1
+            }
 
-                T.ScrollBar.vertical: ScrollBarThin {
-                    dark: root.dark
-                }
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.rightMargin: 1
+                spacing: 0
 
-                // As setas a lista consome (não chegam à raiz): registra aqui.
-                property bool keyboardActive: false
-                function focusQuietly() {
-                    forceActiveFocus()
-                    keyboardActive = false
-                }
-                Keys.onPressed: (event) => {
-                    keyboardActive = true
-                    event.accepted = false
-                }
+                // Marca
+                RowLayout {
+                    id: brandHeader
+                    Layout.fillWidth: true
+                    Layout.margins: Kirigami.Units.gridUnit
+                    Layout.bottomMargin: Kirigami.Units.largeSpacing
+                    spacing: Math.round(Kirigami.Units.gridUnit * 0.65)
 
-                readonly property real groupHeaderHeight: Math.round(Kirigami.Units.gridUnit * 1.9)
-                readonly property real itemHeight: Math.round(Kirigami.Units.gridUnit * 2.05)
-
-                // O indicador da página aberta: uma pílula tingida que desliza
-                // de um item para o outro, com um traço no gradiente da página.
-                highlight: Item {
-                    readonly property Item target: sidebar.currentItem
-                    width: sidebar.width
-                    height: sidebar.itemHeight
-                    y: target ? target.y + (root.startsGroup(sidebar.currentIndex) ? sidebar.groupHeaderHeight : 0) : 0
-                    Behavior on y {
-                        NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
-                    }
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: Brand.radiusControl
-                        color: Brand.accentSoft(root.dark)
-                        border.width: root.dark ? 1 : 0
-                        border.color: Qt.alpha(Brand.accent(root.dark), 0.18)
-                    }
-                    Rectangle {
-                        x: 0
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 3
-                        height: parent.height * 0.5
-                        radius: 1.5
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: root.currentHue[0] }
-                            GradientStop { position: 1; color: root.currentHue[1] }
+                    BrandMark {}
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        QQC2.Label {
+                            text: "surr"
+                            color: Brand.text(root.dark)
+                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.55
+                            font.bold: true
+                            font.letterSpacing: -0.6
+                            Accessible.name: "Surr"
+                        }
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            text: "Configurações · " + backend.version
+                            color: Brand.text2(root.dark)
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                            elide: Text.ElideRight
                         }
                     }
                 }
 
-                delegate: Item {
-                    id: entry
-                    required property var modelData
-                    required property int index
-                    readonly property bool current: ListView.isCurrentItem
-                    readonly property bool groupStart: root.startsGroup(index)
-
-                    width: ListView.view.width
-                    height: (groupStart ? sidebar.groupHeaderHeight : 0) + sidebar.itemHeight + 2
-
-                    QQC2.Label {
-                        visible: entry.groupStart
-                        x: Kirigami.Units.largeSpacing
-                        y: sidebar.groupHeaderHeight - height - Kirigami.Units.smallSpacing
-                        text: entry.modelData.group.toUpperCase()
-                        color: Brand.text3(root.dark)
-                        font.pointSize: Kirigami.Theme.smallFont.pointSize * 0.92
-                        font.bold: true
-                        font.letterSpacing: 1.1
+                ListView {
+                    id: sidebar
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                    Layout.rightMargin: Kirigami.Units.largeSpacing
+                    clip: true
+                    model: root.pages
+                    currentIndex: root.currentPage
+                    keyNavigationEnabled: true
+                    activeFocusOnTab: true
+                    highlightFollowsCurrentItem: false
+                    boundsBehavior: Flickable.StopAtBounds
+                    onCurrentIndexChanged: {
+                        root.currentPage = currentIndex
+                        // Sem o highlight seguindo o item, a lista não rola sozinha
+                        // até ele (janela baixa, navegação pelas setas).
+                        positionViewAtIndex(currentIndex, ListView.Contain)
                     }
+                    Accessible.role: Accessible.List
+                    Accessible.name: "Seções das configurações"
 
-                    T.AbstractButton {
-                        id: navButton
-                        y: entry.groupStart ? sidebar.groupHeaderHeight : 0
-                        width: parent.width
-                        height: sidebar.itemHeight
-                        hoverEnabled: true
-                        focusPolicy: Qt.NoFocus
-                        text: entry.modelData.title
-                        onClicked: {
-                            // Foco primeiro: o número digitado sem Enter só é
-                            // confirmado quando o campo perde o foco, e a
-                            // página dele some ao trocar o índice.
-                            sidebar.focusQuietly()
-                            sidebar.currentIndex = entry.index
-                        }
-
-                        background: Rectangle {
-                            radius: Brand.radiusControl
-                            color: navButton.down ? Brand.pressed(root.dark) : Brand.hover(root.dark)
-                            opacity: (navButton.hovered || navButton.down) && !entry.current ? 1 : 0
-                            Behavior on opacity {
-                                NumberAnimation { duration: Kirigami.Units.shortDuration }
-                            }
-                        }
-                        contentItem: RowLayout {
-                            spacing: Math.round(Kirigami.Units.gridUnit * 0.6)
-                            Kirigami.Icon {
-                                Layout.leftMargin: Math.round(Kirigami.Units.gridUnit * 0.65)
-                                implicitWidth: Kirigami.Units.iconSizes.small
-                                implicitHeight: Kirigami.Units.iconSizes.small
-                                source: entry.modelData.icon
-                                color: entry.current ? Brand.accent(root.dark) : Brand.text2(root.dark)
-                                isMask: true
-                                Behavior on color {
-                                    ColorAnimation { duration: Kirigami.Units.longDuration }
-                                }
-                            }
-                            QQC2.Label {
-                                Layout.fillWidth: true
-                                text: entry.modelData.title
-                                color: entry.current || navButton.hovered ? Brand.text(root.dark) : Brand.text2(root.dark)
-                                font.bold: entry.current
-                                elide: Text.ElideRight
-                            }
-                        }
-                        Accessible.name: entry.modelData.title
-                    }
-
-                    FocusRing {
-                        x: navButton.x
-                        y: navButton.y
-                        width: navButton.width
-                        height: navButton.height
-                        anchors.fill: undefined
-                        inset: 0
-                        visible: entry.current && sidebar.activeFocus && (sidebar.keyboardActive || root.keyboardInput)
+                    T.ScrollBar.vertical: ScrollBarThin {
                         dark: root.dark
                     }
+
+                    // As setas a lista consome (não chegam à raiz): registra aqui.
+                    property bool keyboardActive: false
+                    function focusQuietly() {
+                        forceActiveFocus()
+                        keyboardActive = false
+                    }
+                    Keys.onPressed: (event) => {
+                        keyboardActive = true
+                        event.accepted = false
+                    }
+
+                    readonly property real groupHeaderHeight: Math.round(Kirigami.Units.gridUnit * 1.9)
+                    readonly property real itemHeight: Math.round(Kirigami.Units.gridUnit * 2.05)
+
+                    // O indicador da página aberta: uma pílula tingida que desliza
+                    // de um item para o outro, com um traço no gradiente da página.
+                    highlight: Item {
+                        readonly property Item target: sidebar.currentItem
+                        width: sidebar.width
+                        height: sidebar.itemHeight
+                        y: target ? target.y + (root.startsGroup(sidebar.currentIndex) ? sidebar.groupHeaderHeight : 0) : 0
+                        Behavior on y {
+                            NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Brand.radiusControl
+                            color: Brand.accentSoft(root.dark)
+                            border.width: root.dark ? 1 : 0
+                            border.color: Qt.alpha(Brand.accent(root.dark), 0.18)
+                        }
+                        Rectangle {
+                            x: 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 3
+                            height: parent.height * 0.5
+                            radius: 1.5
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: root.currentHue[0] }
+                                GradientStop { position: 1; color: root.currentHue[1] }
+                            }
+                        }
+                    }
+
+                    delegate: Item {
+                        id: entry
+                        required property var modelData
+                        required property int index
+                        readonly property bool current: ListView.isCurrentItem
+                        readonly property bool groupStart: root.startsGroup(index)
+
+                        width: ListView.view.width
+                        height: (groupStart ? sidebar.groupHeaderHeight : 0) + sidebar.itemHeight + 2
+
+                        QQC2.Label {
+                            visible: entry.groupStart
+                            x: Kirigami.Units.largeSpacing
+                            y: sidebar.groupHeaderHeight - height - Kirigami.Units.smallSpacing
+                            text: entry.modelData.group.toUpperCase()
+                            color: Brand.text3(root.dark)
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize * 0.92
+                            font.bold: true
+                            font.letterSpacing: 1.1
+                        }
+
+                        T.AbstractButton {
+                            id: navButton
+                            y: entry.groupStart ? sidebar.groupHeaderHeight : 0
+                            width: parent.width
+                            height: sidebar.itemHeight
+                            hoverEnabled: true
+                            focusPolicy: Qt.NoFocus
+                            text: entry.modelData.title
+                            onClicked: {
+                                // Foco primeiro: o número digitado sem Enter só é
+                                // confirmado quando o campo perde o foco, e a
+                                // página dele some ao trocar o índice.
+                                sidebar.focusQuietly()
+                                sidebar.currentIndex = entry.index
+                            }
+
+                            background: Rectangle {
+                                radius: Brand.radiusControl
+                                color: navButton.down ? Brand.pressed(root.dark) : Brand.hover(root.dark)
+                                opacity: (navButton.hovered || navButton.down) && !entry.current ? 1 : 0
+                                Behavior on opacity {
+                                    NumberAnimation { duration: Kirigami.Units.shortDuration }
+                                }
+                            }
+                            contentItem: RowLayout {
+                                spacing: Math.round(Kirigami.Units.gridUnit * 0.6)
+                                Kirigami.Icon {
+                                    Layout.leftMargin: Math.round(Kirigami.Units.gridUnit * 0.65)
+                                    implicitWidth: Kirigami.Units.iconSizes.small
+                                    implicitHeight: Kirigami.Units.iconSizes.small
+                                    source: entry.modelData.icon
+                                    color: entry.current ? Brand.accent(root.dark) : Brand.text2(root.dark)
+                                    isMask: true
+                                    Behavior on color {
+                                        ColorAnimation { duration: Kirigami.Units.longDuration }
+                                    }
+                                }
+                                QQC2.Label {
+                                    Layout.fillWidth: true
+                                    text: entry.modelData.title
+                                    color: entry.current || navButton.hovered ? Brand.text(root.dark) : Brand.text2(root.dark)
+                                    font.bold: entry.current
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            Accessible.name: entry.modelData.title
+                        }
+
+                        FocusRing {
+                            x: navButton.x
+                            y: navButton.y
+                            width: navButton.width
+                            height: navButton.height
+                            anchors.fill: undefined
+                            inset: 0
+                            visible: entry.current && sidebar.activeFocus && (sidebar.keyboardActive || root.keyboardInput)
+                            dark: root.dark
+                        }
+                    }
+                }
+
+                // O atalho de verdade, como o sistema registrou, no espírito da
+                // tecla "Pause" do banner. Só aparece quando o daemon responde.
+                Kirigami.ShadowedRectangle {
+                    Layout.fillWidth: true
+                    Layout.margins: Kirigami.Units.largeSpacing
+                    // Em janela baixa, a lista de páginas tem prioridade.
+                    visible: backend.shortcutText !== "" && root.height >= Kirigami.Units.gridUnit * 34
+                    implicitHeight: shortcutColumn.implicitHeight + Kirigami.Units.largeSpacing * 2
+                    radius: Brand.radiusCard
+                    color: Brand.card(root.dark)
+                    border.width: 1
+                    border.color: Brand.border(root.dark)
+                    shadow.size: root.dark ? 0 : 10
+                    shadow.yOffset: 2
+                    shadow.color: Brand.shadow(root.dark)
+
+                    ColumnLayout {
+                        id: shortcutColumn
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.margins: Kirigami.Units.largeSpacing
+                        spacing: Kirigami.Units.smallSpacing
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Kirigami.Units.smallSpacing
+                            KeyCombo {
+                                shortcut: backend.shortcutText
+                                dark: root.dark
+                            }
+                            Item { Layout.fillWidth: true }
+                            Waveform {
+                                running: root.ambient
+                            }
+                        }
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            text: {
+                                const mode = backend.v("Shortcut/mode", backend.revision)
+                                if (mode === "toggle") return "aperte para começar e parar"
+                                if (mode === "hybrid") return "toque trava · segure grava"
+                                return "segure para falar"
+                            }
+                            color: Brand.text2(root.dark)
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                            wrapMode: Text.Wrap
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- Página ----------------------------------------------------------
+        Item {
+            id: contentArea
+            anchors.left: sidebarPane.right
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+
+            Aurora {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: Kirigami.Units.gridUnit * 22
+                hue: root.currentHue
+                dark: root.dark
+                animated: root.ambient
+                // Apaga conforme a página sobe: o brilho é do cabeçalho, não do
+                // formulário.
+                readonly property real scrolled: {
+                    const page = pageLoader.item as SurrPage
+                    return page ? page.scrollY : 0
+                }
+                opacity: 1 - Math.min(1, scrolled / (Kirigami.Units.gridUnit * 14)) * 0.8
+            }
+
+            // Faixa de título: arrasta a janela, clique duplo maximiza, e os
+            // botões de janela ficam no canto. A página começa embaixo dela,
+            // então nada rola por trás dos botões.
+            Item {
+                id: titleStrip
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: Math.round(Kirigami.Units.gridUnit * 2.4)
+                z: 2
+
+                WindowDragArea {
+                    anchors.fill: parent
+                }
+                Row {
+                    anchors.right: parent.right
+                    anchors.rightMargin: Kirigami.Units.largeSpacing
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Kirigami.Units.smallSpacing
+                    WindowButton {
+                        kind: "minimize"
+                        tip: "Minimizar"
+                        dark: root.dark
+                        onClicked: root.Window.window.showMinimized()
+                    }
+                    WindowButton {
+                        kind: root.maximized ? "restore" : "maximize"
+                        tip: root.maximized ? "Restaurar" : "Maximizar"
+                        dark: root.dark
+                        onClicked: root.maximized ? root.Window.window.showNormal() : root.Window.window.showMaximized()
+                    }
+                    WindowButton {
+                        kind: "close"
+                        tip: "Fechar (como Cancelar: nada é aplicado)"
+                        dark: root.dark
+                        onClicked: root.Window.window.close()
+                    }
                 }
             }
 
-            // O atalho de verdade, como o sistema registrou, no espírito da
-            // tecla "Pause" do banner. Só aparece quando o daemon responde.
-            Kirigami.ShadowedRectangle {
-                Layout.fillWidth: true
-                Layout.margins: Kirigami.Units.largeSpacing
-                // Em janela baixa, a lista de páginas tem prioridade.
-                visible: backend.shortcutText !== "" && root.height >= Kirigami.Units.gridUnit * 34
-                implicitHeight: shortcutColumn.implicitHeight + Kirigami.Units.largeSpacing * 2
-                radius: Brand.radiusCard
-                color: Brand.card(root.dark)
-                border.width: 1
-                border.color: Brand.border(root.dark)
-                shadow.size: root.dark ? 0 : 10
-                shadow.yOffset: 2
-                shadow.color: Brand.shadow(root.dark)
+            Loader {
+                id: pageLoader
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: titleStrip.bottom
+                anchors.bottom: parent.bottom
+                // O conteúdo da página nunca desenha fora da área dela.
+                clip: true
+                transform: Translate { id: pageShift }
+            }
 
-                ColumnLayout {
-                    id: shortcutColumn
+            // Entrada da página: aparece e sobe alguns pixels.
+            ParallelAnimation {
+                id: pageEnter
+                NumberAnimation {
+                    target: pageLoader
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: Kirigami.Units.longDuration * 1.5
+                    easing.type: Easing.OutCubic
+                }
+                NumberAnimation {
+                    target: pageShift
+                    property: "y"
+                    from: Kirigami.Units.gridUnit * 0.7
+                    to: 0
+                    duration: Kirigami.Units.longDuration * 2
+                    easing.type: Easing.OutQuint
+                }
+            }
+
+            // O fim da página se dissolve no fundo antes de passar por baixo da
+            // barra de ações.
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: actionBar.height + Kirigami.Units.gridUnit * 2.5
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.alpha(Brand.windowBg(root.dark), 0) }
+                    GradientStop { position: 0.55; color: Qt.alpha(Brand.windowBg(root.dark), 0.85) }
+                    GradientStop { position: 1; color: Brand.windowBg(root.dark) }
+                }
+            }
+
+            // Vidro: o pedaço da página que passa por baixo da barra de ações,
+            // desfocado (só com GPU; no software o MultiEffect não desenha nada e
+            // a barra fica quase opaca).
+            ShaderEffectSource {
+                id: barBackdrop
+                visible: false
+                sourceItem: pageLoader
+                // Nas coordenadas da página, que começa abaixo da faixa de título.
+                sourceRect: Qt.rect(actionBar.x - pageLoader.x, actionBar.y - pageLoader.y, actionBar.width, actionBar.height)
+                live: !root.softwareRendering
+            }
+            Rectangle {
+                id: barMask
+                visible: false
+                width: actionBar.width
+                height: actionBar.height
+                radius: actionBar.radius
+                layer.enabled: true
+            }
+            MultiEffect {
+                visible: !root.softwareRendering
+                x: actionBar.x
+                y: actionBar.y
+                width: actionBar.width
+                height: actionBar.height
+                source: barBackdrop
+                autoPaddingEnabled: false
+                blurEnabled: true
+                blur: 1.0
+                blurMax: 40
+                maskEnabled: true
+                maskSource: barMask
+            }
+
+            Toast {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: actionBar.top
+                anchors.bottomMargin: Kirigami.Units.largeSpacing
+                maximumWidth: parent.width - Kirigami.Units.gridUnit * 3
+                text: backend.statusMessage
+                dark: root.dark
+                onDismissed: backend.showStatus("")
+            }
+
+            /*
+             * OK | Aplicar | Cancelar, na ordem do estilo da plataforma (medida
+             * com um QDialogButtonBox(Ok|Apply|Cancel): o Breeze põe OK, Aplicar,
+             * Cancelar da esquerda para a direita).
+             *
+             * Nada destas páginas vai para o disco antes do Aplicar ou do OK, então
+             * Cancelar (e o X da janela) só precisa fechar.
+             */
+            Kirigami.ShadowedRectangle {
+                id: actionBar
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.leftMargin: Kirigami.Units.gridUnit
+                anchors.rightMargin: Kirigami.Units.gridUnit
+                anchors.bottomMargin: Kirigami.Units.largeSpacing * 1.5
+                implicitHeight: barRow.implicitHeight + Kirigami.Units.largeSpacing * 2
+                radius: Brand.radiusCard + 2
+                color: Qt.alpha(Brand.raised(root.dark), root.softwareRendering ? 0.95 : (root.dark ? 0.72 : 0.68))
+                border.width: 1
+                border.color: backend.dirty ? Qt.alpha(Brand.accent(root.dark), 0.45) : Brand.border(root.dark)
+                shadow.size: 28
+                shadow.yOffset: 8
+                shadow.color: Brand.shadowStrong(root.dark)
+
+                Behavior on border.color {
+                    ColorAnimation { duration: Kirigami.Units.longDuration }
+                }
+
+                // Ao surgir a primeira alteração, a barra "acena" uma vez: o
+                // Aplicar acabou de acender.
+                Connections {
+                    target: backend
+                    function onDirtyChanged() {
+                        if (backend.dirty) nudge.restart()
+                    }
+                }
+                SequentialAnimation {
+                    id: nudge
+                    NumberAnimation { target: actionBar; property: "scale"; to: 1.015; duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: actionBar; property: "scale"; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutBack }
+                }
+
+                RowLayout {
+                    id: barRow
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    anchors.margins: Kirigami.Units.largeSpacing
+                    anchors.leftMargin: Kirigami.Units.gridUnit
+                    anchors.rightMargin: Kirigami.Units.largeSpacing
                     spacing: Kirigami.Units.smallSpacing
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Kirigami.Units.smallSpacing
-                        KeyCombo {
-                            shortcut: backend.shortcutText
-                            dark: root.dark
+                    Rectangle {
+                        id: dirtyDot
+                        implicitWidth: 8
+                        implicitHeight: 8
+                        radius: 4
+                        color: backend.dirty ? Brand.accent(root.dark) : Brand.success(root.dark)
+                        Behavior on color {
+                            ColorAnimation { duration: Kirigami.Units.longDuration }
                         }
-                        Item { Layout.fillWidth: true }
-                        Waveform {
-                            running: root.ambient
+                        SequentialAnimation on opacity {
+                            running: backend.dirty && Kirigami.Units.longDuration > 1
+                            loops: Animation.Infinite
+                            onRunningChanged: if (!running) dirtyDot.opacity = 1
+                            NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
                         }
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
-                        text: {
-                            const mode = backend.v("Shortcut/mode", backend.revision)
-                            if (mode === "toggle") return "aperte para começar e parar"
-                            if (mode === "hybrid") return "toque trava · segure grava"
-                            return "segure para falar"
-                        }
-                        color: Brand.text2(root.dark)
+                        Layout.leftMargin: Kirigami.Units.smallSpacing
+                        text: backend.dirty ? "Alterações não aplicadas" : "Nada a aplicar"
+                        color: backend.dirty ? Brand.text(root.dark) : Brand.text2(root.dark)
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
-                        wrapMode: Text.Wrap
+                        elide: Text.ElideRight
+                    }
+                    ActionButton {
+                        text: "OK"
+                        icon.name: "dialog-ok-symbolic"
+                        tone: "primary"
+                        dark: root.dark
+                        // applyAndClose, não apply + Qt.quit: sair na mesma linha
+                        // descarta o aviso ao daemon antes de ele ir para o socket.
+                        onClicked: backend.applyAndClose()
+                    }
+                    ActionButton {
+                        text: "Aplicar"
+                        icon.name: "dialog-ok-apply"
+                        tone: "secondary"
+                        dark: root.dark
+                        // Acende só quando o rascunho difere do gravado, e apaga
+                        // sozinho se o valor voltar ao que era.
+                        enabled: backend.dirty
+                        onClicked: backend.apply()
+                    }
+                    ActionButton {
+                        text: "Cancelar"
+                        icon.name: "dialog-cancel-symbolic"
+                        tone: "ghost"
+                        dark: root.dark
+                        onClicked: Qt.quit()
                     }
                 }
             }
         }
     }
 
-    // ---- Página ----------------------------------------------------------
-    Item {
-        id: contentArea
-        anchors.left: sidebarPane.right
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
+    Rectangle {
+        id: windowMask
+        anchors.fill: parent
+        visible: false
+        layer.enabled: true
+        radius: root.windowRadius
+        antialiasing: true
+        color: "black"
+    }
 
-        Aurora {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            height: Kirigami.Units.gridUnit * 22
-            hue: root.currentHue
-            dark: root.dark
-            animated: root.ambient
-            // Apaga conforme a página sobe: o brilho é do cabeçalho, não do
-            // formulário.
-            readonly property real scrolled: {
-                const page = pageLoader.item as SurrPage
-                return page ? page.scrollY : 0
-            }
-            opacity: 1 - Math.min(1, scrolled / (Kirigami.Units.gridUnit * 14)) * 0.8
-        }
-
-        Loader {
-            id: pageLoader
-            anchors.fill: parent
-            // O conteúdo da página nunca desenha fora da área dela.
-            clip: true
-            transform: Translate { id: pageShift }
-        }
-
-        // Entrada da página: aparece e sobe alguns pixels.
-        ParallelAnimation {
-            id: pageEnter
-            NumberAnimation {
-                target: pageLoader
-                property: "opacity"
-                from: 0
-                to: 1
-                duration: Kirigami.Units.longDuration * 1.5
-                easing.type: Easing.OutCubic
-            }
-            NumberAnimation {
-                target: pageShift
-                property: "y"
-                from: Kirigami.Units.gridUnit * 0.7
-                to: 0
-                duration: Kirigami.Units.longDuration * 2
-                easing.type: Easing.OutQuint
-            }
-        }
-
-        // O fim da página se dissolve no fundo antes de passar por baixo da
-        // barra de ações.
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: actionBar.height + Kirigami.Units.gridUnit * 2.5
-            gradient: Gradient {
-                GradientStop { position: 0; color: Qt.alpha(Brand.windowBg(root.dark), 0) }
-                GradientStop { position: 0.55; color: Qt.alpha(Brand.windowBg(root.dark), 0.85) }
-                GradientStop { position: 1; color: Brand.windowBg(root.dark) }
-            }
-        }
-
-        // Vidro: o pedaço da página que passa por baixo da barra de ações,
-        // desfocado (só com GPU; no software o MultiEffect não desenha nada e
-        // a barra fica quase opaca).
-        ShaderEffectSource {
-            id: barBackdrop
-            visible: false
-            sourceItem: pageLoader
-            sourceRect: Qt.rect(actionBar.x, actionBar.y, actionBar.width, actionBar.height)
-            live: !root.softwareRendering
-        }
-        Rectangle {
-            id: barMask
-            visible: false
-            width: actionBar.width
-            height: actionBar.height
-            radius: actionBar.radius
-            layer.enabled: true
-        }
-        MultiEffect {
-            visible: !root.softwareRendering
-            x: actionBar.x
-            y: actionBar.y
-            width: actionBar.width
-            height: actionBar.height
-            source: barBackdrop
-            autoPaddingEnabled: false
-            blurEnabled: true
-            blur: 1.0
-            blurMax: 40
-            maskEnabled: true
-            maskSource: barMask
-        }
-
-        Toast {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: actionBar.top
-            anchors.bottomMargin: Kirigami.Units.largeSpacing
-            maximumWidth: parent.width - Kirigami.Units.gridUnit * 3
-            text: backend.statusMessage
-            dark: root.dark
-            onDismissed: backend.showStatus("")
-        }
-
-        /*
-         * OK | Aplicar | Cancelar, na ordem do estilo da plataforma (medida
-         * com um QDialogButtonBox(Ok|Apply|Cancel): o Breeze põe OK, Aplicar,
-         * Cancelar da esquerda para a direita).
-         *
-         * Nada destas páginas vai para o disco antes do Aplicar ou do OK, então
-         * Cancelar (e o X da janela) só precisa fechar.
-         */
-        Kirigami.ShadowedRectangle {
-            id: actionBar
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.leftMargin: Kirigami.Units.gridUnit
-            anchors.rightMargin: Kirigami.Units.gridUnit
-            anchors.bottomMargin: Kirigami.Units.largeSpacing * 1.5
-            implicitHeight: barRow.implicitHeight + Kirigami.Units.largeSpacing * 2
-            radius: Brand.radiusCard + 2
-            color: Qt.alpha(Brand.raised(root.dark), root.softwareRendering ? 0.95 : (root.dark ? 0.72 : 0.68))
-            border.width: 1
-            border.color: backend.dirty ? Qt.alpha(Brand.accent(root.dark), 0.45) : Brand.border(root.dark)
-            shadow.size: 28
-            shadow.yOffset: 8
-            shadow.color: Brand.shadowStrong(root.dark)
-
-            Behavior on border.color {
-                ColorAnimation { duration: Kirigami.Units.longDuration }
-            }
-
-            // Ao surgir a primeira alteração, a barra "acena" uma vez: o
-            // Aplicar acabou de acender.
-            Connections {
-                target: backend
-                function onDirtyChanged() {
-                    if (backend.dirty) nudge.restart()
-                }
-            }
-            SequentialAnimation {
-                id: nudge
-                NumberAnimation { target: actionBar; property: "scale"; to: 1.015; duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
-                NumberAnimation { target: actionBar; property: "scale"; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutBack }
-            }
-
-            RowLayout {
-                id: barRow
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: Kirigami.Units.gridUnit
-                anchors.rightMargin: Kirigami.Units.largeSpacing
-                spacing: Kirigami.Units.smallSpacing
-
-                Rectangle {
-                    id: dirtyDot
-                    implicitWidth: 8
-                    implicitHeight: 8
-                    radius: 4
-                    color: backend.dirty ? Brand.accent(root.dark) : Brand.success(root.dark)
-                    Behavior on color {
-                        ColorAnimation { duration: Kirigami.Units.longDuration }
-                    }
-                    SequentialAnimation on opacity {
-                        running: backend.dirty && Kirigami.Units.longDuration > 1
-                        loops: Animation.Infinite
-                        onRunningChanged: if (!running) dirtyDot.opacity = 1
-                        NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
-                    }
-                }
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Kirigami.Units.smallSpacing
-                    text: backend.dirty ? "Alterações não aplicadas" : "Nada a aplicar"
-                    color: backend.dirty ? Brand.text(root.dark) : Brand.text2(root.dark)
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    elide: Text.ElideRight
-                }
-                ActionButton {
-                    text: "OK"
-                    icon.name: "dialog-ok-symbolic"
-                    tone: "primary"
-                    dark: root.dark
-                    // applyAndClose, não apply + Qt.quit: sair na mesma linha
-                    // descarta o aviso ao daemon antes de ele ir para o socket.
-                    onClicked: backend.applyAndClose()
-                }
-                ActionButton {
-                    text: "Aplicar"
-                    icon.name: "dialog-ok-apply"
-                    tone: "secondary"
-                    dark: root.dark
-                    // Acende só quando o rascunho difere do gravado, e apaga
-                    // sozinho se o valor voltar ao que era.
-                    enabled: backend.dirty
-                    onClicked: backend.apply()
-                }
-                ActionButton {
-                    text: "Cancelar"
-                    icon.name: "dialog-cancel-symbolic"
-                    tone: "ghost"
-                    dark: root.dark
-                    onClicked: Qt.quit()
-                }
-            }
-        }
+    // As bordas que redimensionam: por cima de tudo, fora do recorte.
+    WindowResizeFrame {
+        anchors.fill: parent
+        visible: !root.maximized
     }
 }

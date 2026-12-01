@@ -55,6 +55,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Caixa de várias linhas cresce com o texto](docs/learning/decision-caixas-de-texto-crescem.md) — altura fixa escondia o fim da lista; `GrowingTextArea` cresce e a página segue o cursor.
 - [O prompt padrão é o "Ditado natural"](docs/learning/decision-prompt-ditado-natural.md) — autocorreção, listas, comandos falados; Vocabulário, palavras e Substituições vão ao LLM; 53/53 no Haiku 5.5.
 - [A janela de configurações tem visual próprio](docs/learning/decision-janela-com-visual-proprio.md) — paleta em Brand.js e controles sobre QtQuick.Templates; sem FormCard; a roda rola a página.
+- [A janela de configurações não tem a moldura do sistema](docs/learning/decision-janela-sem-moldura.md) — o QML arrasta e redimensiona pelo compositor; sombra do KWindowShadow; cantos por máscara só com GPU.
 
 ## Abordagens que NÃO funcionaram
 

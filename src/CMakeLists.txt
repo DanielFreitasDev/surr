@@ -234,6 +234,9 @@ qt_add_qml_module(surr_ui
         qml/components/Toast.qml
         qml/components/ToggleTrack.qml
         qml/components/Waveform.qml
+        qml/components/WindowButton.qml
+        qml/components/WindowDragArea.qml
+        qml/components/WindowResizeFrame.qml
 )
 
 target_include_directories(surr_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/ui)

@@ -5,6 +5,7 @@
 #include <QStringList>
 
 class QQuickView;
+class KWindowShadow;
 
 namespace surr {
 
@@ -180,9 +181,12 @@ public:
 private Q_SLOTS:
     /// Liga (ou desliga) o desfoque do compositor atrás da barra lateral.
     void updateBlur();
+    /// Sombra da janela sem moldura (some quando maximizada).
+    void updateShadow();
 
 private:
     QQuickView *m_view = nullptr;
+    KWindowShadow *m_shadow = nullptr;
     SettingsBackend *m_backend = nullptr;
     ModelsBackend *m_models = nullptr;
     HistoryModel *m_history = nullptr;

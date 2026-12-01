@@ -100,7 +100,8 @@ QQC2.ScrollView {
             Layout.alignment: Qt.AlignHCenter
             Layout.leftMargin: Math.round(Kirigami.Units.gridUnit * 1.6)
             Layout.rightMargin: Math.round(Kirigami.Units.gridUnit * 1.6)
-            Layout.topMargin: Math.round(Kirigami.Units.gridUnit * 1.8)
+            // A faixa de título da janela, logo acima, já dá o respiro.
+            Layout.topMargin: Math.round(Kirigami.Units.gridUnit * 0.5)
             // Folga para a barra de ações flutuante, que passa por cima do fim
             // da página.
             Layout.bottomMargin: Kirigami.Units.gridUnit * 6
