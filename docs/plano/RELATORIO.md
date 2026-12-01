@@ -159,6 +159,8 @@ commits seguem o padrão do guia.
   surr cola o original.
 - **Achados de baixa gravidade da revisão** ficaram listados para a 0.3, nas
   pendências do `DIARIO.md`. Nenhum perde transcrição.
+- **O cliente `surr --status`** às vezes imprime avisos do Qt ao sair
+  (`QThreadStorage …`). A resposta está certa. É cosmético, fica para a 0.3.
 - **A sua área de transferência** ficou com a frase de um clipe de teste ("O
   gabinete do governador afirmou que 19 dos feridos eram agentes policiais.").
 

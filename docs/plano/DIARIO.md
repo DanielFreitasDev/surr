@@ -5,9 +5,8 @@ de contexto.
 
 ## Estado
 
-- Fase atual (2026-12-01 04:35 UTC): F0 a F10 provadas e marcadas. Próximo: F11 (checks novos do
-  `verificar.sh`, ACEITACAO 0.2, README, TERCEIROS, versão 0.2.0, aprendizados, releitura do diff), depois
-  F12.
+- **Plano 0.2 concluído (2026-12-01 05:20 UTC):** todas as caixinhas `[x]`; 0.2.0 instalada, `main` e tag
+  `v0.2.0` enviados, release publicada. Projeto congelado de novo na 0.2.0.
 - Reinícios do daemon real: **2 de 4** (F0.5, 2026-11-30 22:58, saudável em 2 s; F12.3, 2026-12-01 02:07,
   instalação da 0.2.0, saudável em 3 s)
 
@@ -103,3 +102,4 @@ de contexto.
   do `rename`; gravar o bruto se o daemon encerra durante o refinamento; parcial na falha de um pedaço de
   arquivo; não aplicar configuração no meio de um ditado; nome do WAV por instância; guarda por `runId` na
   falha atrasada da transcrição.
+- `surr --status` às vezes imprime `QThreadStorage … destroyed before end of thread` ao sair (cosmético).
