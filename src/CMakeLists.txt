@@ -185,7 +185,6 @@ qt_add_qml_module(surr_ui
         qml/Overlay.qml
         qml/Settings.qml
         qml/pages/SurrPage.qml
-        qml/pages/NoWheelComboBox.qml
         qml/pages/GrowingTextArea.qml
         qml/pages/PageTranscription.qml
         qml/pages/PageModels.qml
@@ -197,6 +196,47 @@ qt_add_qml_module(surr_ui
         qml/pages/PageAudio.qml
         qml/pages/PagePaste.qml
         qml/pages/PageApp.qml
+        # Sistema de design da janela (paleta em Brand.js, controles próprios
+        # sobre QtQuick.Templates).
+        qml/components/ActionButton.qml
+        qml/components/ActionRow.qml
+        qml/components/Aurora.qml
+        qml/components/Banner.qml
+        qml/components/Brand.js
+        qml/components/BrandMark.qml
+        qml/components/Card.qml
+        qml/components/Chip.qml
+        qml/components/ChoiceCard.qml
+        qml/components/ConfirmDialog.qml
+        qml/components/EmptyState.qml
+        qml/components/Field.qml
+        qml/components/FocusRing.qml
+        qml/components/Glow.qml
+        qml/components/HelpText.qml
+        qml/components/IconButton.qml
+        qml/components/KeyCombo.qml
+        qml/components/Keycap.qml
+        qml/components/PasswordField.qml
+        qml/components/ProgressLine.qml
+        qml/components/RowDivider.qml
+        qml/components/RowText.qml
+        qml/components/ScrollBarThin.qml
+        qml/components/SearchBox.qml
+        qml/components/SectionTitle.qml
+        qml/components/Segmented.qml
+        qml/components/Select.qml
+        qml/components/SettingRow.qml
+        qml/components/SliderControl.qml
+        qml/components/Spinner.qml
+        qml/components/Stepper.qml
+        qml/components/StepperButton.qml
+        qml/components/SwitchRow.qml
+        qml/components/Toast.qml
+        qml/components/ToggleTrack.qml
+        qml/components/Waveform.qml
+        qml/components/WindowButton.qml
+        qml/components/WindowDragArea.qml
+        qml/components/WindowResizeFrame.qml
 )
 
 target_include_directories(surr_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/ui)
@@ -211,6 +251,8 @@ target_link_libraries(surr_ui PUBLIC
     KF6::Notifications
     KF6::I18n
     KF6::CoreAddons
+    # Desfoque atrás da barra lateral das Configurações (KWindowEffects).
+    KF6::WindowSystem
 )
 if(LayerShellQt_FOUND)
     target_link_libraries(surr_ui PUBLIC LayerShellQt::Interface)

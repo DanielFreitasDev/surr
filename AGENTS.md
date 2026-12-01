@@ -28,9 +28,12 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   **Nunca canalize** o script: no zsh o `PIPESTATUS` não existe e o veredito some.
   São 20 checks, ~5 min do zero (verificado em 2026-12-01). Check novo se prova
   vermelho com `tools/plano/vermelhos.sh` (árvore de trabalho temporária).
-- Instantâneos da janela e da cápsula, sem tela e em XDG isolado:
-  `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--exemplos] [--capsula] [--sem-aviso]`
-  (verificado em 2026-12-01). Sai 1 se o QML avisar qualquer coisa.
+- Instantâneos da janela e da cápsula, sem tela, em XDG isolado e sem D-Bus:
+  `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--exemplos] [--capsula] [--sem-aviso] [--atalho Pause]`
+  (verificado em 2026-12-01). Sai 1 se o QML avisar qualquer coisa. Desenha por
+  software; para ver os efeitos de GPU (vidro, brilho), o mesmo comando dentro
+  de `xvfb-run -a -s "-screen 0 1920x1200x24" env QT_QPA_PLATFORM=xcb …`
+  (verificado em 2026-12-01).
 - Ditado de ponta a ponta sem humano e sem tocar no surr em uso:
   `tools/e2e/ditado.sh --bin build-dev/bin/surr --provider local --model parakeet-ultra-q8_0 --accelerator cpu`
   (instância isolada, microfone virtual; verificado em 2026-12-01).
@@ -79,6 +82,10 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - **Dois processos de propósito:** daemon (cápsula em layer-shell, bandeja) e
   `surr --settings`, falando por D-Bus em `/Control`. `useLayerShell()` é variável
   de ambiente: o `--settings` faz `qunsetenv`.
+- **A janela de configurações não tem a moldura do sistema:** a faixa de título,
+  os botões de janela e as bordas de redimensionar são do QML (`Settings.qml`);
+  a sombra e o desfoque da barra lateral, do KWin (`SettingsWindow`). O visual é
+  próprio (`src/qml/components`, paleta em `Brand.js`), nos temas claro e escuro.
 - **Configuração não atravessa os processos sozinha:** a janela grava no
   Aplicar/OK e chama `reloadSettings`; valor que alguma peça guarde em cópia entra
   em `applyLiveSettings()` (ou `applySecrets()`, se for credencial).

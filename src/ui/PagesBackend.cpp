@@ -195,11 +195,19 @@ QVariantList ModelsBackend::entries() const
             {QStringLiteral("custom"), false},
         });
     }
+    // O avulso tem os mesmos campos que a página lê dos do catálogo. Sem o
+    // "progress", a barra de download (escondida, mas ligada ao valor) fazia o
+    // QML avisar "Unable to assign [undefined] to double" a cada abertura da
+    // página — visto no log do surr instalado, com um modelo posto à mão.
     for (const QString &c : d->store->customModels()) {
         out.append(QVariantMap{{QStringLiteral("id"), c}, {QStringLiteral("name"), c},
                                {QStringLiteral("description"), QStringLiteral("Modelo avulso posto na pasta de modelos.")},
                                {QStringLiteral("size"), sizeText(QFileInfo(d->store->filePath(c)).size())},
-                               {QStringLiteral("state"), QStringLiteral("ready")}, {QStringLiteral("custom"), true}});
+                               {QStringLiteral("state"), QStringLiteral("ready")},
+                               {QStringLiteral("progress"), 0.0},
+                               {QStringLiteral("recommendedCpu"), false},
+                               {QStringLiteral("isDefault"), false},
+                               {QStringLiteral("custom"), true}});
     }
     return out;
 }

@@ -134,6 +134,11 @@ ecm_add_test(HistoryModelTest.cpp
     TEST_NAME historymodel
     LINK_LIBRARIES surr_ui Qt6::Test)
 
+# Lista da página Modelos locais: o modelo avulso com os campos que o QML lê.
+ecm_add_test(ModelsPageTest.cpp
+    TEST_NAME modelspage
+    LINK_LIBRARIES surr_ui Qt6::Test)
+
 # Chaves de LLM, uma por provedor, fora do surrrc (F8.4).
 ecm_add_test(LlmKeysTest.cpp
     TEST_NAME llmkeys

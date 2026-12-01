@@ -12,6 +12,8 @@
  * Com --capsula, renderiza a cápsula em cada estado (Hidden fica de fora).
  * Com --exemplos, o histórico isolado ganha registros inventados.
  * Com --sem-aviso, a barra de status fica vazia (capturas para o README).
+ * Com --atalho <texto>, a janela desenha esse atalho (ex.: Pause) como se o
+ * daemon o tivesse informado.
  */
 #include "OverlayController.h"
 #include "HistoryStore.h"
@@ -82,6 +84,12 @@ int main(int argc, char **argv)
     QDir().mkpath(isolated.path() + QStringLiteral("/data"));
     qputenv("XDG_CONFIG_HOME", QFile::encodeName(config));
     qputenv("XDG_DATA_HOME", QFile::encodeName(isolated.path() + QStringLiteral("/data")));
+    // Sem barramento de sessão: a janela pergunta ao daemon a tecla do atalho
+    // (refreshShortcut), e a ferramenta não pode ler o estado do daemon de
+    // verdade — a foto mudaria conforme ele esteja rodando ou não. O endereço
+    // aponta para um soquete que não existe; a chamada falha na hora.
+    const QByteArray noBus = QByteArray("unix:path=") + QFile::encodeName(isolated.path() + QStringLiteral("/sem-dbus"));
+    qputenv("DBUS_SESSION_BUS_ADDRESS", noBus);
     qputenv("QT_QPA_PLATFORMTHEME", "kde");
     const QString scheme = theme == QLatin1String("escuro") ? QStringLiteral("BreezeDark") : QStringLiteral("BreezeLight");
     QFile::copy(QStringLiteral("/usr/share/color-schemes/%1.colors").arg(scheme), config + QStringLiteral("/kdeglobals"));
@@ -101,7 +109,7 @@ int main(int argc, char **argv)
 
     const QStringList args = app.arguments().mid(1);
     if (args.isEmpty()) {
-        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--exemplos] [--sem-aviso]\n");
+        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--exemplos] [--sem-aviso] [--atalho TECLA]\n");
         return 2;
     }
     const QString outDir = args.first();
@@ -111,6 +119,7 @@ int main(int argc, char **argv)
     bool capsule = false;
     bool samples = false;
     bool clean = false;
+    QString shortcut;
     for (int i = 1; i < args.size(); ++i) {
         if (args[i] == QLatin1String("--tema") && i + 1 < args.size()) {
             ++i; // já lido antes do QApplication
@@ -125,6 +134,8 @@ int main(int argc, char **argv)
             samples = true;
         } else if (args[i] == QLatin1String("--sem-aviso")) {
             clean = true;
+        } else if (args[i] == QLatin1String("--atalho") && i + 1 < args.size()) {
+            shortcut = args[++i];
         }
     }
 
@@ -144,6 +155,13 @@ int main(int argc, char **argv)
         QFile bad(dir + QStringLiteral("/whisper-large-v3-turbo-Q5_K_M.gguf"));
         if (bad.open(QIODevice::WriteOnly)) {
             bad.write("isto não é um modelo");
+        }
+        // Um modelo avulso (arquivo posto à mão na pasta): chega à página sem
+        // os campos do catálogo, e foi assim que um "progress" faltando
+        // passou sem ninguém ver — só o log do surr instalado acusava.
+        QFile custom(dir + QStringLiteral("/meu-modelo-avulso.gguf"));
+        if (custom.open(QIODevice::WriteOnly)) {
+            custom.write("modelo avulso de exemplo");
         }
     }
 
@@ -247,6 +265,11 @@ int main(int argc, char **argv)
         if (!view->rootObject()) {
             std::fprintf(stderr, "a janela não carregou\n");
             return 1;
+        }
+        if (!shortcut.isEmpty()) {
+            if (QObject *b = view->rootContext()->contextProperty(QStringLiteral("backend")).value<QObject *>()) {
+                QMetaObject::invokeMethod(b, "setShortcutText", Q_ARG(QString, shortcut));
+            }
         }
         for (int i = 0; i < all.size(); ++i) {
             if (!pages.isEmpty() && !pages.contains(all[i])) {

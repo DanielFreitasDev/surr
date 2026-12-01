@@ -2,8 +2,10 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Dialogs
 import QtQuick.Layouts
+import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
-import org.kde.kirigamiaddons.formcard as FormCard
+import "../components"
+import "../components/Brand.js" as Brand
 
 /*
  * Transcrever um arquivo de áudio ou vídeo. Roda neste processo, com motor
@@ -13,7 +15,8 @@ import org.kde.kirigamiaddons.formcard as FormCard
 SurrPage {
     id: page
     title: "Arquivo"
-    subtitle: "Transcreva uma gravação, uma reunião ou um vídeo. Também pela linha de comando: surr --transcribe <arquivo>."
+    // Hífens inquebráveis (U+2011): a linha não quebra no meio do comando.
+    subtitle: "Transcreva uma gravação, uma reunião ou um vídeo. Também pela linha de comando: surr \u2011\u2011transcribe <arquivo>."
 
     property string chosenUrl: ""
 
@@ -30,120 +33,222 @@ SurrPage {
         onAccepted: if (fileJob.save(selectedFile)) backend.showStatus("Transcrição salva.")
     }
 
-    FormCard.FormHeader { title: "Arquivo" }
-    FormCard.FormCard {
-        FormCard.AbstractFormDelegate {
-            Layout.fillWidth: true
-            background: null
-            contentItem: Rectangle {
-                implicitHeight: Kirigami.Units.gridUnit * 5
-                radius: Kirigami.Units.cornerRadius
-                color: drop.containsDrag ? Kirigami.Theme.highlightColor : "transparent"
-                opacity: drop.containsDrag ? 0.4 : 1
-                border.color: Kirigami.Theme.disabledTextColor
-                border.width: 1
-                ColumnLayout {
+    SectionTitle { title: "Arquivo" }
+
+    // A área de soltar: borda tracejada que acende no gradiente da página
+    // quando um arquivo passa por cima.
+    Item {
+        id: dropZone
+        Layout.fillWidth: true
+        implicitHeight: dropColumn.implicitHeight + Kirigami.Units.gridUnit * 2.4
+        readonly property bool hot: drop.containsDrag
+        scale: hot ? 1.01 : 1
+        Behavior on scale {
+            NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Brand.radiusCard
+            color: dropZone.hot ? Qt.alpha(page.hue[1], page.dark ? 0.16 : 0.08) : Brand.card(page.dark)
+            Behavior on color {
+                ColorAnimation { duration: Kirigami.Units.longDuration }
+            }
+        }
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: dropZone.hot ? page.hue[1] : Brand.borderStrong(page.dark)
+                strokeWidth: dropZone.hot ? 2 : 1.5
+                strokeStyle: ShapePath.DashLine
+                dashPattern: [5, 4]
+                fillColor: "transparent"
+                PathRectangle {
+                    x: 1
+                    y: 1
+                    width: dropZone.width - 2
+                    height: dropZone.height - 2
+                    radius: Brand.radiusCard
+                }
+            }
+        }
+
+        ColumnLayout {
+            id: dropColumn
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 2
+            spacing: Kirigami.Units.largeSpacing
+
+            Rectangle {
+                Layout.alignment: Qt.AlignHCenter
+                implicitWidth: Math.round(Kirigami.Units.gridUnit * 2.8)
+                implicitHeight: implicitWidth
+                radius: Math.round(width * 0.3)
+                gradient: Gradient {
+                    GradientStop { position: 0; color: page.hue[0] }
+                    GradientStop { position: 1; color: page.hue[1] }
+                }
+                Kirigami.Icon {
                     anchors.centerIn: parent
-                    width: parent.width - Kirigami.Units.gridUnit * 2
-                    QQC2.Label {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.Wrap
-                        text: page.chosenUrl !== "" ? decodeURIComponent(page.chosenUrl.toString().split("/").pop())
-                                                    : "Arraste um arquivo para cá"
-                        font.bold: page.chosenUrl !== ""
-                    }
-                    QQC2.Button {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: "Escolher arquivo…"
-                        icon.name: "document-open"
-                        enabled: !fileJob.running
-                        onClicked: openDialog.open()
+                    implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                    implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                    source: page.chosenUrl !== "" ? "document-open-symbolic" : "cloud-upload-symbolic"
+                    color: "#ffffff"
+                    isMask: true
+                }
+                transform: Translate {
+                    y: dropZone.hot ? -4 : 0
+                    Behavior on y {
+                        NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutBack }
                     }
                 }
-                DropArea {
-                    id: drop
-                    anchors.fill: parent
-                    enabled: !fileJob.running
-                    onDropped: function (ev) { if (ev.hasUrls) page.chosenUrl = ev.urls[0] }
-                }
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: page.chosenUrl !== "" ? decodeURIComponent(page.chosenUrl.toString().split("/").pop())
+                                            : "Arraste um arquivo para cá"
+                color: Brand.text(page.dark)
+                font.bold: true
+                textFormat: Text.PlainText
+            }
+            HelpText {
+                horizontalAlignment: Text.AlignHCenter
+                text: "wav, mp3, m4a, ogg, opus, flac, mp4, mkv, webm, aac, wma ou mov"
+            }
+            ActionButton {
+                Layout.alignment: Qt.AlignHCenter
+                text: "Escolher arquivo…"
+                icon.name: "document-open-symbolic"
+                tone: "secondary"
+                enabled: !fileJob.running
+                onClicked: openDialog.open()
             }
         }
-        FormCard.FormDelegateSeparator {}
-        NoWheelComboBox {
-            id: provider
-            text: "Serviço"
-            textRole: "label"
-            valueRole: "id"
-            model: [
-                { id: "", label: "O mesmo do ditado" },
-                { id: "local", label: "Local (modelo escolhido em Modelos locais)" },
-                { id: "groq", label: "Groq" },
-                { id: "cepify", label: "Servidor Whisper próprio" }
-            ]
-            Component.onCompleted: currentIndex = 0
-            description: currentValue === "local" || (currentValue === "" && backend.provider === "local")
-                ? "O arquivo vai inteiro ao modelo, sem sair do computador."
-                : "O arquivo vai em pedaços de ~30 s, cortados nas pausas; o silêncio longo não é enviado."
-        }
-        FormCard.FormDelegateSeparator {}
-        FormCard.FormButtonDelegate {
-            icon.name: fileJob.running ? "dialog-cancel" : "media-playback-start"
-            text: fileJob.running ? "Cancelar" : "Transcrever"
-            enabled: fileJob.running || page.chosenUrl !== ""
-            onClicked: fileJob.running ? fileJob.cancel() : fileJob.start(page.chosenUrl, provider.currentValue, "")
-        }
-        FormCard.AbstractFormDelegate {
-            visible: fileJob.running || fileJob.stage !== ""
-            Layout.fillWidth: true
-            background: null
-            contentItem: ColumnLayout {
-                QQC2.Label { Layout.fillWidth: true; text: fileJob.stage; wrapMode: Text.Wrap }
-                QQC2.ProgressBar {
-                    Layout.fillWidth: true
-                    visible: fileJob.running
-                    value: fileJob.fraction
-                }
-            }
+        DropArea {
+            id: drop
+            anchors.fill: parent
+            enabled: !fileJob.running
+            onDropped: function (ev) { if (ev.hasUrls) page.chosenUrl = ev.urls[0] }
         }
     }
 
-    Kirigami.InlineMessage {
-        Layout.fillWidth: true
-        Layout.maximumWidth: Kirigami.Units.gridUnit * 30
-        Layout.alignment: Qt.AlignHCenter
-        Layout.margins: Kirigami.Units.largeSpacing
+    Card {
+        Layout.topMargin: Kirigami.Units.largeSpacing
+        SettingRow {
+            title: "Serviço"
+            description: provider.currentValue === "local" || (provider.currentValue === "" && backend.provider === "local")
+                ? "O arquivo vai inteiro ao modelo, sem sair do computador."
+                : "O arquivo vai em pedaços de ~30 s, cortados nas pausas; o silêncio longo não é enviado."
+            below: Select {
+                id: provider
+                textRole: "label"
+                valueRole: "id"
+                model: [
+                    { id: "", label: "O mesmo do ditado" },
+                    { id: "local", label: "Local (modelo escolhido em Modelos locais)" },
+                    { id: "groq", label: "Groq" },
+                    { id: "cepify", label: "Servidor Whisper próprio" }
+                ]
+                Component.onCompleted: currentIndex = 0
+                Accessible.name: "Serviço"
+            }
+        }
+        SettingRow {
+            below: [
+                ActionButton {
+                    Layout.fillWidth: true
+                    icon.name: fileJob.running ? "dialog-cancel-symbolic" : "media-playback-start-symbolic"
+                    text: fileJob.running ? "Cancelar" : "Transcrever"
+                    tone: fileJob.running ? "secondary" : "primary"
+                    enabled: fileJob.running || page.chosenUrl !== ""
+                    onClicked: fileJob.running ? fileJob.cancel() : fileJob.start(page.chosenUrl, provider.currentValue, "")
+                },
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    visible: fileJob.running || fileJob.stage !== ""
+                    spacing: Kirigami.Units.smallSpacing
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Spinner {
+                            visible: fileJob.running
+                            running: visible
+                            implicitWidth: Kirigami.Units.iconSizes.small
+                        }
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            text: fileJob.stage
+                            color: Brand.text(page.dark)
+                            wrapMode: Text.Wrap
+                        }
+                        QQC2.Label {
+                            visible: fileJob.running
+                            text: Math.round(fileJob.fraction * 100) + "%"
+                            color: Brand.text2(page.dark)
+                            font.bold: true
+                        }
+                    }
+                    ProgressLine {
+                        visible: fileJob.running
+                        value: fileJob.fraction
+                    }
+                }
+            ]
+        }
+    }
+
+    Banner {
+        Layout.topMargin: Kirigami.Units.largeSpacing
         visible: fileJob.error !== ""
-        type: Kirigami.MessageType.Error
+        tone: "danger"
         text: fileJob.error
     }
 
-    FormCard.FormHeader { title: "Resultado"; visible: fileJob.resultText !== "" }
-    FormCard.FormCard {
+    SectionTitle {
+        title: "Resultado"
         visible: fileJob.resultText !== ""
-        FormCard.AbstractFormDelegate {
-            Layout.fillWidth: true
-            background: null
-            contentItem: QQC2.TextArea {
-                readOnly: true
-                wrapMode: TextEdit.Wrap
-                textFormat: TextEdit.PlainText
-                text: fileJob.resultText
-                Accessible.name: "Texto transcrito"
-            }
-        }
-        FormCard.FormDelegateSeparator {}
-        FormCard.FormButtonDelegate {
-            icon.name: "edit-copy"
-            text: "Copiar"
-            onClicked: { fileJob.copy(); backend.showStatus("Copiado para a área de transferência.") }
-        }
-        FormCard.FormButtonDelegate {
-            icon.name: "document-save-as"
-            text: "Salvar como… (txt, md, srt ou vtt)"
-            onClicked: saveDialog.open()
+    }
+    Card {
+        visible: fileJob.resultText !== ""
+        SettingRow {
+            below: [
+                QQC2.TextArea {
+                    Layout.fillWidth: true
+                    readOnly: true
+                    wrapMode: TextEdit.Wrap
+                    textFormat: TextEdit.PlainText
+                    text: fileJob.resultText
+                    color: Brand.text(page.dark)
+                    selectionColor: Brand.accentFill(page.dark)
+                    selectedTextColor: Brand.onAccent
+                    padding: Kirigami.Units.largeSpacing
+                    background: Rectangle {
+                        radius: Brand.radiusControl
+                        color: Brand.inset(page.dark)
+                        border.width: 1
+                        border.color: Brand.border(page.dark)
+                    }
+                    Accessible.name: "Texto transcrito"
+                },
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+                    ActionButton {
+                        icon.name: "edit-copy-symbolic"
+                        text: "Copiar"
+                        tone: "primary"
+                        onClicked: { fileJob.copy(); backend.showStatus("Copiado para a área de transferência.") }
+                    }
+                    ActionButton {
+                        icon.name: "document-save-as"
+                        text: "Salvar como… (txt, md, srt ou vtt)"
+                        onClicked: saveDialog.open()
+                    }
+                }
+            ]
         }
     }
-
-    Item { implicitHeight: Kirigami.Units.gridUnit }
 }
