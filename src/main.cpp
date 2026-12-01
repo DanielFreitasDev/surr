@@ -1,6 +1,9 @@
 #include "ApplicationController.h"
 #include "ControlClient.h"
+#include "FileTranscriber.h"
+#include "Settings.h"
 #include "SecretStore.h"
+#include "ProxyResolver.h"
 #include "AudioRecorder.h"
 #include "OverlayController.h"
 #include "SettingsWindow.h"
@@ -14,6 +17,8 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QFile>
+#include <QFileInfo>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingReply>
@@ -21,6 +26,8 @@
 #include <QRandomGenerator>
 #include <QTimer>
 #include <QtEnvironmentVariables>
+
+#include <cstdio>
 
 #if __has_include(<LayerShellQt/Shell>)
 #include <LayerShellQt/Shell>
@@ -103,6 +110,81 @@ struct CliOptions {
     }
 };
 
+/**
+ * `surr --transcribe <arquivo>`: processo à parte, sem portal e sem instância
+ * única. Escreve o resultado no arquivo de `--output` (ou na saída padrão), no
+ * formato de `--format` (ou o da extensão de `--output`, ou txt). Códigos: 0
+ * sucesso, 1 erro, 2 uso inválido.
+ */
+int runTranscribe(QCoreApplication &app, const QCommandLineParser &parser, const CliOptions &cli)
+{
+    const QString input = parser.value(cli.transcribe);
+    if (input.isEmpty() || !QFileInfo::exists(input)) {
+        std::fprintf(stderr, "arquivo não encontrado: %s\n", qPrintable(input));
+        return 2;
+    }
+    const QString output = parser.value(cli.output);
+    QString format = parser.value(cli.format);
+    if (format.isEmpty()) {
+        format = output.isEmpty() ? QStringLiteral("txt") : surr::FileTranscriber::formatFromPath(output);
+    }
+    if (!QStringList{QStringLiteral("txt"), QStringLiteral("md"), QStringLiteral("srt"), QStringLiteral("vtt")}.contains(format)) {
+        std::fprintf(stderr, "formato inválido: %s (use txt, md, srt ou vtt)\n", qPrintable(format));
+        return 2;
+    }
+    const QString provider = parser.value(cli.provider);
+    if (!provider.isEmpty() && !QStringList{QStringLiteral("groq"), QStringLiteral("cepify"), QStringLiteral("local")}.contains(provider)) {
+        std::fprintf(stderr, "serviço inválido: %s (use groq, cepify ou local)\n", qPrintable(provider));
+        return 2;
+    }
+
+    surr::Settings settings;
+    surr::SecretStore secrets;
+    surr::FileTranscriber transcriber(&settings, &secrets);
+    QObject::connect(&transcriber, &surr::FileTranscriber::progress, &app, [](const QString &stage, double f) {
+        std::fprintf(stderr, "\r%3d%%  %-40s", int(f * 100), qPrintable(stage));
+        std::fflush(stderr);
+    });
+    int rc = 1;
+    auto run = [&] {
+        surr::FileRequest req{input, provider, parser.value(cli.model), parser.value(cli.language)};
+        transcriber.start(req, [&](const surr::FileTranscription &r) {
+            std::fprintf(stderr, "\n");
+            if (!r.ok) {
+                std::fprintf(stderr, "falhou: %s\n", qPrintable(r.error));
+                rc = 1;
+                QCoreApplication::quit();
+                return;
+            }
+            const QByteArray content = surr::FileTranscriber::render(r, format, QFileInfo(input).fileName()).toUtf8();
+            if (output.isEmpty()) {
+                std::fwrite(content.constData(), 1, size_t(content.size()), stdout);
+            } else {
+                QFile f(output);
+                if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(content) != content.size()) {
+                    std::fprintf(stderr, "não foi possível gravar %s\n", qPrintable(output));
+                    rc = 1;
+                    QCoreApplication::quit();
+                    return;
+                }
+            }
+            std::fprintf(stderr, "%.1f s de áudio em %.1f s (%s)\n", r.durationMs / 1000.0, r.elapsedMs / 1000.0,
+                         qPrintable(r.provider + QLatin1Char('/') + r.model));
+            rc = 0;
+            QCoreApplication::quit();
+        });
+    };
+    const QString effective = provider.isEmpty() ? settings.provider() : provider;
+    if (effective == QLatin1String("local")) {
+        QTimer::singleShot(0, &app, run); // sem chave: não abre a carteira
+    } else {
+        QObject::connect(&secrets, &surr::SecretStore::readyChanged, &app, [&](bool) { run(); });
+        secrets.open();
+    }
+    QCoreApplication::exec();
+    return rc;
+}
+
 /// Valor de uma opção com argumento, lido antes de existir QCoreApplication.
 QString rawValue(int argc, char **argv, const char *name)
 {
@@ -149,6 +231,29 @@ int main(int argc, char **argv)
         }
     }
     const QString instanceName = rawValue(argc, argv, "--instance");
+    bool transcribeMode = false;
+    for (int i = 1; i < argc; ++i) {
+        transcribeMode = transcribeMode || qstrcmp(argv[i], "--transcribe") == 0
+            || QByteArray(argv[i]).startsWith("--transcribe=");
+    }
+
+    // Transcrição de arquivo: processo próprio, sem janela, sem portal e sem
+    // instância única.
+    if (transcribeMode && !helpOrVersion) {
+        QCoreApplication app(argc, argv);
+        QCoreApplication::setOrganizationDomain(QStringLiteral("cepify.com.br"));
+        QCoreApplication::setApplicationName(QStringLiteral("Surr"));
+        QCoreApplication::setApplicationVersion(QStringLiteral(SURR_VERSION_STRING));
+        KLocalizedString::setApplicationDomain(QByteArrayLiteral("surr"));
+        surr::ProxyResolver::applyToApplication();
+        QCommandLineParser parser;
+        parser.addHelpOption();
+        parser.addVersionOption();
+        CliOptions cli;
+        cli.addTo(parser);
+        parser.process(app);
+        return runTranscribe(app, parser, cli);
+    }
 
     // Opções de controle: só falam com /Control e saem. Tratadas ANTES da
     // instância única e do registro no portal — senão, sem daemon rodando,
