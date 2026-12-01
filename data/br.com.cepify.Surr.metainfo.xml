@@ -60,6 +60,22 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.3.0" date="2026-12-01">
+      <description>
+        <p>A redesigned settings window, without the system title bar.</p>
+        <p xml:lang="pt_BR">A janela de configurações redesenhada, sem a barra de título do sistema.</p>
+        <ul>
+          <li>New look with the surr identity: grouped sidebar with a sliding indicator, colors for each page, choice cards and segmented controls, in light and dark</li>
+          <li xml:lang="pt_BR">Visual novo com a identidade do surr: barra lateral em grupos com indicador que desliza, cores para cada página, cartões de escolha e controles segmentados, nos temas claro e escuro</li>
+          <li>The window has its own title area, buttons, rounded corners and shadow, and a translucent sidebar over the blurred wallpaper when KWin's blur effect is on</li>
+          <li xml:lang="pt_BR">A janela tem faixa de título, botões, cantos arredondados e sombra próprios, e barra lateral translúcida sobre o papel de parede desfocado quando o efeito de desfoque do KWin está ligado</li>
+          <li>The registered dictation key is drawn as a key, and the mouse wheel scrolls the page over lists and numbers</li>
+          <li xml:lang="pt_BR">A tecla do atalho registrada aparece desenhada, e a roda do mouse rola a página por cima de listas e números</li>
+          <li>Models placed by hand in the models folder no longer log a warning</li>
+          <li xml:lang="pt_BR">Modelos postos à mão na pasta de modelos não geram mais aviso no log</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-01">
       <description>
         <p>A smarter default post-processing prompt and text boxes that grow with their content.</p>
