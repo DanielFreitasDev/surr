@@ -3,3 +3,21 @@ build-*/
 *.user
 .cache/
 compile_commands.json
+
+# Plano 0.2: nada de modelo, gravação, banco ou temporário no repositório.
+# O único modelo versionado é o do VAD, em data/models/ (ver docs/TERCEIROS.md).
+*.gguf
+!data/models/silero-vad-v6.2-F32.gguf
+*.bin
+*.part
+*.wav
+!tests/fixtures/**/*.wav
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+recordings/
+models/
+!data/models/
+secrets.json
+__pycache__/
