@@ -928,7 +928,7 @@ build com CUDA; empacotamento.
 
 ### F12 — Instalação, ponta a ponta real e fechamento
 
-- [ ] **F12.1 (P0)** Revisão independente por três subagentes de contexto limpo,
+- [x] **F12.1 (P0)** Revisão independente por três subagentes de contexto limpo,
   só-leitura, cada um com o diff e os requisitos (nunca o seu raciocínio):
   (a) motor, modelos e download; (b) máquina de estados, histórico e privacidade;
   (c) LLM, texto e gancho, com foco em segurança. Triagem sua: corrija o que for
