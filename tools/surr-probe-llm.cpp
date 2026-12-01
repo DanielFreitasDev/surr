@@ -5,6 +5,10 @@
  *   surr-probe-llm --provider <id> [--model <m>] --eval tools/eval/pos-processamento.json [--max N]
  *   surr-probe-llm --provider <id> --models
  *
+ * Com --esfriar, antes de cada caso a sonda espera a GPU voltar a 65 °C se
+ * ela passou de 78 °C (regra do plano 0.2, §3.4): o modelo local esquenta a
+ * placa, e pausar a sonda não adianta — quem gera é o servidor do modelo.
+ *
  * A chave vem do SecretStore do surr (KWallet), do mesmo jeito que o
  * surr-probe-transcribe já faz: nunca é impressa, exportada nem gravada. Se
  * a carteira não responder em 10 s (sinal de diálogo aberto), a sonda desiste
@@ -27,6 +31,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QTimer>
 
@@ -37,6 +42,32 @@
 using namespace surr;
 
 namespace {
+int gpuTemperature()
+{
+    QProcess p;
+    p.start(QStringLiteral("nvidia-smi"), {QStringLiteral("--query-gpu=temperature.gpu"), QStringLiteral("--format=csv,noheader,nounits")});
+    if (!p.waitForFinished(5000)) {
+        return 0;
+    }
+    return QString::fromLatin1(p.readAllStandardOutput()).trimmed().split(QLatin1Char('\n')).value(0).toInt();
+}
+
+/// Chama @p go quando a GPU estiver fria o bastante (≤ 65 °C depois de ter
+/// passado de 78 °C; abaixo de 78, na hora).
+void whenCool(std::function<void()> go, bool hot = false)
+{
+    const int t = gpuTemperature();
+    if ((!hot && t < 78) || (hot && t <= 65)) {
+        go();
+        return;
+    }
+    if (!hot) {
+        std::printf("   (GPU a %d °C: esperando 65 °C)\n", t);
+        std::fflush(stdout);
+    }
+    QTimer::singleShot(3000, qApp, [go] { whenCool(go, true); });
+}
+
 void say(const QString &s)
 {
     std::printf("%s\n", qPrintable(s));
@@ -125,6 +156,7 @@ int main(int argc, char **argv)
         const QJsonArray cases = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("cases")).toArray();
         const int max = arg(a, QStringLiteral("--max"), QString::number(cases.size())).toInt();
         struct Tally {
+            bool waited = false;
             int run = 0, ok = 0, langKept = 0, langCases = 0, guardCases = 0, guardOk = 0, emptyWithoutFallback = 0, failures = 0;
             qint64 totalMs = 0;
         };
@@ -143,6 +175,12 @@ int main(int argc, char **argv)
                 qApp->exit(0);
                 return;
             }
+            if (a.contains(QStringLiteral("--esfriar")) && !tally->waited) {
+                tally->waited = true;
+                whenCool([=] { (*next)(i); });
+                return;
+            }
+            tally->waited = false;
             const QJsonObject k = cases.at(i).toObject();
             PostProcessConfig ci = c;
             const QString promptId = k.value(QStringLiteral("prompt")).toString(QStringLiteral("clean"));

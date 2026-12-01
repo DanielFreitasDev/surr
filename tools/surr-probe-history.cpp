@@ -12,6 +12,7 @@
 #include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QFile>
 #include <QJsonObject>
 
 #include <cstdio>
@@ -22,6 +23,12 @@ int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     const QStringList args = app.arguments().mid(1);
+    // Sonda só lê: sem banco, não cria um (rodada fora de um XDG isolado,
+    // criava um histórico vazio na pasta real — medido em 2026-12-01).
+    if (!QFile::exists(HistoryStore::defaultDirectory() + QStringLiteral("/history.sqlite3"))) {
+        std::printf("total: 0 (sem banco em %s)\n", qPrintable(HistoryStore::defaultDirectory()));
+        return 0;
+    }
     HistoryStore store;
     if (!store.open()) {
         std::fprintf(stderr, "não foi possível abrir o histórico: %s\n", qPrintable(store.lastError()));
