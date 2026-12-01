@@ -5,6 +5,8 @@
 
 namespace surr {
 
+struct TextContext;
+
 /**
  * Liga todas as peças. Não implementa política própria: a máquina de estados
  * decide, e este objeto executa e reporta.
@@ -104,6 +106,8 @@ private:
     void finishCycle(quint64 runId, const QString &result);
     /// O histórico está ligado, aberto, gravável e não pausado.
     bool historyActive() const;
+    /// O contexto das etapas de texto, lido do surrrc a cada ciclo.
+    TextContext textContext() const;
     /// Grava o ciclo em curso no histórico (uma vez por ciclo): `ok` antes
     /// da entrega, `failed` e `no_speech` com o áudio. Nunca derruba o ditado.
     void record(const QString &status, const QString &finalText);
