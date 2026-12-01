@@ -6,6 +6,7 @@
 namespace surr {
 
 struct TextContext;
+struct PostProcessConfig;
 
 /**
  * Liga todas as peças. Não implementa política própria: a máquina de estados
@@ -108,6 +109,8 @@ private:
     bool historyActive() const;
     /// O contexto das etapas de texto, lido do surrrc a cada ciclo.
     TextContext textContext() const;
+    /// A configuração do pós-processamento, com a chave lida do KWallet agora.
+    PostProcessConfig postProcessConfig() const;
     /// Grava o ciclo em curso no histórico (uma vez por ciclo): `ok` antes
     /// da entrega, `failed` e `no_speech` com o áudio. Nunca derruba o ditado.
     void record(const QString &status, const QString &finalText);
