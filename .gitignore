@@ -12,6 +12,7 @@ compile_commands.json
 *.part
 *.wav
 !tests/fixtures/**/*.wav
+!data/clips/teste-ptbr.wav
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm

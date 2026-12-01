@@ -71,3 +71,10 @@ ecm_add_test(ModelDownloaderTest.cpp
     LINK_LIBRARIES surr_core Qt6::Test)
 set_tests_properties(modeldownloader PROPERTIES LABELS "engine")
 
+ecm_add_test(LocalProviderTest.cpp
+    TEST_NAME localprovider
+    LINK_LIBRARIES surr_core Qt6::Test)
+add_dependencies(localprovider fake-surr-engine)
+target_compile_definitions(localprovider PRIVATE
+    FAKE_ENGINE_PATH="$<TARGET_FILE:fake-surr-engine>")
+set_tests_properties(localprovider PROPERTIES LABELS "engine")
