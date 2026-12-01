@@ -28,6 +28,17 @@ public:
     /// de injetar teclas, e mora junto com as chaves.
     static constexpr const char *kRestoreToken = "remoteDesktop.restoreToken";
 
+    /**
+     * Força o refúgio em arquivo para o processo inteiro, sem nunca tocar no
+     * KWallet. Usado pela instância de teste (`--instance`): um aplicativo com
+     * outro nome no barramento pode disparar o diálogo de acesso do KWallet, e
+     * não há ninguém para clicar. Chame antes do primeiro `open()`.
+     */
+    static void forceFileFallback(bool force);
+
+    /// Chave de API do provedor de LLM @p provider (`llm.<provedor>.apiKey`).
+    static QString llmKeyName(const QString &provider);
+
     explicit SecretStore(QObject *parent = nullptr);
     ~SecretStore() override;
 
