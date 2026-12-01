@@ -425,3 +425,123 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   `unloadMinutes` e as demais da 0.2, com os padrões da especificação; `contrato.py conferir` segue verde.
 - Erros em português: `failureFor()` em `src/core/LocalProvider.cpp` (modelo ausente → "O modelo ainda
   não foi baixado. Abra Configurações → Modelos locais."; memória; GPU; prazo; motor parado).
+
+## F4.6 — Descarregar o modelo ocioso
+- Quando: 2026-12-01 00:10 · Commits: `f018e7f`, `7ec53da`
+- Testes: `unloadAfterIdleZeroStopsEngine` (0 = descarrega logo depois) e `neverUnloadDuringCycle`
+  (com o ciclo ativo, o descarregamento espera; ao terminar, descarrega).
+- Na instância de teste, com `Local/unloadMinutes=0`, VRAM amostrada a cada 0,5 s (`nvidia-smi`):
+  ```
+  surr.engine: modelo "whisper-large-v3-turbo-q8_0" carregado em 652 ms no backend "Vulkan1"
+  surr.app: ciclo 1 terminou: "copied"
+  surr.engine: modelo local ocioso; descarregando
+  VRAM (MiB): 1413 ×3 → 2273 ×14 → 2378 → 2374 → 1413 ×6
+  ```
+  Padrão de 5 min (`Local/unloadMinutes`), configurável; −1 = nunca.
+
+## F5.1 — Máquina de estados: análise, refinamento, modos, eventos externos
+- Quando: 2026-12-01 01:30 · Commit: `85471ae`
+- `git diff --stat pre-plano-0.2 -- tests/DictationStateMachineTest.cpp` → vazio (arquivo intocado).
+- `build-dev/bin/statemachine` → `Totals: 16 passed` (as 14 funções da 0.1.0).
+- Arquivo novo `tests/DictationStateMachineStagesTest.cpp`, uma função por corrida nova:
+  `Totals: 23 passed` (21 casos: etapas desligadas mantêm a sequência antiga; análise com recorte;
+  sem fala; falha do VAD; cancelar na análise; texto rejeitado como sem fala; refinamento; falha e
+  resposta vazia do refinamento entregam o original; cancelar no refinamento; aperto ignorado no
+  refinamento; "sempre"; atalho de refinar; alternar; híbrido toque/segurar/meio-termo; externo sem
+  mínimo; parar antes do microfone abrir; alternar externo; externo ocupado ignorado).
+- Estados novos no fim do enum (`Analyzing`, `PostProcessing`); motivo novo `NoSpeech` no fim.
+
+## F5.2 — VAD no ciclo, para os três serviços
+- Quando: 2026-12-01 03:06 · Commits: `7ec53da`, `f7cb989`
+- Instância de teste, sem rede e sem chaves (refúgio em arquivo vazio):
+  ```
+  --provider groq   + silêncio → cycleFinished 'no_speech'; histórico groq no_speech, 0 ms de fala
+  --provider cepify + ruído    → cycleFinished 'no_speech'; histórico cepify no_speech, 0 ms de fala
+  --provider groq   + fala     → cycleFinished 'failed' (sem chave), 5276 ms de fala medidos
+  --provider local  + fala     → cycleFinished 'copied', 5244 ms de fala, texto certo
+  ```
+  Sem fala, nenhum serviço é chamado (o "failed" só aparece quando havia fala).
+- Falha do VAD segue com o áudio inteiro: `vadFailsOpenWhenEngineIsMissing` (VadAnalyzer devolve
+  `ok=false`, `not_started`) e `analysisFailureFallsBackToOriginalAudio` (a máquina transcreve o WAV
+  original).
+
+## F5.3 — Controle externo
+- Quando: 2026-12-01 02:45 · Commits: `fbce095`, `7ec53da`
+- `/Control` ganhou `startDictation`, `stopDictation`, `toggleDictation`, `cancelDictation`, `status`,
+  `downloadModel`, `cancelModelDownload`, `deleteModel`, `modelStates`, `setHistoryPaused`,
+  `copyLastTranscription`; sinais `stateChanged`, `cycleFinished`, `modelDownloadProgress`,
+  `modelStateChanged`, `historyChanged` (nenhum com texto).
+- Integração na instância de teste (`tools/e2e/ditado.sh`): `--status` → `estado=idle servico=local …`;
+  `--start`, `--stop`, e o sinal `cycleFinished (uint64 1, 'copied')` capturado por `gdbus monitor`.
+- Sem daemon:
+  ```
+  $ QT_QPA_PLATFORM=offscreen surr --instance vazio --status
+  o surr não está rodando
+  rc=3
+  processos surr antes=1 depois=1   (só o daemon do usuário)
+  ```
+  As opções de controle são tratadas antes do `KDBusService` e do `registerAppId`, com `NoAutoStart`.
+
+## F5.4 — Atalhos opcionais desligados por padrão
+- Quando: 2026-12-01 02:30 · Commit: `71e683f`
+- `tests/ShortcutListTest.cpp`: `defaultListIsTheOneFrom010` compara a lista com os opcionais
+  desligados com a da 0.1.0 (id `dictate`, `description` "Segurar para ditar", `preferred_trigger`
+  "Pause"): idênticas; `optionalShortcutsAppendOnlyWhenEnabled`: os novos só entram quando ligados, no fim.
+  `Totals: 4 passed`.
+
+## F5.5 — Instância de teste e ditado ponta a ponta
+- Quando: 2026-12-01 03:04 · Commits: `7ec53da`, `f7cb989`
+- `tools/e2e/ditado.sh` (microfone virtual pela D12, instância `--instance e2e`, XDG isolado):
+  ```
+  estado=idle servico=local modelo=whisper-large-v3-turbo-q8_0 (ocioso)
+  sinal: cycleFinished (uint64 1, 'copied')
+  surr.engine: modelo "whisper-large-v3-turbo-q8_0" carregado em 620 ms no backend "Vulkan1"
+  surr.engine: transcrição local em 669 ms; 75 caracteres
+  último: #1 … local/whisper-large-v3-turbo-q8_0 ok, 7296 ms de áudio, 5244 ms de fala, 75 caracteres, áudio guardado
+  texto do histórico: O gabinete do governador afirmou que 19 dos feridos eram agentes policiais.
+  referência:         O gabinete do governador afirmou que 19 dos feridos eram agentes policiais.
+  WER: 0.0% (0 erros em 12 palavras)
+  ```
+- Depois do script: `pactl list short modules | grep -c surr_e2e` → **0**; padrão de saída e entrada
+  antes e depois iguais (`alsa_output.pci-0000_09_00.6.analog-stereo` / `….monitor`); `pgrep -xa surr`
+  → só o daemon do usuário; nenhum WAV sobrando no runtime da instância.
+- A instância nunca abre o KWallet (`SecretStore::forceFileFallback`), não registra ícone de bandeja
+  nem manda notificação, e não fala com o portal.
+
+## F6.1 — `surr_store`
+- Quando: 2026-12-01 03:00 · Commit: `f16d79b`
+- `build-dev/bin/historystore` → `Totals: 14 passed`: criação do zero com 0600/0700
+  (`createsFromScratchWithPrivatePermissions`), migração de um banco versão 0, duas conexões
+  concorrentes (50 gravações alternadas), banco de versão futura (user_version 7) aberto só para
+  leitura com o arquivo **byte a byte igual** depois, busca sem acento (FTS5, `itau` acha "Itaú"),
+  texto de busca nunca vira sintaxe (`'; DROP TABLE entries; --` e afins), filtros e paginação.
+- Defeito achado pelo teste e corrigido: "cannot change into wal mode from within a transaction"
+  (consulta do `user_version` ainda aberta).
+
+## F6.2 — Gravações e retenção
+- Quando: 2026-12-01 03:00 · Commit: `f16d79b`
+- Com relógio controlado (`applyRetention(now, …)`): `retentionRemovesOldTextAndAudioButKeepsFavorites`
+  (texto de 400 dias sai com a gravação; favorito antigo fica; áudio de 100 dias sai e o texto fica),
+  `audioCapRemovesOldestFirst` (teto de 2500 bytes tira as três mais antigas), `zeroMeansNeverDelete`,
+  `adoptRecordingIsPrivateAndRemoveDeletesIt` (0600, movida, `../` recusado). A limpeza roda 1 min
+  depois da partida e a cada 6 h, só com a máquina parada.
+
+## F6.3 — Todo ciclo com áudio vira registro; erro do histórico não derruba o ditado
+- Quando: 2026-12-01 03:05 · Commit: `f7cb989`
+- Instância de teste:
+  ```
+  silêncio            → 'no_speech'; histórico no_speech: 1, gravação guardada
+  modelo não baixado  → 'failed';    histórico failed: 1, gravação guardada
+  History/enabled=false → 'copied';  histórico total 0, gravações 0, nenhum WAV sobrando (comportamento 0.1.0)
+  banco 0400 (só leitura) → 'copied'; "histórico indisponível; os ditados seguem sem registro"
+  fala com Local      → 'copied';    histórico ok: 1 (texto acima, F5.5)
+  ```
+- "Pausar histórico" (`History/paused`, D-Bus `setHistoryPaused`) usa o mesmo caminho do desligado.
+
+## F6.6 — Sonda `surr-probe-history`
+- Quando: 2026-12-01 03:04 · Commit: `f7cb989`
+- Saída (instância de teste):
+  ```
+  ok: 1 · failed: 0 · no_speech: 0 · total: 1 (esquema v1)
+  último: #1 2026-12-01T03:04:12Z local/whisper-large-v3-turbo-q8_0 ok, 7296 ms de áudio, 5244 ms de fala, 75 caracteres, áudio guardado
+  ```

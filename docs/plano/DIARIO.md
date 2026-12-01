@@ -5,7 +5,7 @@ de contexto.
 
 ## Estado
 
-- Fase atual: F3 concluída; F4.1–F4.5 feitas. Próximo: F5 (máquina de estados, VAD no ciclo, controle externo, instância de teste), depois F2 (janela) e o resto da F4 (F4.6, F4.7).
+- Fase atual: F4–F6 quase completas (faltam as páginas: F4.7, F5.6 instantâneos, F5.7, F6.4, F6.5). Próximo: F2 (janela nova + instantâneos), depois F7, F8, F9, F10.
 - Reinícios do daemon real: **1 de 4** (F0.5, 2026-11-30 22:58, saudável em 2 s)
 
 ## Alterações vivas na máquina
@@ -49,6 +49,10 @@ de contexto.
   segundo plano enquanto o resto é escrito. A F2 é feita antes das páginas das outras fases.
 - **VAD em motor próprio, sempre CPU** (`VadAnalyzer`): quem usa só a Groq não paga a inicialização do
   Vulkan; o processo é pequeno e sai depois de 10 min ocioso.
+- **`--instance` sempre sem portal** e sem bandeja/notificações: um teste nunca pode abrir diálogo nem
+  aparecer na área de trabalho do Daniel.
+- **Busca do histórico com FTS5** (o SQLite do Qt 6.10 tem `ENABLE_FTS5`): sem acento e sem caixa,
+  melhor que `LIKE` para português; o plano B (`LIKE`) não foi preciso.
 - **Cancelar download apaga o `.part`**; queda de rede o mantém para retomar.
 - **`--accelerator` é argumento de partida do motor**, porque a máscara de backends da transcribe.cpp é
   fixada no primeiro registro. Trocar de acelerador sobe outro processo.
@@ -56,3 +60,7 @@ de contexto.
   seguinte `58616ac`). Já estava enviado; não reescrevo histórico. Daqui em diante, conferir a ordem.
 
 ## Pendências
+
+- Commits `e37e3af`, `71e683f`, `fbce095` não compilam testes novos sozinhos (o CMake entrou no commit
+  seguinte); o código de cada um compila. Já enviados; registro e sigo com mais cuidado.
+- Instância de teste: `--instance` força `--no-portal` (decisão conservadora; ver Decisões).
