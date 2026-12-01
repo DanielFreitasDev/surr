@@ -463,8 +463,12 @@ void LlmClient::listModels(const LlmProfile &profile, const QString &baseUrl, co
             url.setQuery(q);
         }
         if (!apiKey.isEmpty() && url.scheme() == QLatin1String("http") && !isLoopback(url)) {
+            // Copiar antes de soltar o laço: `*fetch = nullptr` destrói esta
+            // mesma função, com o que ela capturou (revisão da 0.2).
+            const auto finish = done;
+            const auto found = models;
             *fetch = nullptr;
-            done(*models, QStringLiteral("endereço sem https: a chave não é enviada"));
+            finish(*found, QStringLiteral("endereço sem https: a chave não é enviada"));
             return;
         }
         QNetworkRequest req(url);

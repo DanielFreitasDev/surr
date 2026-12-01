@@ -77,7 +77,9 @@ PostProcessConfig postProcessConfig(Settings &settings, SecretStore &secrets)
     c.apiKey = secrets.read(SecretStore::llmKeyName(c.providerId));
     // A Groq do pós-processamento aceita a mesma chave da transcrição: sem
     // chave própria, vale a que o usuário já salvou (como a sonda faz).
-    if (c.apiKey.isEmpty() && c.providerId == QLatin1String("groq")) {
+    // Só no endereço padrão da Groq: com outro endereço no perfil, a chave da
+    // transcrição não vai para um host que o usuário não escolheu para ela.
+    if (c.apiKey.isEmpty() && c.providerId == QLatin1String("groq") && c.baseUrl.trimmed().isEmpty()) {
         c.apiKey = secrets.groqApiKey();
     }
     const QString promptId = settings.postProcessPrompt();
