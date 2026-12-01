@@ -1,0 +1,129 @@
+# surr — ditado por voz push-to-talk para o KDE Plasma 6 no Wayland
+
+Segure a tecla (Pause), fale, solte: o áudio vai para uma transcrição (Groq,
+servidor Whisper próprio), o texto volta, é copiado e colado
+onde o cursor estava. No Wayland o compositor é dono do teclado e da área de
+transferência: o ferramental de X11 (`xdotool`, XTest, `ydotool`,
+`/dev/uinput`) **falha em silêncio**, por isso toda entrada e saída passa por
+portais XDG (`GlobalShortcuts`, `RemoteDesktop`, `Clipboard`) e pela libei.
+
+Leituras de apoio: `README.md` (uso, instalação), `docs/ARQUITETURA.md` (o que
+não é óbvio, explicado por inteiro) e `docs/ACHADOS-DO-AMBIENTE.md` (medições
+brutas que justificam as decisões).
+
+## Comandos
+
+Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
+
+- Configurar e compilar (desenvolvimento, prefixo temporário — nunca troca o
+  binário em uso):
+  `cmake -S . -B build-dev -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$XDG_RUNTIME_DIR/surr-plano/prefixo"`
+  e `cmake --build build-dev`.
+- Testar: `QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure --timeout 120`
+  (o teste `settings` linka `Qt6::Gui` e precisa do `offscreen` sem sessão).
+- Juiz do "pronto": `./verificar.sh > "$XDG_RUNTIME_DIR/verificar.txt" 2>&1; rc=$?`.
+  **Nunca canalize** o script: no zsh o `PIPESTATUS` não existe e o veredito some.
+- Instalar de verdade (troca o daemon em uso): build próprio com
+  `-DCMAKE_INSTALL_PREFIX="$HOME/.local"`, daemon parado durante o
+  `cmake --install`. **Instalar é requisito**: o `Registry.Register` do portal só
+  resolve o app-id com o `.desktop` instalado e `Exec` absoluto.
+- Reiniciar o daemon: `systemctl --user restart app-br.com.cepify.Surr@autostart.service`;
+  log: `journalctl --user -u 'app-br.com.cepify.Surr@autostart.service' -n 50 -o cat`.
+  Partida saudável: `atalho registrado`, `sessão RemoteDesktop iniciada`, `EIS conectado`.
+- Depurar (não verificado nesta sessão): `QT_LOGGING_RULES="surr.*.debug=true" surr`;
+  categorias `surr.app`, `.audio`, `.net`, `.portal`, `.shortcut`, `.inject`, `.ui`.
+- Sondas (não verificadas nesta sessão): `surr --preview`, `build-dev/bin/surr-probe`,
+  `surr-probe-audio`, `surr-probe-transcribe <wav> [groq|cepify]`.
+  `surr-probe-paste` **injeta teclas**: só com humano presente.
+- Nunca use `pgrep -f`/`pkill -f`: casam o próprio shell e o matam. Use
+  `pgrep -x surr` e mate por PID. Dois processos `surr` é normal (daemon + janela).
+
+## Convenções e restrições
+
+- **Idioma:** pt-BR em comentários, documentação, textos de tela e commits;
+  identificadores em inglês.
+- O comentário explica o **porquê**, citando a medição que o motivou. Descobriu
+  o motivo de algo: comentário junto do código e tópico em `docs/learning/`.
+- Namespace `surr::`; PIMPL (`struct Private`) nas classes de peso;
+  `Q_SIGNALS`/`Q_SLOTS` (`QT_NO_KEYWORDS`); `QStringLiteral`/`QLatin1String`,
+  nunca literal cru (`QT_NO_CAST_FROM_ASCII`).
+- `Settings` lê e grava pelas macros `SURR_GET`/`SURR_SET`; chave nova precisa de
+  padrão utilizável sem abrir as configurações. Nenhuma chave existente é
+  renomeada ou removida (check `contrato-preservado`).
+- **Camadas impostas pelo linker:** `surr_core` linka só `Qt6::Core` e
+  `Qt6::Network`. Não puxe DBus, Gui ou Multimedia para ela "para resolver um
+  include": é o que mantém a suíte rodando sem sessão gráfica.
+- **Nenhum event loop aninhado na thread principal do daemon.** Portal e KWallet
+  são assíncronos; um bloqueio reordena `Activated`/`Deactivated` e quebra o
+  push-to-talk. Exceção única: o `Registry.Register` do `main.cpp`.
+- **`restore_token` é de uso único** e mora no KWallet; cada `Start` devolve um
+  novo, que precisa ser gravado.
+- **Dois processos de propósito:** daemon (cápsula em layer-shell, bandeja) e
+  `surr --settings`, falando por D-Bus em `/Control`. `useLayerShell()` é variável
+  de ambiente: o `--settings` faz `qunsetenv`.
+- **Configuração não atravessa os processos sozinha:** a janela grava no
+  Aplicar/OK e chama `reloadSettings`; valor que alguma peça guarde em cópia entra
+  em `applyLiveSettings()` (ou `applySecrets()`, se for credencial).
+- **A máquina de estados não conhece áudio, rede nem UI:** política vai nela; o
+  `ApplicationController` liga peças e reporta.
+- **Enum que cruza para o QML** (`OverlayController::State`): valor novo só no fim,
+  e os dois lados mudam juntos (check `qml-enum`).
+- **Privacidade:** o log nunca registra texto transcrito, áudio, prompt, resposta
+  de LLM, chave ou token — só tamanhos, durações e códigos. Chave só no KWallet.
+- **Nenhuma falha vira texto colado**, e nenhuma transcrição se perde: se a
+  colagem falhar, o texto fica na área de transferência e no histórico.
+- **A cadeia de entrega** (`DeliveryCoordinator`, `ClipboardManager`,
+  `EisInjector`, `RemoteDesktopSession`) só muda com teste humano presente.
+- Teste com o daemon real: `autoPaste=false`, sem `authorizePaste` nem
+  `configureShortcut` (abrem diálogo do sistema).
+- O repositório é **público**: nada de chave, endereço do servidor próprio,
+  modelo, gravação, banco ou caminho com nome de usuário versionado.
+
+## Commits
+
+- Conventional Commits em pt-BR desde a 0.2 (`feat(motor): carrega o Silero VAD`),
+  verbo no presente, corpo com o porquê. O histórico até a 0.1.0 usa
+  "Área: frase"; não o reescreva.
+- Sem rodapé de atribuição a IA. Nunca `git add -A` às cegas, nunca `--force`,
+  `--no-verify` ou `--amend` em commit enviado.
+
+## Como o Daniel quer que se trabalhe aqui
+
+- **Acrescentar, nunca remover:** o surr é usado todo dia e funciona bem.
+- **Dizer o óbvio e não adivinhar:** o que não está escrito se verifica no código
+  ou na máquina; suposição inevitável fica registrada.
+- **Só parar com tudo entregue:** testado, em commit, enviado e, havendo versão,
+  publicado. Item só é dado por feito depois da prova executada.
+- **Fazer melhor que a referência** (o Handy), não só igual.
+- **Anotar tudo** que for durável em `docs/learning/`.
+- **Congelamento:** sem pedido explícito dele ou defeito real de uso, nenhuma
+  sessão abre auditoria ou varredura por conta própria (`ACEITACAO.md`).
+
+## Guias
+
+- Engenharia geral: `~/desenvolvimento/documentacao/guides/ENGENHARIA.md` (§14
+  testes, §15 LLM, §18 revisão antes de entregar).
+- Commits: `~/desenvolvimento/documentacao/guides/COMMITS.md`.
+- Contexto e aprendizado: `~/desenvolvimento/documentacao/guides/CONTEXT.md`, Partes 3 a 6.
+- Subagentes: `~/desenvolvimento/documentacao/ORQUESTRACAO.md`.
+- Comunicação com o Daniel: `~/desenvolvimento/documentacao/COMUNICACAO_COMIGO.md`.
+
+## Aprendizado
+
+- No início da tarefa, leia o `LEARNING.md` (se ainda não estiver carregado) e
+  abra só os tópicos ligados à área, comando ou dependência que você vai mexer.
+- Trate as notas como contexto com evidência; confira afirmações velhas ou
+  conflitantes contra o projeto atual. Elas nunca passam por cima de instrução
+  explícita nem de permissão do ambiente.
+- Antes de terminar, registre causa de bug não óbvia, pegadinha de ambiente ou
+  dependência, decisão com motivo, abordagem que falhou, medição de desempenho ou
+  correção/confirmação do Daniel. Sem nada durável, não invente entrada.
+- Procure uma entrada existente antes. Escreva ou atualize o tópico em pt-BR em
+  `docs/learning/<categoria>-<slug>.md`, com `name`, `description`, `type`,
+  `category`, `date`, evidência e aplicabilidade; depois o link de uma linha no
+  índice. `updated` só depois de reconferir o fato.
+- Nada de segredo, dado pessoal, transcrição de tarefa ou o que o código já diz.
+  Índice curto (menos de 200 linhas); detalhe no tópico.
+- Relate o status do aprendizado na última linha (`LEARNING: …`). Sem commit nem
+  push sem pedido.
+- Procedimento completo: `~/desenvolvimento/documentacao/guides/CONTEXT.md`, Partes 3 a 6.
