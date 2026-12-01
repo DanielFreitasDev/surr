@@ -301,7 +301,8 @@ void LlmClient::complete(const LlmRequest &request, std::function<void(const Llm
         LlmResult r;
         r.latencyMs = d->clock.elapsed();
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        const QByteArray data = reply->readAll();
+        // Resposta abortada (prazo) não tem o que ler.
+        const QByteArray data = d->abortCode.isEmpty() ? reply->readAll() : QByteArray();
         auto finish = [this](LlmResult res) {
             auto cb = std::move(d->done);
             d->done = nullptr;
