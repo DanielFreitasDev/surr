@@ -32,3 +32,36 @@ ecm_add_test(TextReplacerTest.cpp
 ecm_add_test(SettingsTest.cpp
     TEST_NAME settings
     LINK_LIBRARIES surr_platform Qt6::Test)
+
+# ---------------------------------------------------------------------------
+# Motor local (0.2). Rótulo "engine": `ctest -L engine`.
+# ---------------------------------------------------------------------------
+add_executable(fake-surr-engine FakeEngine.cpp)
+target_link_libraries(fake-surr-engine PRIVATE Qt6::Core)
+
+ecm_add_test(EngineClientTest.cpp
+    TEST_NAME engineclient
+    LINK_LIBRARIES surr_core Qt6::Test)
+add_dependencies(engineclient fake-surr-engine)
+target_compile_definitions(engineclient PRIVATE
+    FAKE_ENGINE_PATH="$<TARGET_FILE:fake-surr-engine>")
+set_tests_properties(engineclient PROPERTIES LABELS "engine")
+
+set(SURR_FIXTURES "${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+
+ecm_add_test(EngineProtocolTest.cpp
+    TEST_NAME engineprotocol
+    LINK_LIBRARIES surr_core Qt6::Test)
+add_dependencies(engineprotocol surr_engine_build)
+target_compile_definitions(engineprotocol PRIVATE
+    SURR_ENGINE_BIN="${SURR_ENGINE_BUILD_BIN}"
+    SURR_FIXTURES="${SURR_FIXTURES}")
+set_tests_properties(engineprotocol PROPERTIES LABELS "engine")
+
+add_test(NAME engineselftest
+    COMMAND "${SURR_ENGINE_BUILD_BIN}" --selftest "${SURR_FIXTURES}/audio/fleurs-ptbr-1.wav")
+set_tests_properties(engineselftest PROPERTIES LABELS "engine")
+
+add_test(NAME engineorphan
+    COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/engine_orphan.sh" "${SURR_ENGINE_BUILD_BIN}")
+set_tests_properties(engineorphan PROPERTIES LABELS "engine")
