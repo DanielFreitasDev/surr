@@ -162,6 +162,18 @@ qt_add_qml_module(surr_ui
     QML_FILES
         qml/Overlay.qml
         qml/Settings.qml
+        qml/pages/SurrPage.qml
+        qml/pages/NoWheelComboBox.qml
+        qml/pages/PageTranscription.qml
+        qml/pages/PageModels.qml
+        qml/pages/PageDictation.qml
+        qml/pages/PageVocabulary.qml
+        qml/pages/PagePostProcess.qml
+        qml/pages/PageHistory.qml
+        qml/pages/PageFile.qml
+        qml/pages/PageAudio.qml
+        qml/pages/PagePaste.qml
+        qml/pages/PageApp.qml
 )
 
 target_include_directories(surr_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/ui)
@@ -196,3 +208,7 @@ target_link_libraries(surr-probe-models PRIVATE surr_core)
 # O histórico sem precisar do sqlite3: contagem, último registro, JSON.
 add_executable(surr-probe-history ${CMAKE_SOURCE_DIR}/tools/surr-probe-history.cpp)
 target_link_libraries(surr-probe-history PRIVATE surr_store)
+
+# Instantâneos das Configurações e da cápsula, sem tela (check `qml`).
+add_executable(surr-snapshot ${CMAKE_SOURCE_DIR}/tools/surr-snapshot.cpp)
+target_link_libraries(surr-snapshot PRIVATE surr_ui KF6::ColorScheme KF6::ConfigCore)

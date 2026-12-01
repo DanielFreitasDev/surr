@@ -19,12 +19,77 @@
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickView>
+
+#include <KLocalizedContext>
 #include <QDir>
 #include <QTemporaryFile>
+
+#include <functional>
 
 #include "WavWriter.h"
 
 namespace surr {
+
+namespace {
+/// As chaves da 0.2 que a janela edita pelo rascunho genérico. Cada uma com o
+/// getter e o setter tipados do `Settings`: o QML nunca escreve no KConfig
+/// por nome solto, e um nome errado aqui não compila.
+struct GenericField {
+    QString key;
+    std::function<QVariant(const Settings &)> get;
+    std::function<void(Settings &, const QVariant &)> set;
+};
+const QList<GenericField> &genericFields()
+{
+    static const QList<GenericField> fields{
+    {QStringLiteral("Local/model"), [](const Settings &s) { return QVariant(s.localModel()); }, [](Settings &s, const QVariant &v) { s.setLocalModel(v.toString()); }},
+    {QStringLiteral("Local/accelerator"), [](const Settings &s) { return QVariant(s.localAccelerator()); }, [](Settings &s, const QVariant &v) { s.setLocalAccelerator(v.toString()); }},
+    {QStringLiteral("Local/gpuDevice"), [](const Settings &s) { return QVariant(s.localGpuDevice()); }, [](Settings &s, const QVariant &v) { s.setLocalGpuDevice(v.toString()); }},
+    {QStringLiteral("Local/threads"), [](const Settings &s) { return QVariant(s.localThreads()); }, [](Settings &s, const QVariant &v) { s.setLocalThreads(v.toInt()); }},
+    {QStringLiteral("Local/unloadMinutes"), [](const Settings &s) { return QVariant(s.localUnloadMinutes()); }, [](Settings &s, const QVariant &v) { s.setLocalUnloadMinutes(v.toInt()); }},
+    {QStringLiteral("Vad/enabled"), [](const Settings &s) { return QVariant(s.vadEnabled()); }, [](Settings &s, const QVariant &v) { s.setVadEnabled(v.toBool()); }},
+    {QStringLiteral("Vad/threshold"), [](const Settings &s) { return QVariant(s.vadThreshold()); }, [](Settings &s, const QVariant &v) { s.setVadThreshold(v.toDouble()); }},
+    {QStringLiteral("Vad/paddingMs"), [](const Settings &s) { return QVariant(s.vadPaddingMs()); }, [](Settings &s, const QVariant &v) { s.setVadPaddingMs(v.toInt()); }},
+    {QStringLiteral("Vad/minSpeechMs"), [](const Settings &s) { return QVariant(s.vadMinSpeechMs()); }, [](Settings &s, const QVariant &v) { s.setVadMinSpeechMs(v.toInt()); }},
+    {QStringLiteral("Shortcut/mode"), [](const Settings &s) { return QVariant(s.shortcutMode()); }, [](Settings &s, const QVariant &v) { s.setShortcutMode(v.toString()); }},
+    {QStringLiteral("Shortcut/hybridTapMs"), [](const Settings &s) { return QVariant(s.hybridTapMs()); }, [](Settings &s, const QVariant &v) { s.setHybridTapMs(v.toInt()); }},
+    {QStringLiteral("Shortcut/postProcessShortcutEnabled"), [](const Settings &s) { return QVariant(s.postProcessShortcutEnabled()); }, [](Settings &s, const QVariant &v) { s.setPostProcessShortcutEnabled(v.toBool()); }},
+    {QStringLiteral("Shortcut/cancelShortcutEnabled"), [](const Settings &s) { return QVariant(s.cancelShortcutEnabled()); }, [](Settings &s, const QVariant &v) { s.setCancelShortcutEnabled(v.toBool()); }},
+    {QStringLiteral("History/enabled"), [](const Settings &s) { return QVariant(s.historyEnabled()); }, [](Settings &s, const QVariant &v) { s.setHistoryEnabled(v.toBool()); }},
+    {QStringLiteral("History/keepAudio"), [](const Settings &s) { return QVariant(s.historyKeepAudio()); }, [](Settings &s, const QVariant &v) { s.setHistoryKeepAudio(v.toBool()); }},
+    {QStringLiteral("History/paused"), [](const Settings &s) { return QVariant(s.historyPaused()); }, [](Settings &s, const QVariant &v) { s.setHistoryPaused(v.toBool()); }},
+    {QStringLiteral("History/textRetentionDays"), [](const Settings &s) { return QVariant(s.historyTextRetentionDays()); }, [](Settings &s, const QVariant &v) { s.setHistoryTextRetentionDays(v.toInt()); }},
+    {QStringLiteral("History/audioRetentionDays"), [](const Settings &s) { return QVariant(s.historyAudioRetentionDays()); }, [](Settings &s, const QVariant &v) { s.setHistoryAudioRetentionDays(v.toInt()); }},
+    {QStringLiteral("History/audioMaxMb"), [](const Settings &s) { return QVariant(s.historyAudioMaxMb()); }, [](Settings &s, const QVariant &v) { s.setHistoryAudioMaxMb(v.toInt()); }},
+    {QStringLiteral("Text/customWords"), [](const Settings &s) { return QVariant(s.customWords()); }, [](Settings &s, const QVariant &v) { s.setCustomWords(v.toString()); }},
+    {QStringLiteral("Text/customWordsThreshold"), [](const Settings &s) { return QVariant(s.customWordsThreshold()); }, [](Settings &s, const QVariant &v) { s.setCustomWordsThreshold(v.toDouble()); }},
+    {QStringLiteral("Text/fillerRemoval"), [](const Settings &s) { return QVariant(s.fillerRemoval()); }, [](Settings &s, const QVariant &v) { s.setFillerRemoval(v.toBool()); }},
+    {QStringLiteral("Text/trailingSpace"), [](const Settings &s) { return QVariant(s.trailingSpace()); }, [](Settings &s, const QVariant &v) { s.setTrailingSpace(v.toBool()); }},
+    {QStringLiteral("Text/hookEnabled"), [](const Settings &s) { return QVariant(s.hookEnabled()); }, [](Settings &s, const QVariant &v) { s.setHookEnabled(v.toBool()); }},
+    {QStringLiteral("Text/hookPath"), [](const Settings &s) { return QVariant(s.hookPath()); }, [](Settings &s, const QVariant &v) { s.setHookPath(v.toString()); }},
+    {QStringLiteral("PostProcess/enabled"), [](const Settings &s) { return QVariant(s.postProcessEnabled()); }, [](Settings &s, const QVariant &v) { s.setPostProcessEnabled(v.toBool()); }},
+    {QStringLiteral("PostProcess/always"), [](const Settings &s) { return QVariant(s.postProcessAlways()); }, [](Settings &s, const QVariant &v) { s.setPostProcessAlways(v.toBool()); }},
+    {QStringLiteral("PostProcess/provider"), [](const Settings &s) { return QVariant(s.postProcessProvider()); }, [](Settings &s, const QVariant &v) { s.setPostProcessProvider(v.toString()); }},
+    {QStringLiteral("PostProcess/prompt"), [](const Settings &s) { return QVariant(s.postProcessPrompt()); }, [](Settings &s, const QVariant &v) { s.setPostProcessPrompt(v.toString()); }},
+    {QStringLiteral("PostProcess/timeoutSeconds"), [](const Settings &s) { return QVariant(s.postProcessTimeoutSeconds()); }, [](Settings &s, const QVariant &v) { s.setPostProcessTimeoutSeconds(v.toInt()); }},
+    {QStringLiteral("PostProcess/minLengthRatio"), [](const Settings &s) { return QVariant(s.postProcessMinLengthRatio()); }, [](Settings &s, const QVariant &v) { s.setPostProcessMinLengthRatio(v.toDouble()); }},
+    {QStringLiteral("PostProcess/maxLengthRatio"), [](const Settings &s) { return QVariant(s.postProcessMaxLengthRatio()); }, [](Settings &s, const QVariant &v) { s.setPostProcessMaxLengthRatio(v.toDouble()); }},
+    {QStringLiteral("Feedback/soundsEnabled"), [](const Settings &s) { return QVariant(s.soundsEnabled()); }, [](Settings &s, const QVariant &v) { s.setSoundsEnabled(v.toBool()); }},
+    {QStringLiteral("Feedback/volume"), [](const Settings &s) { return QVariant(s.soundVolume()); }, [](Settings &s, const QVariant &v) { s.setSoundVolume(v.toDouble()); }},
+    {QStringLiteral("Delivery/pasteDelayMs"), [](const Settings &s) { return QVariant(s.pasteDelayMs()); }, [](Settings &s, const QVariant &v) { s.setPasteDelayMs(v.toInt()); }}
+    };
+    return fields;
+}
+const GenericField *findField(const QString &key)
+{
+    for (const GenericField &f : genericFields()) {
+        if (f.key == key) {
+            return &f;
+        }
+    }
+    return nullptr;
+}
+} // namespace
 
 struct SettingsBackend::Private {
     Settings settings;
@@ -64,6 +129,42 @@ struct SettingsBackend::Private {
     };
     Draft draft;
     Draft stored;
+
+    /// Rascunho genérico da 0.2 ("Grupo/chave" → valor) e a cópia gravada.
+    QVariantMap genericDraft;
+    QVariantMap genericStored;
+    int revision = 0;
+
+    QVariant readGeneric(const QString &key)
+    {
+        if (const GenericField *f = findField(key)) {
+            return f->get(settings);
+        }
+        // Grupos por provedor: PostProcess.<id>/baseUrl e /model.
+        const QString group = key.section(QLatin1Char('/'), 0, 0);
+        const QString name = key.section(QLatin1Char('/'), 1);
+        if (group.startsWith(QLatin1String("PostProcess.")) && name == QLatin1String("baseUrl")) {
+            return settings.postProcessBaseUrl(group.mid(12));
+        }
+        if (group.startsWith(QLatin1String("PostProcess.")) && name == QLatin1String("model")) {
+            return settings.postProcessModel(group.mid(12));
+        }
+        return {};
+    }
+    void writeGeneric(const QString &key, const QVariant &value)
+    {
+        if (const GenericField *f = findField(key)) {
+            f->set(settings, value);
+            return;
+        }
+        const QString group = key.section(QLatin1Char('/'), 0, 0);
+        const QString name = key.section(QLatin1Char('/'), 1);
+        if (group.startsWith(QLatin1String("PostProcess.")) && name == QLatin1String("baseUrl")) {
+            settings.setPostProcessBaseUrl(group.mid(12), value.toString());
+        } else if (group.startsWith(QLatin1String("PostProcess.")) && name == QLatin1String("model")) {
+            settings.setPostProcessModel(group.mid(12), value.toString());
+        }
+    }
 
     Draft fromSettings()
     {
@@ -146,7 +247,42 @@ SURR_VAL_PROP(int, minimumHoldMs, setMinimumHoldMs, minimumHoldMs)
 #undef SURR_STR_PROP
 #undef SURR_VAL_PROP
 
-bool SettingsBackend::isDirty() const { return !(d->draft == d->stored); }
+bool SettingsBackend::isDirty() const
+{
+    return !(d->draft == d->stored) || d->genericDraft != d->genericStored;
+}
+
+int SettingsBackend::revision() const { return d->revision; }
+QString SettingsBackend::version() const { return QStringLiteral(SURR_VERSION_STRING); }
+
+QVariant SettingsBackend::v(const QString &key, int) const
+{
+    if (!d->genericDraft.contains(key)) {
+        // Primeira leitura: lê do gravado e guarda nas duas cópias, para o
+        // "sujo" continuar sendo uma comparação.
+        const QVariant stored = d->readGeneric(key);
+        d->genericStored.insert(key, stored);
+        d->genericDraft.insert(key, stored);
+    }
+    return d->genericDraft.value(key);
+}
+
+void SettingsBackend::setV(const QString &key, const QVariant &value)
+{
+    v(key); // garante a cópia gravada
+    QVariant typed = value;
+    const QVariant stored = d->genericStored.value(key);
+    if (stored.isValid() && typed.canConvert(stored.metaType())) {
+        typed.convert(stored.metaType()); // QML manda double onde o surrrc tem int
+    }
+    if (d->genericDraft.value(key) == typed) {
+        return;
+    }
+    d->genericDraft.insert(key, typed);
+    ++d->revision;
+    Q_EMIT changed();
+    Q_EMIT dirtyChanged();
+}
 
 bool SettingsBackend::hasGroqKey() const
 {
@@ -306,6 +442,12 @@ void SettingsBackend::applyDraft()
     SURR_PUSH(debugKeepAudio, setDebugKeepAudio);
     SURR_PUSH(minimumHoldMs, setMinimumHoldMs);
 #undef SURR_PUSH
+    for (auto it = d->genericDraft.cbegin(); it != d->genericDraft.cend(); ++it) {
+        if (d->genericStored.value(it.key()) != it.value()) {
+            d->writeGeneric(it.key(), it.value());
+        }
+    }
+    d->genericStored = d->genericDraft;
 
     // O writeEntry do KConfig só mexe na cópia em memória. Sem este sync nada
     // chega ao disco — e este processo termina sem destruir o SettingsWindow,
@@ -390,15 +532,23 @@ bool SettingsBackend::provider_isCepify() const
 
 // --------------------------------------------------------------------------
 
-SettingsWindow::SettingsWindow(QObject *parent) : QObject(parent)
+SettingsWindow::SettingsWindow(QObject *parent, const QString &initialPage) : QObject(parent)
 {
     m_backend = new SettingsBackend(this);
     m_view = new QQuickView;
     m_view->setTitle(QStringLiteral("Surr — Configurações"));
     m_view->setResizeMode(QQuickView::SizeRootObjectToView);
-    m_view->resize(640, 720);
-    m_view->setMinimumSize(QSize(520, 560));
+    // Navegação lateral + formulário: 980×700 abre confortável num monitor
+    // comum, e 760×520 é o mínimo em que nada corta (conferido nos
+    // instantâneos da F2.3).
+    m_view->resize(980, 700);
+    m_view->setMinimumSize(QSize(760, 520));
+    // Os componentes do Kirigami Addons chamam i18n()/i18ndc() no QML; sem o
+    // contexto de tradução do KDE eles dão ReferenceError (medido pela
+    // ferramenta de instantâneos, no campo de senha).
+    m_view->rootContext()->setContextObject(new KLocalizedContext(m_view->engine()));
     m_view->rootContext()->setContextProperty(QStringLiteral("backend"), m_backend);
+    m_view->rootContext()->setContextProperty(QStringLiteral("initialPage"), initialPage);
     m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/surr/qml/Settings.qml")));
 
     if (m_view->status() != QQuickView::Ready) {
