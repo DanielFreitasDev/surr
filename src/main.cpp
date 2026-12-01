@@ -99,12 +99,15 @@ struct CliOptions {
                                 QStringLiteral("nome")};
     QCommandLineOption noPortal{QStringLiteral("no-portal"),
                                 i18n("Só para teste: não fala com o portal (sem atalho e sem colagem).")};
+    QCommandLineOption page{QStringLiteral("page"),
+                            i18n("Com --settings: abre nesta página (historico, arquivo, modelos…)."),
+                            QStringLiteral("página")};
 
     void addTo(QCommandLineParser &p)
     {
         for (QCommandLineOption *o : {&start, &stop, &toggle, &cancel, &status,
                                       &postProcess, &history, &transcribe, &output, &format, &provider,
-                                      &model, &language, &instance, &noPortal}) {
+                                      &model, &language, &instance, &noPortal, &page}) {
             p.addOption(*o);
         }
     }
@@ -373,7 +376,8 @@ int main(int argc, char **argv)
     if (settingsMode) {
         // Processo de configurações: janela normal, sem layer-shell, e sem
         // instância única (o daemon é que é único).
-        auto *window = new surr::SettingsWindow;
+        const QString page = historyMode ? QStringLiteral("historico") : parser.value(cli.page);
+        auto *window = new surr::SettingsWindow(nullptr, page);
         window->show();
         QApplication::setQuitOnLastWindowClosed(true);
         return app.exec();

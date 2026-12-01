@@ -17,6 +17,9 @@ struct TrayIcon::Private {
     QAction *providerAction = nullptr;
     QAction *autostartAction = nullptr;
     QAction *authorizeAction = nullptr;
+    QAction *modelAction = nullptr;
+    QAction *copyLastAction = nullptr;
+    QAction *pauseAction = nullptr;
     QString providerName;
     QString trigger;
     QString detail;
@@ -43,6 +46,28 @@ TrayIcon::TrayIcon(QObject *parent, bool visible) : QObject(parent), d(new Priva
 
     d->providerAction = menu->addAction(QString());
     d->providerAction->setEnabled(false);
+
+    d->modelAction = menu->addAction(QString());
+    d->modelAction->setEnabled(false);
+    d->modelAction->setVisible(false);
+
+    menu->addSeparator();
+
+    d->copyLastAction = menu->addAction(QIcon::fromTheme(QStringLiteral("edit-copy")),
+                                        i18n("Copiar última transcrição"));
+    d->copyLastAction->setEnabled(false);
+    connect(d->copyLastAction, &QAction::triggered, this, &TrayIcon::copyLastRequested);
+
+    QAction *history = menu->addAction(QIcon::fromTheme(QStringLiteral("view-history")), i18n("Histórico…"));
+    connect(history, &QAction::triggered, this, &TrayIcon::historyRequested);
+
+    QAction *file = menu->addAction(QIcon::fromTheme(QStringLiteral("document-open")),
+                                    i18n("Transcrever arquivo…"));
+    connect(file, &QAction::triggered, this, &TrayIcon::fileRequested);
+
+    d->pauseAction = menu->addAction(i18n("Pausar o histórico"));
+    d->pauseAction->setCheckable(true);
+    connect(d->pauseAction, &QAction::toggled, this, &TrayIcon::historyPauseToggled);
 
     menu->addSeparator();
 
@@ -144,6 +169,22 @@ void TrayIcon::setPasteAuthorized(bool authorized)
     d->authorizeAction->setText(authorized ? i18n("Reconfigurar colagem automática…")
                                            : i18n("Autorizar colagem automática…"));
 }
+
+void TrayIcon::setModelState(const QString &text)
+{
+    d->modelAction->setText(text);
+    d->modelAction->setVisible(!text.isEmpty());
+}
+
+void TrayIcon::setHistoryPaused(bool paused)
+{
+    QSignalBlocker blocker(d->pauseAction);
+    d->pauseAction->setChecked(paused);
+}
+
+void TrayIcon::setLastTranscriptionAvailable(bool available) { d->copyLastAction->setEnabled(available); }
+
+QMenu *TrayIcon::menu() const { return d->menu; }
 
 void TrayIcon::rebuildTooltip()
 {

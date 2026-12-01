@@ -30,6 +30,7 @@
 #include "Services.h"
 #include "PromptLibrary.h"
 #include "TrayIcon.h"
+#include "FeedbackSounds.h"
 #include "surr_config.h"
 
 #include <QCoreApplication>
@@ -67,6 +68,7 @@ struct ApplicationController::Private {
     AudioRecorder *recorder = nullptr;
     OverlayController *overlay = nullptr;
     TrayIcon *tray = nullptr;
+    FeedbackSounds *sounds = nullptr;
 
     RemoteDesktopSession *session = nullptr;
     ClipboardManager *clipboard = nullptr;
@@ -172,6 +174,7 @@ bool ApplicationController::start()
     d->recorder = new AudioRecorder(this);
 
     d->overlay = new OverlayController(this);
+    d->sounds = new FeedbackSounds(this);
     if (!d->overlay->initialize()) {
         qCWarning(SURR_UI) << "a cápsula não pôde ser criada; seguindo sem ela";
     }
@@ -390,6 +393,12 @@ bool ApplicationController::start()
         d->overlay->beginRecording();
         d->tray->setStatus(TrayIcon::Status::Recording);
         d->recorder->start(id);
+        if (d->sounds->isEnabled()) {
+            d->sounds->play(FeedbackSounds::Kind::Start);
+            // O som sai na caixa e volta pelo microfone: o que chegar até ele
+            // acabar (mais as latências de saída e de captura) vira silêncio.
+            d->recorder->muteUntil(QDateTime::currentMSecsSinceEpoch() + FeedbackSounds::startSoundGuardMs());
+        }
         // Pré-carga: o modelo local carrega enquanto o usuário fala. Quando a
         // tecla é solta ele já está pronto (Turbo: ~0,7 s para carregar).
         if (d->active == d->local) {
@@ -429,6 +438,8 @@ bool ApplicationController::start()
             [this](quint64) { d->vad->cancel(); });
     connect(d->machine, &DictationStateMachine::stopCaptureRequested, d->recorder,
             &AudioRecorder::stop);
+    connect(d->machine, &DictationStateMachine::stopCaptureRequested, this,
+            [this] { d->sounds->play(FeedbackSounds::Kind::Stop); });
     connect(d->machine, &DictationStateMachine::abortCaptureRequested, d->recorder,
             &AudioRecorder::abort);
 
@@ -539,7 +550,11 @@ bool ApplicationController::start()
     wireProvider(d->groq);
     wireProvider(d->cepify);
     wireProvider(d->local);
-    connect(d->local, &LocalProvider::loadedChanged, this, [this](bool loaded, const QString &) {
+    connect(d->local, &LocalProvider::loadedChanged, this, [this](bool loaded, const QString &backend) {
+        if (d->active == d->local) {
+            d->tray->setModelState(loaded ? QStringLiteral("Modelo carregado (%1)").arg(backend)
+                                          : QStringLiteral("Modelo fora da memória"));
+        }
         if (loaded && d->machine->state() == DictationStateMachine::State::Transcribing) {
             d->overlay->showTranscribing();
         }
@@ -587,12 +602,10 @@ bool ApplicationController::start()
                         || d->machine->state() != DictationStateMachine::State::Delivering) {
                         return;
                     }
-                    QString out = finalText;
-                    if (d->settings->trailingSpace() && !out.endsWith(QLatin1Char(' '))) {
-                        out.append(QLatin1Char(' '));
-                    }
+                    const QString out = TextPipeline::withTrailingSpace(finalText, d->settings->trailingSpace());
                     record(QStringLiteral("ok"), out);
                     d->lastText = out;
+                    d->tray->setLastTranscriptionAvailable(true);
                     d->delivery->deliver(id, out);
                 };
                 if (!d->settings->hookEnabled()) {
@@ -665,6 +678,7 @@ bool ApplicationController::start()
                 }
                 // Erro nunca vira texto colado no documento do usuário: fica
                 // só na cápsula.
+                d->sounds->play(FeedbackSounds::Kind::Error);
                 d->overlay->showError(message);
             });
 
@@ -677,6 +691,11 @@ bool ApplicationController::start()
         d->settings->save();
     });
     connect(d->tray, &TrayIcon::quitRequested, this, &ApplicationController::shutdown);
+    connect(d->tray, &TrayIcon::copyLastRequested, this, &ApplicationController::copyLastTranscription);
+    connect(d->tray, &TrayIcon::historyRequested, this, [this] { openSettingsPage(QStringLiteral("historico")); });
+    connect(d->tray, &TrayIcon::fileRequested, this, [this] { openSettingsPage(QStringLiteral("arquivo")); });
+    connect(d->tray, &TrayIcon::historyPauseToggled, this, &ApplicationController::setHistoryPaused);
+    d->tray->setLastTranscriptionAvailable(d->history->isOpen() && !d->history->lastOk().finalText.isEmpty());
 
     // Caminho próprio: /MainApplication já pertence ao KDBusService
     // (interface org.freedesktop.Application), e registrar por cima falha.
@@ -804,6 +823,10 @@ void ApplicationController::applyLiveSettings()
     d->machine->setMinimumHoldMs(d->settings->minimumHoldMs());
     d->recorder->setDeviceId(d->settings->inputDeviceId());
     d->tray->setAutostartEnabled(d->settings->autostart());
+    d->tray->setHistoryPaused(d->settings->historyPaused());
+    d->sounds->setEnabled(d->settings->soundsEnabled());
+    d->sounds->setVolume(d->settings->soundVolume());
+    d->sounds->setOutputDevice(d->settings->soundOutputDevice());
     d->cepify->setBaseUrl(d->settings->cepifyBaseUrl());
     // O servidor próprio recebe o Vocabulário e as palavras personalizadas
     // como `hotwords`; o modelo local, como vocabulário (quando aceita).
@@ -880,6 +903,9 @@ void ApplicationController::selectActiveProvider()
         d->local->unload();
     }
     d->tray->setProviderName(d->active->displayName());
+    d->tray->setModelState(d->active != d->local ? QString()
+                           : d->local->isLoaded() ? QStringLiteral("Modelo carregado")
+                                                  : QStringLiteral("Modelo fora da memória"));
     d->tray->setStatus(d->active->isConfigured() ? TrayIcon::Status::Idle
                                                  : TrayIcon::Status::Unconfigured);
 }
@@ -923,6 +949,16 @@ void ApplicationController::openSettings()
     // configurações normal (sem decoração, ancorada, sem barra de tarefas).
     QProcess::startDetached(QCoreApplication::applicationFilePath(),
                             {QStringLiteral("--settings")});
+}
+
+void ApplicationController::openSettingsPage(const QString &page)
+{
+    // Instância de teste nunca abre janela na área de trabalho do usuário.
+    if (!d->options.instance.isEmpty()) {
+        return;
+    }
+    QProcess::startDetached(QCoreApplication::applicationFilePath(),
+                            {QStringLiteral("--settings"), QStringLiteral("--page"), page});
 }
 
 void ApplicationController::authorizePaste()
@@ -1004,6 +1040,7 @@ void ApplicationController::setHistoryPaused(bool paused)
 {
     d->settings->setHistoryPaused(paused);
     d->settings->save();
+    d->tray->setHistoryPaused(paused);
 }
 
 void ApplicationController::copyLastTranscription()

@@ -5,6 +5,7 @@
 
 class KStatusNotifierItem;
 class QAction;
+class QMenu;
 
 namespace surr {
 
@@ -31,6 +32,14 @@ public:
     void setTriggerDescription(const QString &trigger);
     void setAutostartEnabled(bool enabled);
     void setPasteAuthorized(bool authorized);
+    /// Linha do modelo local ("carregado na GPU", "ocioso"); vazio esconde.
+    void setModelState(const QString &text);
+    void setHistoryPaused(bool paused);
+    /// Habilita "Copiar última transcrição".
+    void setLastTranscriptionAvailable(bool available);
+
+    /// O menu, para os testes.
+    QMenu *menu() const;
 
     /// Notificação de sistema — usada para erros quando não há overlay.
     void notify(const QString &title, const QString &text, bool isError = false);
@@ -40,6 +49,10 @@ Q_SIGNALS:
     void authorizePasteRequested();
     void autostartToggled(bool enabled);
     void quitRequested();
+    void copyLastRequested();
+    void historyRequested();
+    void fileRequested();
+    void historyPauseToggled(bool paused);
 
 private:
     void rebuildTooltip();

@@ -180,6 +180,9 @@ public:
     /// `Feedback/volume`: De 0 a 1.
     double soundVolume() const;
     void setSoundVolume(double value);
+    /// `Feedback/outputDevice`: Saída dos sons; vazio = a padrão do sistema.
+    QString soundOutputDevice() const;
+    void setSoundOutputDevice(const QString &v);
 
     /// Grupo `PostProcess.<provedor>`: endereço e modelo escolhidos para cada
     /// provedor. Vazio = o do perfil.

@@ -101,6 +101,7 @@ add_library(surr_platform STATIC
     platform/DeliveryCoordinator.cpp
     platform/ControlClient.cpp
     platform/audio/AudioFileDecoder.cpp
+    platform/audio/FeedbackSounds.cpp
     platform/FileTranscriptionJob.cpp
     platform/FileTranscriber.cpp
     platform/Services.cpp
@@ -118,6 +119,7 @@ add_library(surr_platform STATIC
     platform/DeliveryCoordinator.h
     platform/ControlClient.h
     platform/audio/AudioFileDecoder.h
+    platform/audio/FeedbackSounds.h
     platform/FileTranscriptionJob.h
     platform/FileTranscriber.h
     platform/Services.h

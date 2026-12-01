@@ -30,6 +30,9 @@ public:
 public Q_SLOTS:
     /// @p deviceId vazio usa o microfone padrão do sistema.
     void start(quint64 runId, const QString &deviceId, const QString &wavPath);
+    /// Zera o que chegar do microfone até @p epochMs (relógio de parede, ms):
+    /// o som de início tocando na caixa de som não entra na gravação.
+    Q_INVOKABLE void muteUntil(qint64 epochMs);
     void stop(quint64 runId);
     /// Encerra e apaga o arquivo — usado quando o ditado é descartado.
     void abort(quint64 runId);

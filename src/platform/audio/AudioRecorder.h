@@ -35,6 +35,10 @@ public:
     static void selectAudioBackend();
 
     void start(quint64 runId);
+    /// Silencia a captura até @p epochMs (ver AudioEngine::muteUntil). Chame
+    /// logo depois de start(): a ordem das chamadas na thread de áudio é a
+    /// mesma.
+    void muteUntil(qint64 epochMs);
     void stop(quint64 runId);
     void abort(quint64 runId);
 
