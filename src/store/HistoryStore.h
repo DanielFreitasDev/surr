@@ -93,7 +93,7 @@ public:
     HistoryEntry get(qint64 id) const;
     QList<HistoryEntry> list(const HistoryFilter &filter, int offset, int limit) const;
     int count(const HistoryFilter &filter) const;
-    /// O último registro `ok`, ou um vazio.
+    /// O último ditado (origem `dictation`) com situação `ok`, ou um vazio.
     HistoryEntry lastOk() const;
     bool setFavorite(qint64 id, bool favorite);
     /// Apaga o registro e a gravação dele.

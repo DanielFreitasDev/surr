@@ -234,6 +234,9 @@ bool HistoryStore::open(const QString &directory)
     }
     d->exec(QStringLiteral("PRAGMA journal_mode = WAL"));
     d->exec(QStringLiteral("PRAGMA foreign_keys = ON"));
+    // Texto apagado é sobrescrito com zeros, não fica em página livre do
+    // arquivo (revisão da 0.2: privacidade do "apagar").
+    d->exec(QStringLiteral("PRAGMA secure_delete = ON"));
     if (d->version < kSchemaVersion && !migrate(d->version)) {
         return false;
     }
@@ -423,6 +426,9 @@ HistoryEntry HistoryStore::lastOk() const
 {
     HistoryFilter f;
     f.status = QStringLiteral("ok");
+    // Só ditado: a transcrição de um arquivo de uma hora não é "a última
+    // transcrição" que o usuário quer colar de novo.
+    f.source = QStringLiteral("dictation");
     const QList<HistoryEntry> l = list(f, 0, 1);
     return l.isEmpty() ? HistoryEntry() : l.first();
 }
@@ -472,6 +478,9 @@ bool HistoryStore::removeAll()
     // O espaço do banco só volta com VACUUM; sem ele, o texto apagado ainda
     // estaria nas páginas livres do arquivo.
     d->exec(QStringLiteral("VACUUM"));
+    // O VACUUM passa pelo WAL: sem o checkpoint, as páginas antigas seguiam no
+    // arquivo -wal até o próximo checkpoint automático.
+    d->exec(QStringLiteral("PRAGMA wal_checkpoint(TRUNCATE)"));
     return true;
 }
 
