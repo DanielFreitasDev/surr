@@ -41,10 +41,8 @@ SurrPage {
             Layout.fillWidth: true
             background: null
             contentItem: ColumnLayout {
-                QQC2.TextArea {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Kirigami.Units.gridUnit * 5
-                    wrapMode: TextEdit.Wrap
+                GrowingTextArea {
+                    Layout.minimumHeight: Kirigami.Units.gridUnit * 5
                     placeholderText: "GETRAN\nDetran-CE\nRenach"
                     text: backend.v("Text/customWords", 0)
                     // onTextChanged: quem digita e clica direto em OK não perde nada.
@@ -87,10 +85,8 @@ SurrPage {
             Layout.fillWidth: true
             background: null
             contentItem: ColumnLayout {
-                QQC2.TextArea {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Kirigami.Units.gridUnit * 4
-                    wrapMode: TextEdit.Wrap
+                GrowingTextArea {
+                    Layout.minimumHeight: Kirigami.Units.gridUnit * 4
                     text: backend.replacements
                     placeholderText: "G-Tran, GTRAN, Getran = GETRAN"
                     onTextChanged: backend.replacements = text

@@ -164,11 +164,9 @@ SurrPage {
                     placeholderText: "Nome do prompt"
                     Accessible.name: "Nome do prompt"
                 }
-                QQC2.TextArea {
+                GrowingTextArea {
                     id: promptText
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Kirigami.Units.gridUnit * 10
-                    wrapMode: TextEdit.Wrap
+                    Layout.minimumHeight: Kirigami.Units.gridUnit * 10
                     placeholderText: "O que o modelo deve fazer com a transcrição."
                     Accessible.name: "Texto do prompt"
                 }

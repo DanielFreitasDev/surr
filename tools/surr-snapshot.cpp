@@ -16,6 +16,7 @@
 #include "OverlayController.h"
 #include "HistoryStore.h"
 #include "SecretStore.h"
+#include "Settings.h"
 #include "SettingsWindow.h"
 
 
@@ -177,6 +178,26 @@ int main(int argc, char **argv)
             add(5, QStringLiteral("abri o G-Tran e conferi o Renac do condutor"), QStringLiteral("Abri o GETRAN e conferi o Renach do condutor."), QStringLiteral("ok"), true);
             add(1, QStringLiteral("o processo ta parado desde segunda"), QStringLiteral("O processo está parado desde segunda."), QStringLiteral("ok"), false);
         }
+    }
+
+    // Listas compridas (inventadas) no Vocabulário: a última linha precisa
+    // aparecer no instantâneo. Com altura fixa, a caixa escondia o fim da
+    // lista sem barra de rolagem (relato do Daniel em 2026-12-01).
+    if (samples) {
+        surr::Settings settings;
+        QStringList words;
+        for (int i = 1; i <= 14; ++i) {
+            words << QStringLiteral("Termo%1").arg(i);
+        }
+        words << QStringLiteral("ÚltimaPalavra");
+        settings.setCustomWords(words.join(QLatin1Char('\n')));
+        QStringList rules;
+        for (int i = 1; i <= 7; ++i) {
+            rules << QStringLiteral("Erro%1 = Certo%1").arg(i);
+        }
+        rules << QStringLiteral("ÚltimoErro = ÚltimaRegra");
+        settings.setReplacements(rules.join(QLatin1Char('\n')));
+        settings.save();
     }
 
     int written = 0;

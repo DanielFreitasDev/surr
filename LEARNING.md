@@ -47,6 +47,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O servidor Whisper próprio não tem endereço padrão](docs/learning/decision-sem-endereco-padrao-do-servidor-proprio.md) — repositório público; padrão vazio até o usuário digitar.
 - [O som de início silencia o comecinho da gravação](docs/learning/decision-som-de-inicio-silencia-o-comeco.md) — 380 ms de guarda, medidos com o microfone virtual.
 - [Serviços montados num lugar só](docs/learning/decision-servicos-montados-num-lugar-so.md) — daemon, janela e CLI pelo mesmo código; chave lida na hora.
+- [Caixa de várias linhas cresce com o texto](docs/learning/decision-caixas-de-texto-crescem.md) — altura fixa escondia o fim da lista; `GrowingTextArea` cresce e a página segue o cursor.
 
 ## Abordagens que NÃO funcionaram
 
