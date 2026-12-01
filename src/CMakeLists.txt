@@ -26,6 +26,9 @@ add_library(surr_core STATIC
     core/LocalProvider.cpp
     core/VadAnalyzer.cpp
     core/EnginePaths.cpp
+    core/CustomWords.cpp
+    core/TextPipeline.cpp
+    core/UserHook.cpp
     core/catalog/catalog.qrc
 
     # Cabeçalhos com Q_OBJECT precisam constar aqui: o AUTOMOC só gera o moc
@@ -41,6 +44,7 @@ add_library(surr_core STATIC
     core/ModelDownloader.h
     core/LocalProvider.h
     core/VadAnalyzer.h
+    core/UserHook.h
 )
 
 target_include_directories(surr_core PUBLIC
