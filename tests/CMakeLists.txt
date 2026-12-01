@@ -133,3 +133,8 @@ ecm_add_test(FeedbackSoundsTest.cpp
 ecm_add_test(HistoryModelTest.cpp
     TEST_NAME historymodel
     LINK_LIBRARIES surr_ui Qt6::Test)
+
+# Chaves de LLM, uma por provedor, fora do surrrc (F8.4).
+ecm_add_test(LlmKeysTest.cpp
+    TEST_NAME llmkeys
+    LINK_LIBRARIES surr_platform Qt6::Test)
