@@ -227,5 +227,11 @@ avulso no log. A 0.3.0 não chegou a ter pacote: o teste de instalação do CI
 pegou um travamento da janela com outras fontes, corrigido na 0.3.1, publicada
 no mesmo dia. O congelamento continua valendo.
 
+Atualizado para a 0.4.0 em 2026-12-01, por pedido explícito do Daniel ("eu
+quero poder estilizar, personalizar, escolher a cor, ter vários temas de
+cápsula"; e o brilho dos cartões que aparecia num quadrado): a cápsula ganhou
+dez estilos, cor, tamanho e posição, com a Clássica de sempre como padrão, e
+nenhuma opção saiu. O congelamento continua valendo.
+
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).
