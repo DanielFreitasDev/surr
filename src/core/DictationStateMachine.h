@@ -185,6 +185,7 @@ private:
     void beginStop();
     void startCycle(bool postProcess, bool external);
     void stopNow();
+    void abortStage(AbortReason reason);
     void finishAbort(AbortReason reason, const QString &message);
 
     struct Private;

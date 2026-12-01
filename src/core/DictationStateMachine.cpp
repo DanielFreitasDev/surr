@@ -411,56 +411,57 @@ void DictationStateMachine::onDeliveryFailed(const QString &message)
 
 void DictationStateMachine::cancel()
 {
-    switch (d->state) {
-    case State::Idle:
+    if (d->state == State::Idle) {
         return;
-    case State::Recording:
-    case State::FinalizingAudio:
-        d->releaseTimer->stop();
-        Q_EMIT abortCaptureRequested(d->runId);
-        break;
-    case State::Transcribing:
-        Q_EMIT transcriptionCancelRequested(d->runId);
-        break;
-    case State::Analyzing:
-        Q_EMIT analysisCancelRequested(d->runId);
-        break;
-    case State::PostProcessing:
-        Q_EMIT postProcessCancelRequested(d->runId);
-        break;
-    case State::Delivering:
+    }
+    if (d->state == State::Delivering) {
         // A colagem já está em voo e é curta; deixá-la terminar é mais
         // previsível do que interrompê-la no meio de um Ctrl+V.
         return;
     }
-    finishAbort(AbortReason::Cancelled, QString());
+    d->releaseTimer->stop();
+    abortStage(AbortReason::Cancelled);
 }
 
 void DictationStateMachine::requestShutdown()
 {
     d->shuttingDown = true;
     d->releaseTimer->stop();
-
-    switch (d->state) {
-    case State::Idle:
+    if (d->state == State::Idle) {
         return;
+    }
+    abortStage(AbortReason::ShuttingDown);
+}
+
+void DictationStateMachine::abortStage(AbortReason reason)
+{
+    // O ciclo termina ANTES de a etapa em curso ser cancelada. Quem atende o
+    // pedido pode responder na hora, dentro do próprio sinal (o LlmClient
+    // chama o callback com "cancelled"; o LocalProvider emite failed): se a
+    // máquina ainda estivesse na etapa, essa resposta valeria como falha
+    // comum e levaria à entrega do texto que o usuário acabou de cancelar
+    // (achado da revisão da 0.2; teste cancelAnsweredSynchronouslyNeverDelivers).
+    const State was = d->state;
+    const quint64 id = d->runId;
+    finishAbort(reason, QString());
+    switch (was) {
     case State::Recording:
     case State::FinalizingAudio:
-        Q_EMIT abortCaptureRequested(d->runId);
+        Q_EMIT abortCaptureRequested(id);
         break;
     case State::Transcribing:
-        Q_EMIT transcriptionCancelRequested(d->runId);
+        Q_EMIT transcriptionCancelRequested(id);
         break;
     case State::Analyzing:
-        Q_EMIT analysisCancelRequested(d->runId);
+        Q_EMIT analysisCancelRequested(id);
         break;
     case State::PostProcessing:
-        Q_EMIT postProcessCancelRequested(d->runId);
+        Q_EMIT postProcessCancelRequested(id);
         break;
+    case State::Idle:
     case State::Delivering:
         break;
     }
-    finishAbort(AbortReason::ShuttingDown, QString());
 }
 
 void DictationStateMachine::finishAbort(AbortReason reason, const QString &message)

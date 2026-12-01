@@ -537,6 +537,16 @@ bool ApplicationController::start()
                 });
         connect(provider, &ITranscriptionProvider::failed, this,
                 [this](const TranscriptionFailure &failure) {
+                    // Cancelamento (o usuário pediu) e resposta que chega depois
+                    // de o ciclo acabar não são falha de transcrição: o ciclo já
+                    // foi encerrado e limpo pelo cycleAborted. Sem esta guarda,
+                    // cancelar virava registro "failed" e, com a Groq, uma
+                    // resposta atrasada podia adotar o WAV do ditado seguinte
+                    // (achados da revisão da 0.2).
+                    if (failure.kind == TranscriptionError::Cancelled
+                        || d->machine->state() != DictationStateMachine::State::Transcribing) {
+                        return;
+                    }
                     d->cycle.error = failure.message;
                     if (d->active) {
                         d->cycle.provider = d->active->id();
@@ -644,6 +654,11 @@ bool ApplicationController::start()
 
     connect(d->machine, &DictationStateMachine::cycleCompleted, this,
             [this](quint64 id, const QString &, bool pasted) {
+                // O WAV do ciclo sai sempre do diretório de runtime: o
+                // histórico já o adotou (moveu) se era para guardar; senão
+                // (guardar áudio desligado, histórico pausado no meio do
+                // ciclo), ele ficaria para trás — achado da revisão da 0.2.
+                cleanupAudio();
                 d->tray->setStatus(TrayIcon::Status::Idle);
                 finishCycle(id, pasted ? QStringLiteral("delivered") : QStringLiteral("copied"));
             });
@@ -801,6 +816,11 @@ void ApplicationController::record(const QString &status, const QString &finalTe
     if (d->history->insert(e) > 0) {
         Q_EMIT historyChanged();
     } else {
+        // A gravação já foi movida para o histórico: sem o registro, ela
+        // ficaria órfã, fora do alcance da retenção.
+        if (!e.audioFile.isEmpty()) {
+            QFile::remove(d->history->recordingPath(e.audioFile));
+        }
         qCWarning(SURR_APP) << "não foi possível registrar o ditado no histórico";
     }
 }
@@ -1045,13 +1065,11 @@ void ApplicationController::setHistoryPaused(bool paused)
 
 void ApplicationController::copyLastTranscription()
 {
-    // Do histórico quando existe (sobrevive a reinícios); senão, da memória.
+    // Da memória primeiro (é o último desta sessão, mesmo com o histórico
+    // pausado ou desligado); do histórico só depois de um reinício.
     QString text = d->lastText;
-    if (d->history && d->history->isOpen()) {
-        const QString fromHistory = d->history->lastOk().finalText;
-        if (!fromHistory.isEmpty()) {
-            text = fromHistory;
-        }
+    if (text.isEmpty() && d->history && d->history->isOpen()) {
+        text = d->history->lastOk().finalText;
     }
     if (text.isEmpty() || d->machine->isBusy()) {
         return;
