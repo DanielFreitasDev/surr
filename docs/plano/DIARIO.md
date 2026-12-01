@@ -84,8 +84,19 @@ de contexto.
 - **Sons:** a guarda silencia a captura até 380 ms depois do som de início (130 ms de som + 250 ms de
   latências). Medido com o microfone virtual, o pior caso.
 
+- **Revisão da 0.2, o que fica como está:** (1) palavras personalizadas que só mudam a caixa de uma palavra
+  comum ("ia" → "IA") — sem dicionário não dá para distinguir; quem cadastra sigla que é palavra comum usa a
+  Substituição exata; (2) folga de +200 caracteres na validação do LLM — existe para os prompts que
+  expandem; a defesa contra injeção é o prompt (11/11 na avaliação).
+
 ## Pendências
 
 - Commits `e37e3af`, `71e683f`, `fbce095` não compilam testes novos sozinhos (o CMake entrou no commit
   seguinte); o código de cada um compila. Já enviados; registro e sigo com mais cuidado.
 - Instância de teste: `--instance` força `--no-portal` (decisão conservadora; ver Decisões).
+- **Para a 0.3 (achados de baixa gravidade da revisão, F12.1):** número de geração nos callbacks do
+  `LocalProvider` e do `ModelDownloader`; reentrância no timeout do `EngineClient`; apagar modelo durante a
+  verificação; arquivo corrompido re-somado a cada `refresh`; `importFile` com download ativo; `fsync` antes
+  do `rename`; gravar o bruto se o daemon encerra durante o refinamento; parcial na falha de um pedaço de
+  arquivo; não aplicar configuração no meio de um ditado; nome do WAV por instância; guarda por `runId` na
+  falha atrasada da transcrição.
