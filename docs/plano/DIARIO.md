@@ -5,8 +5,7 @@ de contexto.
 
 ## Estado
 
-- Fase atual: F1 concluída; próxima F2
-- Próximo passo: F2.1 (ferramenta de instantâneos)
+- Fase atual: F3 concluída; F4.1–F4.5 feitas. Próximo: F5 (máquina de estados, VAD no ciclo, controle externo, instância de teste), depois F2 (janela) e o resto da F4 (F4.6, F4.7).
 - Reinícios do daemon real: **1 de 4** (F0.5, 2026-11-30 22:58, saudável em 2 s)
 
 ## Alterações vivas na máquina
@@ -45,5 +44,15 @@ de contexto.
   validado; explicar termo técnico na primeira vez.
 
 ## Decisões
+
+- **Ordem das fases:** F3/F4 antes da F2, porque o motor é o risco maior e o build longo roda em
+  segundo plano enquanto o resto é escrito. A F2 é feita antes das páginas das outras fases.
+- **VAD em motor próprio, sempre CPU** (`VadAnalyzer`): quem usa só a Groq não paga a inicialização do
+  Vulkan; o processo é pequeno e sai depois de 10 min ocioso.
+- **Cancelar download apaga o `.part`**; queda de rede o mantém para retomar.
+- **`--accelerator` é argumento de partida do motor**, porque a máscara de backends da transcribe.cpp é
+  fixada no primeiro registro. Trocar de acelerador sobe outro processo.
+- **Commit `f018e7f` não compila sozinho** (a sonda usa `Settings::localModel`, que entrou no commit
+  seguinte `58616ac`). Já estava enviado; não reescrevo histórico. Daqui em diante, conferir a ordem.
 
 ## Pendências

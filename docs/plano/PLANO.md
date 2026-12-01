@@ -678,7 +678,7 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
   GGML do Apêndice A). Se Vulkan for mais lento que CPU, o padrão de `auto` passa
   a ser o mais rápido medido.
   **Prova:** tabela de medições e o tópico `decision-motor-local.md`.
-- [ ] **F3.7 (P0)** `EngineClient` no `surr_core`: `QProcess` assíncrono, prazo
+- [x] **F3.7 (P0)** `EngineClient` no `surr_core`: `QProcess` assíncrono, prazo
   por operação (olá 15 s; carregar 180 s; VAD 15 s; transcrever
   `max(60 s, 10 × duração)` em GPU e `max(300 s, 20 × duração)` em CPU), um
   pedido por vez, reinício depois de crash e recuo para CPU. **Prova:** testes
@@ -687,25 +687,25 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
 
 ### F4 — Modelos e serviço Local
 
-- [ ] **F4.1 (P0)** Catálogo de modelos como recurso do aplicativo, com as
+- [x] **F4.1 (P0)** Catálogo de modelos como recurso do aplicativo, com as
   entradas do Apêndice A. **Prova:** check `catalogo`; vermelho provocado com um
   SHA malformado.
-- [ ] **F4.2** `ModelStore`: estados (ausente, baixando, pronto, corrompido),
+- [x] **F4.2** `ModelStore`: estados (ausente, baixando, pronto, corrompido),
   modelo avulso `.gguf` posto na pasta, exclusão. Arquivo já existente é aceito
   **só depois de conferir o SHA-256**: aproveite os da bancada por cópia, sem
   baixar de novo. **Prova:** testes; cópia de um modelo da bancada reconhecida.
-- [ ] **F4.3 (P0)** `ModelDownloader`: retomada por `Range` em arquivo `.part`,
+- [x] **F4.3 (P0)** `ModelDownloader`: retomada por `Range` em arquivo `.part`,
   SHA-256 em fluxo, renomeação atômica, proxy do `ProxyResolver`, prazo de conexão
   e de estagnação (60 s sem bytes), cancelamento, espaço em disco conferido antes,
   só HTTPS e só hosts permitidos, nome de arquivo sem `/` nem `..`.
   **Prova:** testes contra um servidor HTTP local: queda no meio e retomada, hash
   errado rejeitado, resposta 416, redirecionamento para HTTP recusado.
-- [ ] **F4.4 (P0)** Download real, ponta a ponta, **pelo `ModelDownloader` do
+- [x] **F4.4 (P0)** Download real, ponta a ponta, **pelo `ModelDownloader` do
   próprio surr**, do `whisper-large-v3-turbo-Q5_K_M.gguf` (620 MB; o Q8_0 já veio
   na F3.6), interrompido uma vez de propósito. **Prova:** log do download, da
   retomada e o SHA conferido. Com a rede fora, vale a regra de causa externa da
   §6.0.
-- [ ] **F4.5 (P0)** `LocalProvider` (id `local`) implementando
+- [x] **F4.5 (P0)** `LocalProvider` (id `local`) implementando
   `ITranscriptionProvider`: idioma, vocabulário quando o modelo aceita,
   cancelamento, erros em português (modelo ausente, falta de memória, GPU caiu).
   **Pré-carga:** ao apertar a tecla, o modelo começa a carregar enquanto o usuário

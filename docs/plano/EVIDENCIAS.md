@@ -324,3 +324,104 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Critério: paridade ≤ 0,5 ponto nos dois ✔; 10 s abaixo de 2,5 s em três combinações ✔. O
   Vulkan é mais rápido que a CPU nos dois modelos: `auto` = GPU dedicada.
 - Tabela e decisão: `docs/ACHADOS-DO-AMBIENTE.md` §17 e `docs/learning/decision-motor-local.md`.
+
+## F3.7 — `EngineClient` no `surr_core`
+- Quando: 2026-12-01 00:40 · Commits: `75c7114`, `7456357`, `f018e7f`
+- Testes com o motor falso (`tests/FakeEngine.cpp`: lento, travado, crash, lixo, erro):
+  ```
+  ✔ roundTrip ✔ requestsRunOneAtATimeInOrder ✔ slowReplyHitsDeadlineAndNextRequestRecovers
+  ✔ hangingEngineIsKilledOnDeadline ✔ crashFailsRequestAndNextOneRestarts ✔ garbageOnStdoutIsIgnored
+  ✔ cancelInterruptsInFlightAndDropsQueue ✔ stopFailsPendingAndNextRequestRestarts
+  ✔ missingProgramFailsFast ✔ engineErrorCodeIsPassedThrough        Totals: 12 passed
+  ```
+- Prazos por operação e recuo para a CPU (no `LocalProvider`, que é quem escolhe o prazo):
+  carregar 180 s; transcrever `max(60 s, 10×dur)` GPU / `max(300 s, 20×dur)` CPU —
+  `timeoutsFollowThePlan` (60 000 / 300 000 / 300 000 / 1 200 000 ms); VAD 15 s no `VadAnalyzer`.
+  Reinício depois de crash e recuo: `gpuCrashRetriesOnCpuWithNotice` (o motor com `--accelerator gpu`
+  morre no `transcribe`; o cliente sobe outro com `cpu`, transcreve, devolve aviso; o carregamento
+  seguinte volta a pedir `gpu`).
+- Vermelho provocado (durante o desenvolvimento): o teste `slowReplyHitsDeadlineAndNextRequestRecovers`
+  falhou na primeira versão (`'next.ok' returned FALSE`): depois do prazo o pedido seguinte ia para o
+  processo moribundo. Corrigido com `abandonProcess()`; o teste ficou verde.
+- `sem-bloqueio`: `grep -rnE 'QEventLoop|waitForFinished' src/` → 0 ocorrências.
+
+## F4.1 — Catálogo de modelos
+- Quando: 2026-12-01 00:20 · Commit: `a5dae9a`
+- `src/core/catalog/models.json` (recurso `:/surr/catalog/models.json`): 6 modelos do Apêndice A
+  (Turbo Q8_0 padrão, Turbo Q5_K_M, Parakeet Ultra, Parakeet TDT v3, Qwen3-ASR 1.7B, Whisper Large v3),
+  com repositório, revisão, bytes e SHA-256 copiados do `catalog.json` do Handy; `minEngine` ≤ 0.5.2.
+- Check `catalogo` (`verificar.sh`), nos dois sentidos, numa árvore de trabalho temporária:
+  ```
+  verde:                rc=0
+  SHA com 63:           whisper-large-v3-turbo-q8_0: SHA-256 malformado      rc=1
+  host "http://evil.com": host malformado: http://evil.com                   rc=1
+  ```
+- Teste `catalogValidationCatchesBrokenEntries`: o catálogo embutido valida; um JSON com SHA de 63
+  caracteres gera exatamente 1 problema, citando o SHA-256.
+
+## F4.2 — `ModelStore`
+- Quando: 2026-12-01 00:45 · Commit: `a5dae9a`
+- Teste `storeAcceptsCopyOnlyAfterHash`: arquivo adulterado recusado; o certo aceito; arquivo do tamanho
+  certo posto à mão passa por `Verifying` e termina `Corrupt`, nunca `Ready`.
+- Modelos da bancada aproveitados por cópia, com soma conferida (`surr-probe-models import`):
+  ```
+  importado: parakeet-ultra-q8_0 — copiado e conferido          (5,4 s)
+  importado: parakeet-tdt-0.6b-v3-q8_0 — copiado e conferido
+  recusado:  — o tamanho não corresponde a nenhum modelo do catálogo   (canary-1b-v2, fora do catálogo)
+  $ surr-probe-models list
+  whisper-large-v3-turbo-q8_0  ready · parakeet-ultra-q8_0  ready · parakeet-tdt-0.6b-v3-q8_0  ready · (demais) absent
+  ```
+- Defeito achado e corrigido: a recusa por tamanho era emitida de forma síncrona e a sonda ficava presa
+  (o aviso chegava antes do laço de eventos). Agora é sempre assíncrona.
+
+## F4.3 — `ModelDownloader`
+- Quando: 2026-12-01 00:35 · Commit: `a5dae9a`
+- Testes contra servidor HTTP local (`tests/ModelDownloaderTest.cpp`, `TinyHttp`):
+  ```
+  ✔ downloadsAndVerifies ✔ resumesAfterDropWithRange ✔ wrongHashIsRejectedAndPartRemoved
+  ✔ http416RestartsFromZeroOnceThenFails ✔ redirectToPlainHttpIsRefused
+  ✔ httpsOnlyAndAllowedHostsOutsideTestMode ✔ unsafeFileNameIsRefused ✔ serverIgnoringRangeStartsOver
+  ✔ cancelRemovesPart ✔ catalogValidationCatchesBrokenEntries ✔ storeAcceptsCopyOnlyAfterHash
+  Totals: 13 passed
+  ```
+  Queda no meio: o servidor corta a 1 MB; a segunda chamada pede `Range: bytes=<o que ficou>` e o
+  arquivo final é idêntico ao do servidor. Redirecionamento para `http://` → `redirect_refused`.
+- Prazos: conexão 20 s (cronômetro até os cabeçalhos) e estagnação 60 s (`setTransferTimeout`);
+  espaço em disco por `QStorageInfo`; proxy da aplicação (o `ProxyResolver` já o aplicou).
+
+## F4.4 — Download real, ponta a ponta, interrompido
+- Quando: 2026-12-01 00:55
+- Comando: `surr-probe-models download whisper-large-v3-turbo-q5_k_m`, morto com `SIGKILL` quando o
+  `.part` passou de 200 MB, e chamado de novo:
+  ```
+  início: 0 bytes já no .part
+  surr.net: baixando "whisper-large-v3-turbo-q5_k_m" a partir de 0 de 619628128 bytes
+  == interrompido com 246947855 bytes no .part
+  início: 246947855 bytes já no .part (retomada)
+  surr.net: baixando "whisper-large-v3-turbo-q5_k_m" a partir de 246947855 de 619628128 bytes
+  surr.net: modelo "whisper-large-v3-turbo-q5_k_m" baixado e conferido
+  concluído em 8 s; SHA-256 conferido
+  $ sha256sum whisper-large-v3-turbo-Q5_K_M.gguf
+  977b5db4e004349dffd1ab9caa10ba5aaba3fc3edd3ba72cadb84328a3203e36   (= Apêndice A)
+  ```
+
+## F4.5 — `LocalProvider`
+- Quando: 2026-12-01 01:00 · Commits: `f018e7f`, `58616ac`
+- Testes com o motor falso:
+  ```
+  ✔ notConfiguredWithoutModel ✔ transcribesAndReportsSegments ✔ preloadMeansOneLoadOnly
+  ✔ gpuCrashRetriesOnCpuWithNotice ✔ cpuCrashFailsWithFriendlyMessage ✔ unloadAfterIdleZeroStopsEngine
+  ✔ neverUnloadDuringCycle ✔ cancelReportsCancelled ✔ timeoutsFollowThePlan ✔ vadReportsSpeech
+  ✔ vadFailsOpenWhenEngineIsMissing        Totals: 13 passed
+  ```
+- Com modelo real, pela sonda (`surr-probe-transcribe <wav> local`):
+  ```
+  modelo whisper-large-v3-turbo-q8_0 — acelerador auto
+    latência 1102 ms (inclui carregar)  texto "Aaron Smith cancelou os shows restantes da sua turnê."
+  modelo parakeet-ultra-q8_0 — acelerador cpu   (surrrc isolado)
+    latência 1133 ms (inclui carregar)  texto "Só podemos imaginar o que o teclado irá se tornar quando algo mais novo surgir."
+  ```
+- Chaves novas no `Settings` (Apêndice F.1): `Local/model`, `accelerator`, `gpuDevice`, `threads`,
+  `unloadMinutes` e as demais da 0.2, com os padrões da especificação; `contrato.py conferir` segue verde.
+- Erros em português: `failureFor()` em `src/core/LocalProvider.cpp` (modelo ausente → "O modelo ainda
+  não foi baixado. Abra Configurações → Modelos locais."; memória; GPU; prazo; motor parado).
