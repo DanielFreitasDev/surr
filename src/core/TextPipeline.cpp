@@ -157,4 +157,12 @@ QString afterPostProcess(const QString &text, const TextContext &context)
     return TextReplacer(context.replacements).apply(text);
 }
 
+QString withTrailingSpace(const QString &text, bool enabled)
+{
+    if (!enabled || text.isEmpty() || text.back().isSpace()) {
+        return text;
+    }
+    return text + QLatin1Char(' ');
+}
+
 } // namespace surr::TextPipeline

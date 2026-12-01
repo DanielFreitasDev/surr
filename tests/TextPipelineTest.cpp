@@ -31,6 +31,7 @@ private Q_SLOTS:
     void vocabularyEchoIsNoSpeech();
     void phantomPhraseOnlyWithLittleSpeech();
     void hookWorksFailsAndTimesOut();
+    void trailingSpaceOnlyWhenAsked();
 
 private:
     static QString words()
@@ -276,6 +277,19 @@ void TextPipelineTest::hookWorksFailsAndTimesOut()
     QVERIFY(t.elapsed() < 4000);
     // Ausente: devolve o original.
     QCOMPARE(runHook(dir.filePath(QStringLiteral("nao-existe")), QStringLiteral("x")).first, QStringLiteral("x"));
+}
+
+void TextPipelineTest::trailingSpaceOnlyWhenAsked()
+{
+    using TextPipeline::withTrailingSpace;
+    // Desligada (o padrão): nada muda.
+    QCOMPARE(withTrailingSpace(QStringLiteral("Olá."), false), QStringLiteral("Olá."));
+    // Ligada: um espaço, uma vez só.
+    QCOMPARE(withTrailingSpace(QStringLiteral("Olá."), true), QStringLiteral("Olá. "));
+    QCOMPARE(withTrailingSpace(QStringLiteral("Olá. "), true), QStringLiteral("Olá. "));
+    // Quebra de linha no fim já separa; vazio continua vazio.
+    QCOMPARE(withTrailingSpace(QStringLiteral("Lista:\n"), true), QStringLiteral("Lista:\n"));
+    QCOMPARE(withTrailingSpace(QString(), true), QString());
 }
 
 QTEST_GUILESS_MAIN(TextPipelineTest)
