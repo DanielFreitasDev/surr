@@ -17,6 +17,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O microfone do fone Bluetooth sumia da lista](docs/learning/bug-bluetooth-backend-pipewire-do-qt.md) — o backend PipeWire do Qt esconde o loopback; força-se `QT_AUDIO_BACKEND=pulseaudio`.
 - ["GETRAN" saía G-Tran/GTRAN](docs/learning/bug-vocabulario-nao-chegava-a-groq.md) — o Vocabulário não ia à Groq; vai como `prompt` com ponto final, e o `TextReplacer` garante.
 - [Modelo avulso sem "progress" fazia o QML avisar](docs/learning/bug-modelo-avulso-sem-progresso.md) — barra escondida também avalia a ligação; o avulso sai com os campos do catálogo.
+- [A barra de rolagem que aparece e some travava a janela](docs/learning/bug-barra-de-rolagem-travava-a-janela.md) — o ScrollView do KDE tirava a largura dela do texto; laço de layout sem fim. Barra é sobreposição.
 
 ## Pegadinhas de ambiente, dependências e bibliotecas
 
@@ -40,6 +41,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O surr-snapshot desenha por software](docs/learning/gotcha-instantaneo-sem-gpu.md) — MultiEffect e shader somem sem aviso; efeito de GPU se confere no Xvfb com llvmpipe.
 - [Behavior em propriedade readonly derruba o componente](docs/learning/gotcha-behavior-em-propriedade-readonly.md) — erro só ao carregar ("Type … unavailable" na página); o qmllint não acusa.
 - [Desfoque do KWin atrás da janela](docs/learning/gotcha-desfoque-do-kwin-na-janela.md) — alfa antes de a janela existir; KWin aninhado prova o "ligado", o spectacle não captura.
+- [O teste do pacote roda sem o tema do KDE e com outra fonte](docs/learning/gotcha-teste-do-pacote-sem-tema-do-kde.md) — teclas padrão e medidas de texto mudam; reproduza com Docker igual ao CI.
 
 ## Decisões de arquitetura
 

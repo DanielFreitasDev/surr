@@ -10,7 +10,10 @@
  *     vale ao sair do campo;
  *   - o combo anda pelas setas, e o segmentado também;
  *   - o atalho "Ctrl++" vira as teclas Ctrl e "+";
- *   - no diálogo, Enter confirma a ação comum e cancela a destrutiva.
+ *   - no diálogo, Enter confirma a ação comum e cancela a destrutiva;
+ *   - a barra de rolagem da página não rouba largura do conteúdo (senão o
+ *     texto que quebra diferente faz a barra aparecer e sumir sem fim, e a
+ *     janela trava — visto no contêiner do CI).
  * Cada caso fica vermelho se o comportamento correspondente sumir.
  */
 import QtQuick
@@ -18,6 +21,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import QtTest
 import "../../src/qml/components"
+import "../../src/qml/pages"
 
 Item {
     width: 640
@@ -64,6 +68,25 @@ Item {
             Field { id: otherField }
             KeyCombo { id: keys }
             Item { Layout.preferredHeight: 1600 }
+        }
+    }
+
+    // Uma página que transborda: a barra de rolagem aparece.
+    Item {
+        x: 700
+        width: 360
+        height: 240
+        SurrPage {
+            id: longPage
+            anchors.fill: parent
+            title: "Página longa"
+            Repeater {
+                model: 30
+                delegate: HelpText {
+                    required property int index
+                    text: "Linha " + index + " de um texto que quebra conforme a largura disponível da coluna."
+                }
+            }
         }
     }
 
@@ -194,6 +217,14 @@ Item {
             tryCompare(dangerDialog, "visible", false)
             compare(dangerDialog.accepts, 0, "Enter nunca apaga")
             compare(dangerDialog.rejects, 1)
+        }
+
+        function test_barraDeRolagemNaoRoubaLargura() {
+            const flick = longPage.contentItem as Flickable
+            tryVerify(() => flick.contentHeight > flick.height, 2000, "a página transborda")
+            const bar = longPage.QQC2.ScrollBar.vertical
+            verify(bar.visible, "a barra de rolagem aparece")
+            compare(longPage.availableWidth, longPage.width, "o conteúdo usa a largura toda")
         }
 
         function test_comboAndaPelasSetas() {
