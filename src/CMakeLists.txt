@@ -19,6 +19,7 @@ add_library(surr_core STATIC
     core/PcmConverter.cpp
     core/ProxyResolver.cpp
     core/TextReplacer.cpp
+    core/EngineClient.cpp
 
     # Cabeçalhos com Q_OBJECT precisam constar aqui: o AUTOMOC só gera o moc
     # de um header se ele estiver na lista de fontes ou casar com um .cpp
@@ -28,6 +29,7 @@ add_library(surr_core STATIC
     core/GroqProvider.h
     core/CepifyProvider.h
     core/DictationStateMachine.h
+    core/EngineClient.h
 )
 
 target_include_directories(surr_core PUBLIC
