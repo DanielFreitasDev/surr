@@ -26,3 +26,6 @@ if(NOT _surr_vad_sha STREQUAL SURR_VAD_SHA256)
 endif()
 install(FILES models/${SURR_VAD_MODEL_NAME} models/LICENSE.silero-vad
         DESTINATION ${KDE_INSTALL_DATADIR}/surr/models)
+
+# Clipe de fala (FLEURS, CC-BY 4.0) para o botão "Testar" do modo Local.
+install(FILES clips/teste-ptbr.wav DESTINATION ${KDE_INSTALL_DATADIR}/surr/clips)

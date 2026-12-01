@@ -23,6 +23,9 @@ add_library(surr_core STATIC
     core/ModelCatalog.cpp
     core/ModelStore.cpp
     core/ModelDownloader.cpp
+    core/LocalProvider.cpp
+    core/VadAnalyzer.cpp
+    core/EnginePaths.cpp
     core/catalog/catalog.qrc
 
     # Cabeçalhos com Q_OBJECT precisam constar aqui: o AUTOMOC só gera o moc
@@ -36,6 +39,8 @@ add_library(surr_core STATIC
     core/EngineClient.h
     core/ModelStore.h
     core/ModelDownloader.h
+    core/LocalProvider.h
+    core/VadAnalyzer.h
 )
 
 target_include_directories(surr_core PUBLIC

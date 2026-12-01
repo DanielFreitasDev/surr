@@ -79,8 +79,15 @@ int main(int argc, char **argv)
         if (worker.joinable()) {
             worker.join();
         }
-        if (qEnvironmentVariable("SURR_FAKE_CRASH_ON") == op) {
-            std::_Exit(3);
+        // "op" derruba sempre; "op@arg" só quando o motor subiu com esse
+        // argumento (ex.: "transcribe@gpu" simula o driver de vídeo caindo).
+        const QString crashOn = qEnvironmentVariable("SURR_FAKE_CRASH_ON");
+        if (!crashOn.isEmpty()) {
+            const QString crashOp = crashOn.section(QLatin1Char('@'), 0, 0);
+            const QString crashArg = crashOn.section(QLatin1Char('@'), 1);
+            if (crashOp == op && (crashArg.isEmpty() || args.contains(crashArg))) {
+                std::_Exit(3);
+            }
         }
         const QString fake = req.value(QStringLiteral("fake")).toString();
         if (fake == QLatin1String("crash")) {
@@ -123,7 +130,10 @@ int main(int argc, char **argv)
                 reply.insert(QStringLiteral("protocol"), 1);
                 reply.insert(QStringLiteral("engine"), QStringLiteral("falso"));
             } else if (op == QLatin1String("load")) {
-                reply.insert(QStringLiteral("backend"), QStringLiteral("CPU"));
+                reply.insert(QStringLiteral("backend"),
+                             req.value(QStringLiteral("accelerator")).toString() == QLatin1String("cpu")
+                                 ? QStringLiteral("CPU")
+                                 : QStringLiteral("Vulkan1"));
                 reply.insert(QStringLiteral("loadMs"), 5);
                 reply.insert(QStringLiteral("capabilities"),
                              QJsonObject{{QStringLiteral("vocabulary"), true},
