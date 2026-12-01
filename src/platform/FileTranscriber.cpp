@@ -11,6 +11,7 @@
 #include "ModelStore.h"
 #include "SecretStore.h"
 #include "Settings.h"
+#include "Services.h"
 #include "SurrDebug.h"
 #include "TextReplacer.h"
 #include "VadAnalyzer.h"
@@ -71,44 +72,13 @@ void FileTranscriber::start(const FileRequest &request, std::function<void(const
         done({false, QStringLiteral("Já há um arquivo sendo transcrito.")});
         return;
     }
-    const QString providerId = request.provider.isEmpty() ? d->settings->provider() : request.provider;
     delete d->provider;
-    d->provider = nullptr;
     bool whole = false;
-    if (providerId == QLatin1String(LocalProvider::kId)) {
-        auto *p = new LocalProvider(this);
-        ModelStore store(ModelCatalog::builtin(), ModelStore::defaultDirectory());
-        store.refresh();
-        const QString model = request.model.isEmpty() ? d->settings->localModel() : request.model;
-        p->setEnginePath(EnginePaths::engine());
-        // Só o arquivo conferido: um modelo do catálogo ainda sem SHA conferido
-        // (ou corrompido) não é usado.
-        const bool catalogModel = store.catalog().find(model) != nullptr;
-        const QString path = store.filePath(model);
-        const bool usable = catalogModel ? QFileInfo::exists(path) && store.state(model) != ModelStore::State::Corrupt
-                                         : QFileInfo::exists(path);
-        p->setModel(model, usable ? path : QString());
-        p->setAccelerator(d->settings->localAccelerator());
-        p->setThreads(d->settings->localThreads());
-        p->setUnloadMinutes(0); // o processo é só para este arquivo
-        d->provider = p;
-        whole = true;
-    } else if (providerId == QLatin1String(CepifyProvider::kId)) {
-        auto *p = new CepifyProvider(d->nam, this);
-        p->setBaseUrl(d->settings->cepifyBaseUrl());
-        p->setApiKey(d->secrets->read(QLatin1String(SecretStore::kCepifyKey)));
-        p->setTimeoutMs(5 * 60'000);
-        d->provider = p;
-    } else {
-        auto *p = new GroqProvider(d->nam, this);
-        p->setApiKey(d->secrets->groqApiKey());
-        p->setTimeoutMs(5 * 60'000);
-        d->provider = p;
-    }
-    if (!d->provider->isConfigured()) {
-        done({false, providerId == QLatin1String("local")
-                         ? QStringLiteral("O modelo ainda não foi baixado. Abra Configurações → Modelos locais.")
-                         : QStringLiteral("O serviço escolhido não está configurado (endereço ou chave).")});
+    QString problem;
+    d->provider = Services::makeTranscriber(request.provider, request.model, *d->settings, *d->secrets, d->nam, this,
+                                            &whole, &problem);
+    if (!d->provider) {
+        done({false, problem});
         return;
     }
     d->job = new FileTranscriptionJob(d->provider, d->vad, this);

@@ -103,6 +103,7 @@ add_library(surr_platform STATIC
     platform/audio/AudioFileDecoder.cpp
     platform/FileTranscriptionJob.cpp
     platform/FileTranscriber.cpp
+    platform/Services.cpp
 
     platform/portal/PortalTypes.h
     platform/portal/PortalRequest.h
@@ -119,6 +120,7 @@ add_library(surr_platform STATIC
     platform/audio/AudioFileDecoder.h
     platform/FileTranscriptionJob.h
     platform/FileTranscriber.h
+    platform/Services.h
 )
 
 target_include_directories(surr_platform PUBLIC
