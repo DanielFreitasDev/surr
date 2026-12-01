@@ -60,6 +60,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.3.1" date="2026-12-01">
+      <description>
+        <p>Fixes a freeze of the settings window with some fonts and window sizes.</p>
+        <p xml:lang="pt_BR">Corrige um travamento da janela de configurações com algumas fontes e tamanhos de janela.</p>
+        <ul>
+          <li>The page scroll bar no longer takes width from the content, which could make it appear and disappear endlessly</li>
+          <li xml:lang="pt_BR">A barra de rolagem da página não tira mais largura do conteúdo, o que podia fazê-la aparecer e sumir sem fim</li>
+          <li>The History search shortcut works with every key the system assigns to Find</li>
+          <li xml:lang="pt_BR">O atalho da busca do Histórico vale para todas as teclas que o sistema atribui a Buscar</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-12-01">
       <description>
         <p>A redesigned settings window, without the system title bar.</p>
