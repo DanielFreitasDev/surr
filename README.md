@@ -117,11 +117,11 @@ teclado:
 <summary><b>🖼️ Ver a janela de configurações</b></summary>
 <br>
 <div align="center">
-<img src="docs/assets/configuracoes.png" alt="Janela de configurações do surr, na página Modelos locais" width="720">
+<img src="docs/assets/configuracoes.png" alt="Janela de configurações do surr no tema escuro, na página Modelos locais" width="720">
 <br><br>
-<img src="docs/assets/historico.png" alt="Página Histórico, com busca, favoritos e ações por ditado" width="720">
+<img src="docs/assets/historico.png" alt="Página Histórico no tema claro, com busca, filtros, favoritos e ações por ditado" width="720">
 <br>
-<sub>Capturas geradas por <code>surr-snapshot --sem-aviso --exemplos</code>, com dados inventados.</sub>
+<sub>Capturas geradas por <code>surr-snapshot --sem-aviso --exemplos --atalho Pause</code> num Xvfb (para os efeitos de GPU aparecerem), com dados inventados.</sub>
 </div>
 </details>
 
@@ -192,7 +192,7 @@ sudo apt install -y \
 # Desde a 0.2: motor local (Vulkan), histórico, janela nova e arquivos
 sudo apt install -y \
   libvulkan-dev glslc spirv-headers libqt6sql6-sqlite \
-  qml6-module-org-kde-kirigami qml6-module-org-kde-kirigamiaddons-formcard \
+  qml6-module-org-kde-kirigami qml6-module-qtquick-shapes qml6-module-qtquick-effects \
   qml6-module-qtmultimedia qml6-module-qtquick-dialogs
 # Opcional: ffmpeg, plano B para formatos que o Qt não abre
 sudo apt install -y ffmpeg
@@ -501,7 +501,7 @@ portais XDG, as APIs oficiais que o Plasma oferece para isso.
 | 🖥️ Motor local | `surr-engine`, processo à parte com a [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (ggml + Vulkan), falando JSON por linha |
 | 🔇 Detector de fala | Silero VAD v6.2 (1,2 MB, embutido), no mesmo motor, sempre na CPU |
 | 📜 Histórico | SQLite (Qt Sql) com busca FTS5 sem acento |
-| 🪟 Configurações | Kirigami + FormCard, no visual das Configurações do Plasma |
+| 🪟 Configurações | Qt Quick com controles próprios (QtQuick.Templates) e a identidade do banner; claro e escuro do sistema; barra lateral com o desfoque do KWin |
 
 <details>
 <summary><b>Por que precisa do portal para tudo</b></summary>
