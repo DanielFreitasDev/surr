@@ -30,7 +30,7 @@ set(QT_MIN_VERSION 6.6.0)
 set(KF_MIN_VERSION 6.0.0)
 
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS
-    Core Gui Widgets Network DBus Qml Quick QuickControls2 Multimedia)
+    Core Gui Widgets Network DBus Qml Quick QuickControls2 Multimedia Sql)
 find_package(Qt6 ${QT_MIN_VERSION} QUIET COMPONENTS Test)
 
 find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
