@@ -18,8 +18,8 @@ Pause, falar, soltar, e o texto aparecer onde o cursor já estava.
 
 ## Pronto é isto
 
-Doze checks. Cada um é decidido pela máquina sozinha, sem rede e sem sessão
-gráfica. `./verificar.sh` roda todos, imprime ✔/✘ por check e sai 0 só se todos
+Vinte checks (doze desde a 0.1.0, oito novos na 0.2). Cada um é decidido pela
+máquina sozinha, sem rede e sem sessão gráfica. `./verificar.sh` roda todos, imprime ✔/✘ por check e sai 0 só se todos
 passarem. Nada aqui altera o projeto, a instalação em `~/.local` ou o
 `~/.config/surrrc`: a compilação e a instalação de teste vão para um diretório
 temporário, apagado no fim.
@@ -29,15 +29,27 @@ temporário, apagado no fim.
 | 1 | `build` | O repositório compila do zero. | `cmake -S . -B <tmp> -G Ninja -DCMAKE_BUILD_TYPE=Release` + `cmake --build` → rc 0 | Qualquer erro de compilação, dependência faltando, ou um `#include` de DBus/GUI dentro de `src/core/`. |
 | 2 | `instala` | O `cmake --install` produz os cinco artefatos que o portal e o Plasma precisam achar. | `cmake --install` num prefixo temporário; existem `bin/surr`, o `.desktop`, o `.metainfo.xml`, o ícone e o `surr.notifyrc` | Apagar um `install(...)` do `data/CMakeLists.txt`. |
 | 3 | `testes` | A suíte inteira passa. | `QT_QPA_PLATFORM=offscreen ctest` → rc 0 e `100% tests passed` | Quebrar a máquina de estados, o header do WAV, a conversão de PCM, o parsing dos providers, o mapeamento de erro HTTP, a resolução de proxy ou os padrões do `Settings`. |
-| 4 | `camadas` | `surr_core` continua sem GUI, DBus, Quick, Multimedia, KConfig ou KWallet — é isso que mantém os testes rodando sem sessão gráfica. | `nm --undefined-only libsurr_core.a` não cita nenhum símbolo desses | Linkar `Qt6::DBus` em `surr_core` e usá-lo na máquina de estados. |
+| 4 | `camadas` | `surr_core` continua sem GUI, DBus, Quick, Multimedia, KConfig ou KWallet — é isso que mantém os testes rodando sem sessão gráfica. Desde a 0.2, a `surr_store` (histórico) também: só Core e Sql. | `nm --undefined-only` em `libsurr_core.a` e `libsurr_store.a` não cita nenhum símbolo desses | Linkar `Qt6::DBus` em `surr_core` e usá-lo na máquina de estados; ou usar `QGuiApplication` na `surr_store`. |
 | 5 | `sem-x11` | Nada de `xdotool`, XTest, `/dev/uinput` ou `ydotool` — no Wayland eles falham **em silêncio**, sem erro e sem exceção. | `grep` em `src/` e `tools/` não acha nenhum | Uma sessão futura "consertar a colagem" chamando `ydotool`. |
 | 6 | `sem-bloqueio` | Nenhum event loop aninhado na thread principal, que reordenaria os sinais `Activated`/`Deactivated` do portal e quebraria o push-to-talk. | `grep` não acha `QEventLoop` nem `waitForFinished`; há exatamente **uma** chamada D-Bus bloqueante (`QDBus::Block`), no `src/main.cpp` — o `Registry.Register` | Trocar um `asyncCall` do portal por uma chamada síncrona, ou abrir um `QEventLoop` para "esperar a resposta". |
-| 7 | `log-limpo` | Nenhum log registra chave de API, restore token, áudio ou o texto ditado. Só tamanhos, durações e códigos. | Analisador varre todo `qCDebug`/`qCInfo`/`qCWarning`/`qCCritical` de `src/`, ignora o texto entre aspas e os `.size()`/`.length()` | Acrescentar `<< apiKey` ou `<< result.text` num log. (Testado: os três vazamentos plantados foram pegos.) |
+| 7 | `log-limpo` | Nenhum log registra chave de API, restore token, áudio ou o texto ditado. Desde a 0.2, nem prompt, nem resposta de LLM, nem texto do histórico. Só tamanhos, durações e códigos. | Analisador varre todo `qCDebug`/`qCInfo`/`qCWarning`/`qCCritical` de `src/`, ignora o texto entre aspas e os `.size()`/`.length()` | Acrescentar `<< apiKey`, `<< result.text` ou `<< entry.finalText` num log. |
 | 8 | `qml-enum` | A cápsula mostra o estado certo. Esta é a **única** fronteira do projeto sem rede de proteção do compilador: o estado atravessa como inteiro cru. | `OverlayController::State` e a tabela do `Overlay.qml` batem em nome, ordem e índice, e o QML trata todos os estados | Inserir um estado no meio do enum sem mexer no QML. Hoje isso não gera erro nenhum — a cápsula só passa a mostrar a coisa errada. |
 | 9 | `desktop-exec` | A permissão de colagem fica guardada sob o app-id certo. O `PATH` do portal não inclui `~/.local/bin`; com `Exec` relativo o `g_desktop_app_info_new()` devolve `NULL`. | O `Exec=` do `.desktop` instalado é caminho absoluto de um arquivo executável que existe | Trocar `Exec=@SURR_BIN@` por `Exec=surr`. |
 | 10 | `desktop-valido` | O `.desktop` obedece ao padrão XDG. | `desktop-file-validate` → rc 0 | Uma chave inválida ou uma categoria inexistente no `.desktop.in`. |
 | 11 | `metainfo-valido` | O metainfo **do repositório** é válido. | `appstreamcli validate --no-net data/br.com.cepify.Surr.metainfo.xml` → rc 0 | Quebrar o XML. Existe separado do `appstreamtest` do ECM de propósito: aquele valida a cópia *instalada* e, sem `install_manifest.txt`, imprime *"Not installed yet, skipping"* e passa sem olhar nada. Este não tem como ser pulado. |
 | 12 | `binario-sobe` | O executável inicializa de verdade e oferece as opções que o README documenta. | `surr --help` sai 0 e lista `--settings` e `--preview` | Um crash na partida (linkagem, `KAboutData`, i18n) ou remover uma opção documentada. |
+| 13 | `catalogo` | Todo modelo do catálogo tem endereço HTTPS em host permitido, revisão fixa, tamanho e SHA-256. | Lê `src/core/catalog/models.json` | Um endereço `http://` ou um SHA com 63 caracteres. |
+| 14 | `motor` | O `surr-engine` instalado sobe e o VAD embutido separa fala de silêncio. | Modelo do VAD instalado, com o SHA do repositório; `surr-engine --selftest` com o caminho instalado: 0 segmentos no silêncio e no ruído, ≥ 1 na fala | Tirar o modelo do VAD da instalação, ou inverter o limiar. |
+| 15 | `motor-isolado` | O motor mora fora de `src/` e não linka GUI nem D-Bus: um crash de driver mata só ele. | `engine/` existe, `src/` não inclui a `transcribe.cpp`, `ldd surr-engine` sem Qt Gui/Quick/DBus/Network nem KF6 | Linkar e usar `Qt6::Gui` no `surr-engine`. |
+| 16 | `contrato-preservado` | Nada da 0.1.0 sumiu: chaves do `surrrc` com o mesmo padrão, opções de linha de comando, métodos D-Bus, casos de teste. | `tools/contract/contrato.py conferir tests/contract/0.1.0.json <bin>` | Renomear uma chave ou remover `--preview`. |
+| 17 | `atalhos-padrao` | Com os opcionais desligados (o padrão), a lista enviada ao portal é a da 0.1.0: a atualização não abre diálogo. | Casos `defaultListIsTheOneFrom010` e `freshSettingsGiveThe010List` do teste `shortcutlist` | Ligar o atalho de cancelar por padrão. |
+| 18 | `sem-segredos` | O repositório público não carrega chave, chave privada, caminho com nome de usuário, o endereço do servidor do usuário, modelo, gravação nem banco. | Varre o que está versionado e o que entraria no próximo commit; o host do servidor é lido do `surrrc` do usuário, se existir, e nunca é impresso (loopback não conta) | Colar uma chave de exemplo num teste. |
+| 19 | `qml` | Todo QML passa no `qmllint` e toda página e todo estado da cápsula renderizam sem aviso. | `qmllint --unqualified disable -W 0` (as páginas usam propriedades de contexto de propósito) e `surr-snapshot` nos dois temas | Um `import` inexistente numa página. |
+| 20 | `historico` | O banco nasce `0600` (pasta `0700`), migra da versão 0, abre o de versão futura só para leitura e a busca nunca vira SQL. | Casos do teste `historystore`, por nome | Criar o arquivo com a permissão padrão. |
+
+Os oito checks novos foram vistos vermelhos com o defeito da última coluna
+plantado numa árvore de trabalho temporária (`tools/plano/vermelhos.sh`; tabela
+em `docs/plano/EVIDENCIAS.md`, F11.1).
 
 ---
 
@@ -83,6 +95,17 @@ O Wayland não deixa simular a tecla Pause, então nenhum script vai testar isto
 
 ### Da versão 0.2
 
+- [ ] Ditar com o serviço **Local** pela tecla `Pause`, com a minha voz, e o texto
+      colar onde o cursor estava.
+- [ ] O ditado pelo serviço de hoje (o Whisper próprio) continua igual depois da
+      0.2, com o filtro de silêncio ligado.
+- [ ] Reiniciar a máquina com a 0.2 não faz o diálogo de permissão reaparecer.
+- [ ] Ligar um atalho opcional (ditar com pós-processamento, cancelar), aprovar o
+      diálogo do KDE e usá-lo.
+- [ ] Ouvir uma gravação no Histórico e reconhecer a minha voz.
+- [ ] Transcrever um arquivo pela janela (arrastar e soltar).
+- [ ] A janela nova é bonita e clara para mim, nos temas claro e escuro.
+- [ ] As palavras personalizadas acertam os nomes que eu dito.
 - [ ] **Pós-processamento com os provedores que precisam de chave** (Anthropic,
       OpenAI, OpenRouter, Groq, Moonshot, Z.ai, DeepSeek, Gemini, Mistral, xAI,
       Cerebras, Together e os dois personalizados). No cofre do surr desta
@@ -102,6 +125,12 @@ O Wayland não deixa simular a tecla Pause, então nenhum script vai testar isto
 - Digitar caractere a caractere. O texto sempre vai pela área de transferência —
   é o que resolve Unicode, layout ABNT2 e dead keys de graça.
 - Suporte ao `sussurro` (o predecessor em Python). Foi aposentado.
+- Build com CUDA. O motor local usa Vulkan (e CPU); a medição da 0.2 mostrou o
+  Vulkan à altura do Handy nesta placa.
+
+Ideias registradas para depois, fora da 0.2: restaurar a área de transferência
+depois de colar e Enter após colar (mexem na cadeia de entrega, que só se testa
+com humano), silenciar o sistema ao gravar e ditado ao vivo.
 
 ---
 
@@ -138,6 +167,25 @@ Nada nesta seção é defeito. Nenhuma rodada de verificação deve relatá-las.
 7. **Nenhum microfone desta máquina oferece 16 kHz mono nativo.** A captura
    acontece no formato nativo (48 kHz ou 32 kHz, estéreo) e o `PcmConverter` faz
    downmix e reamostragem. É por desenho, não por falta de acabamento.
+8. **O `verificar.sh` não baixa modelo de transcrição.** O check `motor` usa só o
+   VAD embutido (1,2 MB). Transcrever com o modelo local se prova pelo
+   `tools/e2e/ditado.sh`, que usa os modelos já baixados, à mão.
+9. **O `verificar.sh` não fala com nenhum LLM.** O formato de cada provedor se
+   prova contra servidor simulado (`ctest -R llmclient`); a qualidade, pela
+   avaliação fixa `tools/eval/pos-processamento.json` rodada à mão
+   (`surr-probe-llm --eval`).
+10. **O check `sem-segredos` lê o `~/.config/surrrc`**, só para saber o host do
+    servidor próprio e procurá-lo nos arquivos versionados. Nunca grava nem
+    imprime o endereço.
+11. **O som de início silencia o comecinho da gravação.** Com os sons ligados, o
+    que o microfone capta até 380 ms depois do som vira silêncio — medido: sem
+    isso, o som voltava pela caixa e entrava na gravação. Quem fala antes disso
+    perde a primeira sílaba; com os sons desligados (o padrão), nada muda.
+12. **Pós-processamento por modelo que "pensa" fica lento.** Um modelo local de
+    raciocínio (o `qwen3:4b` do Ollama, medido) gasta dezenas de segundos e às
+    vezes estoura o limite de tokens; o surr então cola o texto original e
+    avisa. Não há como desligar o raciocínio do `qwen3` pela API compatível com
+    OpenAI do Ollama 0.33.
 
 ---
 
