@@ -1107,3 +1107,44 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
                nenhum /tmp/tmp.*; nenhuma worktree extra; nenhum stash
   ```
 - Fica de propósito: `build-install/` (o build do que está instalado, ignorado pelo git).
+
+## F12.2 — `./verificar.sh` no HEAD final
+- Quando: 2026-12-01 05:25 UTC · HEAD `688ae0c` (código igual ao instalado; depois dele só documentação)
+- Comando: `./verificar.sh > <arquivo> 2>&1; rc=$?` (sem canalizar). Saída inteira:
+  ```
+  verificar.sh — surr
+  raiz:  ~/desenvolvimento/projetos/cpp/surr
+  build: <tmp> (temporário, apagado no fim)
+  
+    ✔ build              compila do zero, em Release, com Ninja
+    ✔ instala            instala binário, .desktop, metainfo, ícone e notifyrc
+    ✔ testes             ctest: 100% dos testes passam (offscreen)
+    ✔ camadas            surr_core e surr_store sem DBus, GUI, Quick, Multimedia…
+    ✔ sem-x11            nenhum xdotool, XTest, uinput ou ydotool no código
+    ✔ sem-bloqueio       nenhum event loop aninhado; 1 chamada bloqueante, no main
+    ✔ log-limpo          nenhum log transmite chave, token ou texto ditado
+    ✔ qml-enum           OverlayController::State e Overlay.qml alinhados
+    ✔ desktop-exec       Exec= é caminho absoluto de um binário existente
+    ✔ desktop-valido     desktop-file-validate aceita o .desktop instalado
+    ✔ metainfo-valido    appstreamcli aceita o metainfo do repositório
+    ✔ binario-sobe       surr --help sai 0 e lista --settings e --preview
+    ✔ catalogo           catálogo: HTTPS, host permitido, revisão fixa, tamanho, SHA
+    ✔ motor              surr-engine instalado sobe e o VAD separa fala de silêncio
+    ✔ motor-isolado      motor fora de src/, sem GUI nem D-Bus
+    ✔ contrato-preservado nada da 0.1.0 sumiu (chaves, opções, D-Bus, testes)
+    ✔ atalhos-padrao     com os opcionais desligados, a lista do portal é a da 0.1.0
+    ✔ sem-segredos       nada de chave, caminho pessoal, modelo, gravação ou banco
+    ✔ qml                qmllint limpo; páginas e cápsula renderizam sem aviso
+    ✔ historico          banco nasce 0600, migra, abre o futuro só para leitura
+  
+  PASSOU — 20 de 20 checks
+  rc=0
+  ```
+
+## F12.6 — Recongelar e fechar a documentação
+- Quando: 2026-12-01 05:20 UTC · Commit `688ae0c`
+- `git show --stat 688ae0c`: `ACEITACAO.md` ("CONGELADO em 2026-12-01, na versão 0.2.0", com o histórico
+  dos congelamentos), `docs/learning/decision-projeto-congelado.md` (atualização e `updated: 2026-12-01`),
+  `docs/plano/PEDIDO.md` (situação de R1 a R22: 21 atendidos, R9 atendido em parte, com o motivo) e
+  `docs/plano/RELATORIO.md` (novo, com o endereço previsível da release).
+- `./verificar.sh` depois: `PASSOU — 20 de 20 checks`, `rc=0` (F12.2).

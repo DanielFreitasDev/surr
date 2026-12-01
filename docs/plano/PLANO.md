@@ -934,7 +934,7 @@ build com CUDA; empacotamento.
   (c) LLM, texto e gancho, com foco em segurança. Triagem sua: corrija o que for
   real e do escopo, registre o resto. No máximo duas rodadas. **Prova:** achados
   e o destino de cada um.
-- [ ] **F12.2 (P0)** `./verificar.sh` com `rc=0` no HEAD final, com a saída
+- [x] **F12.2 (P0)** `./verificar.sh` com `rc=0` no HEAD final, com a saída
   inteira nas evidências. **Prova:** a saída e o `rc`.
 - [x] **F12.3 (P0)** Instalação de verdade, nesta ordem: (1) build novo, do zero,
   com prefixo `$HOME/.local`, num diretório próprio (`build-install`); (2) pare o
@@ -953,7 +953,7 @@ build com CUDA; empacotamento.
 - [x] **F12.5** Nada ficou para trás: microfone virtual removido, processos de
   teste encerrados, VRAM no patamar inicial, inibidor encerrado, temporários
   apagados. **Prova:** saída dos comandos.
-- [ ] **F12.6 (P0)** Recongelar e fechar a documentação **antes** de publicar,
+- [x] **F12.6 (P0)** Recongelar e fechar a documentação **antes** de publicar,
   para a tag apontar para o estado final: "CONGELADO em `<data>`, na versão
   0.2.0" no `ACEITACAO.md`, o tópico correspondente atualizado, a coluna de
   situação do `docs/plano/PEDIDO.md` preenchida e `docs/plano/RELATORIO.md`
