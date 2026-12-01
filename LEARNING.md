@@ -28,6 +28,14 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [`PIPESTATUS` é do bash; no zsh o veredito some](docs/learning/gotcha-pipestatus-no-zsh.md) — nunca canalize o `verificar.sh`; redirecione e leia o `$?`.
 - [Mover a pasta do projeto inutiliza o `build/`](docs/learning/gotcha-mover-pasta-inutiliza-build.md) — o `CMakeCache` guarda caminhos absolutos; apague e reconfigure.
 - [Capturas para o README](docs/learning/gotcha-capturas-para-o-readme.md) — cápsula pelo `--preview` recortado, janela pelo `spectacle -a`, SVG conferido no inkscape.
+- [O FormCard pinta por cima do rodapé](docs/learning/gotcha-formcard-pinta-fora-do-recorte.md) — o ShadowedRectangle ignora o clip; `layer.enabled` na página corta.
+- [Papel "model" deixa tudo indefinido no delegate](docs/learning/gotcha-qml-papel-model-colide-com-delegate.md) — nunca use `model`, `index` ou `modelData` como papel.
+- [i18n no QML exige o KLocalizedContext](docs/learning/gotcha-klocalizedcontext-no-qml.md) — o Kirigami Addons chama `i18ndc`.
+- [Abrir o histórico cria o banco](docs/learning/gotcha-sqlite-cria-o-arquivo-ao-abrir.md) — ferramenta de leitura checa o arquivo antes; testes em XDG temporário.
+- [QAudioDecoder avisa erro e depois "terminou"](docs/learning/gotcha-qaudiodecoder-erro-depois-fim.md) — o plano B (ffmpeg) disparava duas vezes.
+- [Recurso .qrc em biblioteca estática](docs/learning/gotcha-recursos-qrc-em-biblioteca-estatica.md) — sem `Q_INIT_RESOURCE`, o linker descarta.
+- [Prazo de conexão do LLM e modelo que pensa](docs/learning/gotcha-llm-prazo-de-conexao-e-modelo-que-pensa.md) — o prazo para no envio; no mínimo 4096 tokens de saída.
+- [AppStream: traduza o item, não a lista](docs/learning/gotcha-appstream-traduz-item-nao-lista.md) — `<li xml:lang>`, nunca `<ul xml:lang>`.
 
 ## Decisões de arquitetura
 
@@ -37,14 +45,17 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Congelamento do projeto](docs/learning/decision-projeto-congelado.md) — sem auditoria espontânea; mudar só com pedido explícito do Daniel ou defeito real.
 - [Motor local: transcribe.cpp em processo separado, com Vulkan](docs/learning/decision-motor-local.md) — crash do driver mata só o filho; sair devolve a VRAM; auto = GPU dedicada.
 - [O servidor Whisper próprio não tem endereço padrão](docs/learning/decision-sem-endereco-padrao-do-servidor-proprio.md) — repositório público; padrão vazio até o usuário digitar.
+- [O som de início silencia o comecinho da gravação](docs/learning/decision-som-de-inicio-silencia-o-comeco.md) — 380 ms de guarda, medidos com o microfone virtual.
+- [Serviços montados num lugar só](docs/learning/decision-servicos-montados-num-lugar-so.md) — daemon, janela e CLI pelo mesmo código; chave lida na hora.
 
 ## Abordagens que NÃO funcionaram
 
 - [O `prompt` do Whisper sozinho não fixa a grafia de uma sigla](docs/learning/failed-prompt-do-whisper-nao-fixa-sigla.md) — imita estilo, não obedece lista; a garantia fica depois da transcrição.
+- [Desligar o raciocínio do qwen3 pelo Ollama](docs/learning/failed-desligar-raciocinio-do-qwen3-no-ollama.md) — `think:false`, `reasoning_effort` e `/no_think` não funcionam na API compatível.
 
 ## Notas de performance
 
-_(vazio)_
+- [Quanto o modo Local leva](docs/learning/performance-transcricao-local-e-arquivos.md) — clipe de 10 s e arquivo de 5 min, por modelo, na GPU e na CPU.
 
 ## Referências externas
 

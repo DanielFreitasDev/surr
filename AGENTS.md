@@ -1,8 +1,8 @@
 # surr — ditado por voz push-to-talk para o KDE Plasma 6 no Wayland
 
 Segure a tecla (Pause), fale, solte: o áudio vai para uma transcrição (Groq,
-servidor Whisper próprio), o texto volta, é copiado e colado
-onde o cursor estava. No Wayland o compositor é dono do teclado e da área de
+servidor Whisper próprio ou, desde a 0.2, um modelo local no `surr-engine`), o
+texto volta, é copiado e colado onde o cursor estava. No Wayland o compositor é dono do teclado e da área de
 transferência: o ferramental de X11 (`xdotool`, XTest, `ydotool`,
 `/dev/uinput`) **falha em silêncio**, por isso toda entrada e saída passa por
 portais XDG (`GlobalShortcuts`, `RemoteDesktop`, `Clipboard`) e pela libei.
@@ -23,6 +23,16 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   (o teste `settings` linka `Qt6::Gui` e precisa do `offscreen` sem sessão).
 - Juiz do "pronto": `./verificar.sh > "$XDG_RUNTIME_DIR/verificar.txt" 2>&1; rc=$?`.
   **Nunca canalize** o script: no zsh o `PIPESTATUS` não existe e o veredito some.
+  São 20 checks, ~5 min do zero (verificado em 2026-12-01). Check novo se prova
+  vermelho com `tools/plano/vermelhos.sh` (árvore de trabalho temporária).
+- Instantâneos da janela e da cápsula, sem tela e em XDG isolado:
+  `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--exemplos] [--capsula] [--sem-aviso]`
+  (verificado em 2026-12-01). Sai 1 se o QML avisar qualquer coisa.
+- Ditado de ponta a ponta sem humano e sem tocar no surr em uso:
+  `tools/e2e/ditado.sh --bin build-dev/bin/surr --provider local --model parakeet-ultra-q8_0 --accelerator cpu`
+  (instância isolada, microfone virtual; verificado em 2026-12-01).
+- Arquivo: `build-dev/bin/surr --transcribe <arquivo> [--output x.srt] [--provider local]`
+  — rode com `XDG_DATA_HOME` temporário, senão o registro vai para o histórico real.
 - Instalar de verdade (troca o daemon em uso): build próprio com
   `-DCMAKE_INSTALL_PREFIX="$HOME/.local"`, daemon parado durante o
   `cmake --install`. **Instalar é requisito**: o `Registry.Register` do portal só
@@ -33,7 +43,10 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - Depurar (não verificado nesta sessão): `QT_LOGGING_RULES="surr.*.debug=true" surr`;
   categorias `surr.app`, `.audio`, `.net`, `.portal`, `.shortcut`, `.inject`, `.ui`.
 - Sondas (não verificadas nesta sessão): `surr --preview`, `build-dev/bin/surr-probe`,
-  `surr-probe-audio`, `surr-probe-transcribe <wav> [groq|cepify]`.
+  `surr-probe-audio`, `surr-probe-transcribe <wav> [groq|cepify|local]`.
+  Verificadas em 2026-12-01: `surr-probe-models`, `surr-probe-history` (não cria
+  banco), `surr-probe-llm --provider ollama --model qwen3:4b --text "…"`,
+  `surr-engine --devices`.
   `surr-probe-paste` **injeta teclas**: só com humano presente.
 - Nunca use `pgrep -f`/`pkill -f`: casam o próprio shell e o matam. Use
   `pgrep -x surr` e mate por PID. Dois processos `surr` é normal (daemon + janela).
@@ -51,7 +64,9 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   padrão utilizável sem abrir as configurações. Nenhuma chave existente é
   renomeada ou removida (check `contrato-preservado`).
 - **Camadas impostas pelo linker:** `surr_core` linka só `Qt6::Core` e
-  `Qt6::Network`. Não puxe DBus, Gui ou Multimedia para ela "para resolver um
+  `Qt6::Network`; `surr_store` (histórico), só `Qt6::Core` e `Qt6::Sql`; o
+  motor (`engine/`, processo `surr-engine`) mora fora de `src/` e não linka GUI
+  nem D-Bus (checks `camadas` e `motor-isolado`). Não puxe DBus, Gui ou Multimedia para ela "para resolver um
   include": é o que mantém a suíte rodando sem sessão gráfica.
 - **Nenhum event loop aninhado na thread principal do daemon.** Portal e KWallet
   são assíncronos; um bloqueio reordena `Activated`/`Deactivated` e quebra o
