@@ -960,7 +960,7 @@ build com CUDA; empacotamento.
   escrito (conteúdo na F12.9; o endereço da release é previsível:
   `https://github.com/DanielFreitasDev/surr/releases/tag/v0.2.0`).
   **Prova:** `git diff`; `./verificar.sh` ainda com `rc=0`.
-- [ ] **F12.7 (P0)** Publicar no git, conforme o caso:
+- [x] **F12.7 (P0)** Publicar no git, conforme o caso:
   - **Caso A, o esperado.** F12.2, F12.3 e F12.4 em `[x]` e nenhum P0 em `[!]`
     (fora os de causa externa): *fast-forward* do `main`, push do `main`, tag
     anotada `v0.2.0` e push da tag.
@@ -975,7 +975,7 @@ build com CUDA; empacotamento.
 
   **Prova:** `git status` limpo; no caso A, `git log origin/main -1` igual ao HEAD
   local; `git ls-remote --tags origin`.
-- [ ] **F12.8 (P0)** Release no GitHub (o repositório ainda não tem nenhuma). No
+- [x] **F12.8 (P0)** Release no GitHub (o repositório ainda não tem nenhuma). No
   caso A:
   `gh release create v0.2.0 --verify-tag --title "surr 0.2.0" --notes-file <notas>`.
   No caso B, o mesmo com a tag `v0.2.0-rc1` e `--prerelease`. No caso C, nenhuma.
@@ -984,7 +984,7 @@ build com CUDA; empacotamento.
   modelos e licenças, e limitações conhecidas. Sem anexar binário (empacotamento
   não faz parte). Se o `gh` falhar duas vezes, registre o erro e deixe o comando
   pronto no relatório. **Prova:** `gh release view v0.2.0`.
-- [ ] **F12.9 (P0)** `docs/plano/RELATORIO.md` e o mesmo resumo na conversa, em
+- [x] **F12.9 (P0)** `docs/plano/RELATORIO.md` e o mesmo resumo na conversa, em
   português didático: o que mudou, por quê, como foi validado, o que ficou
   pendente, as decisões tomadas em nome do Daniel, o que mudou de padrão (o
   histórico passa a guardar áudio), o endereço da release e como reverter. Última
