@@ -96,6 +96,10 @@ Um LLM — local (Ollama, LM Studio, llama.cpp) ou na nuvem (Anthropic, OpenAI,
 Groq, Gemini…) — arruma pontuação e tropeços antes de colar. Se falhar, cola o
 original.
 
+### 🎨 Cápsula do seu jeito (novo na 0.4)
+Dez estilos — da Clássica de sempre ao Neon, ao Terminal e ao Espectro —, com
+a sua cor (ou a de destaque do Plasma), três tamanhos e embaixo ou em cima.
+
 </td>
 </tr>
 </table>
@@ -109,6 +113,20 @@ teclado:
 <img src="docs/assets/capsula-estados.png" alt="Cápsula nos estados gravando, transcrevendo e pronto" width="100%">
 <br>
 <sub><b>Gravando</b> (nível do microfone ao vivo) → <b>Transcrevendo</b> → <b>Pronto</b></sub>
+</div>
+
+<br>
+
+Desde a 0.4, a cápsula é do seu jeito. Em **Configurações → Cápsula** você
+escolhe entre dez estilos, a cor (a do estilo, a de destaque do Plasma, dez
+prontas ou qualquer outra), o tamanho e a borda da tela. A página mostra a
+cápsula de verdade passando por todas as fases, com uma voz simulada, e o botão
+**Ver na tela** a põe no lugar real por alguns segundos, antes de aplicar.
+
+<div align="center">
+<img src="docs/assets/capsulas.png" alt="Os dez estilos da cápsula gravando: Clássica, Aurora, Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal e Espectro" width="720">
+<br>
+<sub>Os dez estilos, gravando. Todos desenhados em QML puro (formas e gradientes), iguais com ou sem placa de vídeo.</sub>
 </div>
 
 <br>
@@ -497,7 +515,7 @@ portais XDG, as APIs oficiais que o Plasma oferece para isso.
 | 📥 Colagem | `RemoteDesktop.ConnectToEIS` + **libei**, enviando só `Ctrl+V` |
 | 🔑 Credenciais | KWallet |
 | 🔔 Bandeja | `KStatusNotifierItem` |
-| 💊 Cápsula | Qt Quick + LayerShellQt, sem foco de teclado |
+| 💊 Cápsula | Qt Quick + LayerShellQt, sem foco de teclado; dez estilos em QML (QtQuick.Shapes), sem shader próprio |
 | 🖥️ Motor local | `surr-engine`, processo à parte com a [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (ggml + Vulkan), falando JSON por linha |
 | 🔇 Detector de fala | Silero VAD v6.2 (1,2 MB, embutido), no mesmo motor, sempre na CPU |
 | 📜 Histórico | SQLite (Qt Sql) com busca FTS5 sem acento |
@@ -691,6 +709,8 @@ Ferramentas de diagnóstico:
 
 ```bash
 surr --preview                     # mostra os estados da cápsula, sem gravar nem gastar API
+surr --preview --capsule-style neon --capsule-size large --capsule-position top
+                                   # experimenta um estilo sem mudar nada (cor: --capsule-color '#1fd1c1')
 ./build/bin/surr-probe             # o portal avisa quando a tecla é solta?
 ./build/bin/surr-probe-audio       # grava 3 s e valida o WAV
 ./build/bin/surr-probe-paste       # cadeia completa: sessão → clipboard → Ctrl+V
@@ -721,7 +741,17 @@ resolução de proxy. Desde a 0.2, também o protocolo do motor (com um motor
 falso que trava, cai e responde lixo, e o motor de verdade com clipes do
 FLEURS), o download retomável, o histórico, as etapas de texto, os dois
 dialetos de LLM contra um servidor simulado, a decodificação de 9 formatos e o
-menu da bandeja.
+menu da bandeja. Desde a 0.4, cada estilo da cápsula em cada fase (sem nenhum
+aviso do QML) e a janela dela: ela cresce com o tamanho escolhido sem mudar a
+distância da borda da tela, e só muda de tamanho escondida.
+
+Para criar ou ajustar um estilo sem compilar nada, o laboratório renderiza
+todas as fases em PNG direto do código-fonte:
+
+```bash
+cd /tmp/lab && QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
+    -input <repo>/tools/capsulas/tst_laboratorio.qml Laboratorio::test_estilo:aurora
+```
 
 Ponta a ponta, sem humano e sem mexer no surr em uso: `tools/e2e/ditado.sh`
 sobe uma instância de teste isolada, monta um microfone virtual, "fala" um clipe
