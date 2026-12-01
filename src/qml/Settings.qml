@@ -195,6 +195,7 @@ Item {
             }
 
             ColumnLayout {
+                id: sidebarColumn
                 anchors.fill: parent
                 anchors.rightMargin: 1
                 spacing: 0
@@ -266,8 +267,11 @@ Item {
                         event.accepted = false
                     }
 
-                    readonly property real groupHeaderHeight: Math.round(Kirigami.Units.gridUnit * 1.9)
-                    readonly property real itemHeight: Math.round(Kirigami.Units.gridUnit * 2.05)
+                    // Medidas para as 11 páginas e o cartão do atalho caberem
+                    // juntos na janela padrão (980 × 700); com 2.05 e 1.9, a
+                    // página Cápsula da 0.4 escondia o cartão.
+                    readonly property real groupHeaderHeight: Math.round(Kirigami.Units.gridUnit * 1.65)
+                    readonly property real itemHeight: Math.round(Kirigami.Units.gridUnit * 1.95)
 
                     // O indicador da página aberta: uma pílula tingida que desliza
                     // de um item para o outro, com um traço no gradiente da página.
@@ -387,8 +391,17 @@ Item {
                 Kirigami.ShadowedRectangle {
                     Layout.fillWidth: true
                     Layout.margins: Kirigami.Units.largeSpacing
-                    // Em janela baixa, a lista de páginas tem prioridade.
+                    // Em janela baixa, a lista de páginas tem prioridade: o
+                    // cartão só aparece se a lista inteira couber acima dele.
+                    // Conta feita com a altura de verdade da lista, não com um
+                    // número fixo: com a página Cápsula (0.4), o limite de 34
+                    // gridUnits deixava "Aplicativo" cortado na janela de
+                    // 700 px (capturas do README).
+                    readonly property real roomForList: sidebarColumn.height - brandHeader.height
+                        - Kirigami.Units.gridUnit - Kirigami.Units.largeSpacing
+                        - implicitHeight - Kirigami.Units.largeSpacing * 2
                     visible: backend.shortcutText !== "" && root.height >= Kirigami.Units.gridUnit * 34
+                             && roomForList >= sidebar.contentHeight
                     implicitHeight: shortcutColumn.implicitHeight + Kirigami.Units.largeSpacing * 2
                     radius: Brand.radiusCard
                     color: Brand.card(root.dark)
