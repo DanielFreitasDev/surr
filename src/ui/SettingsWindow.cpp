@@ -13,6 +13,7 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QTimer>
 #include <QGuiApplication>
 #include <QNetworkAccessManager>
@@ -21,9 +22,17 @@
 #include <QQuickView>
 
 #include <KLocalizedContext>
+#include <KWindowEffects>
+#include <KWindowShadow>
 #include <QDir>
+#include <QPainterPath>
+#include <QQmlProperty>
+#include <QQuickItem>
+#include <QRegion>
+#include <QSurfaceFormat>
 #include <QTemporaryFile>
 
+#include <cmath>
 #include <functional>
 
 #include "WavWriter.h"
@@ -86,6 +95,88 @@ const QList<GenericField> &genericFields()
     };
     return fields;
 }
+// ---- Moldura da janela sem a barra de título do sistema ------------------
+
+/// Raio dos cantos, o mesmo do `windowRadius` do Settings.qml.
+constexpr int kWindowRadius = 12;
+
+/// Região arredondada nos cantos pedidos, em pixels lógicos: a forma que o
+/// compositor desfoca atrás da barra lateral não pode passar dos cantos.
+QRegion roundedRegion(const QRect &rect, int radius, bool left, bool right)
+{
+    QPainterPath rounded;
+    rounded.addRoundedRect(QRectF(rect), radius, radius);
+    // União de regiões, não de caminhos: dois caminhos sobrepostos virariam um
+    // buraco no preenchimento par-ímpar do polígono.
+    QRegion region(rounded.toFillPolygon().toPolygon());
+    if (!left) {
+        region += QRegion(rect.left(), rect.top(), radius, rect.height());
+    }
+    if (!right) {
+        region += QRegion(rect.right() + 1 - radius, rect.top(), radius, rect.height());
+    }
+    return region;
+}
+
+/// A sombra como o KWin a espera: oito ladrilhos em volta da janela, tirados
+/// de uma imagem com um retângulo arredondado "desfocado" à mão (a opacidade
+/// cai com a distância até a borda). Os cantos entram `radius` pixels por
+/// baixo da janela: é o que aparece no canto transparente arredondado.
+void attachShadowTiles(KWindowShadow *shadow, qreal dpr)
+{
+    const int size = 28;    // quanto a sombra passa da janela
+    const int offsetY = 6;  // luz de cima: mais sombra embaixo
+    const qreal maxAlpha = 0.34;
+    const int r = kWindowRadius;
+    const int inner = 2 * r + 1;
+    const QMargins pad(size, size - offsetY, size, size + offsetY);
+    const int w = pad.left() + inner + pad.right();
+    const int h = pad.top() + inner + pad.bottom();
+
+    QImage image(qRound(w * dpr), qRound(h * dpr), QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    // O retângulo que faz sombra: a janela, deslocada offsetY para baixo.
+    const QRectF caster(pad.left(), pad.top() + offsetY, inner, inner);
+    const QPointF center = caster.center();
+    const qreal hx = caster.width() / 2 - r;
+    const qreal hy = caster.height() / 2 - r;
+    for (int py = 0; py < image.height(); ++py) {
+        auto *line = reinterpret_cast<QRgb *>(image.scanLine(py));
+        for (int px = 0; px < image.width(); ++px) {
+            const qreal x = (px + 0.5) / dpr;
+            const qreal y = (py + 0.5) / dpr;
+            // Distância até o retângulo arredondado (negativa por dentro).
+            const qreal qx = std::abs(x - center.x()) - hx;
+            const qreal qy = std::abs(y - center.y()) - hy;
+            const qreal outside = std::hypot(std::max(qx, 0.0), std::max(qy, 0.0));
+            const qreal d = outside + std::min(std::max(qx, qy), 0.0) - r;
+            const qreal t = std::clamp(1.0 - d / size, 0.0, 1.0);
+            const int a = qRound(255 * maxAlpha * (d <= 0 ? 1.0 : std::pow(t, 2.4)));
+            line[px] = qPremultiply(qRgba(0, 0, 0, a));
+        }
+    }
+    image.setDevicePixelRatio(dpr);
+
+    auto tile = [&](int x, int y, int tw, int th) {
+        auto t = KWindowShadowTile::Ptr::create();
+        QImage part = image.copy(qRound(x * dpr), qRound(y * dpr), qRound(tw * dpr), qRound(th * dpr));
+        part.setDevicePixelRatio(dpr);
+        t->setImage(part);
+        return t;
+    };
+    const int cx = pad.left() + r; // coluna do meio
+    const int cy = pad.top() + r;  // linha do meio
+    shadow->setTopLeftTile(tile(0, 0, cx, cy));
+    shadow->setTopTile(tile(cx, 0, 1, pad.top()));
+    shadow->setTopRightTile(tile(cx + 1, 0, w - cx - 1, cy));
+    shadow->setRightTile(tile(pad.left() + inner, cy, pad.right(), 1));
+    shadow->setBottomRightTile(tile(cx + 1, cy + 1, w - cx - 1, h - cy - 1));
+    shadow->setBottomTile(tile(cx, pad.top() + inner, 1, pad.bottom()));
+    shadow->setBottomLeftTile(tile(0, cy + 1, cx, h - cy - 1));
+    shadow->setLeftTile(tile(0, cy, pad.left(), 1));
+    shadow->setPadding(pad);
+}
+
 const GenericField *findField(const QString &key)
 {
     for (const GenericField &f : genericFields()) {
@@ -106,6 +197,7 @@ struct SettingsBackend::Private {
     QStringList deviceIds;
     QStringList outputNames;
     QStringList outputIds;
+    QString shortcutText;
 
     /**
      * Rascunho da tela. O QML escreve aqui; só o Aplicar leva para o
@@ -266,6 +358,16 @@ bool SettingsBackend::isDirty() const
 
 int SettingsBackend::revision() const { return d->revision; }
 QString SettingsBackend::version() const { return QStringLiteral(SURR_VERSION_STRING); }
+QString SettingsBackend::shortcutText() const { return d->shortcutText; }
+
+void SettingsBackend::setShortcutText(const QString &text)
+{
+    if (text == d->shortcutText) {
+        return;
+    }
+    d->shortcutText = text;
+    Q_EMIT shortcutTextChanged();
+}
 
 QVariant SettingsBackend::v(const QString &key, int) const
 {
@@ -416,6 +518,23 @@ void SettingsBackend::configureShortcut()
         QStringLiteral("br.com.cepify.Surr.Control"), QStringLiteral("configureShortcut"));
     QDBusConnection::sessionBus().call(message, QDBus::NoBlock);
     setStatus(QStringLiteral("Abrindo os atalhos do sistema…"));
+}
+
+void SettingsBackend::refreshShortcut()
+{
+    // O "Pause" é só a sugestão inicial: o usuário pode ter trocado a tecla nas
+    // Configurações do Plasma, e só o daemon (dono da sessão do portal) sabe a
+    // de agora. Assíncrono, como o resto da janela: sem daemon, a resposta é um
+    // erro e a tecla desenhada simplesmente não aparece — nunca um palpite.
+    QDBusMessage message = QDBusMessage::createMethodCall(
+        QStringLiteral(SURR_APP_ID), QStringLiteral("/Control"),
+        QStringLiteral("br.com.cepify.Surr.Control"), QStringLiteral("triggerDescription"));
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusPendingReply<QString> reply = *w;
+        setShortcutText(reply.isError() ? QString() : reply.value().trimmed());
+    });
 }
 
 void SettingsBackend::apply()
@@ -575,6 +694,18 @@ SettingsWindow::SettingsWindow(QObject *parent, const QString &initialPage) : QO
     // instantâneos da F2.3).
     m_view->resize(980, 700);
     m_view->setMinimumSize(QSize(760, 520));
+    // Sem a moldura do sistema: a barra de título do Breeze destoava do
+    // visual. O QML faz as vezes dela (arrastar, clique duplo, botões, bordas
+    // de redimensionar); a sombra é a do KWindowShadow, abaixo.
+    m_view->setFlags(m_view->flags() | Qt::FramelessWindowHint);
+    // Fundo com transparência: a barra lateral deixa ver o papel de parede
+    // desfocado pelo KWin (ver updateBlur). O formato com alfa precisa vir
+    // antes de a janela existir; o QML pinta todas as áreas, então sem o
+    // efeito nada fica transparente de verdade.
+    QSurfaceFormat format = m_view->format();
+    format.setAlphaBufferSize(8);
+    m_view->setFormat(format);
+    m_view->setColor(Qt::transparent);
     // Os componentes do Kirigami Addons chamam i18n()/i18ndc() no QML; sem o
     // contexto de tradução do KDE eles dão ReferenceError (medido pela
     // ferramenta de instantâneos, no campo de senha).
@@ -603,6 +734,22 @@ SettingsWindow::SettingsWindow(QObject *parent, const QString &initialPage) : QO
     // janela é uma QQuickView, que usa um QQmlEngine simples: sem esta
     // conexão, OK e Cancelar não fechariam nada.
     connect(m_view->engine(), &QQmlEngine::quit, qApp, &QCoreApplication::quit);
+
+    // A região desfocada acompanha a altura da janela, e a disponibilidade do
+    // efeito é relida a cada ativação: o usuário pode ligar ou desligar o
+    // "Desfoque" do KWin com a janela aberta.
+    connect(m_view, &QWindow::heightChanged, this, &SettingsWindow::updateBlur);
+    connect(m_view, &QWindow::widthChanged, this, &SettingsWindow::updateBlur);
+    connect(m_view, &QWindow::activeChanged, this, &SettingsWindow::updateBlur);
+    // Maximizada, a janela encosta nas bordas da tela: cantos retos, sem
+    // sombra, e o desfoque vira um retângulo.
+    connect(m_view, &QWindow::windowStateChanged, this, &SettingsWindow::updateBlur);
+    connect(m_view, &QWindow::windowStateChanged, this, &SettingsWindow::updateShadow);
+    // A barra lateral acompanha a fonte do sistema (gridUnit): mudar a fonte
+    // com a janela aberta muda a largura, e a região desfocada vai junto.
+    if (QQuickItem *root = m_view->rootObject()) {
+        QQmlProperty(root, QStringLiteral("sidebarWidth")).connectNotifySignal(this, SLOT(updateBlur()));
+    }
 }
 
 SettingsWindow::~SettingsWindow() { delete m_view; }
@@ -611,6 +758,54 @@ void SettingsWindow::show()
 {
     m_view->show();
     m_view->requestActivate();
+    updateBlur();
+    updateShadow();
+}
+
+void SettingsWindow::updateShadow()
+{
+    const bool plain = m_view->windowStates() & (Qt::WindowMaximized | Qt::WindowFullScreen);
+    if (plain || !m_view->isVisible()) {
+        if (m_shadow) {
+            m_shadow->destroy();
+        }
+        return;
+    }
+    if (m_shadow && m_shadow->isCreated()) {
+        return;
+    }
+    if (!m_shadow) {
+        m_shadow = new KWindowShadow(this);
+        attachShadowTiles(m_shadow, m_view->devicePixelRatio());
+        m_shadow->setWindow(m_view);
+    }
+    // Sem compositor que desenhe sombras de cliente, a janela só fica sem
+    // sombra; nada além disso muda.
+    if (!m_shadow->create()) {
+        qCDebug(SURR_UI) << "sombra da janela indisponível neste compositor";
+    }
+}
+
+void SettingsWindow::updateBlur()
+{
+    QQuickItem *root = m_view->rootObject();
+    if (!root || !m_view->isVisible()) {
+        return;
+    }
+    // O KWin só anuncia o protocolo de desfoque com o efeito ligado; sem ele
+    // (ou no X11 sem compositor), a barra lateral fica opaca, como antes.
+    const bool available = KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
+    if (root->property("translucentSidebar").toBool() != available) {
+        qCDebug(SURR_UI) << "desfoque atrás da barra lateral:" << (available ? "ligado" : "desligado");
+    }
+    root->setProperty("translucentSidebar", available);
+    const int sidebarWidth = root->property("sidebarWidth").toInt();
+    const bool plain = m_view->windowStates() & (Qt::WindowMaximized | Qt::WindowFullScreen);
+    // Só a barra lateral, com os cantos da esquerda arredondados como a janela:
+    // desfoque passando do canto apareceria como um quadrado fosco.
+    const QRect area(0, 0, sidebarWidth, m_view->height());
+    KWindowEffects::enableBlurBehind(m_view, available,
+                                     plain ? QRegion(area) : roundedRegion(area, kWindowRadius, true, false));
 }
 
 } // namespace surr

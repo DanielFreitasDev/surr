@@ -104,7 +104,9 @@ O Wayland não deixa simular a tecla Pause, então nenhum script vai testar isto
       diálogo do KDE e usá-lo.
 - [ ] Ouvir uma gravação no Histórico e reconhecer a minha voz.
 - [ ] Transcrever um arquivo pela janela (arrastar e soltar).
-- [ ] A janela nova é bonita e clara para mim, nos temas claro e escuro.
+- [x] **A janela nova é bonita e clara para mim, nos temas claro e escuro.**
+      *Confirmado por mim em 2026-12-01 ("gostei", ao testar o PR #3), com um
+      pedido só: tirar a barra de título do sistema — feito na 0.3.0.*
 - [ ] As palavras personalizadas acertam os nomes que eu dito.
 - [ ] **Pós-processamento com os provedores que precisam de chave** (Anthropic,
       OpenAI, OpenRouter, Groq, Moonshot, Z.ai, DeepSeek, Gemini, Mistral, xAI,
@@ -206,6 +208,13 @@ O congelamento continua valendo.
 
 Em 2026-12-01 o escopo passou a incluir a distribuição por `.deb`, publicada
 como revisão de pacote da 0.2.1 por pedido explícito do Daniel.
+
+Atualizado para a 0.3.0 em 2026-12-01, por pedido explícito do Daniel ("a tela
+de configurações visualmente estou achando muito feia"): a janela de
+configurações ganhou visual próprio — a identidade do banner, controles
+próprios, sem a barra de título do sistema, com o desfoque do KWin na barra
+lateral —, sem tirar nenhuma opção. Entrou junto a correção do aviso de modelo
+avulso no log. O congelamento continua valendo.
 
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).
