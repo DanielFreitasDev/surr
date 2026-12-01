@@ -207,5 +207,11 @@ O congelamento continua valendo.
 Em 2026-12-01 o escopo passou a incluir a distribuição por `.deb`, publicada
 como revisão de pacote da 0.2.1 por pedido explícito do Daniel.
 
+Em 2026-12-01, também por pedido explícito do Daniel ("a tela de configurações
+visualmente estou achando muito feia"), a janela de configurações ganhou visual
+próprio — a identidade do banner, controles próprios, desfoque do KWin na barra
+lateral —, sem tirar nenhuma opção. O item "A janela nova é bonita e clara para
+mim" continua sendo dele para marcar. O congelamento continua valendo.
+
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).
