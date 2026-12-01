@@ -7,6 +7,7 @@
 #                       [--model <id>] [--accelerator auto|gpu|cpu] [--daemon-real]
 #                       [--post-process] [--keep] [--expect <resultado>]
 #                       [--set Grupo/chave=valor]... [--readonly-history]
+#                       [--cancel-after <segundos>]
 #
 # O que faz:
 #   1. monta um microfone virtual (saída falsa + monitor remapeado como fonte);
@@ -39,6 +40,7 @@ KEEP=0
 EXPECT=""
 EXTRA=()
 RO_HISTORY=0
+CANCEL_AFTER=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --bin) BIN="$2"; shift ;;
@@ -52,6 +54,7 @@ while [ $# -gt 0 ]; do
         --expect) EXPECT="$2"; shift ;;
         --set) EXTRA+=("$2"); shift ;;
         --readonly-history) RO_HISTORY=1 ;;
+        --cancel-after) CANCEL_AFTER="$2"; shift ;;
         *) echo "opção desconhecida: $1" >&2; exit 2 ;;
     esac
     shift
@@ -160,6 +163,13 @@ sleep 0.4   # a primeira amostra real liga o "gravando"; meio segundo de folga
 pw-cat --playback --target "$SINK" "$CLIP" || exit 1
 sleep 0.3
 "$BIN" "${ALVO[@]}" --stop || exit 1
+# Cancelar no meio da etapa seguinte (transcrição ou refinamento): o ciclo
+# tem de acabar "cancelled", uma vez só, sem colar e sem registro.
+if [ -n "$CANCEL_AFTER" ]; then
+    sleep "$CANCEL_AFTER"
+    "$BIN" "${ALVO[@]}" --status 2>/dev/null | sed 's/^/estado ao cancelar: /'
+    "$BIN" "${ALVO[@]}" --cancel || exit 1
+fi
 
 # --- 4. resultado ------------------------------------------------------------
 RES=""
@@ -170,6 +180,10 @@ for _ in $(seq 1 600); do
 done
 T1=$(date +%s.%N)
 echo "sinal: ${RES:-nenhum}"
+if [ -n "$CANCEL_AFTER" ]; then
+    sleep 2 # uma resposta atrasada do serviço não pode gerar um segundo fim
+    echo "fins de ciclo emitidos: $(grep -c "cycleFinished" "$TMP/sinais.log")"
+fi
 LC_NUMERIC=C printf 'do --start ao fim: %.2f s (inclui tocar o clipe)\n' "$(echo "$T1 - $T0" | bc)"
 if [ "$REAL" -eq 0 ]; then
     grep -E "surr\.(app|engine)" "$TMP/surr.log" | grep -vE "carteira|proxy" | tail -8

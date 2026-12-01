@@ -40,6 +40,8 @@ private Q_SLOTS:
     void postProcessFailureDeliversOriginal();
     void postProcessEmptyDeliversOriginal();
     void cancelDuringPostProcess();
+    void cancelAnsweredSynchronouslyNeverDelivers();
+    void shutdownAnsweredSynchronouslyNeverDelivers();
     void pressDuringPostProcessIsIgnored();
     void postProcessAlwaysAppliesToKeyCycles();
     void postProcessShortcutRequestsRefinement();
@@ -194,6 +196,36 @@ void DictationStateMachineStagesTest::cancelDuringPostProcess()
     QCOMPARE(cancelLlm.count(), 1);
     QCOMPARE(m->state(), State::Idle);
     m->onPostProcessFinished(QStringLiteral("tarde demais"));
+    QCOMPARE(delivery.count(), 0);
+}
+
+// Regressão (revisão da 0.2): o LlmClient responde ao cancelamento na hora,
+// dentro do próprio sinal. Se a máquina ainda estivesse em PostProcessing, a
+// "falha" levaria à entrega do texto que o usuário acabou de cancelar.
+void DictationStateMachineStagesTest::cancelAnsweredSynchronouslyNeverDelivers()
+{
+    QSignalSpy delivery(m, &DictationStateMachine::deliveryRequested);
+    QSignalSpy aborted(m, &DictationStateMachine::cycleAborted);
+    driveToPostProcessing();
+    const auto c = connect(m, &DictationStateMachine::postProcessCancelRequested, this,
+                           [this] { m->onPostProcessFailed(QStringLiteral("cancelado")); });
+    m->cancel();
+    disconnect(c);
+    QCOMPARE(delivery.count(), 0);
+    QCOMPARE(m->state(), State::Idle);
+    QCOMPARE(aborted.count(), 1);
+    QCOMPARE(aborted.at(0).at(1).value<DictationStateMachine::AbortReason>(),
+             DictationStateMachine::AbortReason::Cancelled);
+}
+
+void DictationStateMachineStagesTest::shutdownAnsweredSynchronouslyNeverDelivers()
+{
+    QSignalSpy delivery(m, &DictationStateMachine::deliveryRequested);
+    driveToPostProcessing();
+    const auto c = connect(m, &DictationStateMachine::postProcessCancelRequested, this,
+                           [this] { m->onPostProcessFailed(QStringLiteral("cancelado")); });
+    m->requestShutdown();
+    disconnect(c);
     QCOMPARE(delivery.count(), 0);
 }
 
