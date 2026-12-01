@@ -38,8 +38,11 @@ Field {
             control.forceActiveFocus()
         }
     }
+    // `sequences`, não `sequence`: fora do tema do KDE (o contêiner do CI), a
+    // tecla padrão "Buscar" tem mais de uma combinação, e `sequence` liga só
+    // uma e avisa no log.
     Shortcut {
-        sequence: StandardKey.Find
+        sequences: [StandardKey.Find]
         onActivated: control.forceActiveFocus()
     }
 }
