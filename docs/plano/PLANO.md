@@ -712,7 +712,7 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
   fala. Chaves novas: serviço `local`, modelo, acelerador, threads, minutos até
   descarregar. **Prova:** testes com o motor falso;
   `surr-probe-transcribe <wav> local` com modelo real.
-- [ ] **F4.6** Descarregar o modelo depois de 5 minutos ocioso (configurável;
+- [x] **F4.6** Descarregar o modelo depois de 5 minutos ocioso (configurável;
   nunca durante gravação ou transcrição). **Prova:** `nvidia-smi` antes e depois.
 - [ ] **F4.7 (P0)** Opção "Local" na página Transcrição e página "Modelos
   locais": nome,
@@ -722,7 +722,7 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
 
 ### F5 — Ciclo do ditado: controle externo, modos, VAD e cancelamento
 
-- [ ] **F5.1 (P0)** Máquina de estados: estado novo de análise (VAD) e de
+- [x] **F5.1 (P0)** Máquina de estados: estado novo de análise (VAD) e de
   pós-processamento (usado na F8); motivo novo "sem fala"; modos do atalho
   `Hold` (padrão), `Toggle` e `Hybrid` (toque curto trava a gravação, segurar
   grava enquanto segura); eventos externos de iniciar, parar, alternar e cancelar.
@@ -735,10 +735,10 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
   abertura e o fechamento) passam **sem nenhuma alteração** em
   `tests/DictationStateMachineTest.cpp`; os casos novos vão em arquivo de teste
   novo, um para cada corrida nova.
-- [ ] **F5.2 (P0)** VAD no ciclo (D5), para Groq, Whisper próprio e Local.
+- [x] **F5.2 (P0)** VAD no ciclo (D5), para Groq, Whisper próprio e Local.
   Sem fala: a cápsula avisa e nenhum serviço é chamado. Falha do VAD: segue com o
   áudio inteiro. **Prova:** testes dos três caminhos, com o motor falso.
-- [ ] **F5.3 (P0)** Controle externo (D11): métodos em `/Control`, um sinal de
+- [x] **F5.3 (P0)** Controle externo (D11): métodos em `/Control`, um sinal de
   "ciclo terminou" com o resultado, e as opções de linha de comando.
   **Atenção ao `main.cpp`:** hoje uma segunda execução do `surr` cai no
   `KDBusService::Unique` e abre as Configurações; e, sem daemon rodando, ela
@@ -748,11 +748,11 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
   saem com código 3, sem subir nada. **Prova:** teste de integração na instância
   de teste; e `surr --instance vazio --status`, sem daemon com esse nome,
   devolvendo 3 sem deixar processo.
-- [ ] **F5.4 (P0)** Atalhos opcionais, desligados por padrão: "ditar com
+- [x] **F5.4 (P0)** Atalhos opcionais, desligados por padrão: "ditar com
   pós-processamento" e "cancelar". Só entram no `BindShortcuts` quando ligados.
   **Prova:** teste que compara a lista enviada ao portal, com tudo desligado, com
   a da 0.1.0: idênticas.
-- [ ] **F5.5 (P0)** Instância de teste isolada (§3.2) e `tools/e2e/ditado.sh`:
+- [x] **F5.5 (P0)** Instância de teste isolada (§3.2) e `tools/e2e/ditado.sh`:
   microfone virtual montado como manda a D12, clipe do FLEURS, `--start`, áudio,
   `--stop`, sinal de fim, e limpeza garantida por `trap`.
   **Prova:** ciclo completo com o serviço Local; o texto do histórico com erro de
@@ -767,16 +767,16 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
 
 ### F6 — Histórico
 
-- [ ] **F6.1 (P0)** `surr_store`: esquema do Apêndice D, migrações por
+- [x] **F6.1 (P0)** `surr_store`: esquema do Apêndice D, migrações por
   `PRAGMA user_version`, modo WAL, `busy_timeout` de 5 s, consultas sempre
   parametrizadas, banco com permissão `0600` em diretório `0700`. **Prova:**
   testes de criação do zero, migração, duas conexões concorrentes, e banco de
   versão futura aberto sem corromper.
-- [ ] **F6.2 (P0)** Gravações em `~/.local/share/surr/recordings/` (`0600`).
+- [x] **F6.2 (P0)** Gravações em `~/.local/share/surr/recordings/` (`0600`).
   Retenção separada: texto por 365 dias; áudio por 30 dias ou até 1 GB, o que vier
   primeiro; favoritos isentos; opção "nunca apagar". Limpeza fora do ditado.
   **Prova:** testes com relógio controlado.
-- [ ] **F6.3 (P0)** Todo ciclo que capturou áudio vira registro, inclusive
+- [x] **F6.3 (P0)** Todo ciclo que capturou áudio vira registro, inclusive
   transcrição que falhou (com o áudio guardado, para retranscrever) e "sem fala".
   **Erro do histórico nunca derruba o ditado.** "Pausar histórico" na bandeja. Com
   o histórico desligado, o comportamento é o da 0.1.0: áudio apagado após o envio.
@@ -788,7 +788,7 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
   modelo de dados.
 - [ ] **F6.5** Bandeja: "Copiar última transcrição" e "Histórico…". **Prova:**
   teste do menu.
-- [ ] **F6.6** Sonda `surr-probe-history` (contagem, último registro), para
+- [x] **F6.6** Sonda `surr-probe-history` (contagem, último registro), para
   provas que não dependam do `sqlite3`. **Prova:** saída da sonda.
 
 ### F7 — Texto: palavras personalizadas, hesitações e guardas
