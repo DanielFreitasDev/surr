@@ -95,3 +95,8 @@ ecm_add_test(ShortcutListTest.cpp
 ecm_add_test(HistoryStoreTest.cpp
     TEST_NAME historystore
     LINK_LIBRARIES surr_store Qt6::Sql Qt6::Test)
+
+# 0.2: etapas de texto, palavras personalizadas (conjunto fixo) e o gancho.
+ecm_add_test(TextPipelineTest.cpp
+    TEST_NAME textpipeline
+    LINK_LIBRARIES surr_core Qt6::Test)
