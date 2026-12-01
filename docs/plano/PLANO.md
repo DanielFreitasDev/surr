@@ -574,39 +574,39 @@ contrato (F11) desatualizado em relação ao que foi entregue.
   gerado a partir da tag: chaves do `surrrc` com seus padrões, opções de linha de
   comando, métodos D-Bus exportados e nomes dos casos de teste. É a base do check
   `contrato-preservado`. **Prova:** o arquivo e o comando que o gerou.
-- [ ] **F0.8** `.gitignore` cobre modelos, gravações, bancos e temporários do
+- [x] **F0.8** `.gitignore` cobre modelos, gravações, bancos e temporários do
   plano. Commit deste plano e push do branch. **Prova:** `git log`, `git status`.
 
 ### F1 — Guias, contexto e contrato descongelado
 
 Só documentação. Commits separados dos de código.
 
-- [ ] **F1.1** Ler os guias da §3.8 e anotar no `DIARIO.md` as regras que mudam o
+- [x] **F1.1** Ler os guias da §3.8 e anotar no `DIARIO.md` as regras que mudam o
   que o projeto fazia. **Prova:** a anotação.
-- [ ] **F1.2 (P0)** `AGENTS.md` na raiz, em pt-BR (a convenção de idioma do
+- [x] **F1.2 (P0)** `AGENTS.md` na raiz, em pt-BR (a convenção de idioma do
   projeto prevalece sobre o padrão do guia), com 60 a 140 linhas: propósito,
   comandos **executados** nesta sessão, convenções e restrições que hoje estão no
   `CLAUDE.md` (sem mudar o sentido), ponteiros para os guias com caminho real, o
   bloco portátil de aprendizado do CONTEXT §2.5 e a regra de commits da §3.6.
   **Prova:** `wc -l`; cada comando citado com saída ou marcado "não verificado".
-- [ ] **F1.3 (P0)** `CLAUDE.md` vira ponte: `@AGENTS.md`, `@LEARNING.md` e só o
+- [x] **F1.3 (P0)** `CLAUDE.md` vira ponte: `@AGENTS.md`, `@LEARNING.md` e só o
   que for específico do Claude Code. **Prova:** os dois importes resolvem; não há
   regra duplicada entre os dois arquivos.
-- [ ] **F1.4 (P0)** Migrar o `LEARNING.md` (964 linhas, 21 entradas) para um
+- [x] **F1.4 (P0)** Migrar o `LEARNING.md` (964 linhas, 21 entradas) para um
   índice com menos de 200 linhas e um arquivo por entrada em
   `docs/learning/<categoria>-<slug>.md`, com o cabeçalho do CONTEXT §3.3,
   **preservando data, texto, evidência e motivo**. Corrigir a referência morta ao
   `PROMPT_DE_VERIFICACAO.md`. Atualizar a entrada "o projeto está CONGELADO".
   **Prova:** script que confere 21 entradas antes e 21 depois, todos os links do
   índice resolvendo e `wc -l LEARNING.md` abaixo de 200.
-- [ ] **F1.5 (P0)** `ACEITACAO.md`: a linha "CONGELADO em d645df9" dá lugar a
+- [x] **F1.5 (P0)** `ACEITACAO.md`: a linha "CONGELADO em d645df9" dá lugar a
   "DESCONGELADO em 2026-11-30 por pedido explícito do Daniel (plano 0.2)". Em
   "NÃO faz parte", saem "outro provider" e "pós-processamento". O resto do
   contrato é reescrito na F11. **Prova:** `git diff` do arquivo.
-- [ ] **F1.6** Verificação do CONTEXT §4.5 (estática; a de execução, com
+- [x] **F1.6** Verificação do CONTEXT §4.5 (estática; a de execução, com
   `claude -p` e prazo de 2 minutos, se der). **Prova:** o resultado, ou "não
   exercitada" com o motivo.
-- [ ] **F1.7 (P0)** Memória do pedido, para ele não se perder entre sessões:
+- [x] **F1.7 (P0)** Memória do pedido, para ele não se perder entre sessões:
   1. `docs/plano/PEDIDO.md` já existe e é a fonte: não o reescreva, só preencha a
      coluna de situação no fechamento (F12.6);
   2. `AGENTS.md` ganha a seção curta "Como o Daniel quer que se trabalhe aqui",
