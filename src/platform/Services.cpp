@@ -75,6 +75,11 @@ PostProcessConfig postProcessConfig(Settings &settings, SecretStore &secrets)
     // trocar a chave.
     secrets.refresh();
     c.apiKey = secrets.read(SecretStore::llmKeyName(c.providerId));
+    // A Groq do pós-processamento aceita a mesma chave da transcrição: sem
+    // chave própria, vale a que o usuário já salvou (como a sonda faz).
+    if (c.apiKey.isEmpty() && c.providerId == QLatin1String("groq")) {
+        c.apiKey = secrets.groqApiKey();
+    }
     const QString promptId = settings.postProcessPrompt();
     c.promptName = promptId;
     c.promptText = settings.userPromptText(promptId);
