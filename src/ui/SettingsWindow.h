@@ -53,6 +53,9 @@ class SettingsBackend : public QObject
     /// `backend.v(chave, backend.revision)` se reavaliam por ela.
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     Q_PROPERTY(QString version READ version CONSTANT)
+    /// O atalho que o portal registrou de fato ("Pause", "Ctrl+Alt+D"),
+    /// perguntado ao daemon. Vazio enquanto não há resposta ou sem daemon.
+    Q_PROPERTY(QString shortcutText READ shortcutText NOTIFY shortcutTextChanged)
 
 public:
     explicit SettingsBackend(QObject *parent = nullptr);
@@ -95,6 +98,7 @@ public:
     bool isDirty() const;
     int revision() const;
     QString version() const;
+    QString shortcutText() const;
 
     /**
      * Rascunho genérico das chaves da 0.2 (Apêndice F.1), por "Grupo/chave".
@@ -115,6 +119,8 @@ public:
     Q_INVOKABLE void authorizePaste();
     /// Abre a tela do sistema para trocar o atalho.
     Q_INVOKABLE void configureShortcut();
+    /// Pergunta ao daemon, sem bloquear, qual é o atalho registrado.
+    Q_INVOKABLE void refreshShortcut();
     /// Grava o rascunho, sincroniza o arquivo e avisa o daemon (botão Aplicar).
     Q_INVOKABLE void apply();
     /// Igual ao apply, e fecha a janela quando o daemon confirmar (botão OK).
@@ -136,6 +142,12 @@ Q_SIGNALS:
     void secretsChanged();
     void statusChanged();
     void dirtyChanged();
+    void shortcutTextChanged();
+
+private Q_SLOTS:
+    /// Resposta do daemon ao refreshShortcut (e porta de entrada da
+    /// ferramenta de instantâneos, que não fala com o daemon).
+    void setShortcutText(const QString &text);
 
 private:
     void setStatus(const QString &message);
@@ -164,6 +176,10 @@ public:
     void show();
     /// Para a ferramenta de instantâneos.
     QQuickView *view() const { return m_view; }
+
+private Q_SLOTS:
+    /// Liga (ou desliga) o desfoque do compositor atrás da barra lateral.
+    void updateBlur();
 
 private:
     QQuickView *m_view = nullptr;

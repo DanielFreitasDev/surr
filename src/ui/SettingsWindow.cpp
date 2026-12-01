@@ -13,6 +13,7 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QTimer>
 #include <QGuiApplication>
 #include <QNetworkAccessManager>
@@ -21,7 +22,12 @@
 #include <QQuickView>
 
 #include <KLocalizedContext>
+#include <KWindowEffects>
 #include <QDir>
+#include <QQmlProperty>
+#include <QQuickItem>
+#include <QRegion>
+#include <QSurfaceFormat>
 #include <QTemporaryFile>
 
 #include <functional>
@@ -106,6 +112,7 @@ struct SettingsBackend::Private {
     QStringList deviceIds;
     QStringList outputNames;
     QStringList outputIds;
+    QString shortcutText;
 
     /**
      * Rascunho da tela. O QML escreve aqui; só o Aplicar leva para o
@@ -266,6 +273,16 @@ bool SettingsBackend::isDirty() const
 
 int SettingsBackend::revision() const { return d->revision; }
 QString SettingsBackend::version() const { return QStringLiteral(SURR_VERSION_STRING); }
+QString SettingsBackend::shortcutText() const { return d->shortcutText; }
+
+void SettingsBackend::setShortcutText(const QString &text)
+{
+    if (text == d->shortcutText) {
+        return;
+    }
+    d->shortcutText = text;
+    Q_EMIT shortcutTextChanged();
+}
 
 QVariant SettingsBackend::v(const QString &key, int) const
 {
@@ -416,6 +433,23 @@ void SettingsBackend::configureShortcut()
         QStringLiteral("br.com.cepify.Surr.Control"), QStringLiteral("configureShortcut"));
     QDBusConnection::sessionBus().call(message, QDBus::NoBlock);
     setStatus(QStringLiteral("Abrindo os atalhos do sistema…"));
+}
+
+void SettingsBackend::refreshShortcut()
+{
+    // O "Pause" é só a sugestão inicial: o usuário pode ter trocado a tecla nas
+    // Configurações do Plasma, e só o daemon (dono da sessão do portal) sabe a
+    // de agora. Assíncrono, como o resto da janela: sem daemon, a resposta é um
+    // erro e a tecla desenhada simplesmente não aparece — nunca um palpite.
+    QDBusMessage message = QDBusMessage::createMethodCall(
+        QStringLiteral(SURR_APP_ID), QStringLiteral("/Control"),
+        QStringLiteral("br.com.cepify.Surr.Control"), QStringLiteral("triggerDescription"));
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusPendingReply<QString> reply = *w;
+        setShortcutText(reply.isError() ? QString() : reply.value().trimmed());
+    });
 }
 
 void SettingsBackend::apply()
@@ -575,6 +609,14 @@ SettingsWindow::SettingsWindow(QObject *parent, const QString &initialPage) : QO
     // instantâneos da F2.3).
     m_view->resize(980, 700);
     m_view->setMinimumSize(QSize(760, 520));
+    // Fundo com transparência: a barra lateral deixa ver o papel de parede
+    // desfocado pelo KWin (ver updateBlur). O formato com alfa precisa vir
+    // antes de a janela existir; o QML pinta todas as áreas, então sem o
+    // efeito nada fica transparente de verdade.
+    QSurfaceFormat format = m_view->format();
+    format.setAlphaBufferSize(8);
+    m_view->setFormat(format);
+    m_view->setColor(Qt::transparent);
     // Os componentes do Kirigami Addons chamam i18n()/i18ndc() no QML; sem o
     // contexto de tradução do KDE eles dão ReferenceError (medido pela
     // ferramenta de instantâneos, no campo de senha).
@@ -603,6 +645,18 @@ SettingsWindow::SettingsWindow(QObject *parent, const QString &initialPage) : QO
     // janela é uma QQuickView, que usa um QQmlEngine simples: sem esta
     // conexão, OK e Cancelar não fechariam nada.
     connect(m_view->engine(), &QQmlEngine::quit, qApp, &QCoreApplication::quit);
+
+    // A região desfocada acompanha a altura da janela, e a disponibilidade do
+    // efeito é relida a cada ativação: o usuário pode ligar ou desligar o
+    // "Desfoque" do KWin com a janela aberta.
+    connect(m_view, &QWindow::heightChanged, this, &SettingsWindow::updateBlur);
+    connect(m_view, &QWindow::widthChanged, this, &SettingsWindow::updateBlur);
+    connect(m_view, &QWindow::activeChanged, this, &SettingsWindow::updateBlur);
+    // A barra lateral acompanha a fonte do sistema (gridUnit): mudar a fonte
+    // com a janela aberta muda a largura, e a região desfocada vai junto.
+    if (QQuickItem *root = m_view->rootObject()) {
+        QQmlProperty(root, QStringLiteral("sidebarWidth")).connectNotifySignal(this, SLOT(updateBlur()));
+    }
 }
 
 SettingsWindow::~SettingsWindow() { delete m_view; }
@@ -611,6 +665,24 @@ void SettingsWindow::show()
 {
     m_view->show();
     m_view->requestActivate();
+    updateBlur();
+}
+
+void SettingsWindow::updateBlur()
+{
+    QQuickItem *root = m_view->rootObject();
+    if (!root || !m_view->isVisible()) {
+        return;
+    }
+    // O KWin só anuncia o protocolo de desfoque com o efeito ligado; sem ele
+    // (ou no X11 sem compositor), a barra lateral fica opaca, como antes.
+    const bool available = KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
+    if (root->property("translucentSidebar").toBool() != available) {
+        qCDebug(SURR_UI) << "desfoque atrás da barra lateral:" << (available ? "ligado" : "desligado");
+    }
+    root->setProperty("translucentSidebar", available);
+    const int sidebarWidth = root->property("sidebarWidth").toInt();
+    KWindowEffects::enableBlurBehind(m_view, available, QRegion(0, 0, sidebarWidth, m_view->height()));
 }
 
 } // namespace surr

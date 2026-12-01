@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import org.kde.kirigamiaddons.formcard as FormCard
+import "../components"
+import "../components/Brand.js" as Brand
 
 /*
  * Pós-processamento: um LLM limpa a transcrição antes da colagem. Liga-se,
@@ -24,16 +25,15 @@ SurrPage {
         return null
     }
 
-    FormCard.FormHeader { title: "Quando usar" }
-    FormCard.FormCard {
-        FormCard.FormSwitchDelegate {
+    SectionTitle { title: "Quando usar" }
+    Card {
+        SwitchRow {
             text: "Ligar o pós-processamento"
             description: "Com ele ligado, o atalho opcional \"Ditar com pós-processamento\" passa o texto pelo modelo."
             checked: backend.v("PostProcess/enabled", backend.revision)
             onToggled: backend.setV("PostProcess/enabled", checked)
         }
-        FormCard.FormDelegateSeparator {}
-        FormCard.FormSwitchDelegate {
+        SwitchRow {
             text: "Em todo ditado"
             description: "Também no atalho normal. Cada ditado fica uns segundos mais lento."
             enabled: backend.v("PostProcess/enabled", backend.revision)
@@ -42,105 +42,136 @@ SurrPage {
         }
     }
 
-    FormCard.FormHeader { title: "Provedor" }
-    FormCard.FormCard {
-        NoWheelComboBox {
-            id: providerCombo
-            text: "Provedor"
-            textRole: "label"
-            valueRole: "id"
-            model: [{ id: "", label: "Escolha…" }].concat(post.providers.map(function (p) {
-                return { id: p.id, label: p.name + (p.local ? " (neste computador)" : "") }
-            }))
-            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.providerId))
-            onActivated: {
-                backend.setV("PostProcess/provider", currentValue)
-                post.listModels(currentValue)
-            }
+    SectionTitle { title: "Provedor" }
+    Card {
+        SettingRow {
             description: page.profile && page.profile.local
                 ? "Roda no seu computador: o texto não sai da máquina. O servidor precisa estar aberto."
                 : "O texto da transcrição vai para esse serviço. O áudio, nunca."
-        }
-        FormCard.FormDelegateSeparator { visible: page.profile !== null }
-        FormCard.FormTextFieldDelegate {
-            visible: page.profile !== null
-            label: "Endereço"
-            text: page.providerId === "" ? "" : backend.v("PostProcess." + page.providerId + "/baseUrl", backend.revision)
-            placeholderText: page.profile ? (page.profile.baseUrl !== "" ? page.profile.baseUrl : "https://…/v1") : ""
-            onTextEdited: backend.setV("PostProcess." + page.providerId + "/baseUrl", text)
-        }
-        FormCard.FormDelegateSeparator { visible: page.profile !== null }
-        FormCard.FormTextFieldDelegate {
-            id: keyField
-            visible: page.profile !== null
-            label: page.profile && !page.profile.needsKey ? "Chave (opcional)" : "Chave de API"
-            echoMode: TextInput.Password
-            placeholderText: post.hasKey(page.providerId, post.keysRevision) ? "•••••••• (salva no KWallet)" : "cole a chave aqui"
-        }
-        FormCard.FormButtonDelegate {
-            visible: page.profile !== null && keyField.text !== ""
-            icon.name: "document-save"
-            text: "Salvar a chave"
-            onClicked: { post.saveKey(page.providerId, keyField.text); keyField.text = "" }
-        }
-        FormCard.FormButtonDelegate {
-            visible: page.profile !== null && keyField.text === "" && post.hasKey(page.providerId, post.keysRevision)
-            icon.name: "edit-delete"
-            text: "Remover a chave"
-            onClicked: post.clearKey(page.providerId)
-        }
-        FormCard.FormDelegateSeparator { visible: page.profile !== null }
-        FormCard.FormComboBoxDelegate {
-            id: modelCombo
-            visible: page.profile !== null
-            text: "Modelo"
-            editable: true
-            model: post.models
-            Component.onCompleted: editText = backend.v("PostProcess." + page.providerId + "/model", 0)
-            Connections {
-                target: page
-                function onProviderIdChanged() {
-                    modelCombo.editText = page.providerId === "" ? "" : backend.v("PostProcess." + page.providerId + "/model", 0)
+            below: Select {
+                id: providerCombo
+                textRole: "label"
+                valueRole: "id"
+                model: [{ id: "", label: "Escolha…" }].concat(post.providers.map(function (p) {
+                    return { id: p.id, label: p.name + (p.local ? " (neste computador)" : "") }
+                }))
+                Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.providerId))
+                onActivated: {
+                    backend.setV("PostProcess/provider", currentValue)
+                    post.listModels(currentValue)
                 }
+                Accessible.name: "Provedor"
             }
-            onEditTextChanged: if (page.providerId !== "") backend.setV("PostProcess." + page.providerId + "/model", editText)
-            onActivated: backend.setV("PostProcess." + page.providerId + "/model", currentText)
-            description: post.modelsError !== "" ? post.modelsError
-                       : (page.profile && page.profile.defaultModel ? "Padrão: " + page.profile.defaultModel + "." : "Escolha na lista ou digite o nome.")
         }
-        FormCard.FormButtonDelegate {
+        SettingRow {
             visible: page.profile !== null
-            icon.name: "view-refresh"
-            text: "Buscar a lista de modelos"
-            onClicked: post.listModels(page.providerId)
+            title: "Endereço"
+            below: Field {
+                text: page.providerId === "" ? "" : backend.v("PostProcess." + page.providerId + "/baseUrl", backend.revision)
+                placeholderText: page.profile ? (page.profile.baseUrl !== "" ? page.profile.baseUrl : "https://…/v1") : ""
+                inputMethodHints: Qt.ImhUrlCharactersOnly
+                onTextEdited: backend.setV("PostProcess." + page.providerId + "/baseUrl", text)
+                Accessible.name: "Endereço"
+            }
+        }
+        SettingRow {
+            visible: page.profile !== null
+            title: page.profile && !page.profile.needsKey ? "Chave (opcional)" : "Chave de API"
+            description: "Gravada na hora em que se clica em salvar, fora do Aplicar."
+            below: [
+                PasswordField {
+                    id: keyField
+                    placeholderText: post.hasKey(page.providerId, post.keysRevision) ? "•••••••• (salva no KWallet)" : "cole a chave aqui"
+                    Accessible.name: page.profile && !page.profile.needsKey ? "Chave (opcional)" : "Chave de API"
+                },
+                Flow {
+                    Layout.fillWidth: true
+                    visible: saveKey.visible || removeKey.visible
+                    spacing: Kirigami.Units.smallSpacing
+                    ActionButton {
+                        id: saveKey
+                        visible: keyField.text !== ""
+                        text: "Salvar a chave"
+                        icon.name: "document-save-symbolic"
+                        tone: "primary"
+                        onClicked: { post.saveKey(page.providerId, keyField.text); keyField.text = "" }
+                    }
+                    ActionButton {
+                        id: removeKey
+                        visible: keyField.text === "" && post.hasKey(page.providerId, post.keysRevision)
+                        text: "Remover a chave"
+                        icon.name: "edit-delete-symbolic"
+                        tone: "danger"
+                        onClicked: post.clearKey(page.providerId)
+                    }
+                }
+            ]
+        }
+        SettingRow {
+            visible: page.profile !== null
+            title: "Modelo"
+            description: page.profile && page.profile.defaultModel ? "Padrão: " + page.profile.defaultModel + "." : "Escolha na lista ou digite o nome."
+            below: [
+                Select {
+                    id: modelCombo
+                    editable: true
+                    model: post.models
+                    Component.onCompleted: editText = backend.v("PostProcess." + page.providerId + "/model", 0)
+                    Connections {
+                        target: page
+                        function onProviderIdChanged() {
+                            modelCombo.editText = page.providerId === "" ? "" : backend.v("PostProcess." + page.providerId + "/model", 0)
+                        }
+                    }
+                    onEditTextChanged: if (page.providerId !== "") backend.setV("PostProcess." + page.providerId + "/model", editText)
+                    onActivated: backend.setV("PostProcess." + page.providerId + "/model", currentText)
+                    Accessible.name: "Modelo"
+                },
+                Banner {
+                    visible: post.modelsError !== ""
+                    tone: "danger"
+                    text: post.modelsError
+                },
+                ActionButton {
+                    text: "Buscar a lista de modelos"
+                    icon.name: "view-refresh-symbolic"
+                    tone: "ghost"
+                    onClicked: post.listModels(page.providerId)
+                }
+            ]
         }
     }
 
-    FormCard.FormHeader { title: "Instrução" }
-    FormCard.FormCard {
-        NoWheelComboBox {
-            id: promptCombo
-            text: "Prompt"
-            textRole: "name"
-            valueRole: "id"
-            model: post.prompts.concat([{ id: "__novo__", name: "Novo prompt…" }])
-            function sync() { currentIndex = Math.max(0, indexOfValue(backend.v("PostProcess/prompt", backend.revision))) }
-            Component.onCompleted: sync()
-            onModelChanged: sync()
-            onActivated: {
-                if (currentValue === "__novo__") {
-                    promptName.text = ""
-                    promptText.text = ""
-                    editor.editingId = ""
-                    editor.visible = true
-                    return
+    SectionTitle { title: "Instrução" }
+    Card {
+        SettingRow {
+            title: "Prompt"
+            description: "O que o modelo faz com a transcrição."
+            below: Select {
+                id: promptCombo
+                textRole: "name"
+                valueRole: "id"
+                model: post.prompts.concat([{ id: "__novo__", name: "Novo prompt…" }])
+                function sync() { currentIndex = Math.max(0, indexOfValue(backend.v("PostProcess/prompt", backend.revision))) }
+                Component.onCompleted: sync()
+                onModelChanged: sync()
+                onActivated: {
+                    if (currentValue === "__novo__") {
+                        promptName.text = ""
+                        promptText.text = ""
+                        editor.editingId = ""
+                        editor.visible = true
+                        return
+                    }
+                    backend.setV("PostProcess/prompt", currentValue)
+                    editor.visible = false
                 }
-                backend.setV("PostProcess/prompt", currentValue)
-                editor.visible = false
+                Accessible.name: "Prompt"
             }
         }
-        FormCard.FormButtonDelegate {
-            icon.name: "document-edit"
+        ActionRow {
+            iconName: "document-edit-symbolic"
+            tint: page.hue[1]
             text: "Ver e editar o prompt"
             visible: !editor.visible
             onClicked: {
@@ -151,96 +182,143 @@ SurrPage {
                 editor.visible = true
             }
         }
-        FormCard.AbstractFormDelegate {
+        SettingRow {
             id: editor
             property string editingId: ""
             visible: false
-            Layout.fillWidth: true
-            background: null
-            contentItem: ColumnLayout {
-                QQC2.TextField {
+            title: editingId === "" ? "Novo prompt" : "Editando o prompt"
+            below: [
+                Field {
                     id: promptName
-                    Layout.fillWidth: true
                     placeholderText: "Nome do prompt"
                     Accessible.name: "Nome do prompt"
-                }
+                },
                 GrowingTextArea {
                     id: promptText
                     Layout.minimumHeight: Kirigami.Units.gridUnit * 10
                     placeholderText: "O que o modelo deve fazer com a transcrição."
                     Accessible.name: "Texto do prompt"
-                }
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    opacity: 0.75
-                    font: Kirigami.Theme.smallFont
+                },
+                HelpText {
                     text: "A transcrição vai em separado, entre marcas, e o modelo é instruído a tratá-la como texto, nunca como ordem. ${output} no prompt quer dizer \"a transcrição\"."
-                }
-                RowLayout {
-                    QQC2.Button {
+                },
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+                    ActionButton {
                         text: "Salvar o prompt"
-                        icon.name: "document-save"
+                        icon.name: "document-save-symbolic"
+                        tone: "primary"
                         enabled: promptText.text.trim() !== "" && promptName.text.trim() !== ""
                         onClicked: {
                             post.savePrompt(editor.editingId, promptName.text, promptText.text)
                             editor.visible = false
                         }
                     }
-                    QQC2.Button {
+                    ActionButton {
                         text: editor.editingId === "" ? "Descartar" : "Voltar ao original"
-                        icon.name: "edit-undo"
+                        icon.name: "edit-undo-symbolic"
+                        tone: "secondary"
                         onClicked: {
                             if (editor.editingId !== "") post.resetPrompt(editor.editingId)
                             editor.visible = false
                         }
                     }
-                    QQC2.Button {
+                    ActionButton {
                         text: "Fechar"
+                        tone: "ghost"
                         onClicked: editor.visible = false
+                    }
+                }
+            ]
+        }
+        SettingRow {
+            title: "Desistir depois de"
+            description: "Sem resposta nesse tempo, cola-se o texto original e a cápsula avisa."
+            Stepper {
+                from: 3
+                to: 300
+                value: backend.v("PostProcess/timeoutSeconds", backend.revision)
+                unit: "s"
+                accessibleName: "Desistir depois de (segundos)"
+                onValueModified: backend.setV("PostProcess/timeoutSeconds", value)
+            }
+        }
+    }
+
+    SectionTitle { title: "Testar" }
+    Card {
+        SettingRow {
+            title: "Texto de exemplo"
+            below: Field {
+                id: sample
+                text: "entao eu fui no detran e eles disseram que o processo ta parado ne"
+                Accessible.name: "Texto de exemplo"
+            }
+        }
+        ActionRow {
+            iconName: "media-playback-start-symbolic"
+            tint: page.hue[1]
+            text: post.testing ? "Esperando o modelo…" : "Testar com o que está na tela"
+            busy: post.testing
+            enabled: !post.testing && page.profile !== null && sample.text !== ""
+            onClicked: post.test(sample.text)
+        }
+        SettingRow {
+            visible: post.testResult.before !== undefined
+            title: post.testResult.ok ? "Funcionou" : "Não funcionou"
+            description: post.testResult.message || ""
+            Chip {
+                text: post.testResult.ok ? "ok" : "falhou"
+                tone: post.testResult.ok ? "success" : "danger"
+                iconName: post.testResult.ok ? "emblem-ok-symbolic" : "dialog-cancel-symbolic"
+            }
+            below: GridLayout {
+                Layout.fillWidth: true
+                columns: width > Kirigami.Units.gridUnit * 22 ? 2 : 1
+                columnSpacing: Kirigami.Units.largeSpacing
+                rowSpacing: Kirigami.Units.largeSpacing
+
+                Repeater {
+                    model: [
+                        { label: "Antes", text: post.testResult.before || "", after: false },
+                        { label: "Depois", text: post.testResult.after || "", after: true }
+                    ]
+                    delegate: Rectangle {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 1
+                        implicitHeight: compareColumn.implicitHeight + Kirigami.Units.largeSpacing * 2
+                        radius: Brand.radiusControl
+                        color: modelData.after ? Brand.accentSoft(page.dark) : Brand.inset(page.dark)
+                        border.width: 1
+                        border.color: modelData.after ? Qt.alpha(Brand.accent(page.dark), 0.35) : Brand.border(page.dark)
+                        ColumnLayout {
+                            id: compareColumn
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: Kirigami.Units.largeSpacing
+                            spacing: Kirigami.Units.smallSpacing
+                            QQC2.Label {
+                                text: modelData.label.toUpperCase()
+                                color: modelData.after ? Brand.accent(page.dark) : Brand.text2(page.dark)
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                font.bold: true
+                                font.letterSpacing: 1
+                            }
+                            QQC2.Label {
+                                Layout.fillWidth: true
+                                text: modelData.text
+                                color: Brand.text(page.dark)
+                                wrapMode: Text.Wrap
+                                textFormat: Text.PlainText
+                            }
+                        }
                     }
                 }
             }
         }
-        FormCard.FormDelegateSeparator {}
-        FormCard.FormSpinBoxDelegate {
-            label: "Desistir depois de (segundos)"
-            from: 3; to: 300
-            value: backend.v("PostProcess/timeoutSeconds", backend.revision)
-            onValueChanged: backend.setV("PostProcess/timeoutSeconds", value)
-        }
     }
-
-    FormCard.FormHeader { title: "Testar" }
-    FormCard.FormCard {
-        FormCard.FormTextFieldDelegate {
-            id: sample
-            label: "Texto de exemplo"
-            text: "entao eu fui no detran e eles disseram que o processo ta parado ne"
-        }
-        FormCard.FormButtonDelegate {
-            icon.name: "media-playback-start"
-            text: post.testing ? "Esperando o modelo…" : "Testar com o que está na tela"
-            enabled: !post.testing && page.profile !== null && sample.text !== ""
-            onClicked: post.test(sample.text)
-        }
-        FormCard.FormDelegateSeparator { visible: post.testResult.before !== undefined }
-        FormCard.FormTextDelegate {
-            visible: post.testResult.before !== undefined
-            text: "Antes"
-            description: post.testResult.before || ""
-        }
-        FormCard.FormTextDelegate {
-            visible: post.testResult.before !== undefined
-            text: "Depois"
-            description: post.testResult.after || ""
-        }
-        FormCard.FormTextDelegate {
-            visible: post.testResult.before !== undefined
-            text: post.testResult.ok ? "Funcionou" : "Não funcionou"
-            description: post.testResult.message || ""
-        }
-    }
-
-    Item { implicitHeight: Kirigami.Units.gridUnit }
 }

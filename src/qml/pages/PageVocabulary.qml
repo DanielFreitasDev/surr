@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import org.kde.kirigamiaddons.formcard as FormCard
+import "../components"
+import "../components/Brand.js" as Brand
 
 /*
  * Tudo o que mexe na grafia do texto, na ordem em que acontece: o vocabulário
@@ -21,91 +22,74 @@ SurrPage {
         return backend.testPhrase(text)
     }
 
-    FormCard.FormHeader { title: "Dica para o serviço" }
-    FormCard.FormCard {
-        FormCard.FormTextFieldDelegate {
-            label: "Vocabulário"
-            text: backend.hotwords
-            placeholderText: "termos do seu domínio, separados por vírgula"
-            onTextChanged: backend.hotwords = text
-        }
-        FormCard.FormTextDelegate {
-            text: ""
+    SectionTitle { title: "Dica para o serviço" }
+    Card {
+        SettingRow {
+            title: "Vocabulário"
             description: "Vai junto com o áudio, como sugestão. O serviço imita o estilo, mas não garante a grafia: para garantir, use as palavras personalizadas ou as substituições abaixo."
+            below: Field {
+                text: backend.hotwords
+                placeholderText: "termos do seu domínio, separados por vírgula"
+                onTextChanged: backend.hotwords = text
+                Accessible.name: "Vocabulário"
+            }
         }
     }
 
-    FormCard.FormHeader { title: "Palavras personalizadas" }
-    FormCard.FormCard {
-        FormCard.AbstractFormDelegate {
-            Layout.fillWidth: true
-            background: null
-            contentItem: ColumnLayout {
-                GrowingTextArea {
-                    Layout.minimumHeight: Kirigami.Units.gridUnit * 5
-                    placeholderText: "GETRAN\nDetran-CE\nRenach"
-                    text: backend.v("Text/customWords", 0)
-                    // onTextChanged: quem digita e clica direto em OK não perde nada.
-                    onTextChanged: backend.setV("Text/customWords", text)
-                    Accessible.name: "Palavras personalizadas, uma por linha"
-                }
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    opacity: 0.75
-                    font: Kirigami.Theme.smallFont
-                    text: "Uma por linha. O que soar parecido (G-Tran, Gê Tran, getrãn) vira a forma escrita aqui. Palavras comuns da língua nunca são trocadas."
-                }
+    SectionTitle { title: "Palavras personalizadas" }
+    Card {
+        SettingRow {
+            description: "Uma por linha. O que soar parecido (G-Tran, Gê Tran, getrãn) vira a forma escrita aqui. Palavras comuns da língua nunca são trocadas."
+            below: GrowingTextArea {
+                Layout.minimumHeight: Kirigami.Units.gridUnit * 5
+                placeholderText: "GETRAN\nDetran-CE\nRenach"
+                text: backend.v("Text/customWords", 0)
+                // onTextChanged: quem digita e clica direto em OK não perde nada.
+                onTextChanged: backend.setV("Text/customWords", text)
+                Accessible.name: "Palavras personalizadas, uma por linha"
             }
         }
-        FormCard.FormDelegateSeparator {}
-        FormCard.AbstractFormDelegate {
-            Layout.fillWidth: true
-            background: null
-            contentItem: RowLayout {
-                QQC2.Label { text: "Tolerância" }
-                QQC2.Slider {
+        SettingRow {
+            title: "Tolerância"
+            description: "Quanto uma palavra pode soar diferente e ainda ser trocada."
+            below: RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.largeSpacing
+                SliderControl {
                     id: threshold
-                    Layout.fillWidth: true
-                    from: 0.05; to: 0.35; stepSize: 0.01
+                    from: 0.05
+                    to: 0.35
+                    stepSize: 0.01
                     value: backend.v("Text/customWordsThreshold", 0)
                     onMoved: backend.setV("Text/customWordsThreshold", value)
                     Accessible.name: "Tolerância das palavras personalizadas"
                 }
-                QQC2.Label {
+                Chip {
+                    Layout.minimumWidth: Kirigami.Units.gridUnit * 6.5
                     text: threshold.value <= 0.12 ? "Só o quase igual" : threshold.value <= 0.22 ? "Equilibrado" : "Generoso"
+                    tone: "accent"
                 }
             }
         }
     }
 
-    FormCard.FormHeader { title: "Substituições" }
-    FormCard.FormCard {
-        FormCard.AbstractFormDelegate {
-            Layout.fillWidth: true
-            background: null
-            contentItem: ColumnLayout {
-                GrowingTextArea {
-                    Layout.minimumHeight: Kirigami.Units.gridUnit * 4
-                    text: backend.replacements
-                    placeholderText: "G-Tran, GTRAN, Getran = GETRAN"
-                    onTextChanged: backend.replacements = text
-                    Accessible.name: "Substituições, uma regra por linha"
-                }
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    opacity: 0.75
-                    font: Kirigami.Theme.smallFont
-                    text: "Uma regra por linha. Corrige o texto depois da transcrição, palavra inteira, sem diferenciar maiúsculas. Vale também depois do pós-processamento."
-                }
+    SectionTitle { title: "Substituições" }
+    Card {
+        SettingRow {
+            description: "Uma regra por linha. Corrige o texto depois da transcrição, palavra inteira, sem diferenciar maiúsculas. Vale também depois do pós-processamento."
+            below: GrowingTextArea {
+                Layout.minimumHeight: Kirigami.Units.gridUnit * 4
+                text: backend.replacements
+                placeholderText: "G-Tran, GTRAN, Getran = GETRAN"
+                onTextChanged: backend.replacements = text
+                Accessible.name: "Substituições, uma regra por linha"
             }
         }
     }
 
-    FormCard.FormHeader { title: "Limpeza" }
-    FormCard.FormCard {
-        FormCard.FormSwitchDelegate {
+    SectionTitle { title: "Limpeza" }
+    Card {
+        SwitchRow {
             text: "Remover hesitações"
             description: "Tira \"hum\", \"ahn\", \"éé\" e repetições como \"que que que\". Palavras de verdade (\"né\", \"então\", \"ah\") ficam."
             checked: backend.v("Text/fillerRemoval", backend.revision)
@@ -113,40 +97,61 @@ SurrPage {
         }
     }
 
-    FormCard.FormHeader { title: "Gancho (avançado)" }
-    FormCard.FormCard {
-        FormCard.FormSwitchDelegate {
+    SectionTitle { title: "Gancho (avançado)" }
+    Card {
+        SwitchRow {
             text: "Passar o texto por um programa meu"
             description: "O programa recebe o texto na entrada padrão e devolve o texto final na saída. Se falhar ou passar de 30 s, vale o texto original."
             checked: backend.v("Text/hookEnabled", backend.revision)
             onToggled: backend.setV("Text/hookEnabled", checked)
         }
-        FormCard.FormDelegateSeparator {}
-        FormCard.FormTextFieldDelegate {
-            label: "Programa"
+        SettingRow {
             enabled: backend.v("Text/hookEnabled", backend.revision)
-            text: backend.v("Text/hookPath", 0)
-            placeholderText: "~/.config/surr/hooks/transcription"
-            onTextChanged: backend.setV("Text/hookPath", text)
+            title: "Programa"
+            below: Field {
+                text: backend.v("Text/hookPath", 0)
+                placeholderText: "~/.config/surr/hooks/transcription"
+                onTextChanged: backend.setV("Text/hookPath", text)
+                Accessible.name: "Programa do gancho"
+            }
         }
     }
 
-    FormCard.FormHeader { title: "Testar uma frase" }
-    FormCard.FormCard {
-        FormCard.FormTextFieldDelegate {
-            id: phrase
-            label: "Frase como o serviço devolveria"
-            placeholderText: "abri o G-Tran e, hum, conferi o Renac"
+    SectionTitle { title: "Testar uma frase" }
+    Card {
+        SettingRow {
+            title: "Frase como o serviço devolveria"
+            below: Field {
+                id: phrase
+                placeholderText: "abri o G-Tran e, hum, conferi o Renac"
+                Accessible.name: "Frase como o serviço devolveria"
+            }
         }
-        FormCard.FormDelegateSeparator {}
-        FormCard.FormTextDelegate {
-            text: "Resultado"
-            // Recalcula a cada mudança do rascunho (revision) ou da frase.
-            description: phrase.text === "" ? "Digite uma frase acima."
-                       : page.phraseResult(phrase.text, backend.revision, backend.replacements, backend.hotwords)
-            descriptionItem.textFormat: Text.PlainText
+        SettingRow {
+            title: "Resultado"
+            below: Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: resultLabel.implicitHeight + Kirigami.Units.largeSpacing * 2
+                radius: Brand.radiusControl
+                color: phrase.text === "" ? Brand.inset(page.dark) : Brand.accentSoft(page.dark)
+                border.width: 1
+                border.color: phrase.text === "" ? Brand.border(page.dark) : Qt.alpha(Brand.accent(page.dark), 0.35)
+                Behavior on color {
+                    ColorAnimation { duration: Kirigami.Units.longDuration }
+                }
+                QQC2.Label {
+                    id: resultLabel
+                    anchors.fill: parent
+                    anchors.margins: Kirigami.Units.largeSpacing
+                    // Recalcula a cada mudança do rascunho (revision) ou da frase.
+                    text: phrase.text === "" ? "Digite uma frase acima."
+                        : page.phraseResult(phrase.text, backend.revision, backend.replacements, backend.hotwords)
+                    color: phrase.text === "" ? Brand.text2(page.dark) : Brand.text(page.dark)
+                    font.bold: phrase.text !== ""
+                    wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
+                }
+            }
         }
     }
-
-    Item { implicitHeight: Kirigami.Units.gridUnit }
 }
