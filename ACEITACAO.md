@@ -89,9 +89,6 @@ O Wayland não deixa simular a tecla Pause, então nenhum script vai testar isto
   no Wayland.
 - Empacotamento para distribuição (`.deb`, Flatpak, AUR, PPA).
 - Tradução para outros idiomas além do pt-BR.
-- Qualquer provider de transcrição além da Groq e do servidor Whisper próprio.
-- Edição, formatação ou pós-processamento do texto transcrito. O surr entrega o
-  que a API devolveu.
 - Digitar caractere a caractere. O texto sempre vai pela área de transferência —
   é o que resolve Unicode, layout ABNT2 e dead keys de graça.
 - Suporte ao `sussurro` (o predecessor em Python). Foi aposentado.
@@ -134,5 +131,5 @@ Nada nesta seção é defeito. Nenhuma rodada de verificação deve relatá-las.
 
 ---
 
-CONGELADO em d645df9 — 2026-08-31. Só mexer com pedido explícito meu ou defeito
-real de uso.
+DESCONGELADO em 2026-11-30 por pedido explícito do Daniel (plano 0.2,
+`docs/plano/PEDIDO.md`). Congelado antes em d645df9 — 2026-08-31.
