@@ -192,5 +192,9 @@ Nada nesta seção é defeito. Nenhuma rodada de verificação deve relatá-las.
 CONGELADO em 2026-12-01, na versão 0.2.0. Só mexer com pedido explícito meu ou
 defeito real de uso.
 
+Atualizado para a 0.2.1 em 2026-12-01, por pedido explícito do Daniel: caixas
+de texto que crescem (defeito de uso) e o prompt "Ditado natural" como padrão.
+O congelamento continua valendo.
+
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).

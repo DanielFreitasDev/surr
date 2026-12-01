@@ -60,6 +60,20 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.2.1" date="2026-12-01">
+      <description>
+        <p>A smarter default post-processing prompt and text boxes that grow with their content.</p>
+        <p xml:lang="pt_BR">Um prompt de pós-processamento padrão mais esperto e caixas de texto que crescem com o conteúdo.</p>
+        <ul>
+          <li>New default prompt "Natural dictation": keeps your own words, understands self-corrections, spoken lists, numbers, dates and punctuation commands, and leaves code untouched</li>
+          <li xml:lang="pt_BR">Prompt padrão novo, "Ditado natural": mantém as suas palavras, entende autocorreção, listas faladas, números, datas e comandos de pontuação, e deixa código intacto</li>
+          <li>Vocabulary, custom words and replacements reach the LLM, and custom words run again on its answer</li>
+          <li xml:lang="pt_BR">O Vocabulário, as palavras personalizadas e as substituições chegam ao LLM, e as palavras personalizadas rodam de novo sobre a resposta dele</li>
+          <li>Custom words, replacements and prompt boxes grow with the text instead of hiding the last lines</li>
+          <li xml:lang="pt_BR">As caixas de palavras personalizadas, substituições e prompt crescem com o texto em vez de esconder as últimas linhas</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-01">
       <description>
         <p>Local transcription, history with audio, file transcription and post-processing.</p>
