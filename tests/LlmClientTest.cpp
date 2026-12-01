@@ -332,6 +332,12 @@ void LlmClientTest::promptsAndValidation()
     for (int i = 0; i < 300; ++i) {
         many << QStringLiteral("termo%1").arg(i);
     }
+    // As Substituições vão como erros já vistos, só as regras válidas.
+    const QString withRules = PromptLibrary::systemPrompt(
+        QStringLiteral("P."), {}, QStringLiteral("G-Tran, GTRAN = GETRAN\nregra torta\nCloud Code = Claude Code"));
+    QVERIFY(withRules.startsWith(QStringLiteral("P.\n\nErros de transcrição")));
+    QVERIFY(withRules.endsWith(QStringLiteral("nunca a errada: G-Tran, GTRAN → GETRAN; Cloud Code → Claude Code.")));
+    QVERIFY(!withRules.contains(QLatin1String("torta")));
     const QString capped = PromptLibrary::systemPrompt(QStringLiteral("P."), many);
     QVERIFY(capped.contains(QLatin1String("termo149.")));
     QVERIFY(!capped.contains(QLatin1String("termo150")));

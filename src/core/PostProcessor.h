@@ -20,6 +20,7 @@ struct PostProcessConfig {
     QString promptName;
     QString promptText;
     QStringList terms;     ///< grafia fixa (Vocabulário + palavras personalizadas)
+    QString replacements;  ///< as Substituições, mostradas ao LLM como erros já vistos
     int timeoutSeconds = 30;
     double minLengthRatio = 0.3;
     double maxLengthRatio = 3.0;

@@ -850,8 +850,8 @@ void PostProcessBackend::test(const QString &text)
     const QString promptId = d->draft->v(QStringLiteral("PostProcess/prompt")).toString();
     c.promptName = promptId;
     c.promptText = promptText(promptId);
-    c.terms = TextPipeline::fixedTerms(d->draft->v(QStringLiteral("Transcription/hotwords")).toString(),
-                                       d->draft->v(QStringLiteral("Text/customWords")).toString());
+    c.terms = TextPipeline::fixedTerms(d->draft->hotwords(), d->draft->v(QStringLiteral("Text/customWords")).toString());
+    c.replacements = d->draft->replacements();
     c.timeoutSeconds = d->draft->v(QStringLiteral("PostProcess/timeoutSeconds")).toInt();
     c.minLengthRatio = d->draft->v(QStringLiteral("PostProcess/minLengthRatio")).toDouble();
     c.maxLengthRatio = d->draft->v(QStringLiteral("PostProcess/maxLengthRatio")).toDouble();

@@ -3,6 +3,7 @@
 #include <QList>
 #include <QRegularExpression>
 #include <QString>
+#include <QStringList>
 
 namespace surr {
 
@@ -26,6 +27,15 @@ namespace surr {
 class TextReplacer
 {
 public:
+    /// Uma regra válida: as variantes como foram escritas e a forma certa.
+    struct Correction {
+        QStringList variants;
+        QString replacement;
+    };
+    /// As regras válidas do texto, na ordem; as mal escritas ficam de fora.
+    /// É o que o construtor aplica e o que o pós-processamento mostra ao LLM.
+    static QList<Correction> corrections(const QString &rules);
+
     TextReplacer() = default;
     explicit TextReplacer(const QString &rules);
 

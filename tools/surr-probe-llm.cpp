@@ -9,7 +9,7 @@
  * casos, no --eval) pelo texto do arquivo, para comparar um prompt de fora
  * com o de fábrica; --terms "a, b" manda a grafia fixa, como o daemon faz com
  * o Vocabulário e as palavras personalizadas (o caso pode ter "terms"
- * próprios); --mostrar imprime o que seria entregue em cada caso; --pausa
+ * próprios, e "replacements", as Substituições em texto, uma regra por linha); --mostrar imprime o que seria entregue em cada caso; --pausa
  * <ms> espera entre os casos (o plano gratuito da Groq devolve HTTP 429 com
  * prompt longo: medido em 2026-12-01, o terceiro pedido seguido já caía).
  *
@@ -226,6 +226,7 @@ int main(int argc, char **argv)
             for (const auto &t : k.value(QStringLiteral("terms")).toArray()) {
                 ci.terms << t.toString();
             }
+            ci.replacements = k.value(QStringLiteral("replacements")).toString();
             const QString input = k.value(QStringLiteral("input")).toString();
             pp->run(ci, input, [=](const PostProcessOutcome &o) {
                 ++tally->run;

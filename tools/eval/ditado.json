@@ -469,6 +469,44 @@
       ]
     },
     {
+      "id": "regras-contexto",
+      "kind": "terms",
+      "prompt": "ditado",
+      "input": "abre o cloud code nessa pasta e pede pra ele rodar os testes",
+      "must_contain": [],
+      "must_not_contain": [
+        "nuvem"
+      ],
+      "must_contain_exact": [
+        "Claude Code"
+      ],
+      "replacements": "Cloud Code = Claude Code"
+    },
+    {
+      "id": "regras-variantes",
+      "kind": "terms",
+      "prompt": "ditado",
+      "input": "depois que o chefe aprovar o medrequest eu faço o merge na main",
+      "must_contain": [
+        "merge request"
+      ],
+      "must_not_contain": [
+        "medrequest"
+      ],
+      "replacements": "MagiRequest, MedRequest, mais requeste = merge request"
+    },
+    {
+      "id": "regras-sem-forcar",
+      "kind": "terms",
+      "prompt": "ditado",
+      "input": "o mano chegou atrasado na reunião",
+      "must_contain": [
+        "mano"
+      ],
+      "must_not_contain": [],
+      "replacements": "Cloud Code = Claude Code"
+    },
+    {
       "id": "pergunta-1",
       "kind": "question",
       "prompt": "ditado",

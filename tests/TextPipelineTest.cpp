@@ -1,5 +1,6 @@
 #include "CustomWords.h"
 #include "TextPipeline.h"
+#include "TextReplacer.h"
 #include "UserHook.h"
 
 #include <QElapsedTimer>
@@ -28,6 +29,7 @@ private Q_SLOTS:
     void replacementsRunAgainAfterPostProcess();
     void customWordsRunAgainAfterPostProcess();
     void fixedTermsJoinVocabularyAndCustomWords();
+    void correctionsAreTheRulesThatApply();
     void fillersRemovedOnlyNonWords();
     void fillersCollapseTripleRepeats();
     void vocabularyEchoIsNoSpeech();
@@ -216,6 +218,21 @@ void TextPipelineTest::fixedTermsJoinVocabularyAndCustomWords()
              (QStringList{QStringLiteral("GETRAN"), QStringLiteral("SNA"), QStringLiteral("merge request"),
                           QStringLiteral("Detran-CE"), QStringLiteral("Teodósio")}));
     QVERIFY(TextPipeline::fixedTerms(QString(), QString()).isEmpty());
+}
+
+void TextPipelineTest::correctionsAreTheRulesThatApply()
+{
+    // O mesmo leitor do TextReplacer: o que vai ao LLM é o que se aplica.
+    const auto c = TextReplacer::corrections(QStringLiteral(
+        " G-Tran , GTRAN = GETRAN \nsem igual\n= vazio à esquerda\nalgo =\nCloud Code = Claude Code"));
+    QCOMPARE(c.size(), 2);
+    QCOMPARE(c.at(0).variants, (QStringList{QStringLiteral("G-Tran"), QStringLiteral("GTRAN")}));
+    QCOMPARE(c.at(0).replacement, QStringLiteral("GETRAN"));
+    QCOMPARE(c.at(1).variants, QStringList{QStringLiteral("Cloud Code")});
+    QCOMPARE(c.at(1).replacement, QStringLiteral("Claude Code"));
+    // E o TextReplacer aplica exatamente essas.
+    QCOMPARE(TextReplacer(QStringLiteral("sem igual\nCloud Code = Claude Code")).apply(QStringLiteral("abre o cloud code")),
+             QStringLiteral("abre o Claude Code"));
 }
 
 void TextPipelineTest::fillersRemovedOnlyNonWords()
