@@ -228,6 +228,7 @@ qt_add_qml_module(surr_ui
         qml/components/SettingRow.qml
         qml/components/SliderControl.qml
         qml/components/Spinner.qml
+        qml/components/Spotlight.qml
         qml/components/Stepper.qml
         qml/components/StepperButton.qml
         qml/components/SwitchRow.qml

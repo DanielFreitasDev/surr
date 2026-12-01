@@ -14,6 +14,8 @@
  *   - a barra de rolagem da página não rouba largura do conteúdo (senão o
  *     texto que quebra diferente faz a barra aparecer e sumir sem fim, e a
  *     janela trava — visto no contêiner do CI).
+ *   - o brilho que segue o mouse chega até a borda do cartão e respeita o
+ *     canto arredondado (antes, um recorte reto aparecia como um quadrado).
  * Cada caso fica vermelho se o comportamento correspondente sumir.
  */
 import QtQuick
@@ -107,6 +109,29 @@ Item {
         title: "Apagar?"
         onAccepted: accepts++
         onRejected: rejects++
+    }
+
+    // O brilho que segue o mouse, sobre um fundo preto opaco, dentro da
+    // janela do teste (o instantâneo recorta a janela).
+    Rectangle {
+        id: spotBox
+        x: 420
+        y: 360
+        width: 200
+        height: 100
+        color: "black"
+        Spotlight {
+            id: spotItem
+            anchors.fill: parent
+            radius: 14
+            edge: 1.5
+            tint: "#ffffff"
+            strength: 0.6
+            edgeStrength: 1
+            pointX: 100
+            pointY: 0
+            active: true
+        }
     }
 
     TestCase {
@@ -233,6 +258,21 @@ Item {
             compare(combo.currentIndex, 1)
             keyClick(Qt.Key_Up)
             compare(combo.currentIndex, 0)
+        }
+
+        // O brilho é desenhado com a forma do cartão. Antes, um recorte reto
+        // 6 px para dentro da borda cortava o brilho, e o corte aparecia como
+        // um quadrado quando o mouse chegava perto da borda.
+        function test_brilhoChegaNaBordaERespeitaOCanto() {
+            spotItem.pointX = 100
+            spotItem.pointY = 0
+            let img = grabImage(spotBox)
+            verify(img.pixel(100, 3).r > 0.25, "aceso logo abaixo da borda de cima: " + img.pixel(100, 3).r)
+            spotItem.pointX = 2
+            spotItem.pointY = 2
+            img = grabImage(spotBox)
+            compare(img.pixel(1, 1).r, 0, "nada aceso fora do canto arredondado")
+            verify(img.pixel(8, 8).r > 0.25, "aceso dentro do canto: " + img.pixel(8, 8).r)
         }
     }
 }
