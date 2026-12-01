@@ -69,6 +69,17 @@ QQC2.ScrollView {
     onFocusedItemChanged: Qt.callLater(revealFocus)
 
     contentWidth: availableWidth
+    // A barra de rolagem é só sobreposição: ela passa sobre a margem direita
+    // da coluna e nunca tira largura do conteúdo. O ScrollView do
+    // org.kde.desktop desconta a barra do rightPadding quando ela aparece. Com
+    // a barra que aparece e some, isso fechava um laço: o conteúdo transborda,
+    // a barra aparece, o texto quebra mais estreito, a altura muda, a barra
+    // some, e de novo. A janela travava em polish infinito. Medido no
+    // contêiner do CI (fonte DejaVu Sans), na página Aplicativo; o
+    // tst_componentes.qml prova a largura constante.
+    leftPadding: 0
+    rightPadding: 0
+    bottomPadding: 0
     clip: true
     // Tamanho natural fixo: quem dá a largura é o Loader. Deixar o implícito
     // seguir o conteúdo, que segue availableWidth, fecha um laço de ligação no
