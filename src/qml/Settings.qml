@@ -88,6 +88,7 @@ Item {
         { key: "transcricao", title: "Transcrição", icon: "audio-input-microphone-symbolic", source: "pages/PageTranscription.qml", group: "Captura" },
         { key: "modelos", title: "Modelos locais", icon: "drive-harddisk-symbolic", source: "pages/PageModels.qml", group: "Captura" },
         { key: "ditado", title: "Ditado", icon: "input-keyboard-symbolic", source: "pages/PageDictation.qml", group: "Captura" },
+        { key: "capsula", title: "Cápsula", icon: "media-record-symbolic", source: "pages/PageCapsule.qml", group: "Captura" },
         { key: "vocabulario", title: "Vocabulário", icon: "accessories-dictionary-symbolic", source: "pages/PageVocabulary.qml", group: "Texto" },
         { key: "pos", title: "Pós-processamento", icon: "tools-wizard-symbolic", source: "pages/PagePostProcess.qml", group: "Texto" },
         { key: "historico", title: "Histórico", icon: "view-history-symbolic", source: "pages/PageHistory.qml", group: "Biblioteca" },
@@ -508,6 +509,14 @@ Item {
                 // O conteúdo da página nunca desenha fora da área dela.
                 clip: true
                 transform: Translate { id: pageShift }
+            }
+            // A página anima (a prévia viva da Cápsula) só quando a janela
+            // anima: ativa, com o Plasma animando e com alguém mexendo.
+            Binding {
+                target: pageLoader.item
+                property: "ambient"
+                value: root.ambient
+                when: pageLoader.item !== null
             }
 
             // Entrada da página: aparece e sobe alguns pixels.

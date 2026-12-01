@@ -2,14 +2,15 @@
  * surr-snapshot — renderiza cada página das Configurações em PNG, sem tela.
  *
  *   surr-snapshot <pasta-de-saída> [--tema claro|escuro] [--tamanho LxA]
- *                 [--paginas a,b,c] [--capsula] [--exemplos] [--sem-aviso]
+ *                 [--paginas a,b,c] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso]
  *
  * Roda com QT_QPA_PLATFORM=offscreen (posto aqui, se ninguém pôs) e XDG
  * isolados por quem chama; nada do usuário é lido nem gravado. Sai com
  * código diferente de zero se o QML emitir qualquer aviso ou erro: é o check
  * `qml` do verificar.sh.
  *
- * Com --capsula, renderiza a cápsula em cada estado (Hidden fica de fora).
+ * Com --capsula, renderiza a cápsula em cada estado (Hidden fica de fora),
+ * em cada estilo do catálogo (ou só nos de --estilos), como o daemon a cria.
  * Com --exemplos, o histórico isolado ganha registros inventados.
  * Com --sem-aviso, a barra de status fica vazia (capturas para o README).
  * Com --atalho <texto>, a janela desenha esse atalho (ex.: Pause) como se o
@@ -25,7 +26,9 @@
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QQmlComponent>
 #include <QQmlContext>
+#include <QQmlEngine>
 #include <QTemporaryDir>
 #include <QImage>
 #include <QQuickItem>
@@ -36,6 +39,7 @@
 #include <chrono>
 #include <cstdio>
 #include <functional>
+#include <memory>
 
 namespace {
 QStringList g_problems;
@@ -109,7 +113,7 @@ int main(int argc, char **argv)
 
     const QStringList args = app.arguments().mid(1);
     if (args.isEmpty()) {
-        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--exemplos] [--sem-aviso] [--atalho TECLA]\n");
+        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso] [--atalho TECLA]\n");
         return 2;
     }
     const QString outDir = args.first();
@@ -117,6 +121,7 @@ int main(int argc, char **argv)
     QSize size(980, 700);
     QStringList pages;
     bool capsule = false;
+    QStringList styles;
     bool samples = false;
     bool clean = false;
     QString shortcut;
@@ -130,6 +135,8 @@ int main(int argc, char **argv)
             pages = args[++i].split(QLatin1Char(','), Qt::SkipEmptyParts);
         } else if (args[i] == QLatin1String("--capsula")) {
             capsule = true;
+        } else if (args[i] == QLatin1String("--estilos") && i + 1 < args.size()) {
+            styles = args[++i].split(QLatin1Char(','), Qt::SkipEmptyParts);
         } else if (args[i] == QLatin1String("--exemplos")) {
             samples = true;
         } else if (args[i] == QLatin1String("--sem-aviso")) {
@@ -224,6 +231,22 @@ int main(int argc, char **argv)
         if (!overlay.initialize()) {
             return 1;
         }
+        // O catálogo de estilos mora no QML (Styles.js); a lista é lida de
+        // lá, para estilo novo entrar no check sem ninguém lembrar daqui.
+        if (styles.isEmpty()) {
+            QQmlEngine engine;
+            QQmlComponent catalog(&engine);
+            catalog.setData("import QtQuick\n"
+                            "import \"qrc:/qt/qml/surr/qml/capsules/Styles.js\" as Styles\n"
+                            "QtObject { readonly property var ids: Styles.styles.map(s => s.id) }\n",
+                            QUrl(QStringLiteral("qrc:/qt/qml/surr/qml/catalogo.qml")));
+            std::unique_ptr<QObject> object(catalog.create());
+            if (!object) {
+                g_problems << QStringLiteral("não li o catálogo de estilos: %1").arg(catalog.errorString());
+            } else {
+                styles = object->property("ids").toStringList();
+            }
+        }
         const QList<QPair<QString, std::function<void()>>> states{
             {QStringLiteral("1-preparando"), [&] { overlay.beginRecording(); }},
             {QStringLiteral("2-gravando"), [&] { overlay.markLive(); overlay.setLevel(0.7f); }},
@@ -234,27 +257,33 @@ int main(int argc, char **argv)
             {QStringLiteral("7-refinando"), [&] { overlay.showRefining(); }},
             {QStringLiteral("8-aviso"), [&] { overlay.showNotice(QStringLiteral("Não ouvi fala")); }},
         };
-        for (const auto &[name, enter] : states) {
-            enter();
-            settle(700);
-            QQuickWindow *w = nullptr;
-            for (QWindow *win : QGuiApplication::allWindows()) {
-                if (auto *qw = qobject_cast<QQuickWindow *>(win)) {
-                    w = qw;
+        for (const QString &style : std::as_const(styles)) {
+            surr::CapsuleAppearance look;
+            look.style = style;
+            overlay.setAppearance(look);
+            for (const auto &[name, enter] : states) {
+                enter();
+                settle(350);
+                QQuickWindow *w = nullptr;
+                for (QWindow *win : QGuiApplication::allWindows()) {
+                    if (auto *qw = qobject_cast<QQuickWindow *>(win)) {
+                        w = qw;
+                    }
+                }
+                if (!w) {
+                    g_problems << QStringLiteral("a cápsula não criou janela");
+                    break;
+                }
+                const QImage img = w->grabWindow();
+                if (img.save(outDir + QStringLiteral("/capsula-%1-%2.png").arg(style, name))) {
+                    ++written;
                 }
             }
-            if (!w) {
-                g_problems << QStringLiteral("a cápsula não criou janela");
-                break;
-            }
-            const QImage img = w->grabWindow();
-            if (img.save(outDir + QStringLiteral("/capsula-%1.png").arg(name))) {
-                ++written;
-            }
+            overlay.dismiss();
         }
     } else {
         const QStringList all{QStringLiteral("transcricao"), QStringLiteral("modelos"), QStringLiteral("ditado"),
-                              QStringLiteral("vocabulario"), QStringLiteral("pos"), QStringLiteral("historico"),
+                              QStringLiteral("capsula"), QStringLiteral("vocabulario"), QStringLiteral("pos"), QStringLiteral("historico"),
                               QStringLiteral("arquivo"), QStringLiteral("audio"), QStringLiteral("colagem"),
                               QStringLiteral("aplicativo")};
         surr::SettingsWindow window;

@@ -196,6 +196,24 @@ qt_add_qml_module(surr_ui
         qml/pages/PageAudio.qml
         qml/pages/PagePaste.qml
         qml/pages/PageApp.qml
+        qml/pages/PageCapsule.qml
+        qml/pages/CapsuleStage.qml
+        qml/pages/StyleCard.qml
+        # A cápsula: o CapsuleView traduz o estado e carrega o estilo; cada
+        # estilo só desenha (contrato em CapsuleStyle.qml).
+        qml/capsules/Styles.js
+        qml/capsules/CapsuleStyle.qml
+        qml/capsules/CapsuleView.qml
+        qml/capsules/CapsuleClassic.qml
+        qml/capsules/CapsuleAurora.qml
+        qml/capsules/CapsuleIsland.qml
+        qml/capsules/CapsuleMinimal.qml
+        qml/capsules/CapsuleGlass.qml
+        qml/capsules/CapsuleTerminal.qml
+        qml/capsules/CapsuleWave.qml
+        qml/capsules/CapsuleSpectrum.qml
+        qml/capsules/CapsuleOrb.qml
+        qml/capsules/CapsuleNeon.qml
         # Sistema de design da janela (paleta em Brand.js, controles próprios
         # sobre QtQuick.Templates).
         qml/components/ActionButton.qml
@@ -207,6 +225,8 @@ qt_add_qml_module(surr_ui
         qml/components/Card.qml
         qml/components/Chip.qml
         qml/components/ChoiceCard.qml
+        qml/components/ColorPicker.qml
+        qml/components/ColorSwatch.qml
         qml/components/ConfirmDialog.qml
         qml/components/EmptyState.qml
         qml/components/Field.qml
