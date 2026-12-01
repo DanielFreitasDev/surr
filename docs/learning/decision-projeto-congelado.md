@@ -4,6 +4,7 @@ description: regra de congelamento: sem auditoria espontânea; mudar só com ped
 type: project
 category: decision
 date: 2026-08-31
+updated: 2026-12-01
 ---
 <!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
 
@@ -13,6 +14,11 @@ explícito, registrado em `docs/plano/PEDIDO.md` e executado pelo
 que não estiver nesse pedido: nenhuma sessão abre auditoria por conta própria.
 Ao fim do plano o projeto é congelado de novo, na 0.2.0 (o `ACEITACAO.md` traz a
 linha em vigor).
+
+**Atualização em 2026-12-01:** **congelado de novo, na versão 0.2.0**, com o
+`./verificar.sh` em 20 checks verdes e a 0.2.0 instalada e funcionando. A regra
+abaixo volta a valer inteira; o que ficou para depois está no
+`docs/plano/RELATORIO.md` e nas pendências do `docs/plano/DIARIO.md`.
 
 ### 2026-08-31 — O projeto está CONGELADO: auditoria nova só com defeito real de uso
 
