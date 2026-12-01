@@ -134,6 +134,19 @@ c_camadas() {
         printf '%s\n' "$sujeira"
         return 1
     fi
+    # Desde a 0.2: a surr_store (histórico) também só fala Core e Sql. É o
+    # que deixa o teste do banco rodar sem sessão e o histórico ser aberto
+    # por qualquer processo do surr.
+    local store="$BUILD/lib/libsurr_store.a"
+    [ -f "$store" ] || { echo "não achei $store"; return 1; }
+    sujeira="$(nm --undefined-only -C "$store" 2>/dev/null \
+        | grep -oE '\b(QDBus|QGuiApplication|QQuick|QQml|QAudio|QMediaDevices|QNetwork|KConfig|KWallet|LayerShell)[A-Za-z]*' \
+        | sort -u)"
+    if [ -n "$sujeira" ]; then
+        echo "surr_store depende de símbolos proibidos:"
+        printf '%s\n' "$sujeira"
+        return 1
+    fi
 }
 
 # ---------------------------------------------------------------------------
@@ -192,7 +205,9 @@ RAIZ = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "src")
 
 PROIBIDO = re.compile(
     r"\b(apikey|api_key|restoretoken|restore_token|token|secret|password|senha"
-    r"|text|plaintext|transcript\w*|samples|pcm|payload)\b", re.I)
+    r"|text|plaintext|transcript\w*|samples|pcm|payload"
+    # Desde a 0.2: prompt, resposta do LLM e texto do histórico.
+    r"|prompt\w*|rawtext|finaltext|content|completion|reasoning|entry|entries)\b", re.I)
 
 # .size()/.length()/... revelam contagem, não conteúdo: some com eles antes.
 ACESSOR_OK = re.compile(
@@ -403,6 +418,177 @@ sys.exit(1 if erros else 0)
 PYEOF
 }
 
+
+# ---------------------------------------------------------------------------
+# 14. motor — o surr-engine instalado sobe e o VAD embutido separa fala de
+#     silêncio: zero segmentos no silêncio e no ruído gerados, pelo menos um
+#     no clipe de fala. O modelo do VAD precisa estar NA INSTALAÇÃO, com o
+#     SHA do repositório; o motor recebe o caminho instalado explicitamente.
+# ---------------------------------------------------------------------------
+c_motor() {
+    exige_build || return 1
+    local eng vad
+    eng="$(find "$PREFIXO" -type f -name surr-engine -perm -u+x | head -1)"
+    [ -n "$eng" ] || { echo "surr-engine não instalado em $PREFIXO"; return 1; }
+    vad="$PREFIXO/share/surr/models/silero-vad-v6.2-F32.gguf"
+    [ -f "$vad" ] || { echo "modelo do VAD não instalado: ${vad#"$PREFIXO"/}"; return 1; }
+    local esperado real
+    esperado="$(sha256sum data/models/silero-vad-v6.2-F32.gguf | cut -d' ' -f1)"
+    real="$(sha256sum "$vad" | cut -d' ' -f1)"
+    [ "$esperado" = "$real" ] || { echo "modelo do VAD instalado difere do repositório"; return 1; }
+    local saida rc
+    saida="$(timeout 60 "$eng" --accelerator cpu --vad-model "$vad" \
+        --selftest tests/fixtures/audio/fleurs-ptbr-1.wav 2>&1)"
+    rc=$?
+    printf '%s' "$saida" | grep -q '^autoteste OK$' && [ "$rc" -eq 0 ] || {
+        echo "autoteste do motor falhou (rc=$rc):"; printf '%s\n' "$saida" | tail -8; return 1; }
+}
+
+# ---------------------------------------------------------------------------
+# 15. motor-isolado — o motor mora fora de src/ (projeto CMake próprio, sem as
+#     flags do KDE no código de terceiros) e não linka GUI nem D-Bus: um crash
+#     de driver mata só ele, e ele roda sem sessão.
+# ---------------------------------------------------------------------------
+c_motor_isolado() {
+    exige_build || return 1
+    [ -f engine/CMakeLists.txt ] && [ -f engine/main.cpp ] || { echo "engine/ não existe"; return 1; }
+    local fora
+    fora="$(grep -rlE 'transcribe\.h|transcribe_' src/ 2>/dev/null || true)"
+    [ -z "$fora" ] || { echo "código do motor dentro de src/:"; printf '%s\n' "$fora"; return 1; }
+    local eng="$BUILD/bin/surr-engine"
+    [ -x "$eng" ] || { echo "não achei $eng"; return 1; }
+    local libs
+    libs="$(ldd "$eng" | grep -oE 'lib(Qt6(Gui|Widgets|Quick|Qml|DBus|Multimedia|Network)|dbus-1|KF6[A-Za-z]+)\.so[^ ]*' | sort -u)"
+    [ -z "$libs" ] || { echo "surr-engine linka o que não devia:"; printf '%s\n' "$libs"; return 1; }
+}
+
+# ---------------------------------------------------------------------------
+# 16. contrato-preservado — nada do que a 0.1.0 prometeu sumiu: chaves do
+#     surrrc com o mesmo padrão, opções de linha de comando (também no
+#     --help do binário novo), métodos D-Bus e casos de teste; e os dois
+#     arquivos de teste que o plano manda manter intactos.
+# ---------------------------------------------------------------------------
+c_contrato_preservado() {
+    exige_build || return 1
+    command -v python3 >/dev/null || { echo "python3 não encontrado"; return 1; }
+    QT_QPA_PLATFORM=offscreen python3 tools/contract/contrato.py conferir \
+        tests/contract/0.1.0.json "$BUILD/bin/surr"
+}
+
+# ---------------------------------------------------------------------------
+# 17. atalhos-padrao — com os atalhos opcionais desligados (o padrão de um
+#     surrrc vazio), a lista enviada ao portal é exatamente a da 0.1.0. Um
+#     atalho a mais faria o KDE abrir um diálogo na atualização.
+# ---------------------------------------------------------------------------
+c_atalhos_padrao() {
+    exige_build || return 1
+    local t
+    t="$(find "$BUILD" -type f -name shortcutlist -perm -u+x | head -1)"
+    [ -n "$t" ] || { echo "teste shortcutlist não compilado"; return 1; }
+    local saida
+    saida="$(QT_QPA_PLATFORM=offscreen timeout 60 "$t" defaultListIsTheOneFrom010 freshSettingsGiveThe010List 2>&1)" || {
+        printf '%s\n' "$saida" | grep -E 'FAIL|Actual|Expected|Loc' ; return 1; }
+}
+
+# ---------------------------------------------------------------------------
+# 18. sem-segredos — o repositório é público. Nada de chave de API, chave
+#     privada, caminho com nome de usuário, endereço do servidor próprio do
+#     usuário (lido do surrrc dele, se existir, e nunca impresso), nem
+#     modelo, gravação ou banco fora das exceções declaradas.
+#     Olha o que está versionado e o que entraria no próximo commit.
+# ---------------------------------------------------------------------------
+c_sem_segredos() {
+    command -v python3 >/dev/null || { echo "python3 não encontrado"; return 1; }
+    local host=""
+    if [ -f "$HOME/.config/surrrc" ]; then
+        host="$(sed -n 's/^cepifyBaseUrl=//p' "$HOME/.config/surrrc" | head -1 \
+                | python3 -c 'import sys,urllib.parse; u=sys.stdin.read().strip(); print(urllib.parse.urlparse(u).hostname or "")')"
+    fi
+    git ls-files -co --exclude-standard -z | SURR_HOST="$host" python3 -c '
+import os, re, sys
+arquivos = [a for a in sys.stdin.buffer.read().decode("utf-8", "replace").split("\0") if a]
+CHAVES = re.compile(
+    r"(gsk_[A-Za-z0-9]{40,}|sk-ant-[A-Za-z0-9_\-]{40,}|sk-(?:proj-)?[A-Za-z0-9_\-]{40,}|hf_[A-Za-z0-9]{30,}"
+    r"|AIza[0-9A-Za-z_\-]{35}|xai-[A-Za-z0-9]{40,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)")
+CASA = re.compile(r"/home/[a-z_][a-z0-9_\-]*/")
+host = os.environ.get("SURR_HOST", "")
+# Loopback (o próprio computador) não identifica ninguém e aparece de
+# propósito nos testes de proxy.
+try:
+    import ipaddress
+    if ipaddress.ip_address(host).is_loopback:
+        host = ""
+except ValueError:
+    if host in ("localhost", "localhost.localdomain"):
+        host = ""
+BINARIOS_OK = {"data/models/silero-vad-v6.2-F32.gguf"}
+erros = []
+for a in arquivos:
+    baixo = a.lower()
+    if baixo.endswith(".gguf") and a not in BINARIOS_OK:
+        erros.append("%s: modelo versionado" % a)
+    if re.search(r"\.sqlite3?(-wal|-shm)?$|\.db$", baixo):
+        erros.append("%s: banco versionado" % a)
+    if baixo.endswith(".wav") and not (a.startswith("tests/fixtures/") or a == "data/clips/teste-ptbr.wav"):
+        erros.append("%s: gravação versionada" % a)
+    if a.startswith("third_party/") or not os.path.isfile(a):
+        continue
+    try:
+        texto = open(a, "rb").read().decode("utf-8")
+    except (UnicodeDecodeError, OSError):
+        continue
+    for n, linha in enumerate(texto.splitlines(), 1):
+        if CHAVES.search(linha):
+            erros.append("%s:%d: parece uma chave" % (a, n))
+        if CASA.search(linha):
+            erros.append("%s:%d: caminho com nome de usuário" % (a, n))
+        if host and host in linha:
+            erros.append("%s:%d: endereço do servidor próprio do usuário" % (a, n))
+for e in erros:
+    print(e)
+sys.exit(1 if erros else 0)
+'
+}
+
+# ---------------------------------------------------------------------------
+# 19. qml — todo QML passa no qmllint (sem aviso, fora o acesso a propriedades
+#     de contexto, que é o desenho das páginas) e toda página e todo estado da
+#     cápsula renderizam sem aviso, nos dois temas.
+# ---------------------------------------------------------------------------
+c_qml() {
+    exige_build || return 1
+    local lint=/usr/lib/qt6/bin/qmllint
+    [ -x "$lint" ] || lint="$(command -v qmllint6 || command -v qmllint || true)"
+    [ -n "$lint" ] || { echo "qmllint não encontrado"; return 1; }
+    "$lint" --unqualified disable -W 0 src/qml/*.qml src/qml/pages/*.qml >"$TMP/qmllint.log" 2>&1 || {
+        grep -E '^(Warning|Info|Error)' -A1 "$TMP/qmllint.log" | head -30; return 1; }
+    local snap="$BUILD/bin/surr-snapshot" tema
+    [ -x "$snap" ] || { echo "não achei $snap"; return 1; }
+    for tema in claro escuro; do
+        timeout 180 "$snap" "$TMP/instantaneos-$tema" --tema "$tema" --exemplos >"$TMP/snap-$tema.log" 2>&1 || {
+            tail -10 "$TMP/snap-$tema.log"; return 1; }
+        timeout 120 "$snap" "$TMP/capsula-$tema" --tema "$tema" --capsula >>"$TMP/snap-$tema.log" 2>&1 || {
+            tail -10 "$TMP/snap-$tema.log"; return 1; }
+    done
+}
+
+# ---------------------------------------------------------------------------
+# 20. historico — o banco nasce do zero com permissão 0600 (pasta 0700), migra
+#     da versão 0, abre só para leitura quando é de uma versão futura e a
+#     busca nunca vira SQL. Roda os casos do HistoryStoreTest por nome.
+# ---------------------------------------------------------------------------
+c_historico() {
+    exige_build || return 1
+    local t
+    t="$(find "$BUILD" -type f -name historystore -perm -u+x | head -1)"
+    [ -n "$t" ] || { echo "teste historystore não compilado"; return 1; }
+    local saida
+    saida="$(timeout 120 "$t" createsFromScratchWithPrivatePermissions migratesAnEmptyVersionZeroDatabase \
+        futureSchemaIsOpenedReadOnlyWithoutDamage searchTextIsNeverSqlOrFtsSyntax \
+        adoptRecordingIsPrivateAndRemoveDeletesIt 2>&1)" || {
+        printf '%s\n' "$saida" | grep -E 'FAIL|Actual|Expected|Loc'; return 1; }
+}
+
 # ---------------------------------------------------------------------------
 
 echo "verificar.sh — surr"
@@ -413,7 +599,7 @@ echo
 check build            "compila do zero, em Release, com Ninja"                      c_build
 check instala          "instala binário, .desktop, metainfo, ícone e notifyrc"       c_instala
 check testes           "ctest: 100% dos testes passam (offscreen)"                   c_testes
-check camadas          "surr_core sem DBus, GUI, Quick, Multimedia, KConfig, KWallet" c_camadas
+check camadas          "surr_core e surr_store sem DBus, GUI, Quick, Multimedia…"    c_camadas
 check sem-x11          "nenhum xdotool, XTest, uinput ou ydotool no código"          c_sem_x11
 check sem-bloqueio     "nenhum event loop aninhado; 1 chamada bloqueante, no main"   c_sem_bloqueio
 check log-limpo        "nenhum log transmite chave, token ou texto ditado"           c_log_limpo
@@ -423,6 +609,13 @@ check desktop-valido   "desktop-file-validate aceita o .desktop instalado"      
 check metainfo-valido  "appstreamcli aceita o metainfo do repositório"               c_metainfo_valido
 check binario-sobe     "surr --help sai 0 e lista --settings e --preview"            c_binario_sobe
 check catalogo         "catálogo: HTTPS, host permitido, revisão fixa, tamanho, SHA" c_catalogo
+check motor            "surr-engine instalado sobe e o VAD separa fala de silêncio"  c_motor
+check motor-isolado    "motor fora de src/, sem GUI nem D-Bus"                        c_motor_isolado
+check contrato-preservado "nada da 0.1.0 sumiu (chaves, opções, D-Bus, testes)"       c_contrato_preservado
+check atalhos-padrao   "com os opcionais desligados, a lista do portal é a da 0.1.0"  c_atalhos_padrao
+check sem-segredos     "nada de chave, caminho pessoal, modelo, gravação ou banco"    c_sem_segredos
+check qml              "qmllint limpo; páginas e cápsula renderizam sem aviso"        c_qml
+check historico        "banco nasce 0600, migra, abre o futuro só para leitura"       c_historico
 
 echo
 if [ ${#FALHOU_LISTA[@]} -eq 0 ]; then
