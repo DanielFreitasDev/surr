@@ -24,6 +24,9 @@ struct GlobalShortcutManager::Private {
     QString triggerDescription;
     bool bound = false;
     bool keyDown = false;
+    bool postProcessKeyDown = false;
+    bool postProcessShortcut = false;
+    bool cancelShortcut = false;
     // Assinatura de sinal do barramento é match rule por nome de serviço:
     // sobrevive ao reinício do portal e só se faz uma vez.
     bool signalsConnected = false;
@@ -102,16 +105,64 @@ void GlobalShortcutManager::createSession()
             [this](const QString &e) { Q_EMIT unavailable(e); });
 }
 
-void GlobalShortcutManager::bindShortcuts()
+PortalShortcutList GlobalShortcutManager::buildShortcutList(const QString &preferredTrigger,
+                                                            bool postProcessShortcut, bool cancelShortcut)
 {
     PortalShortcut dictate;
     dictate.id = QString::fromLatin1(kDictateId);
     dictate.meta.insert(QStringLiteral("description"), QStringLiteral("Segurar para ditar"));
-    if (!d->preferredTrigger.isEmpty()) {
-        dictate.meta.insert(QStringLiteral("preferred_trigger"), d->preferredTrigger);
+    if (!preferredTrigger.isEmpty()) {
+        dictate.meta.insert(QStringLiteral("preferred_trigger"), preferredTrigger);
     }
+    PortalShortcutList list{dictate};
+    // Sem gatilho sugerido de propósito: o KDE pede ao usuário para escolher,
+    // e uma tecla sugerida podia roubar a de outro aplicativo.
+    if (postProcessShortcut) {
+        PortalShortcut s;
+        s.id = QString::fromLatin1(kPostProcessId);
+        s.meta.insert(QStringLiteral("description"), QStringLiteral("Ditar com pós-processamento"));
+        list.append(s);
+    }
+    if (cancelShortcut) {
+        PortalShortcut s;
+        s.id = QString::fromLatin1(kCancelId);
+        s.meta.insert(QStringLiteral("description"), QStringLiteral("Cancelar o ditado"));
+        list.append(s);
+    }
+    return list;
+}
 
-    const PortalShortcutList shortcuts{dictate};
+void GlobalShortcutManager::setOptionalShortcuts(bool postProcess, bool cancel)
+{
+    if (d->postProcessShortcut == postProcess && d->cancelShortcut == cancel) {
+        return;
+    }
+    d->postProcessShortcut = postProcess;
+    d->cancelShortcut = cancel;
+    if (d->session.isEmpty()) {
+        return; // o próximo bind() já leva a lista nova
+    }
+    // Uma sessão aceita um BindShortcuts só: refaz a sessão com a lista nova.
+    // O aviso de "Closed" da sessão velha é desligado antes, senão ele
+    // chegaria depois e apagaria a sessão nova.
+    QDBusConnection::sessionBus().disconnect(QString::fromLatin1(kService), d->session,
+                                             QString::fromLatin1(kSessionIface), QStringLiteral("Closed"),
+                                             this, SLOT(onSessionClosed(QVariantMap)));
+    QDBusMessage close = QDBusMessage::createMethodCall(QString::fromLatin1(kService), d->session,
+                                                        QString::fromLatin1(kSessionIface),
+                                                        QStringLiteral("Close"));
+    QDBusConnection::sessionBus().asyncCall(close);
+    d->session.clear();
+    d->bound = false;
+    d->keyDown = false;
+    d->postProcessKeyDown = false;
+    createSession();
+}
+
+void GlobalShortcutManager::bindShortcuts()
+{
+    const PortalShortcutList shortcuts =
+        buildShortcutList(d->preferredTrigger, d->postProcessShortcut, d->cancelShortcut);
 
     auto *req = PortalRequest::call(
         QString::fromLatin1(kIface), QStringLiteral("BindShortcuts"),
@@ -170,7 +221,21 @@ void GlobalShortcutManager::onActivated(const QDBusObjectPath &session, const QS
     qCDebug(SURR_SHORTCUT) << "Activated recebido: id=" << id
                            << "sessão do sinal=" << session.path()
                            << "sessão nossa=" << d->session << "keyDown=" << d->keyDown;
-    if (session.path() != d->session || id != QLatin1String(kDictateId)) {
+    if (session.path() != d->session) {
+        return;
+    }
+    if (id == QLatin1String(kPostProcessId)) {
+        if (!d->postProcessKeyDown) {
+            d->postProcessKeyDown = true;
+            Q_EMIT postProcessPressed();
+        }
+        return;
+    }
+    if (id == QLatin1String(kCancelId)) {
+        Q_EMIT cancelPressed();
+        return;
+    }
+    if (id != QLatin1String(kDictateId)) {
         return;
     }
     // Guarda contra repetição: se o compositor um dia passar a repassar o
@@ -188,7 +253,17 @@ void GlobalShortcutManager::onDeactivated(const QDBusObjectPath &session, const 
     qCDebug(SURR_SHORTCUT) << "Deactivated recebido: id=" << id
                            << "sessão do sinal=" << session.path()
                            << "sessão nossa=" << d->session << "keyDown=" << d->keyDown;
-    if (session.path() != d->session || id != QLatin1String(kDictateId)) {
+    if (session.path() != d->session) {
+        return;
+    }
+    if (id == QLatin1String(kPostProcessId)) {
+        if (d->postProcessKeyDown) {
+            d->postProcessKeyDown = false;
+            Q_EMIT postProcessReleased();
+        }
+        return;
+    }
+    if (id != QLatin1String(kDictateId)) {
         return;
     }
     if (!d->keyDown) {

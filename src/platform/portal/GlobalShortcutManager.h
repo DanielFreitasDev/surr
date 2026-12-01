@@ -29,6 +29,15 @@ class GlobalShortcutManager : public QObject
     Q_OBJECT
 public:
     static constexpr const char *kDictateId = "dictate";
+    // 0.2: atalhos opcionais. Só entram no BindShortcuts quando ligados: cada
+    // atalho novo registrado faz o KDE perguntar ao usuário.
+    static constexpr const char *kPostProcessId = "dictate_refine";
+    static constexpr const char *kCancelId = "cancel";
+
+    /// A lista que vai ao portal. Com os opcionais desligados ela é,
+    /// exatamente, a da 0.1.0 (provado em teste e no check `atalhos-padrao`).
+    static PortalShortcutList buildShortcutList(const QString &preferredTrigger,
+                                                bool postProcessShortcut, bool cancelShortcut);
 
     explicit GlobalShortcutManager(QObject *parent = nullptr);
     ~GlobalShortcutManager() override;
@@ -37,6 +46,10 @@ public:
     void setPreferredTrigger(const QString &trigger);
 
     void bind();
+
+    /// Liga ou desliga os atalhos opcionais. Com a sessão já aberta, refaz a
+    /// sessão para o portal receber a lista nova.
+    void setOptionalShortcuts(bool postProcess, bool cancel);
 
     /// Abre a tela do sistema para o usuário trocar o atalho.
     void configure(const QString &parentWindow = QString());
@@ -48,6 +61,11 @@ public:
 Q_SIGNALS:
     void pressed();
     void released();
+    /// 0.2: o atalho "ditar com pós-processamento".
+    void postProcessPressed();
+    void postProcessReleased();
+    /// 0.2: o atalho "cancelar".
+    void cancelPressed();
     void boundChanged(bool bound);
     void triggerDescriptionChanged(const QString &description);
     void unavailable(const QString &reason);
