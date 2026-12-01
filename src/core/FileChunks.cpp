@@ -160,4 +160,21 @@ QString toVtt(const QList<TranscriptionSegment> &segments)
     return out;
 }
 
+QList<QPair<qint64, qint64>> pad(const QList<QPair<qint64, qint64>> &speech, qint64 padMs, qint64 durationMs)
+{
+    QList<QPair<qint64, qint64>> out;
+    out.reserve(speech.size());
+    for (int i = 0; i < speech.size(); ++i) {
+        qint64 start = qMax<qint64>(0, speech[i].first - padMs);
+        qint64 end = qMin(durationMs, speech[i].second + padMs);
+        if (i > 0 && start < out.last().second) {
+            const qint64 middle = (speech[i - 1].second + speech[i].first) / 2;
+            out.last().second = qMax(speech[i - 1].second, middle);
+            start = qMin(speech[i].first, middle);
+        }
+        out.append({start, end});
+    }
+    return out;
+}
+
 } // namespace surr::FileChunks
