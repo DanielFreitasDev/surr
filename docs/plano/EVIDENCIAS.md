@@ -1148,3 +1148,45 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   `docs/plano/PEDIDO.md` (situação de R1 a R22: 21 atendidos, R9 atendido em parte, com o motivo) e
   `docs/plano/RELATORIO.md` (novo, com o endereço previsível da release).
 - `./verificar.sh` depois: `PASSOU — 20 de 20 checks`, `rc=0` (F12.2).
+
+## F12.7 — Publicar no git (caso A)
+- Quando: 2026-12-01 05:17 UTC · F12.2, F12.3 e F12.4 em `[x]`; nenhuma caixinha `[!]` ou `[~]`
+  (`grep -c` → 0)
+- `git merge-base --is-ancestor origin/main plano/0.2` → fast-forward possível (67 commits);
+  `git checkout main && git merge --ff-only plano/0.2 && git push origin main`; tag anotada `v0.2.0` e
+  `git push origin v0.2.0`. Nada de `--force`.
+  ```
+  local main: 2850fba · origin/main: 2850fba
+  85637bff…  refs/tags/v0.2.0
+  2850fbac…  refs/tags/v0.2.0^{}
+  ## main...origin/main            (git status limpo)
+  ```
+- Submódulo íntegro depois do checkout: `af4ea6d4 third_party/transcribe.cpp (v0.5.2)`.
+
+## F12.8 — Release no GitHub
+- `gh release create v0.2.0 --verify-tag --title "surr 0.2.0" --notes-file <notas>` (notas em pt-BR: novidades,
+  o que muda de padrão, como atualizar, modelos e licenças, limitações; sem binário anexo)
+  ```
+  $ gh release view v0.2.0 --json tagName,name,isDraft,isPrerelease,url,publishedAt
+  {"isDraft":false,"isPrerelease":false,"name":"surr 0.2.0","publishedAt":"2026-12-01T05:18:31Z",
+   "tagName":"v0.2.0","url":"https://github.com/DanielFreitasDev/surr/releases/tag/v0.2.0"}
+  ```
+
+## F12.9 — Relatório e a §9 conferida
+- `docs/plano/RELATORIO.md` (o mesmo resumo vai na conversa, com a linha `LEARNING:` no fim).
+- §9, linha a linha:
+  1. Caixinhas: todas `[x]` depois deste commit; nenhuma `[ ]`, `[~]` ou `[!]`.
+  2. `./verificar.sh` → `PASSOU — 20 de 20`, `rc=0` (F12.2; depois dele só documentação).
+  3. `git status` limpo (conferido depois do push deste commit).
+  4. `main` local = `origin/main`; tag `v0.2.0` no remoto (F12.7).
+  5. Release `v0.2.0` com notas (F12.8).
+  6. `~/.local/bin/surr --version` → `Surr 0.2.0`; unidade `active`; as 3 linhas da partida saudável no log
+     desde 02:07; `surr --status` → `estado=idle servico=cepify`.
+  7. `diff ~/.local/share/surr-backup/0.1.0/.config/surrrc ~/.config/surrrc` → vazio: o `surrrc` está como o
+     Daniel deixou (as chaves novas não foram gravadas; valem os padrões).
+  8. `PEDIDO.md` com a situação de R1–R22, `AGENTS.md`, `docs/learning/` (35 tópicos) e `RELATORIO.md`.
+  9. Microfone virtual 0, inibidor 0, processos de teste 0, VRAM 1413 MiB em repouso (F12.5).
+  10. Resumo final escrito na conversa.
+- Observado ao conferir: o cliente `surr --status` às vezes imprime avisos do Qt na saída de erro ao sair
+  (`QThreadStorage: entry … destroyed before end of thread`); a resposta e o código de saída estão certos.
+  Cosmético; anotado como pendência.
