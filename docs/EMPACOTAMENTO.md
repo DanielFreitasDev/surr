@@ -42,6 +42,18 @@ com essas dependências. Por fim, o workflow testa a remoção pelo APT.
 
 Publicar uma nova release com a tag `v<versão do aplicativo>` aciona esse
 fluxo e anexa o `.deb`, o fonte completo e `SHA256SUMS` depois da validação.
+
+Antes de publicar, ensaie no branch da versão, já com o commit de versão:
+
+```bash
+gh workflow run pacote-deb.yml --ref <branch>
+```
+
+É a mesma compilação, a mesma suíte e o mesmo teste de instalação no Ubuntu
+limpo, sem publicar nada; só o passo de anexar à release fica de fora. Na
+0.3.0, o teste de instalação pegou um travamento só depois de a release estar
+publicada, e a versão ficou sem pacote. Na 0.4.0, o ensaio passou antes do
+merge, e a release saiu de primeira.
 Para gerar uma revisão de uma release existente, execute o workflow na
 `main` pelo menu **Actions → Pacote para Kubuntu → Run workflow**. Baixe o
 artefato `surr-kubuntu-amd64` da execução e use os arquivos verificados

@@ -4,6 +4,7 @@ description: o contêiner do CI não tem plasma-integration nem Noto; teclas pad
 type: project
 category: gotcha
 date: 2026-12-01
+updated: 2026-12-01
 ---
 O teste de instalação do workflow **Pacote para Kubuntu** roda o
 `surr-snapshot` num Ubuntu 26.04 limpo. Lá ele instala só as dependências do
@@ -42,3 +43,16 @@ de longe custa um ciclo de 20 minutos por tentativa.
 imagem montada assim reproduziu os dois (`historico` rc 1 pelo aviso,
 `aplicativo` rc 124) e confirmou a correção (10 páginas em 9 s, sem aviso), em
 2026-12-01.
+
+*Atualização (0.4.0):* antes da release, a ordem que funcionou foi:
+1. a réplica em Docker, para iterar rápido: páginas, estilos da cápsula, nove
+   tamanhos de janela e os testes de QML;
+2. o workflow de verdade disparado no branch (`gh workflow run pacote-deb.yml
+   --ref <branch>`), que compila, testa e instala sem publicar.
+
+Os dois passaram, e a release saiu de primeira (`docs/EMPACOTAMENTO.md`):
+- **Runs:** ensaio no branch 46747040028; release 46749474858.
+- **Pacote reproduzível:** o `.deb` do ensaio e o da release saíram idênticos,
+  com o mesmo digest e duas atestações (branch 57028c0 e tag `v0.4.0` em
+  4a549e9). A árvore do merge é a do branch, e a compilação é determinística:
+  o pacote ensaiado é exatamente o publicado.
