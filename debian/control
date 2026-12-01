@@ -48,6 +48,7 @@ Architecture: linux-any
 Depends:
  ${misc:Depends},
  ${shlibs:Depends},
+ ca-certificates,
  kwallet6,
  layer-shell-qt,
  libqt6sql6-sqlite,
