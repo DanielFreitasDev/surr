@@ -225,3 +225,102 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - 2. `AGENTS.md`, seção "Como o Daniel quer que se trabalhe aqui" (6 regras).
 - 3. `docs/learning/feedback-como-o-daniel-quer-o-trabalho.md` (`type: feedback`), com
   link no índice, seção "Como o Daniel quer o trabalho" — conferido na F1.4 (0 quebrados).
+
+## F3.1 — Submódulo e build isolado com Vulkan
+- Quando: 2026-11-30 23:40 · Commits: `0766cc1`
+- `git submodule status` → ` af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982 third_party/transcribe.cpp (v0.5.2)`
+- Build do zero só do motor (`cmake -S engine -B <tmp> -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build <tmp>`),
+  com testes e exemplos da biblioteca desligados (`TRANSCRIBE_BUILD_TESTS/EXAMPLES=OFF`):
+  ```
+  [517/518] Linking CXX executable surr-engine
+  rc=0 segundos=138
+  máximo: gpu=53°C cpu=84°C
+  ```
+  A biblioteca sozinha, como projeto de topo, tinha levado 183 s.
+- Armadilha encontrada: a transcribe.cpp monta o caminho dos cabeçalhos com
+  `CMAKE_SOURCE_DIR`; como subprojeto deu `transcribe.h: Arquivo ou diretório inexistente`.
+  Corrigido no `engine/CMakeLists.txt` com `target_include_directories(transcribe PUBLIC …/include)`.
+- Limites: o tempo do `verificar.sh` inteiro (build do surr + motor) é medido na F11.1.
+
+## F3.2 — `surr-engine`: protocolo, isolamento, morte com o pai
+- Quando: 2026-11-30 23:55 · Commits: `0766cc1`, `75c7114`
+- Teste do protocolo contra o motor de verdade (`ctest -L engine`):
+  ```
+  PASS EngineProtocolTest::helloReportsVersionAndCpu / vadFindsSpeechInSpeechClip /
+       vadFindsNothingInSilenceAndNoise / vadTrimsOnlyTheEdges / loadMissingModelIsModelNotFound /
+       transcribeWithoutModelIsNotLoaded / unknownOperationIsBadRequest / invalidWavIsAudioInvalid
+  ```
+- `ldd build-dev/bin/surr-engine`: libQt6Core, libvulkan, libstdc++, libgomp, ICU, glib…;
+  `grep -ciE 'Qt6Gui|Qt6DBus'` → **0**.
+- Matar o pai: `tests/engine_orphan.sh` (teste `engineorphan`) sobe o motor sob um `sh`, dá
+  `kill -9` no `sh` e espera o motor sumir:
+  ```
+  4/4 Test #13: engineorphan .....................   Passed    0.42 sec
+  ```
+  Mecanismo: `prctl(PR_SET_PDEATHSIG, SIGTERM)` no começo do `main`.
+- Log: o motor só escreve na saída de erro avisos/erros da biblioteca (nível WARN/ERROR) e nunca
+  o texto: `engine/main.cpp`, `libraryLog`.
+
+## F3.3 — VAD embutido, autoteste
+- Quando: 2026-11-30 23:50 · Commits: `b576526`
+- SHA-256 do modelo copiado do Handy (`src-tauri/resources/models/`):
+  `0d871a800c420fdd5d1b17a3aea4296d1c39608f0ff4a9295eb76457eb1c88e6` = Apêndice A.
+  O `data/CMakeLists.txt` confere a soma no configure (`FATAL_ERROR` se diferir) e instala em
+  `share/surr/models/` com a licença.
+- `build-dev/bin/surr-engine --selftest tests/fixtures/audio/fleurs-ptbr-1.wav`:
+  ```
+  silêncio: 0 segmento(s)
+  ruído: 0 segmento(s)
+  fala: 1 segmento(s)
+  autoteste OK
+  rc=0
+  ```
+  (com `fleurs-ptbr-2.wav`: `fala: 2 segmento(s)`.)
+
+## F3.4 — Dispositivos
+- Quando: 2026-11-30 23:45
+- `surr-engine --devices`:
+  ```
+  transcribe.cpp 0.5.2 ['cpu', 'vulkan'] núcleos 6
+    0 igpu vulkan AMD Radeon Graphics (RADV RENOIR) 16240 MiB
+    1 gpu vulkan NVIDIA GeForce RTX 3060 12534 MiB
+    2 cpu cpu AMD Ryzen 5 4600G with Radeon Graphics 31457 MiB
+  ```
+- `auto`/`gpu` escolhe a RTX 3060 (GPU dedicada de maior memória; a integrada é `igpu` e fica
+  de fora): `carregado em 990 ms no backend Vulkan1 (NVIDIA GeForce RTX 3060)`.
+- `--accelerator cpu`: `['cpu'] ['cpu']` — o Vulkan nem é registrado (máscara de backends).
+
+## F3.5 — Fixtures e testes do motor no ctest
+- Quando: 2026-11-30 23:58 · Commit: `75c7114`
+- `tests/fixtures/audio/`: 3 clipes FLEURS pt-BR (CC-BY 4.0, atribuição em `tests/fixtures/README.md`),
+  `silencio-2s.wav` e `ruido-2s.wav` gerados.
+- `QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev -L engine`:
+  ```
+  1/4 Test #10: engineclient .....................   Passed    2.88 sec
+  2/4 Test #11: engineprotocol ...................   Passed    0.17 sec
+  3/4 Test #12: engineselftest ...................   Passed    0.17 sec
+  4/4 Test #13: engineorphan .....................   Passed    0.42 sec
+  100% tests passed, 0 tests failed out of 4
+  ```
+
+## F3.6 — Portão do motor
+- Quando: 2026-11-30 23:05–23:30
+- Download do Turbo Q8_0 com `curl --retry 3 -C -` para `~/.local/share/surr/models/`:
+  `sha256sum` → `b2e30cc286bc9f3aba4db9099fc7403543497c05ce7100d0d83091ddfd25a183` = Apêndice A (886381760 bytes).
+- Paridade, 200 clipes fixos (`tools/eval/fleurs200.txt`, os 200 primeiros do manifesto FLEURS da
+  bancada), `tools/eval/engine_bench.py parity` + `score`:
+  ```
+  surr_parakeet-ultra-Q8_0_vulkan: WER 3.18%   tcpp_parakeet-ultra-Q8_0: WER 3.15%   diferença: +0.02
+  surr_whisper-turbo-Q8_0_vulkan:  WER 3.30%   wcpp_large-v3-turbo-q8_0_beam5: WER 3.03%   diferença: +0.27
+  ```
+- Latência (clipe de 10,08 s, mediana de 3) e VRAM antes/carregado/depois:
+  ```
+  turbo  gpu: carregar 703 ms, transcrever 341 ms, VRAM 1400 → 2361 → 1400 MiB
+  turbo  cpu: carregar  61 ms, transcrever 10318 ms
+  ultra  gpu: carregar 592 ms, transcrever 131 ms, VRAM 1387 → 2129 → 1387 MiB
+  ultra  cpu: carregar 367 ms, transcrever 655 ms
+  ```
+- Temperatura máxima: GPU 73 °C; CPU 85 °C (pausa do vigia, leitura máxima 87 °C).
+- Critério: paridade ≤ 0,5 ponto nos dois ✔; 10 s abaixo de 2,5 s em três combinações ✔. O
+  Vulkan é mais rápido que a CPU nos dois modelos: `auto` = GPU dedicada.
+- Tabela e decisão: `docs/ACHADOS-DO-AMBIENTE.md` §17 e `docs/learning/decision-motor-local.md`.

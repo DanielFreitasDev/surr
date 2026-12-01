@@ -639,28 +639,28 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
 
 ### F3 — Motor local (`surr-engine`)
 
-- [ ] **F3.1 (P0)** Submódulo `third_party/transcribe.cpp` na v0.5.2 e build
+- [x] **F3.1 (P0)** Submódulo `third_party/transcribe.cpp` na v0.5.2 e build
   isolado com Vulkan e CPU (D3), sem testes nem exemplos da biblioteca.
   **Prova:** build do zero com o tempo medido; `git submodule status`.
   Se o `verificar.sh` do zero passar de 8 minutos por causa do motor, faça-o
   reutilizar um cache do motor indexado pelo commit do submódulo; o código do surr
   continua compilando do zero.
-- [ ] **F3.2 (P0)** `surr-engine`: fala o protocolo do Apêndice C, sai sozinho
+- [x] **F3.2 (P0)** `surr-engine`: fala o protocolo do Apêndice C, sai sozinho
   quando o pai morre, não linka `Qt6::Gui` nem `Qt6::DBus`, e nunca escreve texto
   transcrito em log. **Prova:** teste do protocolo; `ldd` do binário; matar o pai
   e ver o filho sumir.
-- [ ] **F3.3 (P0)** VAD: o modelo Silero v6.2 (1,2 MB, licença MIT, Apêndice A)
+- [x] **F3.3 (P0)** VAD: o modelo Silero v6.2 (1,2 MB, licença MIT, Apêndice A)
   fica versionado em `data/models/` (a única exceção da §3.7; há uma cópia no
   Handy, em `src-tauri/resources/models/`, confira o SHA-256), vai junto na
   instalação, e o build confere o SHA-256. Operação `vad` e
   `surr-engine --selftest`. **Prova:** autoteste; clipe de fala devolve ao menos
   um segmento; silêncio e ruído devolvem zero.
-- [ ] **F3.4** Dispositivos: `surr-engine --devices` lista; `auto` escolhe a RTX
+- [x] **F3.4** Dispositivos: `surr-engine --devices` lista; `auto` escolhe a RTX
   3060; `cpu` não inicializa o Vulkan. **Prova:** saída dos três modos.
-- [ ] **F3.5** *Fixtures*: 2 ou 3 clipes do FLEURS pt-BR (CC-BY 4.0, com
+- [x] **F3.5** *Fixtures*: 2 ou 3 clipes do FLEURS pt-BR (CC-BY 4.0, com
   atribuição em `tests/fixtures/`), mais silêncio e ruído sintéticos. Testes do
   motor sem modelo grande entram no `ctest`. **Prova:** `ctest -L engine`.
-- [ ] **F3.6 (P0) Portão do motor.** O Parakeet Ultra Q8_0 está na bancada. O
+- [x] **F3.6 (P0) Portão do motor.** O Parakeet Ultra Q8_0 está na bancada. O
   Turbo Q8_0 em GGUF **não está**: baixe-o agora com `curl` (com retomada e
   prazo), confira o SHA-256 do Apêndice A e guarde em
   `~/.local/share/surr/models/`. Com os dois, meça e registre em
