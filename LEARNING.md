@@ -35,6 +35,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O estado da cápsula cruza para o QML como inteiro](docs/learning/decision-estado-da-capsula-como-inteiro.md) — valor novo só no fim do enum; o check `qml-enum` confere.
 - [O veredito de "pronto" é o `rc` do `verificar.sh`](docs/learning/decision-veredito-e-o-rc-do-verificar.md) — só entra check que a máquina decide e que se sabe deixar vermelho.
 - [Congelamento do projeto](docs/learning/decision-projeto-congelado.md) — sem auditoria espontânea; mudar só com pedido explícito do Daniel ou defeito real.
+- [Motor local: transcribe.cpp em processo separado, com Vulkan](docs/learning/decision-motor-local.md) — crash do driver mata só o filho; sair devolve a VRAM; auto = GPU dedicada.
 - [O servidor Whisper próprio não tem endereço padrão](docs/learning/decision-sem-endereco-padrao-do-servidor-proprio.md) — repositório público; padrão vazio até o usuário digitar.
 
 ## Abordagens que NÃO funcionaram

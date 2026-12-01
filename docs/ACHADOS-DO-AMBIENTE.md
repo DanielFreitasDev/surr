@@ -415,3 +415,61 @@ No uso, o usuário relatou também `gtran` e `G-Tran`. Com a regra
 `G-Tran, G Tran, GTRAN, Getran = GETRAN` no `surrrc`, a linha `corrigido` da
 sonda deu `GETRAN` nos três casos testados (sem prompt, `GETRAN.` e
 `Vocabulário: GETRAN`).
+
+## 17. O motor local (`surr-engine`, transcribe.cpp 0.5.2) nesta máquina (2026-11-30)
+
+Máquina: Ryzen 5 4600G (6 núcleos físicos, AVX2), 30 GB, RTX 3060 12 GB pelo
+Vulkan 1.4 (driver NVIDIA 595.99), GPU integrada Radeon RENOIR. Build da
+`transcribe.cpp` v0.5.2 com `TRANSCRIBE_VULKAN=ON` e `GGML_NATIVE` (padrão):
+**183 s** do zero, sozinha.
+
+**Dispositivos** (`surr-engine --devices`):
+
+```
+0 igpu vulkan AMD Radeon Graphics (RADV RENOIR) 16240 MiB
+1 gpu  vulkan NVIDIA GeForce RTX 3060           12534 MiB
+2 cpu  cpu    AMD Ryzen 5 4600G with Radeon Graphics
+```
+
+Com `--accelerator cpu` só a CPU é registrada (`backends: ["cpu"]`). O
+llvmpipe (Vulkan de CPU) não aparece: a ggml não o registra.
+
+**Paridade com a bancada**, nos 200 primeiros clipes do manifesto FLEURS da
+bancada (lista fixa em `tools/eval/fleurs200.txt`), pelos mesmos recortes de
+VAD, WER normalizado pelo `score.py` da bancada:
+
+| Modelo | `surr-engine` (Vulkan) | Referência da bancada | Diferença |
+|---|---|---|---|
+| Parakeet Ultra Q8_0 | 3,18% | 3,15% (`tcpp_parakeet-ultra-Q8_0`, CUDA) | +0,02 |
+| Whisper Turbo Q8_0 (GGUF) | 3,30% | 3,03% (`wcpp_large-v3-turbo-q8_0_beam5`, whisper.cpp, busca em feixe 5) | +0,27 |
+
+A diferença do Turbo é a busca gulosa da transcribe.cpp contra o feixe de 5 da
+referência; fica dentro do 0,5 ponto do critério.
+
+**Latência** de um clipe de 10,08 s (`fleurs_17648505361293086287`), mediana de
+três transcrições com o modelo já carregado, mais o primeiro carregamento:
+
+| Modelo | Acelerador | Carregar | Transcrever 10 s |
+|---|---|---|---|
+| Whisper Turbo Q8_0 | Vulkan (RTX 3060) | 703 ms | **341 ms** |
+| Whisper Turbo Q8_0 | CPU (6 threads) | 61 ms (mmap) | 10 318 ms |
+| Parakeet Ultra Q8_0 | Vulkan (RTX 3060) | 592 ms | **131 ms** |
+| Parakeet Ultra Q8_0 | CPU (6 threads) | 367 ms | **655 ms** |
+
+O Vulkan é o mais rápido para os dois, então `auto` fica com a GPU dedicada.
+Sem GPU, o Parakeet Ultra é a escolha: 15 vezes mais rápido que o Turbo na CPU.
+
+**VRAM** (MiB usados na placa, `nvidia-smi`): antes, com o modelo carregado e
+1,5 s depois de o motor sair:
+
+- Turbo: 1400 → 2361 → 1400
+- Parakeet Ultra: 1387 → 2129 → 1387
+
+Encerrar o processo devolve a memória inteira, que é o motivo de o motor morar
+num processo separado.
+
+**Temperatura:** GPU no máximo 73 °C (paridade do Turbo). A CPU chegou a 85 °C
+na rodada do Turbo em CPU; o vigia (`tools/plano/vigia_temperatura.sh`) pausou
+o processo duas vezes até ela cair a 65 °C, e a leitura máxima registrada foi
+87 °C (o vigia lê a cada 3 s). A terceira medição do Turbo em CPU (13 186 ms)
+inclui uma pausa; a mediana não.
