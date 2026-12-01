@@ -936,7 +936,7 @@ build com CUDA; empacotamento.
   e o destino de cada um.
 - [ ] **F12.2 (P0)** `./verificar.sh` com `rc=0` no HEAD final, com a saída
   inteira nas evidências. **Prova:** a saída e o `rc`.
-- [ ] **F12.3 (P0)** Instalação de verdade, nesta ordem: (1) build novo, do zero,
+- [x] **F12.3 (P0)** Instalação de verdade, nesta ordem: (1) build novo, do zero,
   com prefixo `$HOME/.local`, num diretório próprio (`build-install`); (2) pare o
   daemon (`systemctl --user stop …`); (3) `cmake --install build-install`;
   (4) inicie o daemon (`systemctl --user start …`). Parar e iniciar contam como
@@ -944,13 +944,13 @@ build com CUDA; empacotamento.
   no log em até 20 s, nenhum diálogo, `surr --version` com 0.2.0 e
   `surr --status` respondendo. **Prova:** log e saída. Falhou qualquer passo:
   `tools/plano/reverter.sh` e inicie o daemon antigo.
-- [ ] **F12.4 (P0)** Ponta a ponta com o daemon instalado, `autoPaste=false`
+- [x] **F12.4 (P0)** Ponta a ponta com o daemon instalado, `autoPaste=false`
   temporário e microfone virtual: (i) Local em GPU; (ii) Local em CPU; (iii) o
   serviço que o Daniel usa hoje, sem mexer em nada dele além do microfone, para
   provar que o caminho antigo segue vivo com o VAD ligado; (iv) com
   pós-processamento pelo Ollama. Depois, restaure o `surrrc` e confira com `diff`.
   **Prova:** registro de cada rodada no histórico e o `diff` limpo.
-- [ ] **F12.5** Nada ficou para trás: microfone virtual removido, processos de
+- [x] **F12.5** Nada ficou para trás: microfone virtual removido, processos de
   teste encerrados, VRAM no patamar inicial, inibidor encerrado, temporários
   apagados. **Prova:** saída dos comandos.
 - [ ] **F12.6 (P0)** Recongelar e fechar a documentação **antes** de publicar,

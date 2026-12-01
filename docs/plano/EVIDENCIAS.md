@@ -1091,3 +1091,19 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   do Daniel começar limpo.
 - A área de transferência do Daniel ficou com a frase do clipe de teste ("O gabinete do governador afirmou que
   19 dos feridos eram agentes policiais.") — avisado no relatório.
+
+## F12.5 — Nada ficou para trás
+- Quando: 2026-12-01 05:12 UTC
+  ```
+  módulos e fontes de áudio surr_e2e: 0 e 0
+  processos surr: só o daemon (2053063) e o motor dele na CPU (sai sozinho depois de 5 min ocioso)
+  inibidor: kill 720612 → "inibidor encerrado"; systemd-inhibit --list sem surr-plano
+  VRAM: 1413 MiB — whisper-turbo-api 1242 + emulador 151 (os dois do Daniel); nenhum processo do surr na GPU.
+        O qwen3:4b que a F12.4 deixou no Ollama foi descarregado pela API ("done_reason":"unload"),
+        sem parar o serviço. É o patamar em repouso medido a noite toda; a diferença para os 1251 da F0
+        está nos processos do Daniel.
+  $XDG_RUNTIME_DIR/surr (WAVs do daemon): vazio, depois das quatro rodadas
+  temporários: $XDG_RUNTIME_DIR/surr-plano (61 MB), saídas do verificar e build-dev (799 MB) apagados;
+               nenhum /tmp/tmp.*; nenhuma worktree extra; nenhum stash
+  ```
+- Fica de propósito: `build-install/` (o build do que está instalado, ignorado pelo git).
