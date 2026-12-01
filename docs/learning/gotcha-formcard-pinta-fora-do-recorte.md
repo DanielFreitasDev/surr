@@ -22,3 +22,10 @@ mexer no rodapé, confira no instantâneo de 760×520 rolado.
 
 **Evidência:** antes e depois no `surr-snapshot --tamanho 760x520`
 (`docs/plano/EVIDENCIAS.md`, F2.4).
+
+**Nota de 2026-12-01:** o FormCard saiu da janela (ver
+`decision-janela-com-visual-proprio.md`), mas o `Card.qml` novo usa o mesmo
+`Kirigami.ShadowedRectangle`, então a camada da página (`SurrPage.qml`)
+continua, pelo mesmo motivo. Não foi remedido sem ela; a barra de ações agora
+flutua por cima da página, o que esconderia um vazamento no rodapé — confira
+também as bordas laterais se um dia tirar a camada.

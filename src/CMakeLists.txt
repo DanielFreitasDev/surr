@@ -185,7 +185,6 @@ qt_add_qml_module(surr_ui
         qml/Overlay.qml
         qml/Settings.qml
         qml/pages/SurrPage.qml
-        qml/pages/NoWheelComboBox.qml
         qml/pages/GrowingTextArea.qml
         qml/pages/PageTranscription.qml
         qml/pages/PageModels.qml
@@ -249,6 +248,8 @@ target_link_libraries(surr_ui PUBLIC
     KF6::Notifications
     KF6::I18n
     KF6::CoreAddons
+    # Desfoque atrás da barra lateral das Configurações (KWindowEffects).
+    KF6::WindowSystem
 )
 if(LayerShellQt_FOUND)
     target_link_libraries(surr_ui PUBLIC LayerShellQt::Interface)

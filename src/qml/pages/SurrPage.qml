@@ -1,58 +1,173 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
+import "../components"
+import "../components/Brand.js" as Brand
 
 /*
- * Base de toda página: título, uma frase dizendo para que ela serve e o
- * conteúdo rolando por baixo. O filho de um ScrollView se amarra a
- * availableWidth, nunca à largura da janela (ver
- * gotcha-scrollview-availablewidth.md): a barra de rolagem desconta dali.
+ * Base de toda página: o cabeçalho (ícone no gradiente da página, título e uma
+ * frase dizendo para que ela serve) e o conteúdo rolando por baixo, numa
+ * coluna centralizada de largura máxima confortável de ler. O ícone e as cores
+ * chegam da lista de páginas do Settings.qml, pelo Loader.
+ *
+ * O filho de um ScrollView se amarra a availableWidth, nunca à largura da
+ * janela (ver gotcha-scrollview-availablewidth.md): a barra de rolagem desconta
+ * dali.
  */
 QQC2.ScrollView {
     id: page
+
     property string title: ""
     property string subtitle: ""
-    default property alias content: column.data
+    property string iconName: ""
+    property var hue: Brand.hue(0)
+    readonly property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
+    readonly property Flickable flickable: contentItem as Flickable
+    /// Quanto a página já rolou; o Settings.qml apaga a aurora conforme ela sobe.
+    readonly property real scrollY: flickable ? flickable.contentY : 0
+    /// O item com o foco na janela (o anexo Window o acompanha).
+    readonly property Item focusedItem: Window.activeFocusItem
+    default property alias content: body.data
+
+    /*
+     * Rola até o controle que recebeu o foco (Tab, setas, clique). A barra de
+     * ações flutua por cima do fim da página: sem isto, o Tab levava o foco
+     * para um controle escondido atrás dela. Item mais alto que a área visível
+     * (a caixa que cresce) fica por conta dele mesmo — o GrowingTextArea segue
+     * o cursor, e brigar com ele faria a página pular.
+     */
+    function revealFocus() {
+        const item = focusedItem
+        if (!item || !flickable) {
+            return
+        }
+        let inside = false
+        for (let p = item.parent; p; p = p.parent) {
+            if (p === flickable.contentItem) {
+                inside = true
+                break
+            }
+        }
+        if (!inside) {
+            return
+        }
+        const top = Kirigami.Units.gridUnit
+        const bottom = Kirigami.Units.gridUnit * 6
+        const r = item.mapToItem(flickable.contentItem, 0, 0, item.width, item.height)
+        if (r.height > flickable.height - top - bottom) {
+            return
+        }
+        const maxY = Math.max(0, flickable.contentHeight - flickable.height)
+        if (r.y - top < flickable.contentY) {
+            flickable.contentY = Math.max(0, r.y - top)
+        } else if (r.y + r.height + bottom > flickable.contentY + flickable.height) {
+            flickable.contentY = Math.min(maxY, r.y + r.height + bottom - flickable.height)
+        }
+    }
+    onFocusedItemChanged: Qt.callLater(revealFocus)
 
     contentWidth: availableWidth
     clip: true
-    // Tamanho natural fixo: quem dá a largura é o Loader (fillWidth). Deixar o
-    // implícito seguir o conteúdo, que segue availableWidth, fecha um laço de
-    // ligação no ScrollView do org.kde.desktop (medido nos instantâneos).
+    // Tamanho natural fixo: quem dá a largura é o Loader. Deixar o implícito
+    // seguir o conteúdo, que segue availableWidth, fecha um laço de ligação no
+    // ScrollView do org.kde.desktop (medido nos instantâneos).
     implicitWidth: Kirigami.Units.gridUnit * 24
     implicitHeight: Kirigami.Units.gridUnit * 20
-    // O cartão do FormCard (ShadowedRectangle) não respeita o recorte da área
-    // rolável e, rolado para fora, pintava por cima do rodapé (medido nos
+    // A sombra dos cartões (ShadowedRectangle) não respeita o recorte da área
+    // rolável e, rolada para fora, pintava por cima do rodapé (medido nos
     // instantâneos de 760×520, nos renderizadores RHI e software). Uma camada
     // própria corta tudo na borda da página.
     layer.enabled: true
 
+    T.ScrollBar.vertical: ScrollBarThin {
+        parent: page
+        x: page.width - width - 2
+        y: page.topPadding
+        height: page.availableHeight
+        dark: page.dark
+    }
+
     ColumnLayout {
-        id: column
         width: page.availableWidth
         spacing: 0
 
         ColumnLayout {
+            id: body
             Layout.fillWidth: true
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 30
+            Layout.maximumWidth: Kirigami.Units.gridUnit * Brand.contentMaxUnits
             Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: Kirigami.Units.gridUnit
-            Layout.leftMargin: Kirigami.Units.largeSpacing
-            Layout.rightMargin: Kirigami.Units.largeSpacing
+            Layout.leftMargin: Math.round(Kirigami.Units.gridUnit * 1.6)
+            Layout.rightMargin: Math.round(Kirigami.Units.gridUnit * 1.6)
+            Layout.topMargin: Math.round(Kirigami.Units.gridUnit * 1.8)
+            // Folga para a barra de ações flutuante, que passa por cima do fim
+            // da página.
+            Layout.bottomMargin: Kirigami.Units.gridUnit * 6
             spacing: Kirigami.Units.smallSpacing
-            Kirigami.Heading {
-                level: 1
-                text: page.title
+
+            RowLayout {
                 Layout.fillWidth: true
-                wrapMode: Text.Wrap
-            }
-            QQC2.Label {
-                text: page.subtitle
-                visible: text !== ""
-                opacity: 0.75
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
+                Layout.bottomMargin: Kirigami.Units.smallSpacing
+                spacing: Math.round(Kirigami.Units.gridUnit * 0.9)
+
+                Item {
+                    Layout.alignment: Qt.AlignTop
+                    visible: page.iconName !== ""
+                    implicitWidth: Math.round(Kirigami.Units.gridUnit * 3)
+                    implicitHeight: implicitWidth
+
+                    Glow {
+                        anchors.centerIn: parent
+                        width: parent.width * 2.4
+                        height: width
+                        tint: page.hue[1]
+                        strength: page.dark ? 0.5 : 0.32
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Math.round(width * 0.3)
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: page.hue[0] }
+                            GradientStop { position: 1; color: page.hue[1] }
+                        }
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.28)
+                        Kirigami.Icon {
+                            anchors.centerIn: parent
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: page.iconName
+                            color: "#ffffff"
+                            isMask: true
+                        }
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: Kirigami.Units.smallSpacing
+
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        text: page.title
+                        color: Brand.text(page.dark)
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.9
+                        font.bold: true
+                        font.letterSpacing: -0.5
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        Accessible.role: Accessible.Heading
+                    }
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        visible: text !== ""
+                        text: page.subtitle
+                        color: Brand.text2(page.dark)
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                    }
+                }
             }
         }
     }

@@ -36,6 +36,9 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Recurso .qrc em biblioteca estática](docs/learning/gotcha-recursos-qrc-em-biblioteca-estatica.md) — sem `Q_INIT_RESOURCE`, o linker descarta.
 - [Prazo de conexão do LLM e modelo que pensa](docs/learning/gotcha-llm-prazo-de-conexao-e-modelo-que-pensa.md) — o prazo para no envio; no mínimo 4096 tokens de saída.
 - [AppStream: traduza o item, não a lista](docs/learning/gotcha-appstream-traduz-item-nao-lista.md) — `<li xml:lang>`, nunca `<ul xml:lang>`.
+- [O surr-snapshot desenha por software](docs/learning/gotcha-instantaneo-sem-gpu.md) — MultiEffect e shader somem sem aviso; efeito de GPU se confere no Xvfb com llvmpipe.
+- [Behavior em propriedade readonly derruba o componente](docs/learning/gotcha-behavior-em-propriedade-readonly.md) — erro só ao carregar ("Type … unavailable" na página); o qmllint não acusa.
+- [Desfoque do KWin atrás da janela](docs/learning/gotcha-desfoque-do-kwin-na-janela.md) — alfa antes de a janela existir; KWin aninhado prova o "ligado", o spectacle não captura.
 
 ## Decisões de arquitetura
 
@@ -50,6 +53,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Serviços montados num lugar só](docs/learning/decision-servicos-montados-num-lugar-so.md) — daemon, janela e CLI pelo mesmo código; chave lida na hora.
 - [Caixa de várias linhas cresce com o texto](docs/learning/decision-caixas-de-texto-crescem.md) — altura fixa escondia o fim da lista; `GrowingTextArea` cresce e a página segue o cursor.
 - [O prompt padrão é o "Ditado natural"](docs/learning/decision-prompt-ditado-natural.md) — autocorreção, listas, comandos falados; Vocabulário, palavras e Substituições vão ao LLM; 53/53 no Haiku 5.5.
+- [A janela de configurações tem visual próprio](docs/learning/decision-janela-com-visual-proprio.md) — paleta em Brand.js e controles sobre QtQuick.Templates; sem FormCard; a roda rola a página.
 
 ## Abordagens que NÃO funcionaram
 
