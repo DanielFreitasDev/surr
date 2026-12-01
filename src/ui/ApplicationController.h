@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QString>
 
 namespace surr {
 
@@ -11,11 +12,26 @@ namespace surr {
  * Regra que atravessa o arquivo: **nada de event loop aninhado na thread
  * principal**. Toda chamada ao portal é assíncrona, e é isso que garante que
  * `Activated` e `Deactivated` cheguem na ordem em que aconteceram.
+ *
+ * Exportado no barramento em `/Control` (`br.com.cepify.Surr.Control`). Os
+ * métodos e sinais da 0.2 seguem o Apêndice F.3 do plano; **nenhum sinal
+ * carrega texto ditado** — quem precisa do texto lê o histórico.
  */
 class ApplicationController : public QObject
 {
     Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "br.com.cepify.Surr.Control")
 public:
+    struct Options {
+        /// Instância de teste: outro nome no barramento, refúgio de chaves em
+        /// arquivo, sem bandeja. Vazio = o daemon de verdade.
+        QString instance;
+        /// Sem portal: nem atalho, nem sessão de colagem, nem registro de
+        /// app-id. Só faz sentido com `instance`.
+        bool noPortal = false;
+    };
+
+    explicit ApplicationController(const Options &options, QObject *parent = nullptr);
     explicit ApplicationController(QObject *parent = nullptr);
     ~ApplicationController() override;
 
@@ -38,6 +54,37 @@ public Q_SLOTS:
     /// processo não percebe que outro gravou o arquivo.
     Q_SCRIPTABLE void reloadSettings();
 
+    // --- 0.2: controle externo (linha de comando, scripts, atalho do KDE) ---
+    Q_SCRIPTABLE void startDictation(bool postProcess);
+    Q_SCRIPTABLE void stopDictation();
+    Q_SCRIPTABLE void toggleDictation(bool postProcess);
+    Q_SCRIPTABLE void cancelDictation();
+    /// Uma linha: estado, serviço ativo e modelo local (carregado ou ocioso).
+    Q_SCRIPTABLE QString status() const;
+
+    // --- 0.2: modelos locais (quem baixa é o daemon, para o download
+    // sobreviver ao fechamento da janela) ---
+    Q_SCRIPTABLE void downloadModel(const QString &id);
+    Q_SCRIPTABLE void cancelModelDownload(const QString &id);
+    Q_SCRIPTABLE void deleteModel(const QString &id);
+    /// JSON: `{"<id>": "<absent|downloading|verifying|ready|corrupt>", ...}`.
+    Q_SCRIPTABLE QString modelStates() const;
+
+    // --- 0.2: histórico ---
+    Q_SCRIPTABLE void setHistoryPaused(bool paused);
+    Q_SCRIPTABLE void copyLastTranscription();
+
+Q_SIGNALS:
+    /// Estado do ciclo, em texto estável (`idle`, `recording`, `analyzing`,
+    /// `transcribing`, `refining`, `delivering`).
+    Q_SCRIPTABLE void stateChanged(const QString &state);
+    /// Fim de um ciclo: `delivered`, `copied`, `no_speech`, `too_short`,
+    /// `cancelled` ou `failed`. Sem texto.
+    Q_SCRIPTABLE void cycleFinished(qulonglong runId, const QString &result);
+    Q_SCRIPTABLE void modelDownloadProgress(const QString &id, qlonglong received, qlonglong total);
+    Q_SCRIPTABLE void modelStateChanged(const QString &id, const QString &state);
+    Q_SCRIPTABLE void historyChanged();
+
 private:
     /// Remove o WAV temporário do ciclo, salvo em modo de depuração.
     void cleanupAudio();
@@ -50,6 +97,11 @@ private:
     void applySecrets();
     /// Escolhe o provider ativo pelo que está configurado e atualiza a bandeja.
     void selectActiveProvider();
+    void wireMachine();
+    void wireProviders();
+    void wirePortal();
+    void wireModels();
+    void finishCycle(quint64 runId, const QString &result);
 
     struct Private;
     Private *d;

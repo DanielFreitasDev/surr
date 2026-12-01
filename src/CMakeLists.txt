@@ -75,6 +75,7 @@ add_library(surr_platform STATIC
     platform/secrets/SecretStore.cpp
     platform/Settings.cpp
     platform/DeliveryCoordinator.cpp
+    platform/ControlClient.cpp
 
     platform/portal/PortalTypes.h
     platform/portal/PortalRequest.h
@@ -87,6 +88,7 @@ add_library(surr_platform STATIC
     platform/secrets/SecretStore.h
     platform/Settings.h
     platform/DeliveryCoordinator.h
+    platform/ControlClient.h
 )
 
 target_include_directories(surr_platform PUBLIC

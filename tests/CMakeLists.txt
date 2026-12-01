@@ -84,3 +84,9 @@ set_tests_properties(localprovider PROPERTIES LABELS "engine")
 ecm_add_test(DictationStateMachineStagesTest.cpp
     TEST_NAME statemachinestages
     LINK_LIBRARIES surr_core Qt6::Test)
+
+# 0.2: a lista de atalhos enviada ao portal, com os opcionais desligados, é a
+# da 0.1.0. Linka surr_platform (tipos D-Bus), então roda com offscreen.
+ecm_add_test(ShortcutListTest.cpp
+    TEST_NAME shortcutlist
+    LINK_LIBRARIES surr_platform Qt6::Test)
