@@ -26,6 +26,8 @@
 #include "TextPipeline.h"
 #include "CustomWords.h"
 #include "UserHook.h"
+#include "PostProcessor.h"
+#include "PromptLibrary.h"
 #include "TrayIcon.h"
 #include "surr_config.h"
 
@@ -94,6 +96,7 @@ struct ApplicationController::Private {
 
     HistoryStore *history = nullptr;
     UserHook *hook = nullptr;
+    PostProcessor *post = nullptr;
     QTimer *retention = nullptr;
     /// Do ciclo em curso, para o registro do histórico. Nunca vai ao log.
     struct Cycle {
@@ -103,6 +106,10 @@ struct ApplicationController::Private {
         qint64 latencyMs = 0;
         QString error;
         bool recorded = false;
+        bool postProcessed = false;
+        QString promptName;
+        QString llmProvider;
+        QString llmModel;
     } cycle;
 
     bool shuttingDown = false;
@@ -188,6 +195,7 @@ bool ApplicationController::start()
     // Histórico: um erro aqui nunca derruba o ditado — sem banco, o ciclo
     // segue igual ao da 0.1.0 (áudio apagado depois do envio).
     d->hook = new UserHook(this);
+    d->post = new PostProcessor(d->nam, this);
     d->history = new HistoryStore(this);
     if (!d->history->open()) {
         qCWarning(SURR_APP) << "histórico indisponível; os ditados seguem sem registro";
@@ -536,12 +544,37 @@ bool ApplicationController::start()
         }
     });
 
-    // Pós-processamento: ligado na F8. Até lá, um pedido (só possível pela
-    // linha de comando) segue com o texto original em vez de travar o ciclo.
-    connect(d->machine, &DictationStateMachine::postProcessRequested, this, [this](quint64, const QString &) {
-        d->notice = QStringLiteral("Pós-processamento não configurado; colado sem refinar.");
-        d->machine->onPostProcessFailed(d->notice);
+    // ---- Pós-processamento por LLM ---------------------------------------
+    // Qualquer falha (sem provedor, chave recusada, prazo, resposta vazia ou
+    // absurda) entrega o texto anterior, com aviso na cápsula.
+    connect(d->machine, &DictationStateMachine::postProcessRequested, this, [this](quint64 id, const QString &text) {
+        d->overlay->showRefining();
+        if (!d->settings->postProcessEnabled() || d->settings->postProcessProvider().isEmpty()) {
+            d->notice = PostProcessor::noticeFor(QStringLiteral("not_configured"));
+            d->machine->onPostProcessFailed(d->notice);
+            return;
+        }
+        const PostProcessConfig config = postProcessConfig();
+        d->cycle.promptName = config.promptName;
+        d->cycle.llmProvider = config.providerId;
+        d->post->run(config, text, [this, id](const PostProcessOutcome &o) {
+            if (d->machine->runId() != id || d->machine->state() != DictationStateMachine::State::PostProcessing) {
+                return;
+            }
+            d->cycle.llmModel = o.model;
+            if (!o.ok) {
+                d->notice = PostProcessor::noticeFor(o.failure);
+                d->machine->onPostProcessFailed(d->notice);
+                return;
+            }
+            d->cycle.postProcessed = true;
+            qCInfo(SURR_APP) << "texto refinado em" << o.latencyMs << "ms por" << d->cycle.llmProvider;
+            // As substituições exatas rodam de novo: a grafia que o usuário
+            // fixou vale também para o que o LLM devolveu.
+            d->machine->onPostProcessFinished(TextPipeline::afterPostProcess(o.text, textContext()));
+        });
     });
+    connect(d->machine, &DictationStateMachine::postProcessCancelRequested, this, [this](quint64) { d->post->cancel(); });
 
     // Antes de entregar: gancho do usuário (se ligado), espaço final (se
     // ligado) e o registro no histórico — nesta ordem (F.4, passos 7 a 10).
@@ -686,6 +719,29 @@ void ApplicationController::wireModels()
             });
 }
 
+PostProcessConfig ApplicationController::postProcessConfig() const
+{
+    PostProcessConfig c;
+    c.providerId = d->settings->postProcessProvider();
+    c.baseUrl = d->settings->postProcessBaseUrl(c.providerId);
+    c.model = d->settings->postProcessModel(c.providerId);
+    // A chave é lida na hora, do KWallet: nenhuma cópia para ficar velha
+    // quando a janela trocar a chave.
+    d->secrets->refresh();
+    c.apiKey = d->secrets->read(SecretStore::llmKeyName(c.providerId));
+    const QString promptId = d->settings->postProcessPrompt();
+    c.promptName = promptId;
+    c.promptText = d->settings->userPromptText(promptId);
+    if (c.promptText.trimmed().isEmpty()) {
+        const PromptEntry *b = PromptLibrary::builtin(promptId);
+        c.promptText = (b ? b : PromptLibrary::builtin(QStringLiteral("clean")))->text;
+    }
+    c.timeoutSeconds = d->settings->postProcessTimeoutSeconds();
+    c.minLengthRatio = d->settings->postProcessMinLengthRatio();
+    c.maxLengthRatio = d->settings->postProcessMaxLengthRatio();
+    return c;
+}
+
 TextContext ApplicationController::textContext() const
 {
     TextContext c;
@@ -731,6 +787,10 @@ void ApplicationController::record(const QString &status, const QString &finalTe
     e.latencyMs = d->cycle.latencyMs;
     e.status = status;
     e.error = d->cycle.error;
+    e.postProcessed = d->cycle.postProcessed;
+    e.promptName = d->cycle.promptName;
+    e.llmProvider = d->cycle.llmProvider;
+    e.llmModel = d->cycle.llmModel;
     // A gravação original (não o recorte do VAD): permite retranscrever sem
     // VAD depois. Sem "guardar áudio", o arquivo segue o caminho de sempre.
     if (d->settings->historyKeepAudio() && QFile::exists(wav)) {
@@ -795,6 +855,8 @@ void ApplicationController::applyLiveSettings()
     // e o ciclo pularia uma etapa à toa.
     d->machine->setAnalysisEnabled(d->settings->vadEnabled() && !EnginePaths::engine().isEmpty());
     d->machine->setMinSpeechMs(d->settings->vadMinSpeechMs());
+    d->machine->setPostProcessAlways(d->settings->postProcessEnabled() && d->settings->postProcessAlways()
+                                     && !d->settings->postProcessProvider().isEmpty());
     d->vad->setModelPath(EnginePaths::vadModel());
 
     const QString model = d->settings->localModel();
