@@ -197,6 +197,44 @@ qt_add_qml_module(surr_ui
         qml/pages/PageAudio.qml
         qml/pages/PagePaste.qml
         qml/pages/PageApp.qml
+        # Sistema de design da janela (paleta em Brand.js, controles próprios
+        # sobre QtQuick.Templates).
+        qml/components/ActionButton.qml
+        qml/components/ActionRow.qml
+        qml/components/Aurora.qml
+        qml/components/Banner.qml
+        qml/components/Brand.js
+        qml/components/BrandMark.qml
+        qml/components/Card.qml
+        qml/components/Chip.qml
+        qml/components/ChoiceCard.qml
+        qml/components/ConfirmDialog.qml
+        qml/components/EmptyState.qml
+        qml/components/Field.qml
+        qml/components/FocusRing.qml
+        qml/components/Glow.qml
+        qml/components/HelpText.qml
+        qml/components/IconButton.qml
+        qml/components/KeyCombo.qml
+        qml/components/Keycap.qml
+        qml/components/PasswordField.qml
+        qml/components/ProgressLine.qml
+        qml/components/RowDivider.qml
+        qml/components/RowText.qml
+        qml/components/ScrollBarThin.qml
+        qml/components/SearchBox.qml
+        qml/components/SectionTitle.qml
+        qml/components/Segmented.qml
+        qml/components/Select.qml
+        qml/components/SettingRow.qml
+        qml/components/SliderControl.qml
+        qml/components/Spinner.qml
+        qml/components/Stepper.qml
+        qml/components/StepperButton.qml
+        qml/components/SwitchRow.qml
+        qml/components/Toast.qml
+        qml/components/ToggleTrack.qml
+        qml/components/Waveform.qml
 )
 
 target_include_directories(surr_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/ui)
