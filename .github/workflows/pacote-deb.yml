@@ -40,11 +40,24 @@ jobs:
               --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct)" \
               --transform="flags=rh;s|^|surr-$version/|" --null -T -
 
+      - name: Preparar os índices assinados do Ubuntu pelo espelho HTTPS
+        run: |
+          mkdir -p "$RUNNER_TEMP/surr-apt"
+          cp /etc/ssl/certs/ca-certificates.crt "$RUNNER_TEMP/surr-apt/"
+          docker build --build-arg "BASE=$UBUNTU" --tag surr-apt:26.04 \
+            --file - "$RUNNER_TEMP/surr-apt" <<'DOCKERFILE'
+          ARG BASE
+          FROM ${BASE}
+          COPY ca-certificates.crt /surr-apt-ca.crt
+          RUN sed -i -E 's@http://(archive|security)\.ubuntu\.com/ubuntu/?@https://azure.archive.ubuntu.com/ubuntu/@g' /etc/apt/sources.list.d/ubuntu.sources \
+              && printf '%s\n' 'Acquire::https::CaInfo "/surr-apt-ca.crt";' 'Acquire::Retries "3";' 'APT::Update::Error-Mode "any";' > /etc/apt/apt.conf.d/85surr-ci \
+              && apt-get update
+          DOCKERFILE
+
       - name: Compilar o fonte que acompanha o binário e executar a suíte
         run: |
           docker run --init --rm -e DEBIAN_FRONTEND=noninteractive \
-            -v "$RUNNER_TEMP/surr:/saida" "$UBUNTU" bash -ec '
-              apt-get update
+            -v "$RUNNER_TEMP/surr:/saida" surr-apt:26.04 bash -ec '
               apt-get install -y --no-install-recommends build-essential dpkg-dev fakeroot xz-utils
               mkdir -p /build/surr && cd /build/surr
               tar -xf /saida/dist/*-fonte.tar.xz --strip-components=1
@@ -58,8 +71,7 @@ jobs:
         run: |
           docker run --init --rm -e DEBIAN_FRONTEND=noninteractive \
             -v "$RUNNER_TEMP/surr:/saida:ro" -v "$PWD/debian/tests:/testes:ro" \
-            "$UBUNTU" bash -ec '
-              apt-get update
+            surr-apt:26.04 bash -ec '
               apt-get install -y --no-install-recommends /saida/dist/*.deb
               /testes/instalacao
               export QT_QUICK_BACKEND=software
