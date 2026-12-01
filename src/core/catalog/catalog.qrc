@@ -1,0 +1,5 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource prefix="/surr/catalog">
+    <file>models.json</file>
+</qresource>
+</RCC>

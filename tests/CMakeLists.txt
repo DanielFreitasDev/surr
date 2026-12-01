@@ -65,3 +65,9 @@ set_tests_properties(engineselftest PROPERTIES LABELS "engine")
 add_test(NAME engineorphan
     COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/engine_orphan.sh" "${SURR_ENGINE_BUILD_BIN}")
 set_tests_properties(engineorphan PROPERTIES LABELS "engine")
+
+ecm_add_test(ModelDownloaderTest.cpp
+    TEST_NAME modeldownloader
+    LINK_LIBRARIES surr_core Qt6::Test)
+set_tests_properties(modeldownloader PROPERTIES LABELS "engine")
+

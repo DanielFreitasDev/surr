@@ -354,6 +354,55 @@ c_binario_sobe() {
     printf '%s' "$saida" | grep -q -- '--preview'  || { echo "--help não lista --preview";  return 1; }
 }
 
+
+# ---------------------------------------------------------------------------
+# 13. catalogo — todo modelo do catálogo embutido tem endereço HTTPS num host
+#     permitido, revisão fixa (commit de 40 hex), tamanho e SHA-256 de 64 hex.
+#     É o que impede o surr de baixar algo que muda por baixo ou de um host
+#     qualquer. Lido do JSON do repositório, sem rede.
+# ---------------------------------------------------------------------------
+c_catalogo() {
+    command -v python3 >/dev/null || { echo "python3 não encontrado"; return 1; }
+    python3 - src/core/catalog/models.json <<'PYEOF'
+import json, re, sys
+from urllib.parse import urlparse
+doc = json.load(open(sys.argv[1], encoding="utf-8"))
+hosts = set(doc.get("hosts", [])) | {"huggingface.co", "hf.co"}
+erros = []
+modelos = doc.get("models", [])
+if not modelos:
+    erros.append("catálogo sem modelos")
+ids = [m.get("id") for m in modelos]
+if len(set(ids)) != len(ids):
+    erros.append("id repetido")
+if sum(1 for m in modelos if m.get("default")) != 1:
+    erros.append("precisa de exatamente um modelo padrão")
+for m in modelos:
+    q = m.get("id", "?")
+    url = "https://huggingface.co/%s/resolve/%s/%s" % (m.get("repository"), m.get("revision"), m.get("file"))
+    u = urlparse(url)
+    if u.scheme != "https" or not any(u.hostname == h or u.hostname.endswith("." + h) for h in hosts):
+        erros.append("%s: endereço fora de HTTPS ou de host permitido" % q)
+    if not re.fullmatch(r"[0-9a-f]{40}", m.get("revision", "")):
+        erros.append("%s: revisão não é commit fixo de 40 hex" % q)
+    if not re.fullmatch(r"[0-9a-f]{64}", m.get("sha256", "")):
+        erros.append("%s: SHA-256 malformado" % q)
+    if not isinstance(m.get("bytes"), int) or m["bytes"] <= 0:
+        erros.append("%s: tamanho ausente" % q)
+    f = m.get("file", "")
+    if "/" in f or ".." in f or f.startswith(".") or not f.endswith(".gguf"):
+        erros.append("%s: nome de arquivo inseguro" % q)
+    if not m.get("license"):
+        erros.append("%s: licença ausente" % q)
+for h in hosts:
+    if "/" in h or ":" in h:
+        erros.append("host malformado: %s" % h)
+for e in erros:
+    print(e)
+sys.exit(1 if erros else 0)
+PYEOF
+}
+
 # ---------------------------------------------------------------------------
 
 echo "verificar.sh — surr"
@@ -373,6 +422,7 @@ check desktop-exec     "Exec= é caminho absoluto de um binário existente"     
 check desktop-valido   "desktop-file-validate aceita o .desktop instalado"           c_desktop_valido
 check metainfo-valido  "appstreamcli aceita o metainfo do repositório"               c_metainfo_valido
 check binario-sobe     "surr --help sai 0 e lista --settings e --preview"            c_binario_sobe
+check catalogo         "catálogo: HTTPS, host permitido, revisão fixa, tamanho, SHA" c_catalogo
 
 echo
 if [ ${#FALHOU_LISTA[@]} -eq 0 ]; then
