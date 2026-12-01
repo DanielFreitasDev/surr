@@ -107,6 +107,15 @@ O Wayland não deixa simular a tecla Pause, então nenhum script vai testar isto
 - [x] **A janela nova é bonita e clara para mim, nos temas claro e escuro.**
       *Confirmado por mim em 2026-12-01 ("gostei", ao testar o PR #3), com um
       pedido só: tirar a barra de título do sistema — feito na 0.3.0.*
+- [ ] **O brilho que segue o mouse nos cartões não mostra mais o quadrado**
+      (pedido meu de 2026-12-01, com captura). A forma nova está provada por
+      teste e por imagem; falta eu passar o mouse pelas bordas na minha tela.
+- [ ] **A cápsula do meu jeito:** escolher um estilo, uma cor, o tamanho e a
+      posição em Configurações → Cápsula, aplicar, ditar e ver a cápsula nova.
+      O "Ver na tela" mostra a cápsula com o rascunho antes de aplicar. Os dez
+      estilos, a página e a janela da cápsula estão provados por teste e por
+      imagem; falta o meu olho, na minha tela, com o KWin de verdade (posição
+      embaixo e em cima, nos três tamanhos).
 - [ ] As palavras personalizadas acertam os nomes que eu dito.
 - [ ] **Pós-processamento com os provedores que precisam de chave** (Anthropic,
       OpenAI, OpenRouter, Groq, Moonshot, Z.ai, DeepSeek, Gemini, Mistral, xAI,
@@ -217,6 +226,12 @@ lateral —, sem tirar nenhuma opção. Entrou junto a correção do aviso de mo
 avulso no log. A 0.3.0 não chegou a ter pacote: o teste de instalação do CI
 pegou um travamento da janela com outras fontes, corrigido na 0.3.1, publicada
 no mesmo dia. O congelamento continua valendo.
+
+Atualizado para a 0.4.0 em 2026-12-01, por pedido explícito do Daniel ("eu
+quero poder estilizar, personalizar, escolher a cor, ter vários temas de
+cápsula"; e o brilho dos cartões que aparecia num quadrado): a cápsula ganhou
+dez estilos, cor, tamanho e posição, com a Clássica de sempre como padrão, e
+nenhuma opção saiu. O congelamento continua valendo.
 
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).

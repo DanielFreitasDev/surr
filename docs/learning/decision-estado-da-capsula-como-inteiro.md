@@ -4,6 +4,7 @@ description: OverlayController::State cruza para o QML como int; valor novo só 
 type: project
 category: decision
 date: 2026-08-31
+updated: 2026-12-01
 ---
 <!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
 
@@ -41,3 +42,10 @@ quando a cápsula "fica esquisita" sem nenhum log de erro.
 *Atualização:* essa fronteira deixou de ser não verificada. O check `qml-enum`
 do `verificar.sh` compara nome, ordem e índice dos dois lados e exige que o
 `Overlay.qml` trate todos os estados.
+
+*Atualização (2026-12-01, 0.4):* a tabela e a tradução do inteiro mudaram para
+`src/qml/capsules/CapsuleView.qml`. O `Overlay.qml` virou só a raiz da janela
+(`CapsuleView {}`), e os estilos da cápsula leem a fase (`phase`), nunca o
+inteiro. O check `qml-enum` lê o `CapsuleView.qml` e reprova estilo que compare
+o inteiro cru. Provado vermelho em três defeitos plantados: estilo com
+`s.state === 2`, estado sem nenhum tratamento e tabela fora de ordem.

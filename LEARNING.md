@@ -18,6 +18,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - ["GETRAN" saía G-Tran/GTRAN](docs/learning/bug-vocabulario-nao-chegava-a-groq.md) — o Vocabulário não ia à Groq; vai como `prompt` com ponto final, e o `TextReplacer` garante.
 - [Modelo avulso sem "progress" fazia o QML avisar](docs/learning/bug-modelo-avulso-sem-progresso.md) — barra escondida também avalia a ligação; o avulso sai com os campos do catálogo.
 - [A barra de rolagem que aparece e some travava a janela](docs/learning/bug-barra-de-rolagem-travava-a-janela.md) — o ScrollView do KDE tirava a largura dela do texto; laço de layout sem fim. Barra é sobreposição.
+- [O brilho que segue o mouse aparecia cortado num quadrado](docs/learning/bug-brilho-cortado-em-quadrado.md) — `clip` ou forma que acaba antes do gradiente zerar deixa borda reta; desenhe com a forma exata.
 
 ## Pegadinhas de ambiente, dependências e bibliotecas
 
@@ -42,6 +43,9 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Behavior em propriedade readonly derruba o componente](docs/learning/gotcha-behavior-em-propriedade-readonly.md) — erro só ao carregar ("Type … unavailable" na página); o qmllint não acusa.
 - [Desfoque do KWin atrás da janela](docs/learning/gotcha-desfoque-do-kwin-na-janela.md) — alfa antes de a janela existir; KWin aninhado prova o "ligado", o spectacle não captura.
 - [O teste do pacote roda sem o tema do KDE e com outra fonte](docs/learning/gotcha-teste-do-pacote-sem-tema-do-kde.md) — teclas padrão e medidas de texto mudam; reproduza com Docker igual ao CI.
+- [Redimensionar uma janela viva e destruí-la em seguida perde o tamanho](docs/learning/gotcha-resize-antes-de-destroy.md) — o resize espera a plataforma confirmar; destrua antes, redimensione depois.
+- [Pegadinhas ao desenhar um estilo da cápsula](docs/learning/gotcha-pegadinhas-ao-desenhar-estilo-da-capsula.md) — medidas inteiras por software, borda do ShadowedRectangle, `left` FINAL, ondas sem contorno.
+- [A cápsula só aparece depois de o KWin responder](docs/learning/gotcha-capsula-espera-o-kwin.md) — sem barramento de sessão ela nunca aparece; instantâneo usa `grabWindow`.
 
 ## Decisões de arquitetura
 
@@ -58,6 +62,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O prompt padrão é o "Ditado natural"](docs/learning/decision-prompt-ditado-natural.md) — autocorreção, listas, comandos falados; Vocabulário, palavras e Substituições vão ao LLM; 53/53 no Haiku 5.5.
 - [A janela de configurações tem visual próprio](docs/learning/decision-janela-com-visual-proprio.md) — paleta em Brand.js e controles sobre QtQuick.Templates; sem FormCard; a roda rola a página.
 - [A janela de configurações não tem a moldura do sistema](docs/learning/decision-janela-sem-moldura.md) — o QML arrasta e redimensiona pelo compositor; sombra do KWindowShadow; cantos por máscara só com GPU.
+- [A cápsula tem estilos, e o daemon e a janela desenham a mesma](docs/learning/decision-capsula-com-estilos.md) — CapsuleView traduz, o estilo só desenha; janela com folga de 24 px e margem descontada.
 
 ## Abordagens que NÃO funcionaram
 

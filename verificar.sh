@@ -268,7 +268,9 @@ PYEOF
 # ---------------------------------------------------------------------------
 # 8. qml-enum — a única fronteira do projeto sem rede de proteção do
 #    compilador. O estado atravessa como inteiro cru; reordenar o enum não
-#    gera erro nenhum, a cápsula só passa a mostrar o estado errado.
+#    gera erro nenhum, a cápsula só passa a mostrar o estado errado. Desde a
+#    0.4 o inteiro vira fase num lugar só (capsules/CapsuleView.qml), e os
+#    estilos só leem a fase: estilo que compara o inteiro cru reprova.
 # ---------------------------------------------------------------------------
 c_qml_enum() {
     command -v python3 >/dev/null || { echo "python3 não encontrado"; return 1; }
@@ -277,7 +279,7 @@ import pathlib, re, sys
 
 raiz = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 h = (raiz / "src/ui/OverlayController.h").read_text(encoding="utf-8")
-q = (raiz / "src/qml/Overlay.qml").read_text(encoding="utf-8")
+q = (raiz / "src/qml/capsules/CapsuleView.qml").read_text(encoding="utf-8")
 
 m = re.search(r"enum\s+class\s+State\s*\{([^}]*)\}", h)
 if not m:
@@ -287,7 +289,7 @@ cpp = [v.split("=")[0].strip() for v in m.group(1).split(",") if v.strip()]
 
 linha = re.search(r"//\s*((?:\d+\s+\w+\s*(?:·|\|)?\s*)+)", q)
 if not linha:
-    print("não achei a tabela de mapeamento (// 0 Hidden · 1 …) em Overlay.qml")
+    print("não achei a tabela de mapeamento (// 0 Hidden · 1 …) em CapsuleView.qml")
     sys.exit(1)
 qml = re.findall(r"(\d+)\s+(\w+)", linha.group(1))
 
@@ -301,8 +303,15 @@ if [int(i) for i, _ in qml] != list(range(len(cpp))):
 usados = {int(x) for x in re.findall(r"state\s*===\s*(\d+)", q)}
 faltando = sorted(set(range(len(cpp))) - usados)
 if faltando:
-    erros.append("Overlay.qml não trata os estados %s (%s)"
+    erros.append("CapsuleView.qml não trata os estados %s (%s)"
                  % (faltando, [cpp[i] for i in faltando]))
+
+# Os estilos só leem a fase: o inteiro mora no CapsuleView.
+for estilo in sorted((raiz / "src/qml/capsules").glob("Capsule*.qml")):
+    if estilo.name == "CapsuleView.qml":
+        continue
+    if re.search(r"\bstate\s*[!=]==?\s*\d", estilo.read_text(encoding="utf-8")):
+        erros.append("%s compara o estado cru; leia phase (CapsuleStyle.qml)" % estilo.name)
 
 for e in erros:
     print(e)
@@ -560,7 +569,8 @@ c_qml() {
     local lint=/usr/lib/qt6/bin/qmllint
     [ -x "$lint" ] || lint="$(command -v qmllint6 || command -v qmllint || true)"
     [ -n "$lint" ] || { echo "qmllint não encontrado"; return 1; }
-    "$lint" --unqualified disable -W 0 src/qml/*.qml src/qml/pages/*.qml src/qml/components/*.qml >"$TMP/qmllint.log" 2>&1 || {
+    "$lint" --unqualified disable -W 0 src/qml/*.qml src/qml/pages/*.qml src/qml/components/*.qml \
+        src/qml/capsules/*.qml >"$TMP/qmllint.log" 2>&1 || {
         grep -E '^(Warning|Info|Error)' -A1 "$TMP/qmllint.log" | head -30; return 1; }
     local snap="$BUILD/bin/surr-snapshot" tema
     [ -x "$snap" ] || { echo "não achei $snap"; return 1; }
@@ -603,7 +613,7 @@ check camadas          "surr_core e surr_store sem DBus, GUI, Quick, Multimedia�
 check sem-x11          "nenhum xdotool, XTest, uinput ou ydotool no código"          c_sem_x11
 check sem-bloqueio     "nenhum event loop aninhado; 1 chamada bloqueante, no main"   c_sem_bloqueio
 check log-limpo        "nenhum log transmite chave, token ou texto ditado"           c_log_limpo
-check qml-enum         "OverlayController::State e Overlay.qml alinhados"            c_qml_enum
+check qml-enum         "State do C++ e CapsuleView.qml alinhados; estilos leem a fase" c_qml_enum
 check desktop-exec     "Exec= é caminho absoluto de um binário existente"            c_desktop_exec
 check desktop-valido   "desktop-file-validate aceita o .desktop instalado"           c_desktop_valido
 check metainfo-valido  "appstreamcli aceita o metainfo do repositório"               c_metainfo_valido

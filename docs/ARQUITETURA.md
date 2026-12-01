@@ -76,9 +76,41 @@ que é o que um efeito sem GPU faria.
 `ApplicationController` só liga peças e reporta. É o que torna as corridas de
 apertar/soltar testáveis — no Wayland não dá para simular a tecla.
 
-**Contrato QML↔C++ por inteiro cru.** `Overlay.qml` recebe `state` como `int`
+**Contrato QML↔C++ por inteiro cru.** A cápsula recebe `state` como `int`
 espelhando `OverlayController::State`. Reordenar o enum quebra a cápsula em
-silêncio; os dois lados mudam juntos.
+silêncio; os dois lados mudam juntos. Desde a 0.4 o inteiro vira fase num lugar
+só, o `capsules/CapsuleView.qml`, e os estilos leem só a fase. O check
+`qml-enum` confere a tabela e reprova estilo que compare o inteiro cru.
+
+**A cápsula tem estilos, e o daemon e a janela desenham a mesma.** Desde a 0.4:
+- `Overlay.qml`, a raiz da janela do daemon, é só um `CapsuleView`. O
+  `CapsuleView` traduz o estado em fase, texto e cor, e carrega o estilo
+  escolhido por `Loader`.
+- Cada estilo (`capsules/Capsule*.qml`) só desenha, seguindo o contrato do
+  `CapsuleStyle.qml`. O catálogo (id, nome, arquivo, cor padrão) mora no
+  `Styles.js`.
+- A página **Cápsula** das Configurações usa o mesmo `CapsuleView`: a prévia é
+  o que aparece na tela, não uma imitação.
+- O **Ver na tela** roda `surr --preview` com o rascunho (`--capsule-*`), noutro
+  processo. Só um processo inteiro pode ligar o layer-shell, e a janela de
+  configurações não pode.
+
+**A janela da cápsula é maior que a cápsula, e a margem desconta a diferença.**
+- **O tamanho da janela:** a moldura vem do QML (`canvasWidth`/`canvasHeight`,
+  560 × 144 no tamanho médio), e todo estilo cabe nela. A janela é transparente
+  e não recebe clique, então a folga não atrapalha.
+- **A folga:** a cápsula fica a 24 px da borda da janela do lado da tela.
+  Brilho e sombra se apagam ali dentro; se encostassem na borda da janela,
+  virariam um corte reto.
+- **A margem:** o layer-shell recebe a margem menos essa folga. A cápsula fica
+  sempre a 74 px da borda de baixo (48 da de cima), em qualquer tamanho: é a
+  distância de antes da 0.4.
+- **Quando muda:** tamanho e posição recriam a superfície. Com a cápsula na
+  tela, ela piscaria no meio do ditado, então a mudança espera a cápsula sumir.
+  Estilo e cor valem na hora.
+- **O Grande:** os tamanhos são escala (`scale`), o que mantém texto e formas
+  nítidos. Por isso texto nunca passa por `layer` nem `MultiEffect`: a textura
+  ficaria borrada no Grande.
 
 **Regra de privacidade no log:** nunca registrar o texto transcrito, amostras
 de áudio, chaves de API ou restore tokens. Só tamanhos, durações e códigos.
@@ -92,7 +124,7 @@ perde uma transcrição.
 
 | O quê | Onde |
 |---|---|
-| Configuração | `~/.config/surrrc` (KConfig) — gravado só no Aplicar/OK |
+| Configuração | `~/.config/surrrc` (KConfig) — gravado só no Aplicar/OK; a cápsula no grupo `Capsule` (estilo, cor, tamanho, posição) |
 | Chaves de API e `restore_token` | KWallet, pasta `surr` (refúgio `secrets.json` 0600) |
 | Autostart | `~/.config/autostart/br.com.cepify.Surr.desktop` (cópia do instalado) |
 | WAV do ciclo | `$XDG_RUNTIME_DIR/surr/ditado-<runId>.wav` |

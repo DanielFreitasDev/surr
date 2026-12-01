@@ -10,6 +10,23 @@ class QQuickView;
 namespace surr {
 
 /**
+ * Como a cápsula aparece: as chaves do grupo `Capsule` do surrrc. Os valores vão
+ * crus para o QML (src/qml/capsules), que trata o desconhecido: estilo que não
+ * existe vira a Clássica, cor inválida vira a do estilo.
+ */
+struct CapsuleAppearance {
+    QString style = QStringLiteral("classica");
+    /// "" = a cor do estilo; "system" = a de destaque do Plasma; "#rrggbb".
+    QString color;
+    /// "small" | "medium" | "large"
+    QString size = QStringLiteral("medium");
+    /// "bottom" | "top"
+    QString position = QStringLiteral("bottom");
+
+    bool operator==(const CapsuleAppearance &) const = default;
+};
+
+/**
  * A cápsula de gravação.
  *
  * Regra que manda em tudo aqui: **a cápsula nunca pode receber foco**. Se
@@ -43,6 +60,11 @@ public:
     /// Cria a janela. Chamar depois de `Shell::useLayerShell()`.
     bool initialize();
 
+    /// Estilo, cor, tamanho e posição. Estilo e cor valem na hora; tamanho e
+    /// posição mudam a janela, então esperam a cápsula sumir.
+    void setAppearance(const CapsuleAppearance &appearance);
+    CapsuleAppearance appearance() const;
+
 public Q_SLOTS:
     /// Aparece em "preparando": o microfone ainda não entregou amostras.
     void beginRecording();
@@ -60,6 +82,10 @@ public Q_SLOTS:
 
 private:
     void applyLayerShell();
+    /// Passa a aparência (e a cor de destaque do Plasma) para a raiz do QML.
+    void pushAppearance();
+    /// Tamanho, âncora e margem da janela, conforme a aparência.
+    void applyGeometry();
     /// Pergunta ao KWin qual é a tela ativa e então mostra a cápsula.
     void showOnActiveScreen();
     void placeOn(QScreen *screen);

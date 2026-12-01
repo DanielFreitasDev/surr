@@ -102,12 +102,27 @@ struct CliOptions {
     QCommandLineOption page{QStringLiteral("page"),
                             i18n("Com --settings: abre nesta página (historico, arquivo, modelos…)."),
                             QStringLiteral("página")};
+    // A página Cápsula mostra a cápsula de verdade com o rascunho, antes do
+    // Aplicar: estas opções passam por cima do surrrc só nessa prévia.
+    QCommandLineOption capsuleStyle{QStringLiteral("capsule-style"),
+                                    i18n("Com --preview: estilo da cápsula (classica, aurora, ilha…)."),
+                                    QStringLiteral("estilo")};
+    QCommandLineOption capsuleColor{QStringLiteral("capsule-color"),
+                                    i18n("Com --preview: cor da cápsula (#rrggbb ou system)."),
+                                    QStringLiteral("cor")};
+    QCommandLineOption capsuleSize{QStringLiteral("capsule-size"),
+                                   i18n("Com --preview: tamanho da cápsula (small, medium ou large)."),
+                                   QStringLiteral("tamanho")};
+    QCommandLineOption capsulePosition{QStringLiteral("capsule-position"),
+                                       i18n("Com --preview: posição da cápsula (bottom ou top)."),
+                                       QStringLiteral("posição")};
 
     void addTo(QCommandLineParser &p)
     {
         for (QCommandLineOption *o : {&start, &stop, &toggle, &cancel, &status,
                                       &postProcess, &history, &transcribe, &output, &format, &provider,
-                                      &model, &language, &instance, &noPortal, &page}) {
+                                      &model, &language, &instance, &noPortal, &page,
+                                      &capsuleStyle, &capsuleColor, &capsuleSize, &capsulePosition}) {
             p.addOption(*o);
         }
     }
@@ -346,6 +361,28 @@ int main(int argc, char **argv)
         auto *overlay = new surr::OverlayController(&app);
         if (!overlay->initialize()) {
             return 1;
+        }
+        // A aparência salva, com o que a linha de comando trouxer por cima.
+        {
+            const surr::Settings settings;
+            surr::CapsuleAppearance look;
+            look.style = settings.capsuleStyle();
+            look.color = settings.capsuleColor();
+            look.size = settings.capsuleSize();
+            look.position = settings.capsulePosition();
+            if (parser.isSet(cli.capsuleStyle)) {
+                look.style = parser.value(cli.capsuleStyle);
+            }
+            if (parser.isSet(cli.capsuleColor)) {
+                look.color = parser.value(cli.capsuleColor);
+            }
+            if (parser.isSet(cli.capsuleSize)) {
+                look.size = parser.value(cli.capsuleSize);
+            }
+            if (parser.isSet(cli.capsulePosition)) {
+                look.position = parser.value(cli.capsulePosition);
+            }
+            overlay->setAppearance(look);
         }
         overlay->beginRecording();
         QTimer::singleShot(400, overlay, &surr::OverlayController::markLive);

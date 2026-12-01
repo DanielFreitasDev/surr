@@ -4,6 +4,7 @@ description: regras permanentes ditadas pelo Daniel no pedido da 0.2 — acresce
 type: feedback
 category: decision
 date: 2026-11-30
+updated: 2026-12-01
 ---
 O surr é ferramenta de uso diário do Daniel e funciona bem: toda evolução
 **acrescenta**, nunca remove, e só termina quando está testada, em commit,
@@ -42,3 +43,11 @@ há pedido explícito dele.
 
 **Evidência:** `docs/plano/PEDIDO.md` (R1, R11, R14, R19, R20, R21), escrito a
 partir das mensagens ditadas em 30/11/2026.
+
+*Confirmação (2026-12-01):* depois da janela nova ("gostei muito do visual"),
+ele achou um defeito de poucos pixels: o brilho dos cartões cortado num
+quadrado (`bug-brilho-cortado-em-quadrado.md`). O nível de exigência visual é
+alto. Efeito novo se confere ampliando os pixels da borda, nos dois fundos e
+por software, antes de dar por pronto. No mesmo pedido, sobre a cápsula: "Pode
+abstrair, pode aloprar… Estado da arte", com estilos, cor e tamanho à escolha
+e a padrão mantida.

@@ -40,6 +40,14 @@
       computador, com um modelo local (Whisper ou Parakeet, na placa de vídeo
       pelo Vulkan ou no processador).
     </p>
+    <p>
+      A small capsule shows each step of the dictation on screen, without
+      taking the keyboard focus, in ten styles, with your color and size.
+    </p>
+    <p xml:lang="pt_BR">
+      Uma cápsula pequena mostra cada etapa do ditado na tela, sem roubar o
+      foco do teclado, em dez estilos, com a sua cor e o seu tamanho.
+    </p>
   </description>
 
   <launchable type="desktop-id">br.com.cepify.Surr.desktop</launchable>
@@ -60,6 +68,24 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.4.0" date="2026-12-01">
+      <description>
+        <p>The capsule your way: ten styles, your color, three sizes and two positions.</p>
+        <p xml:lang="pt_BR">A cápsula do seu jeito: dez estilos, a sua cor, três tamanhos e duas posições.</p>
+        <ul>
+          <li>Ten capsule styles: Classic (still the default), Aurora, Island, Wave, Orb, Minimal, Neon, Light glass, Terminal and Spectrum</li>
+          <li xml:lang="pt_BR">Dez estilos de cápsula: Clássica (continua a padrão), Aurora, Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal e Espectro</li>
+          <li>The capsule color follows the style, the Plasma accent color, one of ten presets or any color you pick</li>
+          <li xml:lang="pt_BR">A cor da cápsula segue o estilo, a cor de destaque do Plasma, uma de dez prontas ou qualquer outra escolhida</li>
+          <li>Small, medium or large, at the bottom or the top of the screen, always at the same distance from the edge</li>
+          <li xml:lang="pt_BR">Pequena, média ou grande, embaixo ou em cima da tela, sempre à mesma distância da borda</li>
+          <li>A new Capsule page shows the real capsule going through every step, and "Show on screen" puts it in place before applying</li>
+          <li xml:lang="pt_BR">A nova página Cápsula mostra a cápsula de verdade passando por todas as etapas, e o "Ver na tela" a põe no lugar real antes de aplicar</li>
+          <li>The glow that follows the mouse on the choice cards no longer shows a square edge</li>
+          <li xml:lang="pt_BR">O brilho que segue o mouse nos cartões de escolha não mostra mais uma borda quadrada</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.1" date="2026-12-01">
       <description>
         <p>Fixes a freeze of the settings window with some fonts and window sizes.</p>
