@@ -56,6 +56,21 @@ cima do que a janela acabou de gravar. **Valor novo que alguma peça guarde em
 cópia entra no `applyLiveSettings()`** — senão ele só passa a valer no próximo
 boot, e isso não dá erro nenhum.
 
+**A janela de configurações desenha a própria moldura.** Ela abre com
+`Qt::FramelessWindowHint`, porque a barra de título do Breeze destoava do
+visual, e o QML faz o que a moldura fazia. Mover e redimensionar passam pelo
+compositor (`startSystemMove` e `startSystemResize`), porque no Wayland só ele
+move janelas; assim o encaixe nas bordas do KWin continua valendo. O KWin
+também desenha a sombra (`KWindowShadow`, ladrilhos calculados no
+`SettingsWindow`) e o desfoque atrás da barra lateral (`KWindowEffects`). O
+desfoque depende do efeito "Desfoque" estar ligado, e o surr relê isso a cada
+ativação. Para a janela ter partes translúcidas, a superfície tem canal alfa
+desde antes de existir. Por isso **toda área do QML precisa pintar o próprio
+fundo**: o que ficar sem pintar fica transparente de verdade. Os cantos
+arredondados são uma máscara que só existe com GPU. No renderizador por
+software dos instantâneos, o canto fica reto: é melhor do que a janela sumir,
+que é o que um efeito sem GPU faria.
+
 **A máquina de estados não conhece áudio, rede nem UI.** Mudança de política
 (o que conta como ditado válido, o que acontece num erro) vai nela; o
 `ApplicationController` só liga peças e reporta. É o que torna as corridas de
