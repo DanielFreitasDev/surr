@@ -5,10 +5,9 @@ de contexto.
 
 ## Estado
 
-- Fase atual (2026-12-01 00:55): F9 em commit (`384c91e`, `15cbbd2`); páginas Modelos, Vocabulário,
-  Pós-processamento, Histórico e Arquivo escritas, a conferir por instantâneo. Avaliação do
-  pós-processamento no Ollama rodando em segundo plano, com pausa de temperatura. Depois: evidências
-  F2/F4.7/F5–F9, F10, F11, F12.
+- Fase atual (2026-12-01 04:35 UTC): F0 a F10 provadas e marcadas. Próximo: F11 (checks novos do
+  `verificar.sh`, ACEITACAO 0.2, README, TERCEIROS, versão 0.2.0, aprendizados, releitura do diff), depois
+  F12.
 - Reinícios do daemon real: **1 de 4** (F0.5, 2026-11-30 22:58, saudável em 2 s)
 
 ## Alterações vivas na máquina
@@ -76,6 +75,14 @@ de contexto.
 - **Avaliação no Ollama com `--esfriar`:** a GPU passou de 78 °C várias vezes com o qwen3:4b (o
   emulador Android e o whisper-turbo-api do Daniel dividem a placa). Pausar a sonda não esfria nada —
   quem gera é o Ollama —, então a sonda espera a placa voltar a 65 °C antes de cada caso.
+
+- **Groq sem chave nesta máquina:** a avaliação F8.7 rodou só no Ollama; a Groq e os outros provedores com
+  chave ficam no servidor simulado e numa caixinha de "Só eu julgo" (regra do próprio item).
+- **qwen3:4b no Ollama 0.33 não desliga o raciocínio pela API compatível com OpenAI** (medido:
+  `think:false` ignorado; `reasoning_effort:"none"` põe o raciocínio no `content`, sem marcas). Não há como
+  tirar isso do lado do surr sem um dialeto nativo do Ollama; o prazo e a queda para o original cobrem.
+- **Sons:** a guarda silencia a captura até 380 ms depois do som de início (130 ms de som + 250 ms de
+  latências). Medido com o microfone virtual, o pior caso.
 
 ## Pendências
 

@@ -81,6 +81,16 @@ O Wayland não deixa simular a tecla Pause, então nenhum script vai testar isto
 - [ ] O surr não atrapalha a sessão: não segura a tecla Pause quando está
       fechado, não deixa processo zumbi, não pesa.
 
+### Da versão 0.2
+
+- [ ] **Pós-processamento com os provedores que precisam de chave** (Anthropic,
+      OpenAI, OpenRouter, Groq, Moonshot, Z.ai, DeepSeek, Gemini, Mistral, xAI,
+      Cerebras, Together e os dois personalizados). No cofre do surr desta
+      máquina não há chave de nenhum deles: o formato de cada um foi provado contra servidor simulado
+      (`ctest -R llmclient`) e a qualidade só contra o Ollama local
+      (`docs/plano/EVIDENCIAS.md`, F8.7). Falta usar com uma chave de verdade e
+      julgar o texto.
+
 ---
 
 ## NÃO faz parte

@@ -132,7 +132,14 @@ SurrPage {
         }
     }
 
-    // ---- Estados vazios e de erro ------------------------------------------
+    // ---- Carregando, vazio e erro ------------------------------------------
+    QQC2.BusyIndicator {
+        Layout.alignment: Qt.AlignHCenter
+        Layout.margins: Kirigami.Units.gridUnit
+        visible: history.state === "loading"
+        running: visible
+        Accessible.name: "Carregando o histórico"
+    }
     Kirigami.PlaceholderMessage {
         Layout.fillWidth: true
         Layout.margins: Kirigami.Units.gridUnit
