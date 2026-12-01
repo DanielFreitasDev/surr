@@ -108,13 +108,6 @@ SurrPage {
             checked: backend.v("Text/fillerRemoval", backend.revision)
             onToggled: backend.setV("Text/fillerRemoval", checked)
         }
-        FormCard.FormDelegateSeparator {}
-        FormCard.FormSwitchDelegate {
-            text: "Espaço depois do texto colado"
-            description: "Para emendar o próximo ditado sem digitar o espaço."
-            checked: backend.v("Text/trailingSpace", backend.revision)
-            onToggled: backend.setV("Text/trailingSpace", checked)
-        }
     }
 
     FormCard.FormHeader { title: "Gancho (avançado)" }
