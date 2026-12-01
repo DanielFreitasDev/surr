@@ -21,15 +21,19 @@ struct TrayIcon::Private {
     QString trigger;
     QString detail;
     Status status = Status::Idle;
+    QMenu *menu = nullptr;
+    QString icon;
 };
 
-TrayIcon::TrayIcon(QObject *parent) : QObject(parent), d(new Private)
+TrayIcon::TrayIcon(QObject *parent, bool visible) : QObject(parent), d(new Private)
 {
-    d->sni = new KStatusNotifierItem(QStringLiteral(SURR_APP_ID), this);
-    d->sni->setTitle(QStringLiteral(SURR_DISPLAY_NAME));
-    d->sni->setCategory(KStatusNotifierItem::ApplicationStatus);
-    d->sni->setStatus(KStatusNotifierItem::Passive);
-    d->sni->setIconByName(QStringLiteral("audio-input-microphone"));
+    if (visible) {
+        d->sni = new KStatusNotifierItem(QStringLiteral(SURR_APP_ID), this);
+        d->sni->setTitle(QStringLiteral(SURR_DISPLAY_NAME));
+        d->sni->setCategory(KStatusNotifierItem::ApplicationStatus);
+        d->sni->setStatus(KStatusNotifierItem::Passive);
+        d->sni->setIconByName(QStringLiteral("audio-input-microphone"));
+    }
 
     auto *menu = new QMenu();
 
@@ -59,12 +63,15 @@ TrayIcon::TrayIcon(QObject *parent) : QObject(parent), d(new Private)
                                     i18n("Sair"));
     connect(quit, &QAction::triggered, this, &TrayIcon::quitRequested);
 
-    d->sni->setContextMenu(menu);
-    // Clicar no ícone abre as Configurações; um app de ditado não tem
-    // "janela principal" para restaurar.
-    d->sni->setAssociatedWindow(nullptr);
-    connect(d->sni, &KStatusNotifierItem::activateRequested, this,
-            [this](bool, const QPoint &) { Q_EMIT settingsRequested(); });
+    d->menu = menu;
+    if (d->sni) {
+        d->sni->setContextMenu(menu);
+        // Clicar no ícone abre as Configurações; um app de ditado não tem
+        // "janela principal" para restaurar.
+        d->sni->setAssociatedWindow(nullptr);
+        connect(d->sni, &KStatusNotifierItem::activateRequested, this,
+                [this](bool, const QPoint &) { Q_EMIT settingsRequested(); });
+    }
 
     setStatus(Status::Idle);
 }
@@ -76,33 +83,39 @@ void TrayIcon::setStatus(Status status, const QString &detail)
     d->status = status;
     d->detail = detail;
 
+    QString icon;
+    KStatusNotifierItem::ItemStatus sniStatus = KStatusNotifierItem::Passive;
     switch (status) {
     case Status::Idle:
-        d->sni->setIconByName(QStringLiteral("audio-input-microphone"));
-        d->sni->setStatus(KStatusNotifierItem::Passive);
+        icon = QStringLiteral("audio-input-microphone");
         d->statusAction->setText(i18n("Pronto"));
         break;
     case Status::Recording:
         // Ativo enquanto grava: o ícone fica destacado na bandeja.
-        d->sni->setIconByName(QStringLiteral("media-record"));
-        d->sni->setStatus(KStatusNotifierItem::Active);
+        icon = QStringLiteral("media-record");
+        sniStatus = KStatusNotifierItem::Active;
         d->statusAction->setText(i18n("Gravando…"));
         break;
     case Status::Working:
-        d->sni->setIconByName(QStringLiteral("view-refresh"));
-        d->sni->setStatus(KStatusNotifierItem::Active);
+        icon = QStringLiteral("view-refresh");
+        sniStatus = KStatusNotifierItem::Active;
         d->statusAction->setText(i18n("Transcrevendo…"));
         break;
     case Status::Error:
-        d->sni->setIconByName(QStringLiteral("dialog-warning"));
-        d->sni->setStatus(KStatusNotifierItem::NeedsAttention);
+        icon = QStringLiteral("dialog-warning");
+        sniStatus = KStatusNotifierItem::NeedsAttention;
         d->statusAction->setText(detail.isEmpty() ? i18n("Erro") : detail);
         break;
     case Status::Unconfigured:
-        d->sni->setIconByName(QStringLiteral("dialog-warning"));
-        d->sni->setStatus(KStatusNotifierItem::NeedsAttention);
+        icon = QStringLiteral("dialog-warning");
+        sniStatus = KStatusNotifierItem::NeedsAttention;
         d->statusAction->setText(i18n("Configuração pendente"));
         break;
+    }
+    d->icon = icon;
+    if (d->sni) {
+        d->sni->setIconByName(icon);
+        d->sni->setStatus(sniStatus);
     }
     rebuildTooltip();
 }
@@ -139,11 +152,18 @@ void TrayIcon::rebuildTooltip()
     const QString hint = d->trigger.isEmpty()
         ? i18n("Atalho não registrado")
         : i18n("Segure %1 para ditar", d->trigger);
-    d->sni->setToolTip(d->sni->iconName(), QStringLiteral(SURR_DISPLAY_NAME), hint);
+    if (d->sni) {
+        d->sni->setToolTip(d->icon, QStringLiteral(SURR_DISPLAY_NAME), hint);
+    }
 }
 
 void TrayIcon::notify(const QString &title, const QString &text, bool isError)
 {
+    // Sem ícone na bandeja (instância de teste), também sem notificação: ela
+    // apareceria na área de trabalho do usuário.
+    if (!d->sni) {
+        return;
+    }
     auto *notification = new KNotification(
         isError ? QStringLiteral("error") : QStringLiteral("notification"),
         KNotification::CloseOnTimeout);

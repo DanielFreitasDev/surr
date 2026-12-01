@@ -20,7 +20,10 @@ class TrayIcon : public QObject
 public:
     enum class Status { Idle, Recording, Working, Error, Unconfigured };
 
-    explicit TrayIcon(QObject *parent = nullptr);
+    /// @p visible falso não registra o ícone na bandeja (instância de teste:
+    /// um segundo ícone apareceria na bandeja do usuário). O menu existe
+    /// igual, para os testes do menu.
+    explicit TrayIcon(QObject *parent = nullptr, bool visible = true);
     ~TrayIcon() override;
 
     void setStatus(Status status, const QString &detail = QString());

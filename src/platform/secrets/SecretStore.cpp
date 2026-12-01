@@ -16,6 +16,7 @@ namespace surr {
 
 namespace {
 constexpr const char *kFolder = "surr";
+bool g_forceFallback = false;
 
 QString fallbackPath()
 {
@@ -38,6 +39,13 @@ struct SecretStore::Private {
     }
 };
 
+void SecretStore::forceFileFallback(bool force) { g_forceFallback = force; }
+
+QString SecretStore::llmKeyName(const QString &provider)
+{
+    return QStringLiteral("llm.%1.apiKey").arg(provider);
+}
+
 SecretStore::SecretStore(QObject *parent) : QObject(parent), d(new Private) {}
 
 SecretStore::~SecretStore()
@@ -57,6 +65,15 @@ void SecretStore::open()
 {
     if (isOpen()) {
         Q_EMIT readyChanged(true);
+        return;
+    }
+
+    if (g_forceFallback) {
+        d->fallback = true;
+        d->loadFallback();
+        // Assíncrono como o caminho do KWallet: quem chama conecta o sinal
+        // depois de chamar open().
+        QMetaObject::invokeMethod(this, [this] { Q_EMIT readyChanged(true); }, Qt::QueuedConnection);
         return;
     }
 
