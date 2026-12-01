@@ -5,8 +5,9 @@
 
 namespace surr {
 
-TextReplacer::TextReplacer(const QString &rules)
+QList<TextReplacer::Correction> TextReplacer::corrections(const QString &rules)
 {
+    QList<Correction> out;
     const QStringList lines = rules.split(QLatin1Char('\n'));
     for (const QString &line : lines) {
         const qsizetype eq = line.lastIndexOf(QLatin1Char('='));
@@ -21,12 +22,24 @@ TextReplacer::TextReplacer(const QString &rules)
         for (const QString &v : line.left(eq).split(QLatin1Char(','))) {
             const QString t = v.trimmed();
             if (!t.isEmpty()) {
-                variants.append(QRegularExpression::escape(t));
+                variants.append(t);
             }
         }
-        if (variants.isEmpty()) {
-            continue;
+        if (!variants.isEmpty()) {
+            out.append({variants, replacement});
         }
+    }
+    return out;
+}
+
+TextReplacer::TextReplacer(const QString &rules)
+{
+    for (const Correction &c : corrections(rules)) {
+        QStringList variants;
+        for (const QString &v : c.variants) {
+            variants.append(QRegularExpression::escape(v));
+        }
+        const QString replacement = c.replacement;
         // A mais longa primeiro: "G-TRAN" precisa ganhar de um "G" que
         // alguém ponha na mesma regra.
         std::sort(variants.begin(), variants.end(),

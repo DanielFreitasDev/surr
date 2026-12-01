@@ -401,9 +401,10 @@ maiúsculas e tropeços antes de colar.
   vira "quatro"), listas faladas, números e datas (R$ 150, 14h30, 22/10/2026),
   comandos como "nova linha" e "ponto de interrogação", e deixa código e
   termos técnicos intactos.
-- **Grafia fixa**: o Vocabulário e as palavras personalizadas vão ao LLM como
-  grafia fixa, e na volta as palavras personalizadas e as substituições rodam
-  de novo sobre o que ele devolveu.
+- **O LLM conhece o seu vocabulário**: o Vocabulário e as palavras
+  personalizadas vão a ele como grafia fixa, e as Substituições como erros de
+  transcrição já vistos ("Cloud Code → Claude Code"). Na volta, as palavras
+  personalizadas e as Substituições rodam de novo sobre o que ele devolveu.
 - **Nada se perde**: se o LLM falhar, demorar ou devolver algo vazio ou de
   tamanho absurdo, o surr cola o **texto original** e avisa.
 - Só o **texto** vai ao provedor; o áudio, nunca. Com um provedor local, nem o

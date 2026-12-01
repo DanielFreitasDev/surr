@@ -30,8 +30,12 @@ const PromptEntry *builtin(const QString &id);
 /// transcrição entre as marcas" — a transcrição nunca entra na instrução.
 /// Com `terms` (Vocabulário e palavras personalizadas), um bloco de grafia
 /// fixa vai no fim: o prompt de fábrica fica genérico, e o LLM já escreve
-/// certo o que as palavras personalizadas só consertariam na volta.
-QString systemPrompt(const QString &promptText, const QStringList &terms = {});
+/// certo o que as palavras personalizadas só consertariam na volta. Com
+/// `replacements` (as Substituições), as regras válidas vão também, como
+/// erros de transcrição já vistos: o LLM entende o contexto ("Cloud Code" é a
+/// ferramenta, não a nuvem). Não cria troca nova: as mesmas regras rodam de
+/// qualquer jeito sobre a resposta.
+QString systemPrompt(const QString &promptText, const QStringList &terms = {}, const QString &replacements = {});
 /// A mensagem do usuário: a transcrição entre `<transcricao>` e `</transcricao>`.
 QString userMessage(const QString &transcript);
 

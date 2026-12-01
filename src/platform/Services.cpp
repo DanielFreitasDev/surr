@@ -91,6 +91,7 @@ PostProcessConfig postProcessConfig(Settings &settings, SecretStore &secrets)
         c.promptText = (b ? b : PromptLibrary::builtin(QStringLiteral("clean")))->text;
     }
     c.terms = TextPipeline::fixedTerms(settings.hotwords(), settings.customWords());
+    c.replacements = settings.replacements();
     c.timeoutSeconds = settings.postProcessTimeoutSeconds();
     c.minLengthRatio = settings.postProcessMinLengthRatio();
     c.maxLengthRatio = settings.postProcessMaxLengthRatio();

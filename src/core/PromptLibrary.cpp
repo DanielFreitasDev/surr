@@ -1,5 +1,7 @@
 #include "PromptLibrary.h"
 
+#include "TextReplacer.h"
+
 namespace surr::PromptLibrary {
 
 namespace {
@@ -171,7 +173,7 @@ const PromptEntry *builtin(const QString &id)
     return nullptr;
 }
 
-QString systemPrompt(const QString &promptText, const QStringList &terms)
+QString systemPrompt(const QString &promptText, const QStringList &terms, const QString &replacements)
 {
     QString s = promptText;
     const QString ref = QStringLiteral("a transcrição entre as marcas");
@@ -195,6 +197,28 @@ QString systemPrompt(const QString &promptText, const QStringList &terms)
                  "\n\nGrafia fixa: quando um destes termos aparecer na transcrição, ou algo que "
                  "claramente se refira a ele com outra grafia, escreva exatamente assim: %1.")
                  .arg(kept.join(QStringLiteral(", ")));
+    }
+    QStringList rules;
+    for (const TextReplacer::Correction &c : TextReplacer::corrections(replacements)) {
+        QStringList variants;
+        for (const QString &v : c.variants) {
+            if (v.size() <= kMaxTermLength) {
+                variants << v.simplified();
+            }
+        }
+        if (!variants.isEmpty() && c.replacement.size() <= kMaxTermLength) {
+            rules << QStringLiteral("%1 → %2").arg(variants.join(QStringLiteral(", ")), c.replacement.simplified());
+        }
+        if (rules.size() == kMaxTerms) {
+            break;
+        }
+    }
+    if (!rules.isEmpty()) {
+        s += QString::fromUtf8(
+                 "\n\nErros de transcrição já vistos. À esquerda da seta, grafias erradas que o serviço "
+                 "costuma escrever; à direita, a única forma certa. Quando uma grafia errada aparecer, com qualquer "
+                 "combinação de maiúsculas e minúsculas, escreva a forma certa no lugar dela e nunca a errada: %1.")
+                 .arg(rules.join(QStringLiteral("; ")));
     }
     return s;
 }
