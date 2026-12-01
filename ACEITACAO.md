@@ -107,6 +107,15 @@ O Wayland não deixa simular a tecla Pause, então nenhum script vai testar isto
 - [x] **A janela nova é bonita e clara para mim, nos temas claro e escuro.**
       *Confirmado por mim em 2026-12-01 ("gostei", ao testar o PR #3), com um
       pedido só: tirar a barra de título do sistema — feito na 0.3.0.*
+- [ ] **O brilho que segue o mouse nos cartões não mostra mais o quadrado**
+      (pedido meu de 2026-12-01, com captura). A forma nova está provada por
+      teste e por imagem; falta eu passar o mouse pelas bordas na minha tela.
+- [ ] **A cápsula do meu jeito:** escolher um estilo, uma cor, o tamanho e a
+      posição em Configurações → Cápsula, aplicar, ditar e ver a cápsula nova.
+      O "Ver na tela" mostra a cápsula com o rascunho antes de aplicar. Os dez
+      estilos, a página e a janela da cápsula estão provados por teste e por
+      imagem; falta o meu olho, na minha tela, com o KWin de verdade (posição
+      embaixo e em cima, nos três tamanhos).
 - [ ] As palavras personalizadas acertam os nomes que eu dito.
 - [ ] **Pós-processamento com os provedores que precisam de chave** (Anthropic,
       OpenAI, OpenRouter, Groq, Moonshot, Z.ai, DeepSeek, Gemini, Mistral, xAI,
