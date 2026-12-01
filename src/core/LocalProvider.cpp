@@ -93,6 +93,9 @@ struct LocalProvider::Private {
     Options options;
     QElapsedTimer clock;
     QString notice;
+    /// Aviso da carga (GPU indisponível), guardado à parte: a pré-carga
+    /// acontece antes do transcribe(), que limpa o aviso do ditado.
+    QString loadNotice;
 
     QTimer *idle = nullptr;
 };
@@ -224,13 +227,17 @@ void LocalProvider::ensureLoaded(std::function<void(bool ok, const QString &code
             const QString fallback = r.data.value(QStringLiteral("fallback")).toString();
             if (!fallback.isEmpty()) {
                 qCWarning(SURR_ENGINE) << "carregado na CPU em vez da GPU:" << fallback;
-                d->notice = QStringLiteral("A GPU não estava disponível; o modelo rodou na CPU.");
+                d->loadNotice = QStringLiteral("A GPU não estava disponível; o modelo rodou na CPU.");
             }
             qCInfo(SURR_ENGINE) << "modelo" << d->modelId << "carregado em"
                                 << r.data.value(QStringLiteral("loadMs")).toInteger() << "ms no backend"
                                 << d->backend;
             Q_EMIT self->loadedChanged(true, d->backend);
         } else {
+            // O motor descarrega o modelo anterior antes de carregar outro:
+            // depois de uma falha, nada está carregado (achado da revisão da 0.2).
+            d->loaded = false;
+            d->loadedKey.clear();
             qCWarning(SURR_ENGINE) << "falha ao carregar o modelo local:" << r.code << r.message;
         }
         const auto waiting = std::move(d->waitingLoad);
@@ -308,8 +315,14 @@ void LocalProvider::startTranscription()
                 }
                 if (!r.data.value(QStringLiteral("fallback")).toString().isEmpty()) {
                     d->notice = QStringLiteral("A GPU falhou; este ditado foi transcrito na CPU.");
+                    // O motor recarregou o modelo na CPU por conta própria: o
+                    // próximo ditado manda um load de novo, que tenta a GPU
+                    // (sem isto ele seguia na CPU até o descarregamento ocioso).
+                    d->loaded = false;
+                    d->loadedKey.clear();
                 }
-                result.notice = d->notice;
+                result.notice = !d->notice.isEmpty() ? d->notice : d->loadNotice;
+                d->loadNotice.clear();
                 d->busy = false;
                 d->forceCpu = false; // a GPU é tentada de novo no próximo carregamento
                 qCInfo(SURR_ENGINE) << "transcrição local em" << result.latency.count() << "ms;"
