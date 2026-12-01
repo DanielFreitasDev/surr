@@ -162,6 +162,8 @@ target_link_libraries(surr-probe-transcribe PRIVATE surr_platform)
 # surr_ui — precisa de display.
 # ---------------------------------------------------------------------------
 qt_add_library(surr_ui STATIC
+    ui/PagesBackend.cpp
+    ui/PagesBackend.h
     ui/OverlayController.cpp
     ui/TrayIcon.cpp
     ui/SettingsWindow.cpp

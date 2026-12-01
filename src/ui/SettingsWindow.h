@@ -10,6 +10,10 @@ namespace surr {
 
 class Settings;
 class SecretStore;
+class ModelsBackend;
+class HistoryModel;
+class FileBackend;
+class PostProcessBackend;
 
 /**
  * Objeto exposto ao QML das configurações.
@@ -112,6 +116,16 @@ public:
     /// Igual ao apply, e fecha a janela quando o daemon confirmar (botão OK).
     Q_INVOKABLE void applyAndClose();
     Q_INVOKABLE void testProvider();
+    /// Etapas de texto com o rascunho de agora (página Vocabulário).
+    Q_INVOKABLE QString testPhrase(const QString &text) const;
+    /// Uma mensagem na barra de status.
+    Q_INVOKABLE void showStatus(const QString &message);
+
+    // Para os outros backends da janela (C++ só).
+    Settings *settingsStore() const;
+    SecretStore *secretStore() const;
+    /// Avisa o daemon que uma credencial mudou (chaves de LLM, prompts).
+    void notifyChanged(const QString &message);
 
 Q_SIGNALS:
     void changed();
@@ -150,6 +164,10 @@ public:
 private:
     QQuickView *m_view = nullptr;
     SettingsBackend *m_backend = nullptr;
+    ModelsBackend *m_models = nullptr;
+    HistoryModel *m_history = nullptr;
+    FileBackend *m_file = nullptr;
+    PostProcessBackend *m_post = nullptr;
 };
 
 } // namespace surr
