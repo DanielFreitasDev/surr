@@ -1070,3 +1070,24 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   (log da F0.5): é o Qt tentando registrar depois do `Registry.Register` do surr.
 - `~/.local/bin/surr --version` → `Surr 0.2.0`; `surr --status` → `estado=idle servico=cepify modelo=-`, rc 0.
 - Motor instalado em `~/.local/lib/x86_64-linux-gnu/libexec/surr-engine`; VAD em `~/.local/share/surr/models/`.
+
+## F12.4 — Ponta a ponta com o daemon instalado
+- Quando: 2026-12-01 05:09–05:10 UTC · daemon 0.2.0 da F12.3 · `surrrc` copiado (SHA guardado) e restaurado
+  por `trap`; mudanças só por `reloadSettings` (sem reinício, sem diálogo)
+- Em todas: `Delivery/autoPaste=false` (só copia, nunca cola) e `Audio/inputDevice=surr_e2e_mic`;
+  `tools/e2e/ditado.sh --daemon-real --bin ~/.local/bin/surr --expect copied`:
+
+  | Rodada | Serviço | Resultado | Registro no histórico |
+  |---|---|---|---|
+  | (i) Local na GPU | Turbo Q8_0, `accelerator=gpu` | `copied`, 8,61 s (com o clipe) | `#1 local/whisper-large-v3-turbo-q8_0 ok, 5276 ms de fala, áudio guardado` — log: carregado em 588 ms no backend "Vulkan1", transcrição em 510 ms |
+  | (ii) Local na CPU | Parakeet Ultra, `accelerator=cpu` | `copied`, 8,72 s | `#2 local/parakeet-ultra-q8_0 ok` — log: carregado em 401 ms no backend "CPU", transcrição em 613 ms |
+  | (iii) O serviço de hoje | servidor Whisper próprio (`cepify`), VAD ligado (padrão) | `copied`, 11,36 s | `#3 cepify/whisper-large-v3-turbo ok, 5244 ms de fala` |
+  | (iv) Com pós-processamento | `cepify` + Ollama `qwen3:4b`, `--start --post-process` | `copied`, 30,93 s | `#4 … ok, post_processed=1, llm ollama/qwen3:4b` — log: texto refinado em 22 179 ms |
+
+- Depois: `surrrc restaurado; sha igual: sim`; `diff ~/.config/surrrc <cópia>` → vazio ("diff limpo");
+  módulos de áudio `surr_e2e` carregados: 0.
+- Os 4 registros eram os únicos do banco (criado na F12.3) e todos de teste (clipe FLEURS): apagados com as
+  gravações depois da prova (`restantes: 0`, `recordings/` vazio, `total: 0 (esquema v1)`), para o histórico
+  do Daniel começar limpo.
+- A área de transferência do Daniel ficou com a frase do clipe de teste ("O gabinete do governador afirmou que
+  19 dos feridos eram agentes policiais.") — avisado no relatório.
