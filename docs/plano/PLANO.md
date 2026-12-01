@@ -793,11 +793,11 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
 
 ### F7 — Texto: palavras personalizadas, hesitações e guardas
 
-- [ ] **F7.1 (P0)** Etapas de texto no `surr_core`, em ordem fixa e testada:
+- [x] **F7.1 (P0)** Etapas de texto no `surr_core`, em ordem fixa e testada:
   guardas; hesitações; palavras personalizadas; substituições exatas (a de hoje,
   sem mudança). As substituições rodam de novo depois do pós-processamento.
   **Prova:** teste da ordem; `TextReplacerTest` intacto.
-- [ ] **F7.2 (P0)** Palavras personalizadas (D9). Vão ao modelo quando ele aceita
+- [x] **F7.2 (P0)** Palavras personalizadas (D9). Vão ao modelo quando ele aceita
   (Local: vocabulário; Groq: `prompt`, como hoje; próprio: `hotwords`) e também
   passam pela correção aproximada: trechos de 1 a 3 palavras, comparação sem
   acento e sem caixa, distância de edição e chave fonética do português, limiar
@@ -805,13 +805,13 @@ A janela muda de forma, não de conteúdo: tudo o que existe hoje continua lá.
   pontuação e caixa. O campo "Vocabulário" atual continua existindo e funcionando.
   **Prova:** conjunto fixo com pelo menos 60 casos, dos quais 20 de falso positivo
   que **não podem mudar**; meta de zero falso positivo e 90% de acerto.
-- [ ] **F7.3** Hesitações, desligado por padrão: só não-palavras ("hã", "ahn",
+- [x] **F7.3** Hesitações, desligado por padrão: só não-palavras ("hã", "ahn",
   "hum", "éé…"); nunca "é", "né" ou "então". Colapso de três ou mais repetições
   idênticas. **Prova:** testes, inclusive os de preservação.
-- [ ] **F7.4** Guardas: resposta que só repete a lista de vocabulário, e as
+- [x] **F7.4** Guardas: resposta que só repete a lista de vocabulário, e as
   frases-fantasma conhecidas do Whisper quando o VAD mediu quase nenhuma fala,
   viram "sem fala", com o áudio guardado. **Prova:** testes.
-- [ ] **F7.5** Gancho opcional, desligado por padrão: um executável do usuário
+- [x] **F7.5** Gancho opcional, desligado por padrão: um executável do usuário
   recebe o texto na entrada e devolve na saída, com prazo de 30 s, sem shell
   (lista de argumentos), e falha devolve o texto original. **Prova:** testes com
   gancho que funciona, que falha e que trava.
