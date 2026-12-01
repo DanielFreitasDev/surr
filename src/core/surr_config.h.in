@@ -4,3 +4,10 @@
 #define SURR_APP_ID "@SURR_APP_ID@"
 #define SURR_APP_NAME "surr"
 #define SURR_DISPLAY_NAME "Surr"
+
+// Motor local (0.2). O caminho instalado vem do CMake; em desenvolvimento o
+// surr procura primeiro ao lado do próprio executável (build/bin).
+#define SURR_ENGINE_INSTALLED "@SURR_ENGINE_INSTALLED@"
+#define SURR_VAD_MODEL_INSTALLED "@SURR_VAD_MODEL_INSTALLED@"
+#define SURR_VAD_MODEL_SOURCE "@CMAKE_SOURCE_DIR@/data/models/@SURR_VAD_MODEL_NAME@"
+#define SURR_DATA_SOURCE_DIR "@CMAKE_SOURCE_DIR@/data"
