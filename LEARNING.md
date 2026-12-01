@@ -16,6 +16,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [A chave salva na janela não chegava ao daemon](docs/learning/bug-chave-nao-chegava-ao-daemon.md) — cópia em memória sem aviso; `applySecrets()` no `reloadSettings` e aviso ao salvar a chave.
 - [O microfone do fone Bluetooth sumia da lista](docs/learning/bug-bluetooth-backend-pipewire-do-qt.md) — o backend PipeWire do Qt esconde o loopback; força-se `QT_AUDIO_BACKEND=pulseaudio`.
 - ["GETRAN" saía G-Tran/GTRAN](docs/learning/bug-vocabulario-nao-chegava-a-groq.md) — o Vocabulário não ia à Groq; vai como `prompt` com ponto final, e o `TextReplacer` garante.
+- [Modelo avulso sem "progress" fazia o QML avisar](docs/learning/bug-modelo-avulso-sem-progresso.md) — barra escondida também avalia a ligação; o avulso sai com os campos do catálogo.
 
 ## Pegadinhas de ambiente, dependências e bibliotecas
 

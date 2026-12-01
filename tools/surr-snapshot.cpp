@@ -156,6 +156,13 @@ int main(int argc, char **argv)
         if (bad.open(QIODevice::WriteOnly)) {
             bad.write("isto não é um modelo");
         }
+        // Um modelo avulso (arquivo posto à mão na pasta): chega à página sem
+        // os campos do catálogo, e foi assim que um "progress" faltando
+        // passou sem ninguém ver — só o log do surr instalado acusava.
+        QFile custom(dir + QStringLiteral("/meu-modelo-avulso.gguf"));
+        if (custom.open(QIODevice::WriteOnly)) {
+            custom.write("modelo avulso de exemplo");
+        }
     }
 
     // Registros inventados (nada do usuário) para fotografar o Histórico
