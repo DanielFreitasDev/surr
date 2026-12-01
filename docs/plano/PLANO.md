@@ -906,23 +906,23 @@ build com CUDA; empacotamento.
 
 ### F11 — Contrato, documentação e versão
 
-- [ ] **F11.1 (P0)** `verificar.sh` com os checks da §7. Cada check novo testado
+- [x] **F11.1 (P0)** `verificar.sh` com os checks da §7. Cada check novo testado
   nos dois sentidos: verde no código real e vermelho com o defeito plantado numa
   árvore de trabalho temporária. **Prova:** saída verde e a tabela de vermelhos.
-- [ ] **F11.2 (P0)** `ACEITACAO.md` da 0.2: tabela de checks com a coluna "o que
+- [x] **F11.2 (P0)** `ACEITACAO.md` da 0.2: tabela de checks com a coluna "o que
   eu teria de quebrar"; "Só eu julgo" com os itens antigos preservados como
   histórico e as caixinhas novas desmarcadas (§7); "NÃO faz parte" e "Limitações
   aceitas" atualizados. **Prova:** `git diff`.
-- [ ] **F11.3 (P0)** `README.md` (recursos, dependências, modelos com licença e
+- [x] **F11.3 (P0)** `README.md` (recursos, dependências, modelos com licença e
   atribuição, a privacidade do histórico e como desligá-lo ou apagá-lo, problemas
   comuns), `docs/ACHADOS-DO-AMBIENTE.md` (medições novas) e `docs/TERCEIROS.md`
   (licenças do motor, dos modelos, dos clipes de teste e das ideias vindas do
   Handy). **Prova:** `git diff`; links conferidos.
-- [ ] **F11.4** Versão 0.2.0 no CMake e no metainfo, com notas da versão.
+- [x] **F11.4** Versão 0.2.0 no CMake e no metainfo, com notas da versão.
   **Prova:** `surr --version`; `appstreamcli validate`.
-- [ ] **F11.5** Aprendizados em `docs/learning/` com o índice: decisões,
+- [x] **F11.5** Aprendizados em `docs/learning/` com o índice: decisões,
   pegadinhas, medições e o que **não** funcionou. **Prova:** links resolvendo.
-- [ ] **F11.6** Releia o diff inteiro (`pre-plano-0.2..HEAD`) contra a §18 do
+- [x] **F11.6** Releia o diff inteiro (`pre-plano-0.2..HEAD`) contra a §18 do
   ENGENHARIA e contra a lista "o que não muda" da §1. **Prova:** a lista
   respondida.
 

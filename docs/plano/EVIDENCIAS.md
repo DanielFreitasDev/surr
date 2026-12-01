@@ -902,3 +902,122 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - `TextPipelineTest::trailingSpaceOnlyWhenAsked`: desligado não muda; ligado põe um espaço uma vez só;
   nada depois de quebra de linha nem em texto vazio. Padrão `Text/trailingSpace=false`. Ponta a ponta na
   F7.1 (histórico com o espaço).
+
+## F11.1 — Checks novos do `verificar.sh`
+- Quando: 2026-12-01 04:30–05:40 · Commits: `4d1f2b8` (checks), `63f4a4e` (correção do roteiro)
+- Verde no código real: `./verificar.sh` → `PASSOU — 20 de 20 checks`, `rc=0`, **316 s** do zero (abaixo dos
+  8 minutos do plano; sem precisar do cache do motor).
+- Vermelhos, com `tools/plano/vermelhos.sh` (árvore de trabalho temporária no HEAD, um build, e para cada check:
+  verde → defeito plantado → vermelho → defeito desfeito → verde):
+
+  | Check | Defeito plantado | rc no real | rc com o defeito | rc desfeito |
+  |---|---|---|---|---|
+  | `motor` | modelo do VAD fora da instalação | 0 | 1 | 0 |
+  | `motor` | limiar do VAD invertido (0,30 → 1,01) | 0 | 1 | 0 |
+  | `motor-isolado` | `Qt6::Gui` linkado e usado no `surr-engine` | 0 | 1 | 0 |
+  | `catalogo` | SHA-256 com 63 caracteres | 0 | 1 | 0 |
+  | `contrato-preservado` | chave `minimumHoldMs` renomeada | 0 | 1 | 0 |
+  | `contrato-preservado` | opção `--preview` removida | 0 | 1 | 0 |
+  | `atalhos-padrao` | atalho de cancelar ligado por padrão | 0 | 1 | 0 |
+  | `sem-segredos` | chave `gsk_…` de exemplo colada num teste | 0 | 1 | 0 |
+  | `qml` | `import Nao.Existe` numa página | 0 | 1 | 0 |
+  | `historico` | banco criado com a permissão padrão | 0 | 1 | 0 |
+  | `camadas` (surr_store) | `QGuiApplication` usado na `surr_store` | 0 | 1 | 0 |
+  | `log-limpo` (extensão) | `e.finalText` do histórico num log | 0 | 1 | 0 |
+
+  Saídas vermelhas (recorte): `modelo do VAD não instalado`; `autoteste do motor falhou`; `surr-engine linka o
+  que não devia: libQt6Gui.so.6`; `FAIL! freshSettingsGiveThe010List() '!fresh.cancelShortcutEnabled()'`;
+  `tests/ChaveDeExemplo.cpp:2: parece uma chave`; `Actual (… ReadGroup | ReadOther): 0x44`.
+- O próprio roteiro pegou um defeito dele: na primeira rodada, o `motor-isolado` saiu "não sabe ficar
+  vermelho" porque o `sed` não casava com `find_package(Qt6 6.6 …)` e o motor não recompilava; corrigido
+  (`63f4a4e`) e rodado de novo, vermelho.
+- `sem-segredos`: o host do servidor próprio do Daniel é loopback nesta máquina; o check ignora loopback (que
+  aparece de propósito nos testes de proxy) e nunca imprime o endereço.
+
+## F11.2 — `ACEITACAO.md` da 0.2
+- Quando: 2026-12-01 04:45 · Commits: `8210656`, `0d11fe1`
+- `git diff pre-plano-0.2..HEAD -- ACEITACAO.md` (73 linhas a mais): "Pronto é isto" com 20 checks e a coluna
+  "o que eu teria que quebrar" (linhas 4 e 7 estendidas; 13 a 20 novas); "Só eu julgo" com os itens antigos
+  intactos (marcados e desmarcados como estavam) e a seção "Da versão 0.2" com as nove caixinhas da §7
+  desmarcadas (a dos provedores com chave inclui o limite da F8.7); "NÃO faz parte" com CUDA e as ideias
+  registradas; "Limitações aceitas" 8 a 12 (sem download de modelo, sem LLM, `sem-segredos` lê o `surrrc`,
+  guarda do som de início, modelo que pensa).
+
+## F11.3 — README, ACHADOS e TERCEIROS
+- Quando: 2026-12-01 04:50 · Commit: `becb16b`
+- `git diff --numstat`: README +279/−11 (as 11 são linhas reescritas, não seções tiradas: o
+  que deixou de ser verdade — "o áudio é apagado logo após o envio", "Seis testes rodam em qualquer lugar" —
+  e linhas estendidas, como o `git clone` com `--recurse-submodules`), ACHADOS +117 (§18), TERCEIROS novo (71 linhas).
+- README: recursos (destaques novos), dependências da 0.2 (`libvulkan-dev glslc spirv-headers
+  libqt6sql6-sqlite qml6-module-org-kde-kirigami qml6-module-org-kde-kirigamiaddons-formcard
+  qml6-module-qtmultimedia qml6-module-qtquick-dialogs`, `ffmpeg` opcional, `--recurse-submodules`),
+  modelos com licença, atribuição, erro e tempos; "Histórico e privacidade" (o que muda de padrão, onde
+  fica, retenção, pausar, desligar, apagar); arquivos; vocabulário; pós-processamento; controles; problemas
+  comuns (modelo lento, recuo para a CPU, pós-processamento lento, arquivo que não abre).
+- Links conferidos por script (todo `src=`, `href=`, `](…)` e caminho entre crases de `README.md`,
+  `docs/TERCEIROS.md` e `ACEITACAO.md` existe): o único quebrado, `docs/TERCEIROS.md`, foi criado; depois,
+  nenhum.
+- Capturas novas (`docs/assets/configuracoes.png`, `docs/assets/historico.png`) geradas pelo
+  `surr-snapshot --sem-aviso --exemplos` em XDG isolado, com dados inventados.
+
+## F11.4 — Versão 0.2.0
+- Quando: 2026-12-01 04:55 · Commit: `3c41604`
+  ```
+  $ QT_QPA_PLATFORM=offscreen build-dev/bin/surr --version
+  Surr 0.2.0
+  $ appstreamcli validate --no-net data/br.com.cepify.Surr.metainfo.xml
+  ✔ Validação bem sucedida: pedante: 1
+  ```
+- Notas da versão no metainfo, em inglês e pt-BR. Vermelho visto no caminho: a primeira versão traduzia a
+  `<ul>` inteira → `E: description-enum-group-translated` → cada `<li>` traduzido ao lado do original.
+
+## F11.5 — Aprendizados
+- Quando: 2026-12-01 05:00 · Commit: `2ed5c8b`
+- 12 tópicos novos em `docs/learning/` (8 pegadinhas, 2 decisões, 1 abordagem que falhou, 1 nota de
+  desempenho), indexados no `LEARNING.md` (66 linhas). Conferência por script: links quebrados `[]`,
+  arquivos sem link no índice `[]`, cabeçalhos com `name`, `description`, `type`, `category` e `date` em
+  todos os 35.
+- `AGENTS.md`: comandos da 0.2 (instantâneos, e2e, `--transcribe`, vermelhos, sondas verificadas) e as
+  camadas novas.
+
+## F11.6 — Releitura do diff
+- Quando: 2026-12-01 05:05 · HEAD `5a831bb`
+- Como: diff por área (`git diff --stat pre-plano-0.2..HEAD`: 197 arquivos, +23 744/−1 659; código, testes e
+  ferramentas +18 679/−485), lendo por inteiro os pontos de contrato (Settings, main.cpp, controlador,
+  cadeia de entrega) e conferindo o resto pelos checks; a leitura linha a linha das três áreas de risco vai
+  aos revisores independentes da F12.1.
+- "O que não muda" (§1 do plano):
+  - Groq e Whisper próprio iguais, Groq padrão de instalação nova: `SURR_GET("Transcription", "provider",
+    "groq")` intacto; os dois provedores sem mudança de contrato (`contrato-preservado` ✔); o Whisper próprio
+    volta a ser provado na F12.4 (iii).
+  - Segurar Pause: `preferredTrigger` = `Pause`, `Shortcut/mode` = `hold`; `atalhos-padrao` ✔.
+  - Portais e libei, nada de X11: `sem-x11` ✔.
+  - Nenhuma chave, opção ou método D-Bus sumiu: `contrato-preservado` ✔ (15 chaves, 4 opções, 4 métodos, 56
+    casos).
+  - Chave só no KWallet, log limpo: `log-limpo` ✔ (estendido a prompt, resposta de LLM e histórico);
+    `LlmKeysTest`.
+  - Nenhum erro colado, nenhuma transcrição perdida: `postProcessFailureDeliversOriginal`,
+    `postProcessorFailuresNeverDeliverGarbage`; o texto é gravado no histórico antes da entrega.
+  - Nenhum event loop aninhado: `sem-bloqueio` ✔ (1 chamada bloqueante, a do `main.cpp`).
+  - Cadeia de entrega: `git diff pre-plano-0.2..HEAD --numstat` vazio nos 8 arquivos de
+    `DeliveryCoordinator`, `ClipboardManager`, `EisInjector` e `RemoteDesktopSession` — nenhuma linha.
+  - Padrões das novidades, lidos do `Settings.cpp`: Local fora (provider `groq`), VAD `true`, histórico e
+    gravação `true`, pós-processamento `false`, palavras personalizadas vazias, hesitações, sons, espaço
+    final, gancho e atalhos extras `false`, modo `hold`.
+- §18 do ENGENHARIA:
+  - Pedido todo e só ele: R1–R22 do PEDIDO têm item na F3–F10; o que não é recurso é ferramenta de prova
+    pedida pelo plano (instantâneos, e2e, sondas, vermelhos, avaliação).
+  - Linha sem ligação: `SURR_SOUND_GUARD_MS` e `--esfriar` ficam (são a medição da F10.1 e a regra de
+    temperatura do plano), documentados onde vivem.
+  - Abstração a mais: nenhuma nova sem dois usos; a `Services` **tirou** duplicação (três montagens viraram uma).
+  - Erros e recursos: processos com prazo e `deleteLater`; falha de motor, VAD, LLM, gancho e histórico cai no
+    caminho seguro, com teste de cada uma.
+  - Segredos e entrada externa: `sem-segredos` ✔; catálogo só HTTPS em hosts permitidos (`catalogo` ✔);
+    `ffmpeg` e gancho por lista de argumentos, sem shell.
+  - Contrato, migração e configuração: `contrato-preservado` ✔, `historico` ✔ (migra da versão 0, abre a
+    futura só para leitura); chave nova sempre com padrão utilizável.
+  - Nomes e estilo: compila com `QT_NO_CAST_FROM_ASCII`/`QT_NO_KEYWORDS`; `qml` ✔ (qmllint limpo).
+  - Achado nesta releitura e corrigido: o registro de arquivo gravava o idioma do `surrrc` mesmo com
+    `--language` (`5a831bb`; conferido: `('file', 'en', 'ok')`).
+  - Sem verificar por script (vão para "Só eu julgo" ou para a F12.4): a tecla Pause de verdade, a voz do
+    Daniel, provedores de LLM com chave, multi-monitor.
