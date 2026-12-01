@@ -86,7 +86,8 @@ void FileTranscriber::start(const FileRequest &request, std::function<void(const
     d->job->setLanguage(request.language.isEmpty() ? d->settings->language() : request.language);
     connect(d->job, &FileTranscriptionJob::progress, this, &FileTranscriber::progress);
     const QString input = request.input;
-    d->job->start(input, [this, input, done](const FileTranscription &raw) {
+    const QString language = request.language.isEmpty() ? d->settings->language() : request.language;
+    d->job->start(input, [this, input, language, done](const FileTranscription &raw) {
         FileTranscription r = raw;
         d->job->deleteLater();
         d->job = nullptr;
@@ -110,7 +111,7 @@ void FileTranscriber::start(const FileRequest &request, std::function<void(const
                     e.finalText = r.text;
                     e.provider = r.provider;
                     e.model = r.model;
-                    e.language = d->settings->language();
+                    e.language = language; // o pedido (--language) vale sobre o surrrc
                     e.durationMs = r.durationMs;
                     e.latencyMs = r.elapsedMs;
                     e.status = QStringLiteral("ok");
