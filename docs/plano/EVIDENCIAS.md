@@ -545,3 +545,48 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   ok: 1 · failed: 0 · no_speech: 0 · total: 1 (esquema v1)
   último: #1 2026-12-01T03:04:12Z local/whisper-large-v3-turbo-q8_0 ok, 7296 ms de áudio, 5244 ms de fala, 75 caracteres, áudio guardado
   ```
+
+## F7.1 — Etapas de texto em ordem fixa
+- Quando: 2026-12-01 03:40 · Commits: `8c5f517`, `84b1348`
+- `orderIsGuardsFillersWordsReplacements`: "hã, o gtran caiu" com palavra `GETRAN`, hesitações ligadas e a
+  regra `GETRAN = Getran (sistema)` → `o Getran (sistema) caiu` (a substituição exata roda por último e vence).
+- `replacementsRunAgainAfterPostProcess`: `afterPostProcess` aplica as substituições ao texto do LLM.
+- `git diff --stat pre-plano-0.2 -- tests/TextReplacerTest.cpp` → vazio (intacto); `textreplacer` passa.
+- Ponta a ponta (instância de teste, clipe 2): regra `Aaron Smith = Aerosmith` e espaço final ligados →
+  histórico `Aerosmith cancelou os shows restantes da sua turnê. ` (com o espaço).
+
+## F7.2 — Palavras personalizadas
+- Quando: 2026-12-01 03:35 · Commit: `8c5f517`
+- Conjunto fixo em `tests/TextPipelineTest.cpp::customWordsEvaluationSet`:
+  ```
+  palavras personalizadas: 67 casos (42 de troca, 25 que não podem mudar); acertos 40/42 (95.2%); falsos positivos 0
+     errou: "cepifai respondeu" → "cepifai respondeu" (esperado "Cepify respondeu")
+     errou: "o modelo parakit" → "o modelo parakit" (esperado "o modelo Parakeet")
+  ```
+- Vermelho provocado pelo próprio conjunto, na primeira versão: `FALSO POSITIVO: "GETRAN, DETRAN e Itaú." →
+  "DETRAN, DETRAN Itaú."` — corrigido com duas guardas (trecho que já é uma forma cadastrada não é tocado;
+  trecho de várias palavras não engole palavra comum).
+- O Vocabulário segue existindo e indo ao modelo; as palavras personalizadas também vão (prompt na Groq,
+  hotwords no servidor próprio, vocabulário no Local) — `84b1348`.
+
+## F7.3 — Hesitações
+- Quando: 2026-12-01 03:35 · Commit: `8c5f517`
+- `fillersRemovedOnlyNonWords`: "hã, eu acho que ahn vai dar certo" → "eu acho que vai dar certo"; "hum, então tá"
+  → "então tá"; "éé, vamos lá" → "vamos lá"; preservados sem mudança: "é isso, né", "então é verdade",
+  "ah, entendi", "há três dias", "um dois três", "humano", "hambúrguer", "mmorpg".
+- `fillersCollapseTripleRepeats`: "que que que eu fiz" → "que eu fiz"; "muito muito bom" fica.
+- Desligado por padrão (`Text/fillerRemoval=false`).
+
+## F7.4 — Guardas contra texto inventado
+- Quando: 2026-12-01 03:35 · Commits: `8c5f517`, `84b1348`
+- `vocabularyEchoIsNoSpeech` (eco de 4 termos → sem fala; frase real com 2 termos fica) e
+  `phantomPhraseOnlyWithLittleSpeech` ("Legendas pela comunidade Amara.org", "Obrigado por assistir!",
+  "[Música]", "♪ ♪" e, com o VAD desligado, "Tchau, tchau." → sem fala; com 4 s de fala, "Obrigado por
+  assistir" fica).
+- No ciclo: `onTranscriptionRejectedAsNoSpeech` → registro `no_speech` com o áudio (mesmo caminho provado na F6.3).
+
+## F7.5 — Gancho do usuário
+- Quando: 2026-12-01 03:35 · Commit: `8c5f517`
+- `hookWorksFailsAndTimesOut`: gancho `tr` devolve "OI; RM -RF ~" para "oi; rm -rf ~" (o texto é dado, sem
+  shell); `exit 3` → original; `sleep 30` com prazo de 1,5 s → original em menos de 4 s; caminho
+  inexistente → original. Prazo real: 30 s (`UserHook::kTimeoutMs`). Desligado por padrão.
