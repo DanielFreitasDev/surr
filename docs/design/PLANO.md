@@ -83,13 +83,19 @@ uma medida. Coluna **F** = fase que resolve.
 | A12 | Botão principal e de perigo (escuro) | branco sobre o preenchimento abaixo de 4,5:1 | 4,35:1 e 3,88:1 | 3 |
 | A13 | Bordas de campo, trilho do interruptor desligado, anel do rádio | abaixo de 3:1 contra o cartão | campo 1,8–2,0:1 | 5 |
 | A14 | Ícone da Cápsula (barra lateral e cabeçalho) | por software sai vermelho (`media-record` colorido, tingido só por shader) | `aud/icone-capsula-sw-gpu.png` | 5 |
-| A15 | Pares de cor das páginas | 10 pares para 11 páginas; comentários defasados desde a Cápsula (índice 3); Aplicativo repete o violeta; ponta escura vai de L 0,517 a 0,708 | `Brand.js`, `medir.py oklch` | 3 |
+| A15 | Pares de cor das páginas | 10 pares para 11 páginas; comentários defasados desde a Cápsula (índice 3); Aplicativo repete o violeta; ponta escura vai de L 0,517 a 0,708 | `Brand.js`, `medir.py oklch` | 3 · 5 (paleta mantida) |
 | A16 | Sombras | seis receitas soltas; a da janela (KWin) é preto puro; nenhuma em duas camadas | `SettingsWindow.cpp`, `grep shadow.` | 3/5 |
 | A17 | Chips "Fixar uma fase" (Ciclo, Gravando…) | não aparecem: `T.AbstractButton` sem `implicitWidth` dá 0×0 | `antes/janela/*/04-capsula-*`: faixa vazia entre o palco e "Estilo" | 5 |
 | A18 | Arquivo, "Transcrever" desligado | apagado no claro, quase ativo no escuro: o mesmo estado com pesos diferentes | `aud/paginas-*.png` | 5 |
 | A20 | Marca e ícone do cabeçalho de cada página | borda branca translúcida em volta do quadrado colorido: na borda, o branco se mistura ao fundo e forma um anel acinzentado ("anel sujo" da §6) | `aud/marca-x1-x2.png` | 5 |
 | A21 | Histórico | "Apagar" em vermelho em todo cartão compete com o texto ditado na lente de 25 % | `aud/lentes.png` | 5 |
 | A19 | Valores soltos | 69 cores literais fora do `Brand.js` (componentes e páginas); `ToggleTrack` com cores próprias | `grep` | 3/5 |
+| A22 | Ícone de cada linha (`RowText`) | a ponta escura do par nos dois temas: no escuro, violeta e orquídea somem no quadradinho; no claro, o âmbar | 2,45–5,28:1 conforme a página | 5 |
+| A23 | Tamanhos de texto | cinco multiplicadores soltos; o mesmo papel em dois tamanhos (nome do app 1,55× e 1,6×; título de diálogo 1,2×, de estado vazio 1,25×) | `f5/tipos/nome-antes-depois.png` | 5 |
+| A24 | Diálogo de confirmação | o botão de baixo encosta na borda: 36 px de vão acima dos botões, nenhum abaixo | recuo de baixo −1 px (`f5/dialogo-alternativas.png`) | 5 |
+| A25 | Sombra da janela (KWin) | quadrado escuro de 12 px nos dois cantos da esquerda, através da barra translúcida; lateral mais clara perto do canto de baixo | `f5/sombra-janela/lupa-antes-cantos.png` | 5 |
+| A26 | Sombra da janela (KWin) | leve demais: a janela parece colada no fundo | a 10 px da borda, 2–6 pontos de L contra 9–14 do Breeze (`f5/sombra-janela/breeze-par.png`) | 5 |
+| A27 | Janela inteira | não acompanha a troca de tema do Plasma com a janela aberta: o Kirigami fica no tema antigo | `f5/sombra-janela/tema-ao-vivo/seis.png` | 5 |
 
 (Os achados continuam a ser acrescentados conforme a matriz é olhada; cada um
 ganha linha aqui antes de ser corrigido.)
@@ -148,8 +154,8 @@ bloqueado, com motivo no diário.
 ### F5 — Janela
 - [x] F5.1 Componentes (estados sem salto de layout, sombras da escala,
   bordas a 3:1, chips de fase visíveis, ícone da Cápsula por software).
-- [ ] F5.2 Páginas, uma a uma, claro e escuro lado a lado.
-- [ ] F5.3 Sombra da janela (KWin) tingida em duas camadas, provada num KWin
+- [x] F5.2 Páginas, uma a uma, claro e escuro lado a lado.
+- [x] F5.3 Sombra da janela (KWin) tingida em duas camadas, provada num KWin
   aninhado.
 
 ### F6 — Coerência
@@ -364,3 +370,78 @@ bloqueado, com motivo no diário.
   o Histórico e o catálogo de Modelos, e os apagar que aparecem uma vez só
   seguem `danger`. O laboratório de componentes não carrega o tema de
   ícones: os ícones se conferem nas páginas.
+- **F5.2 (páginas).** As 11 páginas, claro e escuro lado a lado na GPU
+  (`f5/paginas/`), e a janela no tamanho mínimo (`f5/paginas/min-a.png`: a
+  barra de ações flutua sobre o conteúdo que rola, nada se sobrepõe).
+  - A19 (`3d88a5c`): 87 cores escritas à mão em 21 arquivos viram tokens com
+    nome no `Brand.js`, com o mesmo valor (nas 11 páginas, nos dois temas,
+    nenhum pixel muda mais de 2 níveis). Ficam três "cor fixa:" com o motivo:
+    o plano HSV do seletor e a máscara da janela. O check `cores` (`5b28c6b`,
+    o 21º) reprova cor solta; provado vermelho com dois defeitos plantados.
+  - A23, escala de texto (`75b9fa7`): a fonte pequena e o rótulo de grupo
+    abaixo do corpo; acima, terça maior (1,25, 1,55 e 1,9, que são 1,25¹,
+    1,25² e 1,25³ arredondados). O nome do app fica igual nos dois lugares e o
+    título do diálogo sobe meio ponto (`f5/tipos/`). Número que muda na tela
+    usa algarismos de mesma largura (`tnum`): a Noto Sans já os tem, nada muda
+    nela; a regra protege quem usa outra fonte de sistema.
+  - A22, ícone de linha (`e1a5264`), entre três regras
+    (`f5/icone-linha/alternativas.png`): piso de 3:1 no claro e de 4,5:1 no
+    escuro, mesmo matiz, só a luminosidade movida (o `legibleOn` da
+    cápsula). Com 3:1 nos dois, o escuro seguia apagado; com 4,5:1 nos dois,
+    o claro escurecia sem precisar. No claro, só o âmbar muda.
+  - A24, diálogo (`26b190e`), entre três (`f5/dialogo-alternativas.png`): A,
+    o de antes; B, um passo só (o `padding` do diálogo, 22 px, no topo, nos
+    lados, no vão até os botões e embaixo); C, o B com mais um
+    `largeSpacing` embaixo. Fica o B: recuos iguais são a regra de um passo
+    da escala de espaçamento, e o diálogo não ganha área vazia. Na imagem da
+    GPU, 21 px embaixo e 20 px à direita até a borda (a borda suavizada come
+    1 a 2 px dos 22), nos dois temas; antes, −1 px. O teste novo mede os três
+    recuos com o diálogo aberto e ficou vermelho na versão antiga.
+  - Ferramenta (`59866d9`): o laboratório fotografava o estado "aberto"
+    depois de 400 ms fixos e, no Xvfb, às vezes pegava o diálogo no meio da
+    entrada: duas fotos da mesma versão diferiam em 67 % dos pixels, e uma
+    medida de recuo saiu errada por isso. Agora espera o `opened`; duas fotos
+    seguidas saem idênticas (0 pixel).
+- **decisão (A15, ponta escura dos pares): fica a paleta.** A ponta escura
+  vai de L 0,517 a 0,708, e o âmbar da Cápsula é o mais claro: o glifo branco
+  fica a 1,56:1 no alto do quadrado e a 2,71:1 embaixo. Alternativas na
+  página (`f5/pares/quadrados.png`, `f5/pares/capsula-alternativas.png`): B,
+  ponta escura `#cc7202` (L 0,640); C, o par inteiro mais quente, `#f7ac4d` →
+  `#ca6802` (L 0,800 → 0,620). As duas puxam o âmbar para o marrom e o tiram
+  da família dos vizinhos (coral e verde), e o pedido manda não trocar a
+  paleta. O quadrado do cabeçalho é enfeite (o título ao lado diz a página;
+  o WCAG 1.4.11 cobra 3:1 só do gráfico necessário para entender), e o
+  glifo da Cápsula é um disco cheio, que lê pela forma. Onde a cor precisava
+  ler, o ícone de linha da Cápsula a 2,45:1 no claro, a regra do A22
+  resolveu sem mexer no par.
+- **F5.3 (sombra da janela).** Roteiro `tools/design/janela-kwin.sh`
+  (`755e864`): a janela de um build, num tema, sobre um papel de parede,
+  dentro do KWin aninhado, com um barramento D-Bus só dela e sem ativação de
+  serviço (KWallet, portal e daemon falham na hora). A lupa da captura
+  mostrou o A25: o ladrilho de canto entra por baixo da janela, e a barra
+  lateral, translúcida, o deixava ver; e a linha que o KWin estica para a
+  lateral caía dentro do arco da camada deslocada. Medida contra uma janela
+  do Breeze no mesmo KWin (escurecimento em pontos de L do OKLab, captura
+  menos o papel puro): com o ambiente a 30 px, a 10 px da borda a sombra
+  dava 2 a 6 pontos, e o Breeze 9 a 14 (A26). Três alcances lado a lado
+  (`f5/sombra-janela/alternativas-canto-100.png`, `alt-B-inteira.png`): fica
+  o de 56 px, o do Breeze. Agora (`a026a7b`) a sombra é o degrau `window` do
+  `Brand.js` (contato 2/8, ambiente 10/56), na tinta do tema, zero por dentro
+  da forma da janela, refeita quando o tema ou a escala mudam
+  (`f5/sombra-janela/lupa-cantos-antes-depois.png`). O teste `windowshadow`
+  monta os oito ladrilhos como o KWin e os compara à sombra inteira (no
+  máximo 1 nível, escalas 1 e 2); ficou vermelho com a linha do meio antiga
+  (8 a 10 níveis) e sem a máscara. Tópico:
+  `docs/learning/gotcha-sombra-do-kwin-atraves-da-barra-translucida.md`.
+- **achado (A27, tema ao vivo).** Ao provar que a sombra troca de cor com o
+  tema, a janela inteira não trocava: o Kirigami ficava no tema antigo até a
+  janela ser reaberta. O nome do app mudava depois do `QApplication` ("surr"
+  → "Surr"), e o `KColorScheme` do Kirigami passava a ler outra
+  configuração, que ninguém relê. Correção (`bbdb469`): nome e domínio antes
+  do `QApplication`; check `nome-do-app` (o 22º), provado vermelho com
+  `tools/plano/vermelhos.sh nome-do-app`. No KWin aninhado, a janela trocada
+  ao vivo sai igual à aberta já no tema novo: 0 de 200 704 pixels da sombra
+  diferem, nos dois sentidos (`f5/sombra-janela/tema-ao-vivo/seis.png`).
+  Tópico: `docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md`.
+- **F5 concluída.** ctest 100 %, testes QML 74 de 74, laboratório de
+  componentes 45 de 45 por software e na GPU, nenhum aviso de QML.
