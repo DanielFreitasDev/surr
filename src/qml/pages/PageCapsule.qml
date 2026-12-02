@@ -6,9 +6,10 @@ import org.kde.kirigami as Kirigami
 import "../components"
 import "../components/Brand.js" as Brand
 import "../capsules/Styles.js" as Styles
+import "../capsules/CapsuleTokens.js" as CapsuleTokens
 
 /*
- * A cápsula do jeito do usuário: estilo, cor, tamanho e lugar.
+ * A cápsula do jeito do usuário: estilo, cor, tema, tamanho e lugar.
  *
  * No alto, um palco com a cápsula de verdade (o mesmo CapsuleView do daemon)
  * passando pelas fases com uma voz simulada; os chips embaixo dele fixam uma
@@ -22,12 +23,14 @@ import "../capsules/Styles.js" as Styles
 SurrPage {
     id: page
     title: "Cápsula"
-    subtitle: "O aviso que aparece na tela enquanto você dita. Escolha o estilo, a cor, o tamanho e o lugar."
+    subtitle: "O aviso que aparece na tela enquanto você dita. Escolha o estilo, a cor, o tema, o tamanho e o lugar."
 
     readonly property string styleId: backend.v("Capsule/style", backend.revision)
     readonly property string colorChoice: backend.v("Capsule/color", backend.revision)
     readonly property string sizeId: backend.v("Capsule/size", backend.revision)
     readonly property string placement: backend.v("Capsule/position", backend.revision)
+    /// "auto" (segue o Plasma, como esta janela), "light" ou "dark".
+    readonly property string capsuleTheme: backend.v("Capsule/theme", backend.revision)
     readonly property var styleInfo: Styles.find(styleId)
     /// "auto" (a do estilo), "system" (a do Plasma) ou "custom" (#rrggbb).
     readonly property string colorMode: colorChoice === "system" ? "system"
@@ -152,6 +155,8 @@ SurrPage {
         colorChoice: page.colorChoice
         sizeId: page.sizeId
         placement: page.placement
+        themeChoice: page.capsuleTheme
+        systemDark: page.dark
         lightWallpaper: page.lightWallpaper
         capsuleState: page.simState
         // Janela parada: um quadro bonito e fixo, como nas miniaturas.
@@ -234,6 +239,8 @@ SurrPage {
                 text: modelData.name
                 description: modelData.description
                 colorChoice: page.colorChoice
+                themeChoice: page.capsuleTheme
+                systemDark: page.dark
                 selected: page.styleInfo.id === modelData.id
                 lightWallpaper: page.lightWallpaper
                 level: page.simLevel
@@ -310,6 +317,19 @@ SurrPage {
                 }
             }
         }
+        SettingRow {
+            iconName: "color-mode-invert-text-symbolic"
+            tint: page.hue[1]
+            title: "Tema"
+            description: page.capsuleTheme === "light" ? "Sempre clara, com qualquer tema do Plasma."
+                       : page.capsuleTheme === "dark" ? "Sempre escura, com qualquer tema do Plasma."
+                       : "Segue o tema do Plasma, como esta janela: clara no claro, escura no escuro."
+            below: Segmented {
+                options: CapsuleTokens.themes.map(t => ({ value: t.id, label: t.name }))
+                value: page.capsuleTheme === "light" || page.capsuleTheme === "dark" ? page.capsuleTheme : "auto"
+                onActivated: (value) => backend.setV("Capsule/theme", value)
+            }
+        }
     }
     function isPreset(code) {
         for (let i = 0; i < Styles.swatches.length; ++i) {
@@ -350,7 +370,8 @@ SurrPage {
             tint: page.hue[1]
             text: "Ver na tela"
             description: "Mostra a cápsula de verdade por alguns segundos, com estas escolhas, sem gravar nada."
-            onClicked: backend.previewCapsule(page.styleInfo.id, page.colorChoice, page.sizeId, page.placement)
+            onClicked: backend.previewCapsule(page.styleInfo.id, page.colorChoice, page.sizeId, page.placement,
+                                              page.capsuleTheme)
         }
     }
 
@@ -363,12 +384,13 @@ SurrPage {
             icon.name: "edit-undo-symbolic"
             text: "Voltar à cápsula padrão"
             enabled: page.styleInfo.id !== "classica" || page.colorChoice !== "" || page.sizeId !== "medium"
-                     || page.placement !== "bottom"
+                     || page.placement !== "bottom" || page.capsuleTheme !== "auto"
             onClicked: {
                 backend.setV("Capsule/style", "classica")
                 backend.setV("Capsule/color", "")
                 backend.setV("Capsule/size", "medium")
                 backend.setV("Capsule/position", "bottom")
+                backend.setV("Capsule/theme", "auto")
             }
         }
     }

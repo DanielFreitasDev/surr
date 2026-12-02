@@ -97,6 +97,7 @@ const QList<GenericField> &genericFields()
     {QStringLiteral("Capsule/color"), [](const Settings &s) { return QVariant(s.capsuleColor()); }, [](Settings &s, const QVariant &v) { s.setCapsuleColor(v.toString()); }},
     {QStringLiteral("Capsule/size"), [](const Settings &s) { return QVariant(s.capsuleSize()); }, [](Settings &s, const QVariant &v) { s.setCapsuleSize(v.toString()); }},
     {QStringLiteral("Capsule/position"), [](const Settings &s) { return QVariant(s.capsulePosition()); }, [](Settings &s, const QVariant &v) { s.setCapsulePosition(v.toString()); }},
+    {QStringLiteral("Capsule/theme"), [](const Settings &s) { return QVariant(s.capsuleTheme()); }, [](Settings &s, const QVariant &v) { s.setCapsuleTheme(v.toString()); }},
     {QStringLiteral("Delivery/pasteDelayMs"), [](const Settings &s) { return QVariant(s.pasteDelayMs()); }, [](Settings &s, const QVariant &v) { s.setPasteDelayMs(v.toInt()); }}
     };
     return fields;
@@ -529,7 +530,7 @@ void SettingsBackend::authorizePaste()
 }
 
 void SettingsBackend::previewCapsule(const QString &style, const QString &color, const QString &size,
-                                     const QString &position)
+                                     const QString &position, const QString &theme)
 {
     // Uma prévia por vez: clicar de novo (com outro estilo) troca a da tela.
     // Encerrada por nós não é erro: sai do aviso antes do kill.
@@ -560,7 +561,8 @@ void SettingsBackend::previewCapsule(const QString &style, const QString &color,
                            QStringLiteral("--capsule-style"), style,
                            QStringLiteral("--capsule-color"), color,
                            QStringLiteral("--capsule-size"), size,
-                           QStringLiteral("--capsule-position"), position});
+                           QStringLiteral("--capsule-position"), position,
+                           QStringLiteral("--capsule-theme"), theme});
     process->start();
     d->preview = process;
     setStatus(QStringLiteral("A cápsula aparece na tela por alguns segundos, sem gravar nada."));

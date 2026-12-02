@@ -23,6 +23,8 @@ T.AbstractButton {
     property string styleId: "classica"
     property string description
     property string colorChoice
+    property string themeChoice: "auto"
+    property bool systemDark: true
     property bool selected: false
     property bool lightWallpaper: false
     /// Voz simulada da página (vale com o mouse em cima).
@@ -86,28 +88,29 @@ T.AbstractButton {
                 styleId: control.styleId
                 colorChoice: control.colorChoice
                 systemAccent: Kirigami.Theme.highlightColor
+                themeChoice: control.themeChoice
+                systemDark: control.systemDark
                 state: 2
                 level: control.lively ? control.level : 0.7
                 seconds: control.lively ? control.seconds : 3.2
                 live: control.lively
 
+                // O tamanho do estilo na escala 1 (constante: medir o desenho
+                // já encolhido faria a conta depender dela mesma).
+                readonly property var info: styleItem as CapsuleStyle
+                readonly property real designW: info ? (info.designWidth > 0 ? info.designWidth : info.implicitWidth) : 344
+                readonly property real designH: info ? (info.designHeight > 0 ? info.designHeight : info.implicitHeight) : 60
+                // A miniatura é a cápsula desenhada pequena, em pixels
+                // inteiros (antes era a grande encolhida por uma escala
+                // fracionária: barras de 3, 2, 2, 2 px e texto borrado).
+                unit: Math.min(0.9, (preview.width - 16) / (designW + 36), (preview.height - 10) / (designH + 28))
                 // A cápsula fica no pé da janela dela; o centro do desenho
                 // (não o da janela) vai para o centro do mini palco.
-                readonly property real styleW: styleItem ? styleItem.implicitWidth : 344
-                readonly property real styleH: styleItem ? styleItem.implicitHeight : 60
-                readonly property real centreY: canvasHeight - edgeInset - styleH / 2
-                readonly property real fit: Math.min(0.9, (preview.width - 16) / (styleW + 36),
-                                                     (preview.height - 10) / (styleH + 28))
+                readonly property real drawnH: designH * unit
                 width: canvasWidth
                 height: canvasHeight
-                x: preview.width / 2 - canvasWidth / 2
-                y: preview.height / 2 - centreY
-                transform: Scale {
-                    origin.x: mini.canvasWidth / 2
-                    origin.y: mini.centreY
-                    xScale: mini.fit
-                    yScale: mini.fit
-                }
+                x: Math.round(preview.width / 2 - canvasWidth / 2)
+                y: Math.round(preview.height / 2 - (canvasHeight - edgeInset - drawnH / 2))
             }
         }
 

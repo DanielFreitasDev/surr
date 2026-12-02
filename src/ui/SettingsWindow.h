@@ -135,7 +135,7 @@ public:
     /// (página Cápsula). Roda `surr --preview` noutro processo: só ele pode
     /// ligar o layer-shell. Uma prévia por vez; fechar a janela não a corta.
     Q_INVOKABLE void previewCapsule(const QString &style, const QString &color, const QString &size,
-                                    const QString &position);
+                                    const QString &position, const QString &theme);
 
     // Para os outros backends da janela (C++ só).
     Settings *settingsStore() const;
