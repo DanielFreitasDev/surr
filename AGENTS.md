@@ -59,9 +59,14 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - Sondas (não verificadas nesta sessão): `surr --preview`, `build-dev/bin/surr-probe`,
   `surr-probe-audio`, `surr-probe-transcribe <wav> [groq|cepify|local]`.
   Verificadas em 2026-12-01: `surr-probe-models`, `surr-probe-history` (não cria
-  banco), `surr-probe-llm --provider ollama --model qwen3:4b --text "…"`,
+  banco), `surr-probe-llm --provider ollama --model gemma4:12b-it-qat --text "…"`,
   `surr-engine --devices`.
   `surr-probe-paste` **injeta teclas**: só com humano presente.
+- Medir um LLM do pós-processamento pelo caminho do surr (53 casos do Ditado
+  natural, o método da tabela do README; verificado em 2026-12-01):
+  `build-dev/bin/surr-probe-llm --provider ollama --model <modelo> --eval tools/eval/ditado.json --mostrar --esfriar --timeout 30`.
+  Trocou a sugestão? `modelHint` do perfil, README e
+  `docs/learning/performance-llm-local-no-pos-processamento.md` mudam juntos.
 - Nunca use `pgrep -f`/`pkill -f`: casam o próprio shell e o matam. Use
   `pgrep -x surr` e mate por PID. Dois processos `surr` é normal (daemon + janela).
 
