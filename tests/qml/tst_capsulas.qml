@@ -239,6 +239,40 @@ Item {
             capsule.state = 0
         }
 
+        function test_prontoNaoTemACorDeGravando() {
+            // O pronto é o turquesa da janela. Numa cápsula da mesma família
+            // de cor (o ciano do Neon, a Turquesa da paleta), pronto e
+            // gravando teriam a mesma cor, e de canto de olho só o ícone os
+            // separaria: aí o pronto vai para o verde irmão dele.
+            // O matiz do OKLCH em graus (o rgbToOklch devolve radianos).
+            const matiz = c => Tokens.rgbToOklch(Tokens.toRgb(c))[2] * 180 / Math.PI
+            const distancia = (a, b) => {
+                const d = Math.abs(matiz(a) - matiz(b)) % 360
+                return Math.min(d, 360 - d)
+            }
+            const casos = [{ style: "neon", color: "" }, { style: "classica", color: "#1fd1c1" }]
+            for (const dark of [true, false]) {
+                capsule.themeChoice = dark ? "dark" : "light"
+                for (const c of casos) {
+                    capsule.styleId = c.style
+                    capsule.colorChoice = c.color
+                    capsule.state = 2
+                    // Cópia: a cor lida no JS é uma referência à propriedade,
+                    // relida depois da troca de estado.
+                    const gravando = capsule.tone.toString()
+                    capsule.state = 4
+                    verify(distancia(capsule.tone, gravando) >= 30,
+                           c.style + " " + c.color + ": pronto a " + distancia(capsule.tone, gravando).toFixed(0) + "° de gravando")
+                    verify(ratio(capsule.tone, Tokens.body(dark)) >= 3, c.style + ": pronto lê sobre o corpo")
+                }
+                // Quem não se confunde fica com o turquesa da janela.
+                capsule.styleId = "classica"
+                capsule.colorChoice = ""
+                compare(capsule.tone, Qt.color(Brand.success(dark)), "Clássica")
+            }
+            capsule.state = 0
+        }
+
         function test_janelaCresceComOTamanho() {
             let previous = 0
             for (const size of ["small", "medium", "large"]) {
