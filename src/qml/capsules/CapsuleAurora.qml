@@ -78,10 +78,12 @@ CapsuleStyle {
         transform: Translate {
             id: shake
             y: s.shown ? 0 : 6 * s.unit
-            Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
         }
-        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on scale {
+            NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+        }
 
         // Erro: um "não" curtinho, de lado.
         SequentialAnimation {
@@ -289,7 +291,9 @@ CapsuleStyle {
                     }
                     PathRectangle { width: core.d; height: core.d; radius: core.d / 2 }
                 }
-                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                Behavior on scale {
+                    NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+                }
                 scale: s.success || s.error || s.notice ? 1.45 : 1
                 Text {
                     anchors.centerIn: parent
@@ -345,7 +349,7 @@ CapsuleStyle {
             spacing: s.px(3)
             readonly property int count: 28
             opacity: s.listening ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 200 } }
+            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
 
             Repeater {
                 model: wave.count
@@ -374,7 +378,7 @@ CapsuleStyle {
                     opacity: 0.95
                     Behavior on height {
                         enabled: !s.live || !s.listening
-                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic }
                     }
                 }
             }
@@ -385,7 +389,7 @@ CapsuleStyle {
             anchors.verticalCenter: parent.verticalCenter
             x: s.listening ? wave.x + wave.width + s.px(14) : wave.x
             width: parent.width - x - s.px(22)
-            Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
             text: s.label
             color: s.error ? (s.dark ? "#ffb9c4" : Tokens.inkError(false)) : (s.dark ? "#f4f1ff" : Tokens.ink(false))
             font.pixelSize: s.px(13)
