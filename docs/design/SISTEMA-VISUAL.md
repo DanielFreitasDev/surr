@@ -57,6 +57,15 @@ contraste de cada estilo, medido na imagem). Como medir uma imagem: [`tools/desi
 
 Os chips usam o tom sobre o mesmo tom a 10–20 % (`*Soft`).
 
+**Os tons do botão** (`ActionButton.tone`): `primary` e `danger` cheios, com
+texto branco; `dangerQuiet` para o apagar que se repete em cada item de uma
+lista (Histórico, catálogo de Modelos): texto na cor dos vizinhos e só a
+lixeira em vermelho, que acende inteiro no hover e no foco, para o vermelho
+não competir com o conteúdo de cada cartão. O apagar que aparece uma vez só
+segue `danger`. **Botão cheio desligado:** a superfície do campo (`inset`)
+com o texto em `text3`, sem contorno, igual nos dois temas; o desenho com
+contorno parecia um botão secundário ligado (`build-design/f5/botao/`).
+
 ### Contraste medido (WCAG 2.2)
 
 Texto pede 4,5:1; componente e borda de campo, 3:1. Pior caso de cada token em
@@ -76,6 +85,19 @@ qualquer superfície onde ele aparece (`tokens.py`, 0 pares reprovados):
 Cada página tem um par de cores do espectro do banner (`Brand.hues`), usado
 no quadrado do ícone e nos destaques dela. São 11 páginas para 10 pares: o
 Aplicativo volta ao violeta da marca, porque é a página do próprio surr.
+
+A ponta escura dos pares vai de L 0,517 (violeta) a 0,708 (âmbar), e o glifo
+branco no quadrado do âmbar fica a 1,56–2,71:1. **Fica assim de propósito:**
+o quadrado do cabeçalho é enfeite (o título ao lado diz a página), o glifo é
+uma forma cheia que lê pela silhueta, e as duas alternativas que subiam o
+contraste puxavam o âmbar para o marrom (`build-design/f5/pares/`).
+
+**Ícone de linha** (`RowText`, o ícone pequeno num quadradinho tingido): a
+cor é a da página com a luminosidade movida até o piso
+`Brand.rowIconContrast`, **3:1 no claro e 4,5:1 no escuro**, no mesmo matiz
+(o `legibleOn` da cápsula). O piso é maior no escuro porque a razão do WCAG 2
+superestima a cor escura sobre fundo escuro: a 3:1, o violeta e o orquídea
+sumiam. Antes, a ponta escura do par dava de 2,45 a 5,28:1, conforme a página.
 
 ## Sombra e elevação
 
@@ -121,14 +143,36 @@ escuro 2, 4 e 5, 16.
 Fonte do sistema (Noto Sans no Plasma), sempre pelos tamanhos do tema do
 Kirigami (`defaultFont`, `smallFont`), para acompanhar a fonte do usuário.
 Peso: regular, com negrito para título e seleção. **Algarismos tabulares**
-(`font.features: { "tnum": 1 }`) onde o número muda ao vivo: o tempo da
-cápsula não empurra o resto.
+(`Brand.tabular`, `{ "tnum": 1 }`) onde o número muda ao vivo: o tempo da
+cápsula, o "Baixando 42%", o volume, o passo, o progresso do arquivo e o
+relógio da prévia não empurram o resto. A Noto Sans já tem algarismos de
+mesma largura; a regra protege quem usa outra fonte.
+
+**Seis tamanhos, numa escala.** Abaixo do corpo, a fonte pequena do tema e
+o rótulo de grupo; acima, terça maior (×1,25 por degrau):
+
+| Token | × | Onde |
+|---|---|---|
+| `smallFont` | tema | dica, legenda, metadado |
+| `typeOverline` | 0,92 × pequena | rótulo de grupo da barra lateral, em caixa alta |
+| corpo | 1 | texto, rótulo, botão |
+| `typeHeading` | 1,25 | título de diálogo e de estado vazio |
+| `typeDisplay` | 1,55 | o nome do app (barra lateral e página Aplicativo), espaçamento −0,6 |
+| `typeTitle` | 1,9 | título da página |
+
+Antes eram cinco multiplicadores soltos, e o mesmo papel saía em dois
+tamanhos (`build-design/f5/tipos/`).
 
 ## Ritmo
 
 Espaçamento pelas unidades do Kirigami: `smallSpacing` 4, `mediumSpacing` 6,
 `largeSpacing` 8 e `gridUnit` (18 px na fonte padrão; acompanha a fonte).
 A mesma relação tem a mesma distância em todas as páginas.
+
+**Um passo só dentro de uma caixa:** o diálogo tem o mesmo recuo (22 px, o
+`padding` dele) no topo, nos lados, no vão até os botões e embaixo deles. O
+rodapé de um `T.Dialog` fica colado na borda de baixo, fora do recuo; antes
+da 0.6 o espaço ia todo para cima dos botões, e o botão encostava na borda.
 
 ## Movimento
 
