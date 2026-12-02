@@ -24,7 +24,8 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - Gerar o `.deb` no Kubuntu 26.04: `dpkg-buildpackage -b -us -uc` com as
   dependências de `debian/control`. Validação em instalação limpa, origem dos
   binários e publicação estão em [docs/EMPACOTAMENTO.md](docs/EMPACOTAMENTO.md).
-- Juiz do "pronto": `./verificar.sh > "$XDG_RUNTIME_DIR/verificar.txt" 2>&1; rc=$?`.
+- Juiz do "pronto": `out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX"); ./verificar.sh > "$out" 2>&1; rc=$?`
+  (arquivo só seu: outra sessão pode rodar o juiz em outro checkout ao mesmo tempo).
   **Nunca canalize** o script: no zsh o `PIPESTATUS` não existe e o veredito some.
   São 20 checks, ~5 min do zero (verificado em 2026-12-01). Check novo se prova
   vermelho com `tools/plano/vermelhos.sh` (árvore de trabalho temporária).
@@ -45,6 +46,16 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - Ditado de ponta a ponta sem humano e sem tocar no surr em uso:
   `tools/e2e/ditado.sh --bin build-dev/bin/surr --provider local --model parakeet-ultra-q8_0 --accelerator cpu`
   (instância isolada, microfone virtual; verificado em 2026-12-01).
+- Botão "Baixar e instalar no Ollama" de ponta a ponta, sem tela e sem tocar
+  no Ollama em uso (Ollama e surr isolados, pedido pelo D-Bus; baixa 3,35 GB
+  do Hugging Face): `tools/e2e/modelo-pos.sh --pasta ~/.cache [--eval]`
+  (verificado em 2026-12-02). A receita do Hub contra o `Modelfile`, 129 casos:
+  `tools/ajuste-fino/publicacao/confere-ollama.sh [--hf Daniel178452/surr-ditado-e2b]`
+  (verificado em 2026-12-02). Teste de receita sempre em Ollama isolado: o
+  `ollama rm` de um nome descarrega o modelo em uso do mesmo arquivo.
+- Cópias e páginas no Hugging Face: `tools/espelho-hf/README.md`; a página do
+  modelo do surr: `tools/ajuste-fino/README.md` §8. Antes de publicar, valide
+  no Hub e capture a página (`docs/learning/gotcha-paginas-do-hugging-face.md`).
 - Arquivo: `build-dev/bin/surr --transcribe <arquivo> [--output x.srt] [--provider local]`
   — rode com `XDG_DATA_HOME` temporário, senão o registro vai para o histórico real.
 - Instalar de verdade (troca o daemon em uso): build próprio com

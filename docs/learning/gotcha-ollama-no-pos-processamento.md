@@ -1,14 +1,16 @@
 ---
-name: O Ollama no pós-processamento: versão, contexto de 4096, primeira carga, cache e RAM na CPU
-description: modelos de 2026 exigem Ollama novo; o contexto padrão corta ditado de ~5 min e a /v1 ignora num_ctx; qwen3.5 na CPU relê 500 tokens; ollama ps subestima a RAM; 0.11.5 a 0.12.3 recusam o "none".
+name: O Ollama no pós-processamento: versão, contexto de 4096, primeira carga, cache, RAM na CPU e o pull do Hugging Face
+description: modelos de 2026 exigem Ollama novo; o contexto padrão corta ditado de ~5 min e a /v1 ignora num_ctx; qwen3.5 na CPU relê 500 tokens; ollama ps subestima a RAM; 0.11.5 a 0.12.3 recusam o "none"; ollama pull hf.co/ do Gemma 4 vem sem a receita, a menos que o repositório traga template, params e system; ollama rm de um teste descarrega o modelo em uso do mesmo arquivo.
 type: project
 category: gotcha
 date: 2026-12-01
+updated: 2026-12-02
 ---
-O Ollama traz oito armadilhas para o pós-processamento, e quase nenhuma
+O Ollama traz dez armadilhas para o pós-processamento, e quase nenhuma
 aparece como erro claro: a versão, o contexto, o prazo, a primeira carga, a
 amostragem, o cache da instrução nos modelos qwen3.5 na CPU, a RAM que o
-`ollama ps` informa e o raciocínio nas versões de 2025.
+`ollama ps` informa, o raciocínio nas versões de 2025, a receita que o
+`ollama pull hf.co/…` entrega e o `ollama rm` que descarrega outro modelo.
 
 **Problema/Contexto:** medição dos LLMs locais com o surr em 2026-12-01
 (Ollama 0.33.2 e 0.40.19, RTX 3060, Ryzen 5 4600G; ACHADOS §19).
@@ -71,6 +73,36 @@ amostragem, o cache da instrução nos modelos qwen3.5 na CPU, a RAM que o
    "low", true, or false)`, reproduzido com o binário da 0.12.3). Da 0.12.4
    em diante, "none" vira `false`. O surr repete o pedido sem o campo nesse
    400 ([decisão](decision-modelo-local-do-pos-processamento.md)).
+9. **`ollama pull hf.co/…` com o Gemma 4 (2026-12-02).** O Hugging Face
+   monta, para o Ollama, um manifesto a partir do GGUF. Para os repositórios
+   `google/gemma-4-E2B-it-qat-q4_0-gguf` e `ggml-org/gemma-4-E2B-it-GGUF`, ele
+   traz um TEMPLATE Go genérico, com o `<bos>` só dentro do bloco do sistema,
+   e parâmetros só com `stop`. Não traz o `RENDERER gemma4` (o texto montado
+   pelo próprio Ollama, que é o dos modelos `gemma4` da biblioteca), nem
+   temperatura 0, nem `num_ctx` 8192. Um modelo ajustado com essa receita é
+   medido de um jeito e usado de outro. O botão da 0.6 cria o modelo pelo
+   `/api/create` com a receita do catálogo
+   ([arquitetura](../ARQUITETURA.md)).
+   **A solução, no repositório:** o Hub lê os arquivos `template` (Go),
+   `params` (JSON) e `system` do repositório, quando existem. O
+   `Daniel178452/surr-ditado-e2b` traz os três: o `template` monta o mesmo
+   texto do `RENDERER gemma4` para mensagens de texto
+   (`<bos><|turn>system\n…<turn|>\n<|turn>user\n…<turn|>\n<|turn>model\n`);
+   o `params` dá temperatura 0, `num_ctx` 8192 e as paradas; o `system` é o
+   Ditado natural. Duas sutilezas: o executor do llama-server tira o `<bos>`
+   inicial do prompt, porque o tokenizador do Gemma 4 já o põe; e o template
+   Go não tem função de aparar, enquanto o `RENDERER` apara as pontas de cada
+   mensagem (o surr já as manda aparadas). Com isso, o `pull` dá as mesmas
+   respostas e os mesmos tokens que o `Modelfile`.
+10. **`ollama rm` de um nome descarrega o modelo carregado que usa o mesmo
+    arquivo (2026-12-02).** Antes de apagar, o `ollama rm` pede ao servidor
+    para descarregar o modelo (um `/api/generate` com `keep_alive` 0), e o
+    agendador acha o executor pelo arquivo, não pelo nome. Um modelo de
+    teste criado do mesmo GGUF, ao ser removido, derruba o do dia a dia,
+    mesmo com `OLLAMA_KEEP_ALIVE=-1`; ele só volta no próximo pedido, com a
+    carga fria (3 s na placa). Teste receita em Ollama isolado
+    (`OLLAMA_HOST` e `OLLAMA_MODELS` próprios), como fazem o
+    `confere-ollama.sh` e o `tools/e2e/modelo-pos.sh`.
 
 **Por que importa:** cada item falha em silêncio. O texto chega, mas sem
 pós-processamento, lento ou diferente de uma versão para outra. Sem saber
@@ -92,4 +124,23 @@ com `-c 4096` no log do `llama-server` do Ollama; nota da versão 0.40.14 do
 Ollama ("OpenAI-compatible endpoints no longer override a model's packaged
 sampler defaults"); fonte do Ollama (`openai/openai.go` e `api/types.go` nas
 tags v0.11.4, v0.11.5, v0.12.3 e v0.12.4) e
-`LlmClientTest::ollamaThatRefusesReasoningEffort`.
+`LlmClientTest::ollamaThatRefusesReasoningEffort`. Item 9: manifesto de
+`https://hf.co/v2/google/gemma-4-E2B-it-qat-q4_0-gguf/manifests/latest`
+pedido com `User-Agent: ollama/0.40.19` (template de 159 bytes, `params`
+`{"stop":["<bos>","<|turn>","<turn|>","<|turn>user"]}`), comparado com o
+`ollama show --modelfile surr-ditado:e2b` (`RENDERER gemma4`, `PARSER gemma4`,
+`num_ctx 8192`, `temperature 0`). O `gemma4:12b-it-qat` da biblioteca do Ollama também
+vem com `RENDERER gemma4` e `PARSER gemma4` (`ollama show --modelfile`). A
+solução: documentação do Hub (`hub-docs/docs/hub/ollama.md`, "Custom Chat
+Template and Parameters"); fonte do Ollama v0.40.19 (`model/renderers/gemma4.go`,
+`renderer.go` e `llm/llama_server.go`, `completionPrompt`); e o
+`tools/ajuste-fino/publicacao/confere-ollama.sh --hf Daniel178452/surr-ditado-e2b`
+em 2026-12-02, num Ollama isolado só no processador: o `pull` contra o
+`Modelfile` deu tokens e respostas iguais nos 129 casos (ditado, dev e outros
+prompts), com a receita rodada duas vezes como controle, e o `ollama run` e o
+`curl` sem mensagem de sistema devolveram o texto limpo. Item 10: no Ollama
+desta máquina, o `surr-ditado:e2b` (carregado para sempre) sumiu entre 16:15
+e 16:59 de 2026-12-02, depois de dois `ollama rm` de modelos de teste do mesmo
+GGUF (o log mostra um `/api/generate` antes de cada `/api/delete`); num Ollama
+isolado, `usado:1` carregado com `keep_alive` -1 saiu do `ollama ps` logo
+depois do `ollama rm teste:1`.

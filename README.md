@@ -95,7 +95,9 @@ quando o modelo ouve "G-Tran".
 Um LLM — local (Ollama, LM Studio, llama.cpp) ou na nuvem (Anthropic, OpenAI,
 Groq, Gemini…) — arruma pontuação e tropeços antes de colar. Se falhar, cola o
 original. Novo na 0.5: o [modelo local medido](#-qual-modelo-local-usar) —
-gemma4:12b com placa de vídeo, nemotron-3.5-bolt só no processador.
+gemma4:12b com placa de vídeo, nemotron-3.5-bolt só no processador. Novo na
+0.6: um [modelo treinado para o surr](#-um-modelo-pequeno-treinado-para-o-surr),
+instalado por um botão.
 
 ### 🎨 Cápsula do seu jeito (novo na 0.4)
 Dez estilos — da Clássica de sempre ao Neon, ao Terminal e ao Espectro —, com
@@ -152,13 +154,13 @@ cápsula de verdade passando por todas as fases, com uma voz simulada, e o botã
 
 ### Kubuntu 26.04 LTS · Intel ou AMD de 64 bits (amd64)
 
-**[Baixar o surr 0.5.0 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.5.0/surr_0.5.0-1_amd64.deb)**
+**[Baixar o surr 0.6.0 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.6.0/surr_0.6.0-1_amd64.deb)**
 
 Abra um terminal na pasta em que salvou o arquivo e instale com o APT. Ele
 busca as dependências e registra o Surr no menu de aplicativos do Plasma.
 
 ```bash
-sudo apt install ./surr_0.5.0-1_amd64.deb
+sudo apt install ./surr_0.6.0-1_amd64.deb
 ```
 
 Abra **Surr** pelo menu de aplicativos na sessão **Plasma (Wayland)**. Ele
@@ -174,7 +176,7 @@ arquivo pelo APT e abra o aplicativo novamente. Para desinstalar, desmarque
 na sua conta de usuário.
 
 A release também oferece o código-fonte completo, a soma SHA-256 e as
-instruções para conferir a origem do pacote. [Arquivos da versão 0.5.0](https://github.com/DanielFreitasDev/surr/releases/tag/v0.5.0)
+instruções para conferir a origem do pacote. [Arquivos da versão 0.6.0](https://github.com/DanielFreitasDev/surr/releases/tag/v0.6.0)
 
 <details>
 <summary>Já uso o Surr compilado em <code>~/.local</code>. Como migrar?</summary>
@@ -353,8 +355,8 @@ onde parou e é conferido pelo SHA-256 antes de ser usado. Os arquivos ficam em
 
 | Modelo | Tamanho | Idiomas | Licença | Erro em pt-BR (média*) | Melhor em |
 |---|---|---|---|---|---|
-| Whisper Large v3 Turbo (Q8_0) — **padrão** | 845 MB | 100 | Apache 2.0 | 13,51% | placa de vídeo |
-| Whisper Large v3 Turbo (Q5_K_M) | 591 MB | 100 | Apache 2.0 | 13,53% | pouco disco |
+| Whisper Large v3 Turbo (Q8_0) — **padrão** | 845 MB | 100 | MIT | 13,51% | placa de vídeo |
+| Whisper Large v3 Turbo (Q5_K_M) | 591 MB | 100 | MIT | 13,53% | pouco disco |
 | Parakeet Ultra (Q8_0) | 706 MB | 25 | CC-BY 4.0 | 12,95% | **processador** (e GPU) |
 | Parakeet TDT 0.6B v3 (Q8_0) | 705 MB | 25 | CC-BY 4.0 | 13,64% | processador |
 | Qwen3-ASR 1.7B (Q8_0) | 2,0 GB | 30 | Apache 2.0 | 13,64% | placa de vídeo |
@@ -365,6 +367,20 @@ CORAA, medida em 30/11/2026 nesta máquina. Os arquivos GGUF são os mesmos que
 o [Handy](https://github.com/cjpais/Handy) usa (quantizações de
 `handy-computer` no Hugging Face). Atribuições completas em
 [`docs/TERCEIROS.md`](docs/TERCEIROS.md).
+
+**De onde vêm (novo na 0.6):** de cópias na conta do projeto no Hugging Face,
+com os mesmos arquivos e o mesmo SHA-256 dos originais. Se a origem sair do
+ar, o download continua. Cada cópia leva a página e a licença da origem.
+Para baixar à mão:
+
+| Modelo | Arquivo | Tamanho | Páginas |
+|---|---|---|---|
+| Whisper Large v3 Turbo (Q8_0) | [whisper-large-v3-turbo-Q8_0.gguf](https://huggingface.co/Daniel178452/whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q8_0.gguf?download=true) | 845 MB | [cópia](https://huggingface.co/Daniel178452/whisper-large-v3-turbo-gguf) · [origem](https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf) |
+| Whisper Large v3 Turbo (Q5_K_M) | [whisper-large-v3-turbo-Q5_K_M.gguf](https://huggingface.co/Daniel178452/whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q5_K_M.gguf?download=true) | 591 MB | [cópia](https://huggingface.co/Daniel178452/whisper-large-v3-turbo-gguf) · [origem](https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf) |
+| Parakeet Ultra (Q8_0) | [parakeet-ultra-Q8_0.gguf](https://huggingface.co/Daniel178452/parakeet-ultra-gguf/resolve/main/parakeet-ultra-Q8_0.gguf?download=true) | 706 MB | [cópia](https://huggingface.co/Daniel178452/parakeet-ultra-gguf) · [origem](https://huggingface.co/handy-computer/parakeet-ultra-gguf) |
+| Parakeet TDT 0.6B v3 (Q8_0) | [parakeet-tdt-0.6b-v3-Q8_0.gguf](https://huggingface.co/Daniel178452/parakeet-tdt-0.6b-v3-gguf/resolve/main/parakeet-tdt-0.6b-v3-Q8_0.gguf?download=true) | 705 MB | [cópia](https://huggingface.co/Daniel178452/parakeet-tdt-0.6b-v3-gguf) · [origem](https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf) |
+| Qwen3-ASR 1.7B (Q8_0) | [Qwen3-ASR-1.7B-Q8_0.gguf](https://huggingface.co/Daniel178452/Qwen3-ASR-1.7B-gguf/resolve/main/Qwen3-ASR-1.7B-Q8_0.gguf?download=true) | 2,0 GB | [cópia](https://huggingface.co/Daniel178452/Qwen3-ASR-1.7B-gguf) · [origem](https://huggingface.co/handy-computer/Qwen3-ASR-1.7B-gguf) |
+| Whisper Large v3 (Q8_0) | [whisper-large-v3-Q8_0.gguf](https://huggingface.co/Daniel178452/whisper-large-v3-gguf/resolve/main/whisper-large-v3-Q8_0.gguf?download=true) | 1,6 GB | [cópia](https://huggingface.co/Daniel178452/whisper-large-v3-gguf) · [origem](https://huggingface.co/handy-computer/whisper-large-v3-gguf) |
 
 **Quanto tempo leva** (RTX 3060 / Ryzen 5 4600G, medido):
 
@@ -503,6 +519,10 @@ ollama pull gemma4:12b-it-qat     # ou nemotron-3.5-bolt:e4b (pede o Ollama 0.40
 Em **Configurações → Pós-processamento**, escolha **Ollama (local)**, digite o
 modelo e use **Testar**. A página mostra a mesma sugestão.
 
+Novo na 0.6: o [modelo treinado para o surr](#-um-modelo-pequeno-treinado-para-o-surr)
+acerta como o gemma4:12b com um quinto da memória, na placa de vídeo ou só no
+processador, e se instala por um botão na mesma página.
+
 - **O surr pede ao modelo que não "pense"** antes de responder e que use
   temperatura 0 (sempre a resposta mais provável), no Ollama e no llama.cpp.
   Sem isso, boa parte dos modelos de 2026 (gemma4:12b, qwen3.5, granite4.2…)
@@ -546,12 +566,12 @@ Os scripts e os dados brutos de cada caso estão em
 [`tools/bancada-llm/`](tools/bancada-llm/README.md). A máquina usada, peça
 por peça, está na [§20 dos achados](docs/ACHADOS-DO-AMBIENTE.md).
 
-### 🔬 Um modelo pequeno treinado para o surr (experimento)
+### 🔬 Um modelo pequeno treinado para o surr
 
 Em 02/12/2026, o Gemma 4 E2B (Apache 2.0) passou por um ajuste fino para o
-prompt **Ditado natural**, numa RTX 3060. Os textos de treino vieram do
-gemma4:12b, e as falas, de um programa que desfaz a escrita. Nenhum texto do
-Claude entrou no treino.
+prompt **Ditado natural** e os outros prompts de fábrica, numa RTX 3060. Os
+textos de treino vieram do gemma4:12b, e as falas, de um programa que desfaz
+a escrita. Nenhum texto do Claude entrou no treino.
 
 | Modelo | Casos certos (53) | Teste cego (50) | Com placa de vídeo | Só processador | Memória |
 |---|---|---|---|---|---|
@@ -565,11 +585,49 @@ Nele, o E2B ajustado empata com o gemma4:12b usando um quinto da memória, e
 fica um caso atrás do Haiku 5.5. No processador, responde em 1 s e carrega a
 frio em 13 s, dentro do prazo de 30 s.
 
-Ainda é um experimento:
+**Instalar pelo surr (novo na 0.6):** em **Configurações →
+Pós-processamento**, escolha **Ollama (local)** e, em **Modelo treinado para
+o surr**, clique em **Baixar e instalar no Ollama**. O surr baixa o arquivo
+(3,1 GB, conferido pelo SHA-256), entrega ao Ollama e cria o
+`surr-ditado:e2b` com a receita medida: temperatura 0, contexto de 8192 e o
+formato de conversa do Gemma 4. O download continua com a janela fechada, e
+o surr avisa no fim. Depois, **Aplicar**.
 
-- o arquivo (3,3 GB) não é distribuído;
+- Se o Ollama for antigo e não aceitar a receita, o surr mostra o erro dele.
+  Atualize o Ollama e clique de novo: o arquivo não se baixa outra vez.
+- Sem placa de vídeo, o mesmo modelo roda só no processador: ~1 s por ditado
+  curto, com 3,5 GB de RAM.
+
+**Pelo Ollama, sem o surr:** `ollama run hf.co/Daniel178452/surr-ditado-e2b`.
+O repositório traz a receita medida (`template`, `params` e `system`), e as
+respostas saem iguais às do `Modelfile` nos 129 casos de avaliação.
+
+**Baixar à mão:**
+[`surr-ditado-e2b-Q4_0.gguf`](https://huggingface.co/Daniel178452/surr-ditado-e2b/resolve/main/surr-ditado-e2b-Q4_0.gguf?download=true)
+(3,1 GB). A [página do modelo](https://huggingface.co/Daniel178452/surr-ditado-e2b)
+traz também o `Modelfile`, o SHA-256, exemplos, os resultados e como usar em
+outros programas.
+
+```bash
+# Ollama, direto do Hugging Face, com a receita medida:
+ollama run hf.co/Daniel178452/surr-ditado-e2b
+
+# Ollama, na pasta do arquivo, com o Modelfile da página:
+ollama create surr-ditado:e2b -f Modelfile
+
+# llama.cpp (no surr, o provedor "llama.cpp (local)"); sem placa de vídeo, -ngl 0:
+llama-server -m surr-ditado-e2b-Q4_0.gguf -c 8192 -np 1 --jinja -ngl 99 --no-webui
+```
+
+Os outros modelos que o surr usa estão na
+[coleção do surr no Hugging Face](https://huggingface.co/collections/Daniel178452/surr-ditado-por-voz-6b107df04369ea85b286266e).
+
+Vale saber:
+
 - dois dos cinco erros no teste cego apagam um trecho do texto;
-- no processador, 5 minutos de fala levam 67 s (aumente o prazo).
+- no processador, 5 minutos de fala levam 67 s (aumente o prazo);
+- com um prompt escrito por você, ele não foi medido: os modelos gerais da
+  tabela acima continuam valendo.
 
 O processo inteiro (dados, treino, teste, números) e como recriar o modelo
 estão em [`tools/ajuste-fino/`](tools/ajuste-fino/README.md).

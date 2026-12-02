@@ -71,6 +71,8 @@ SurrPage {
                 placeholderText: page.profile ? (page.profile.baseUrl !== "" ? page.profile.baseUrl : "https://…/v1") : ""
                 inputMethodHints: Qt.ImhUrlCharactersOnly
                 onTextEdited: backend.setV("PostProcess." + page.providerId + "/baseUrl", text)
+                // O "Instalado" do modelo do surr é o que este endereço responde.
+                onEditingFinished: if (page.providerId === "ollama") post.refreshSurrModels()
                 Accessible.name: "Endereço"
             }
         }
@@ -141,6 +143,98 @@ SurrPage {
                     onClicked: post.listModels(page.providerId)
                 }
             ]
+        }
+    }
+
+    // 0.6: o modelo treinado para o surr. Quem baixa e instala é o daemon (o
+    // download continua com a janela fechada); aqui só o pedido e o estado.
+    SectionTitle {
+        title: "Modelo treinado para o surr"
+        visible: surrCard.visible
+    }
+    Card {
+        id: surrCard
+        visible: page.providerId === "ollama" && post.surrModels.length > 0
+        onVisibleChanged: if (visible) post.refreshSurrModels()
+        Component.onCompleted: if (visible) post.refreshSurrModels()
+
+        Repeater {
+            model: post.surrModels
+            delegate: SettingRow {
+                id: surrRow
+                required property var modelData
+                readonly property bool busy: ["checking", "downloading", "sending", "creating"].indexOf(modelData.state) >= 0
+                readonly property bool inUse: modelData.installed && modelCombo.editText === modelData.ollamaName
+                title: modelData.name
+                description: modelData.description
+                Chip {
+                    text: {
+                        switch (surrRow.modelData.state) {
+                        case "checking": return "Conferindo o Ollama…"
+                        case "downloading": return "Baixando " + Math.round(surrRow.modelData.progress * 100) + "%"
+                        case "sending": return "Entregando ao Ollama " + Math.round(surrRow.modelData.progress * 100) + "%"
+                        case "creating": return "Criando no Ollama…"
+                        case "failed": return "Não instalou"
+                        }
+                        return surrRow.inUse ? "Em uso" : surrRow.modelData.installed ? "Instalado" : surrRow.modelData.size
+                    }
+                    tone: surrRow.busy ? "accent"
+                        : surrRow.modelData.state === "failed" ? "danger"
+                        : surrRow.modelData.installed ? "success" : "neutral"
+                    dot: surrRow.busy
+                    pulse: surrRow.busy
+                }
+                below: [
+                    ProgressLine {
+                        Layout.fillWidth: true
+                        visible: surrRow.modelData.state === "downloading" || surrRow.modelData.state === "sending"
+                        value: surrRow.modelData.progress
+                    },
+                    Banner {
+                        visible: surrRow.modelData.state === "failed" && surrRow.modelData.message !== ""
+                        tone: "danger"
+                        text: surrRow.modelData.message
+                    },
+                    HelpText {
+                        text: "Licença " + surrRow.modelData.license + " · " + surrRow.modelData.attribution
+                              + ". São " + surrRow.modelData.size + " para baixar, e o download continua com a janela fechada."
+                    },
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
+                        ActionButton {
+                            visible: !surrRow.busy && !surrRow.modelData.installed
+                            text: "Baixar e instalar no Ollama"
+                            icon.name: "download-symbolic"
+                            tone: "primary"
+                            onClicked: post.installSurrModel(surrRow.modelData.id)
+                        }
+                        ActionButton {
+                            visible: !surrRow.busy && surrRow.modelData.installed && !surrRow.inUse
+                            text: "Usar este modelo"
+                            icon.name: "emblem-ok-symbolic"
+                            tone: "primary"
+                            onClicked: modelCombo.editText = surrRow.modelData.ollamaName
+                        }
+                        ActionButton {
+                            visible: surrRow.busy
+                            text: "Cancelar"
+                            icon.name: "dialog-cancel-symbolic"
+                            tone: "secondary"
+                            onClicked: post.cancelSurrModel(surrRow.modelData.id)
+                        }
+                    }
+                ]
+            }
+        }
+        Connections {
+            target: post
+            function onSurrModelInstalled(name) {
+                if (page.providerId === "ollama") {
+                    modelCombo.editText = name
+                    backend.showStatus("Modelo instalado e escolhido no campo Modelo. Clique em Aplicar para usar.")
+                }
+            }
         }
     }
 

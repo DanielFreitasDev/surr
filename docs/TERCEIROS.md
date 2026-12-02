@@ -27,15 +27,19 @@ O SHA-256 do arquivo é conferido no build (`data/CMakeLists.txt`) e pelo check
 
 Baixados de `huggingface.co`, numa revisão fixa, e conferidos pelo SHA-256
 (`src/core/catalog/models.json`). São os mesmos arquivos GGUF que o
-[Handy](https://github.com/cjpais/Handy) usa.
+[Handy](https://github.com/cjpais/Handy) usa. Desde a 0.6, o surr os baixa de
+cópias na conta do projeto (`Daniel178452/<repositório>`), com o mesmo arquivo e
+o mesmo SHA-256. Cada cópia leva a página e a licença da origem
+(`handy-computer/<repositório>`), e a atribuição abaixo continua valendo.
 
 | Modelo | Licença | Atribuição |
 |---|---|---|
-| Whisper Large v3 Turbo (Q8_0 e Q5_K_M) | Apache 2.0 | OpenAI (Whisper); quantização de `handy-computer/whisper-large-v3-turbo-gguf` |
+| Whisper Large v3 Turbo (Q8_0 e Q5_K_M) | [MIT](https://huggingface.co/openai/whisper-large-v3-turbo) (até a 0.5 o surr dizia Apache 2.0, como a origem dizia na revisão copiada; corrigido na 0.6) | OpenAI (Whisper); quantização de `handy-computer/whisper-large-v3-turbo-gguf` |
 | Whisper Large v3 (Q8_0) | Apache 2.0 | OpenAI (Whisper); quantização de `handy-computer/whisper-large-v3-gguf` |
-| Parakeet Ultra (Q8_0) | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | NVIDIA (Parakeet TDT 0.6B v3); ajuste e quantização de `handy-computer/parakeet-ultra-gguf` |
+| Parakeet Ultra (Q8_0) | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | NVIDIA (Parakeet TDT 0.6B v3); ajuste da Moondream (`moondream/parakeet-ultra`); quantização de `handy-computer/parakeet-ultra-gguf` |
 | Parakeet TDT 0.6B v3 (Q8_0) | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | NVIDIA; quantização de `handy-computer/parakeet-tdt-0.6b-v3-gguf` |
 | Qwen3-ASR 1.7B (Q8_0) | Apache 2.0 | Alibaba (Qwen); quantização de `handy-computer/Qwen3-ASR-1.7B-gguf` |
+| surr-ditado (Gemma 4 E2B ajustado), do pós-processamento, instalado no Ollama | Apache 2.0 | Google (Gemma 4 E2B, QAT Q4_0 de `google/gemma-4-E2B-it-qat-q4_0-gguf`); ajuste fino do projeto surr, em `Daniel178452/surr-ditado-e2b` (`tools/ajuste-fino/`) |
 
 A CC-BY 4.0 pede atribuição: ela aparece na página **Modelos locais**, ao lado
 de cada modelo, e aqui.

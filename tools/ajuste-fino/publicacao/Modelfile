@@ -1,0 +1,13 @@
+# Receita do surr-ditado:e2b para o Ollama (medido no 0.40.19).
+#
+#   ollama create surr-ditado:e2b -f Modelfile
+#
+# O formato de chat é o do Gemma 4 oficial. A temperatura 0 e o contexto de
+# 8192 são os da medição: no ditado de ~5 min, a fala e a resposta somam
+# ~3200 tokens, que não cabem nos 4096 padrão. Para rodar só no processador,
+# acrescente a linha "PARAMETER num_gpu 0".
+FROM ./surr-ditado-e2b-Q4_0.gguf
+RENDERER gemma4
+PARSER gemma4
+PARAMETER temperature 0
+PARAMETER num_ctx 8192

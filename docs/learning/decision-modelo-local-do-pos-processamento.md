@@ -1,14 +1,17 @@
 ---
 name: O surr pede ao LLM local que não pense e use temperatura 0, e sugere o modelo medido
-description: reasoning_effort none e temperatura 0 nos perfis Ollama e llama.cpp; a página sugere gemma4:12b (GPU) e nemotron-3.5-bolt (CPU), sem virar padrão.
+description: reasoning_effort none e temperatura 0 nos perfis Ollama e llama.cpp; a página sugere surr-ditado:e2b (desde a 0.6), gemma4:12b (GPU) e nemotron-3.5-bolt (CPU), sem virar padrão.
 type: project
 category: decision
 date: 2026-12-01
+updated: 2026-12-02
 ---
 Os perfis `ollama` e `llamacpp` mandam raciocínio desligado, `temperature` 0 e
 `presence_penalty` 0. A página Pós-processamento mostra, com o Ollama
 escolhido, os modelos que venceram a medição: `gemma4:12b-it-qat` com placa
 de vídeo e `nemotron-3.5-bolt:e4b` com placa menor ou só o processador.
+Desde a 0.6, a sugestão começa pelo `surr-ditado:e2b`, instalado por um
+botão da mesma página.
 
 **Problema/Contexto:** o Daniel pediu uma referência medida do melhor LLM
 pequeno local para o pós-processamento, na GPU e na CPU (2026-12-01). Foram
@@ -32,6 +35,13 @@ também erravam mais: o qwen3.5:4b foi de 43 para 48 casos certos.
 - A sugestão é só texto (`LlmProfile::modelHint`), só nos perfis locais e
   nunca vira padrão. Modelos mudam, e a mesma regra vale para o
   `defaultModel`.
+- **O E2B ajustado entra primeiro, mas não sozinho (2026-12-02).** Ele
+  empata com o gemma4:12b (52/53, 45/50 no teste cego e 26/26 nos outros
+  prompts de fábrica) com um quinto da memória, na GPU ou na CPU. O treino
+  usou só os prompts de fábrica; com um prompt escrito pelo usuário, não foi
+  medido. Por isso o gemma4:12b e o nemotron-3.5-bolt seguem na sugestão,
+  como "modelos gerais". Nada foi tirado dela: a regra do projeto é
+  acrescentar.
 - **Ollama antigo:** antes da 0.11.5, o campo não existe e é ignorado. Da
   0.11.5 à 0.12.3 (agosto e setembro de 2025), a validação só aceita "high",
   "medium" e "low", e o "none" volta HTTP 400 em qualquer modelo. Da 0.12.4
