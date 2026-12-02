@@ -92,6 +92,10 @@ function borderStrong(d) { return d ? alpha("#ffffff", 0.18) : alpha("#1b1640", 
 /// desligado): 3:1 contra o cartão e contra o inset (WCAG 1.4.11). Medido:
 /// escuro 3,16:1 e 3,15:1; claro 3,35:1 e 3,27:1 (antes 2,0:1 e 1,8:1).
 function fieldBorder(d) { return d ? alpha("#ffffff", 0.35) : alpha("#1b1640", 0.50) }
+/// O mesmo contorno sob o mouse: um degrau acima do repouso. (Antes o hover
+/// usava o borderStrong, mais fraco que o fieldBorder: a borda enfraquecia
+/// quando o mouse chegava.) 5,5:1 no cartão, nos dois temas.
+function fieldBorderHover(d) { return d ? alpha("#ffffff", 0.52) : alpha("#1b1640", 0.66) }
 function divider(d) { return d ? alpha("#ffffff", 0.07) : alpha("#1b1640", 0.07) }
 function hover(d) { return d ? alpha("#ffffff", 0.06) : alpha("#1b1640", 0.05) }
 function pressed(d) { return d ? alpha("#ffffff", 0.10) : alpha("#1b1640", 0.09) }

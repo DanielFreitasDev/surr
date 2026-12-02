@@ -58,7 +58,7 @@ QQC2.TextField {
             color: Brand.inset(control.dark)
             border.width: 1
             border.color: control.activeFocus ? Brand.accent(control.dark)
-                        : control.hovered ? Brand.borderStrong(control.dark)
+                        : control.hovered ? Brand.fieldBorderHover(control.dark)
                         : Brand.fieldBorder(control.dark)
             Behavior on border.color {
                 ColorAnimation { duration: Kirigami.Units.shortDuration }

@@ -141,7 +141,7 @@ T.ComboBox {
             color: control.editable ? Brand.inset(control.dark) : Brand.raised(control.dark)
             border.width: 1
             border.color: control.popup.visible || (control.editable && control.activeFocus) ? Brand.accent(control.dark)
-                        : control.hovered ? Brand.borderStrong(control.dark)
+                        : control.hovered ? Brand.fieldBorderHover(control.dark)
                         : Brand.fieldBorder(control.dark)
             Behavior on border.color {
                 ColorAnimation { duration: Kirigami.Units.shortDuration }

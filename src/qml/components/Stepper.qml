@@ -98,7 +98,7 @@ RowLayout {
                 color: Brand.inset(stepper.dark)
                 border.width: 1
                 border.color: spin.activeFocus ? Brand.accent(stepper.dark)
-                            : spin.hovered ? Brand.borderStrong(stepper.dark)
+                            : spin.hovered ? Brand.fieldBorderHover(stepper.dark)
                             : Brand.fieldBorder(stepper.dark)
             }
         }
