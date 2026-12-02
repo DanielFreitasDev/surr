@@ -167,7 +167,7 @@ bloqueado, com motivo no diário.
 ### F7 — Revisões independentes
 - [x] F7.1 "Nada sumiu" (opção a opção, chave a chave, comando a comando,
   contra o `main`).
-- [ ] F7.2 "Olho fresco" (só a §1 do pedido e as folhas de contato).
+- [x] F7.2 "Olho fresco" (só a §1 do pedido e as folhas de contato).
 
 ### F8 — Entrega
 - [ ] F8.1 README, ACEITACAO, `debian/changelog`, metainfo.
@@ -576,3 +576,48 @@ bloqueado, com motivo no diário.
   - **Lacuna do `contrato-preservado`:** não cobre texto visível, ordem de
     páginas e controles, catálogo de estilos nem ícones. Fora do escopo do
     refino; vai como sugestão no relatório final.
+- **2026-12-02 · F7.2, triagem e correções do revisor 2 ("olho fresco", opus,
+  high; leu só a §1 do pedido e as folhas de contato).** Onze achados; cada
+  escolha de desenho com alternativas vistas em imagem, nos dois temas, e
+  medida. Antes e depois de cada um em `build-design/f7/`.
+  - **Neon: "pronto" com a cor de gravando** (`51f3507`). O `success` (184°
+    no OKLCH) está a 25° do ciano do Neon e a 0° da Turquesa da paleta.
+    Nesses casos o pronto vai para o verde irmão do `success` (mesma L e C,
+    matiz 154°): 9,0:1 e 5,0:1 sobre o corpo. Teste vermelho antes ("neon:
+    pronto a 25° de gravando").
+  - **Sombra em "laje" na Aurora, na Onda e no Espectro** (`32055f0`). A,
+    as duas camadas dos tokens (a da Clássica e da Ilha), com corpo
+    transparente sob o vidro; B, só a ambiente, deixava a pílula solta. Fica
+    A: degrau logo abaixo da pílula de 11,6 para 3,2 níveis (claro) e de 6,5
+    para 3,4 (escuro); a sombra se apaga dentro da folga. No software, o anel
+    e os fios separam do papel, como na Clássica.
+  - **Brilho do cabeçalho cortado em reta** (`5f8f82a`). A, menor (vira um
+    contorno fino); B, descido (vira sombra colorida); F, o mesmo brilho
+    desenhado pela janela atrás da página, fora do recorte. Fica F: degrau na
+    borda de cima de 10,6 para 1,6 (escuro) e de 14,7 para 2,0 (claro).
+    Teste do contrato de posição, vermelho sem a mudança.
+  - **Barra de ações suja no claro** (`84ad5be`). A 0,86; B 0,92; C 0,68 com
+    o fundo clareado e dessaturado. Variação do fundo da barra sobre o palco
+    escuro: 59,6 níveis hoje, 26,2 (A), 14,9 (B), 39,9 (C, e a cápsula
+    branca brilhava). Fica B, só no claro.
+  - **Âmbar do aviso vira bronze no claro** (`a67129c`). A `#9f6b06` (4,4:1,
+    sinal branco) quase não mudava; B `#be8104`, o mesmo matiz no piso de
+    forma (3,2:1), com o sinal na tinta escura (5,5:1). Fica B. A medição de
+    contraste achou o sinal do Vidro a 2,69:1 (selo tingido no papel preto,
+    na GPU): o tom vai ao piso contra o pior fundo do selo (3,05:1). Tabela de
+    contraste refeita (1552 medidas, as duas passam).
+  - **Hover e foco do segmentado iguais ao repouso** (`aa29878`): era o
+    laboratório (mouse na opção marcada, foco na raiz). Corrigido o
+    laboratório; o componente mostra os dois.
+  - **Palavra sozinha na última linha** (`f06e008`): `Brand.typeset`
+    (espaço inseparável antes da última palavra e depois de palavra de uma
+    letra) no subtítulo e nas descrições; "lugar." e "coloridas." não ficam
+    mais sozinhas.
+  - **Mantidos, com o porquê:** "Vidro claro" fumê no escuro (decisão do §5,
+    no "Só eu julgo"); o disco da página Cápsula, os glifos pequenos, o erro
+    da Clássica só com o ponto e a Ilha creme (gosto, sem defeito medido).
+  - **Fora do escopo, para o relatório:** o ícone da bandeja vira o
+    microfone colorido do Breeze em 48 e 64 px (a bandeja usa os pequenos, e
+    o pedido não troca ícones); "3.2 s" com ponto na cápsula e "4,2 s" com
+    vírgula na janela (texto, já era assim no `main`).
+
