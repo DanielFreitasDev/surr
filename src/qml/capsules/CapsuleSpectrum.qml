@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import "CapsuleTokens.js" as Tokens
 
 /*
  * Espectro: um analisador de espectro largo, como o de um equalizador de
@@ -20,6 +21,18 @@ import QtQuick.Shapes
  * pronto, erro e aviso, as barras se recolhem numa linha fina na cor do
  * estado e o texto aparece com o selo do estado.
  *
+ * Escura: a pílula quase preta de sempre, onde o arco-íris brilha. Clara:
+ * pílula branca opaca, e cada matiz do arco-íris passa pela regra da
+ * cápsula clara (CapsuleTokens.adapt: mesmo matiz, luminosidade até 3,2:1
+ * sobre o branco); sem isso o amarelo e o verde sumiriam no branco. O
+ * reflexo continua mais leve que as barras, o pico vira uma tampa mais
+ * escura (no claro, luz é tinta) e as luzes de fundo viram um tingido leve.
+ *
+ * Grade de pixels: toda medida passa por px(); as barras têm largura inteira,
+ * x inteiro e, paradas (miniatura), altura e posição inteiras, com a linha do
+ * horizonte numa fileira de pixel. Ao vivo as alturas são contínuas: mudam a
+ * cada quadro, e degraus de pixel fariam o espectro tremer.
+ *
  * Tudo é Rectangle sem gradiente e forma (QtQuick.Shapes): o renderizador por
  * software desenha igual, sem MultiEffect. Um FrameAnimation só recalcula as
  * alturas e os picos.
@@ -27,8 +40,9 @@ import QtQuick.Shapes
 CapsuleStyle {
     id: s
 
-    implicitWidth: 480
-    implicitHeight: 60
+    designWidth: 480
+    designHeight: 60
+    scalesItself: true
 
     readonly property int count: 56
 
@@ -41,27 +55,53 @@ CapsuleStyle {
     function rainbow(u) {
         return Qt.hsla((s.hue + 0.7 * u) % 1, s.sat, s.lum, 1)
     }
+    /// O arco-íris das 56 barras, já no tema: no escuro, o de hoje; no
+    /// claro, cada matiz escurecido até ler sobre o corpo. Calculado uma vez
+    /// por cor e tema (o adapt é um laço em OKLCH: por barra e por quadro
+    /// seria caro à toa).
+    readonly property var palette: {
+        const out = []
+        for (let i = 0; i < s.count; ++i) {
+            const c = s.rainbow(i / (s.count - 1))
+            out.push(s.dark ? c : Qt.color(Tokens.adapt(c, false)))
+        }
+        return out
+    }
+    /// A cor do arco-íris na posição u (0 a 1) da faixa.
+    function hueAt(u) {
+        return s.palette[Math.round(Math.max(0, Math.min(1, u)) * (s.count - 1))]
+    }
+    /// O brilho que varre: luz no escuro; no claro, um tom mais vivo do
+    /// estado que ainda lê sobre o branco.
+    readonly property color sweepColor: s.dark ? Qt.lighter(s.tone, 1.7) : Qt.color(Tokens.adapt(Qt.lighter(s.tone, 1.45), false))
+    /// A marca do selo: escura sobre os tons claros do tema escuro, branca
+    /// sobre os tons profundos do claro (Tokens.onTone).
+    readonly property color markInk: Tokens.onTone(s.dark)
+    /// Medida que se mexe a cada quadro ao vivo; parada, na grade.
+    function snap(v) {
+        return s.live ? v : Math.round(v)
+    }
     function blend(a, b, k) {
         return Qt.rgba(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, 1)
     }
     /// 0 = arco-íris, 1 = a cor do estado.
     property real toneMix: s.listening ? 0 : 1
-    Behavior on toneMix { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on toneMix { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
     readonly property bool settled: s.success || s.error || s.notice
     /// Pronto, erro e aviso: as barras assentam na linha.
     property real calm: s.settled ? 1 : 0
-    Behavior on calm { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+    Behavior on calm { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
     /// O brilho que varre, aceso só enquanto trabalha.
     property real sweepOn: s.working ? 1 : 0
-    Behavior on sweepOn { NumberAnimation { duration: 300 } }
+    Behavior on sweepOn { NumberAnimation { duration: Tokens.motion.morph } }
 
     function barColor(u) {
-        const base = s.blend(s.rainbow(u), s.tone, s.toneMix * 0.88)
+        const base = s.blend(s.hueAt(u), s.tone, s.toneMix * 0.88)
         if (s.sweepOn <= 0.001) {
             return base
         }
         const d = (u - s.shownSweep) / 0.09
-        return s.blend(base, Qt.lighter(s.tone, 1.7), 0.75 * s.sweepOn * Math.exp(-d * d))
+        return s.blend(base, s.sweepColor, 0.75 * s.sweepOn * Math.exp(-d * d))
     }
 
     // ---- Espectro sintetizado ---------------------------------------------
@@ -178,18 +218,20 @@ CapsuleStyle {
         scale: s.shown ? 1 : 0.92
         transform: Translate {
             id: shake
-            y: s.shown ? 0 : 6
-            Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            y: s.shown ? 0 : 6 * s.unit
+            Behavior on y { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
         }
-        Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 1.3 } }
+        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on scale {
+            NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+        }
 
         // Erro: um "não" curtinho, de lado.
         SequentialAnimation {
             id: nope
-            NumberAnimation { target: shake; property: "x"; to: -5; duration: 55 }
-            NumberAnimation { target: shake; property: "x"; to: 4; duration: 70 }
-            NumberAnimation { target: shake; property: "x"; to: -2; duration: 70 }
+            NumberAnimation { target: shake; property: "x"; to: -5 * s.unit; duration: 55 }
+            NumberAnimation { target: shake; property: "x"; to: 4 * s.unit; duration: 70 }
+            NumberAnimation { target: shake; property: "x"; to: -2 * s.unit; duration: 70 }
             NumberAnimation { target: shake; property: "x"; to: 0; duration: 80 }
         }
         Connections {
@@ -204,10 +246,11 @@ CapsuleStyle {
         // Halo na cor da cápsula (ou do estado). O gradiente zera no círculo
         // de um quadrado, achatado depois na elipse: num retângulo achatado
         // ele acabaria antes de zerar e a borda apareceria reta. Passa 16 px
-        // em cima e embaixo, dentro da folga de 24 px da janela.
+        // em cima e embaixo, dentro da folga de 24 px da janela. No claro,
+        // mais leve: luz sobre o branco vira mancha.
         Shape {
             id: halo
-            readonly property real d: 200
+            readonly property real d: s.px(200)
             anchors.centerIn: parent
             width: d
             height: d
@@ -221,27 +264,29 @@ CapsuleStyle {
                     focalX: centerX
                     focalY: centerY
                     centerRadius: halo.d / 2
-                    GradientStop { position: 0; color: Qt.alpha(s.blend(s.rainbow(0.35), s.tone, s.toneMix), 0.34) }
-                    GradientStop { position: 0.6; color: Qt.alpha(s.blend(s.rainbow(0.35), s.tone, s.toneMix), 0.12) }
-                    GradientStop { position: 1; color: Qt.alpha(s.blend(s.rainbow(0.35), s.tone, s.toneMix), 0) }
+                    GradientStop { position: 0; color: Qt.alpha(s.blend(s.hueAt(0.35), s.tone, s.toneMix), s.dark ? 0.34 : 0.2) }
+                    GradientStop { position: 0.6; color: Qt.alpha(s.blend(s.hueAt(0.35), s.tone, s.toneMix), s.dark ? 0.12 : 0.06) }
+                    GradientStop { position: 1; color: Qt.alpha(s.blend(s.hueAt(0.35), s.tone, s.toneMix), 0) }
                 }
                 PathRectangle { width: halo.d; height: halo.d }
             }
             transform: Scale {
                 origin.x: halo.d / 2
                 origin.y: halo.d / 2
-                xScale: (body.width + 50) / halo.d
-                yScale: (body.height + 32) / halo.d
+                xScale: (body.width + s.px(50)) / halo.d
+                yScale: (body.height + s.px(32)) / halo.d
             }
         }
 
-        // Sombra curta, para descolar do papel de parede claro.
+        // Sombra curta, para descolar do papel de parede: uma luz só, de
+        // cima. Violeta quase preto no escuro, a cor da sombra da janela no
+        // claro (CapsuleTokens.shadowColor); antes, preto chapado.
         Shape {
             anchors.fill: parent
-            anchors.topMargin: 6
-            anchors.bottomMargin: -9
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
+            anchors.topMargin: s.px(6)
+            anchors.bottomMargin: -s.px(9)
+            anchors.leftMargin: s.px(14)
+            anchors.rightMargin: s.px(14)
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeColor: "transparent"
@@ -249,16 +294,20 @@ CapsuleStyle {
                     x1: 0
                     y1: 0
                     x2: 0
-                    y2: body.height + 3
+                    y2: body.height + s.px(3)
                     GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0) }
-                    GradientStop { position: 0.8; color: Qt.rgba(0, 0, 0, 0.34) }
+                    GradientStop { position: 0.8; color: s.dark ? Qt.rgba(0.02, 0.016, 0.047, 0.34) : Qt.rgba(0.165, 0.125, 0.376, 0.16) }
                     GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0) }
                 }
-                PathRectangle { width: body.width - 28; height: body.height + 3; radius: (body.height + 3) / 2 }
+                PathRectangle { width: body.width - s.px(28); height: body.height + s.px(3); radius: (body.height + s.px(3)) / 2 }
             }
         }
 
-        // Pílula quase preta: o arco-íris precisa de fundo escuro para brilhar.
+        // Pílula quase preta no escuro: o arco-íris precisa de fundo escuro
+        // para brilhar. No claro, opaca, do branco em cima ao corpo claro dos
+        // tokens embaixo: cada matiz é adaptado para 3,2:1 sobre esse corpo, e
+        // com 0,97 de opacidade e o fundo em #f4f3fc o acento caía a 2,85:1
+        // sobre papel de parede escuro (medido com tools/design/medir.py).
         Shape {
             id: pill
             anchors.fill: parent
@@ -270,8 +319,8 @@ CapsuleStyle {
                     y1: 0
                     x2: 0
                     y2: pill.height
-                    GradientStop { position: 0; color: Qt.rgba(0.075, 0.075, 0.1, 0.95) }
-                    GradientStop { position: 1; color: Qt.rgba(0.03, 0.03, 0.045, 0.96) }
+                    GradientStop { position: 0; color: s.dark ? Qt.rgba(0.075, 0.075, 0.1, 0.95) : "#ffffff" }
+                    GradientStop { position: 1; color: s.dark ? Qt.rgba(0.03, 0.03, 0.045, 0.96) : Tokens.body(false) }
                 }
                 PathRectangle { width: pill.width; height: pill.height; radius: pill.height / 2 }
             }
@@ -279,13 +328,14 @@ CapsuleStyle {
 
         // Luz de fundo das barras: três manchas nas cores do trecho do
         // arco-íris embaixo delas, mais fortes com a voz. Cada uma cabe na
-        // altura útil da pílula (elipse que zera no próprio contorno).
+        // altura útil da pílula (elipse que zera no próprio contorno). No
+        // claro, um tingido leve: quem dá a cor são as barras.
         Repeater {
             model: 3
             Shape {
                 id: backlight
                 required property int index
-                readonly property real d: 100
+                readonly property real d: s.px(100)
                 readonly property real u: 0.17 + 0.33 * index
                 x: field.x + field.width * u - d / 2
                 y: body.height / 2 - d / 2
@@ -302,9 +352,9 @@ CapsuleStyle {
                         focalX: centerX
                         focalY: centerY
                         centerRadius: backlight.d / 2
-                        GradientStop { position: 0; color: Qt.alpha(s.rainbow(backlight.u), 0.3) }
-                        GradientStop { position: 0.5; color: Qt.alpha(s.rainbow(backlight.u), 0.1) }
-                        GradientStop { position: 1; color: Qt.alpha(s.rainbow(backlight.u), 0) }
+                        GradientStop { position: 0; color: Qt.alpha(s.hueAt(backlight.u), s.dark ? 0.3 : 0.12) }
+                        GradientStop { position: 0.5; color: Qt.alpha(s.hueAt(backlight.u), s.dark ? 0.1 : 0.04) }
+                        GradientStop { position: 1; color: Qt.alpha(s.hueAt(backlight.u), 0) }
                     }
                     PathRectangle { width: backlight.d; height: backlight.d }
                 }
@@ -312,7 +362,7 @@ CapsuleStyle {
                     origin.x: backlight.d / 2
                     origin.y: backlight.d / 2
                     xScale: field.width * 0.42 / backlight.d
-                    yScale: (body.height - 12) / backlight.d
+                    yScale: (body.height - s.px(12)) / backlight.d
                 }
             }
         }
@@ -320,7 +370,7 @@ CapsuleStyle {
         // O brilho que varre enquanto trabalha (acompanha a corcova das barras).
         Shape {
             id: sweeper
-            readonly property real d: 100
+            readonly property real d: s.px(100)
             x: field.x + field.width * s.shownSweep - d / 2
             y: body.height / 2 - d / 2
             width: d
@@ -336,8 +386,8 @@ CapsuleStyle {
                     focalX: centerX
                     focalY: centerY
                     centerRadius: sweeper.d / 2
-                    GradientStop { position: 0; color: Qt.alpha(s.tone, 0.45) }
-                    GradientStop { position: 0.45; color: Qt.alpha(s.tone, 0.15) }
+                    GradientStop { position: 0; color: Qt.alpha(s.tone, s.dark ? 0.45 : 0.2) }
+                    GradientStop { position: 0.45; color: Qt.alpha(s.tone, s.dark ? 0.15 : 0.07) }
                     GradientStop { position: 1; color: Qt.alpha(s.tone, 0) }
                 }
                 PathRectangle { width: sweeper.d; height: sweeper.d }
@@ -345,13 +395,15 @@ CapsuleStyle {
             transform: Scale {
                 origin.x: sweeper.d / 2
                 origin.y: sweeper.d / 2
-                xScale: 120 / sweeper.d
-                yScale: (body.height - 14) / sweeper.d
+                xScale: s.px(120) / sweeper.d
+                yScale: (body.height - s.px(14)) / sweeper.d
             }
         }
 
         // Fio de borda: na gravação, o próprio arco-íris passando embaixo; fora
-        // dela, a cor do estado. Anel pela regra par-ímpar.
+        // dela, a cor do estado. Anel de 1 px físico pela regra par-ímpar. No
+        // claro, mais opaco: é o que separa a pílula de um papel de parede
+        // branco quando não há sombra.
         Shape {
             id: rim
             anchors.fill: parent
@@ -364,15 +416,19 @@ CapsuleStyle {
                     y1: 0
                     x2: rim.width
                     y2: 0
-                    GradientStop { position: 0.1; color: Qt.alpha(s.blend(s.rainbow(0), s.tone, s.toneMix), 0.32) }
-                    GradientStop { position: 0.5; color: Qt.alpha(s.blend(s.rainbow(0.45), s.tone, s.toneMix), 0.32) }
-                    GradientStop { position: 0.9; color: Qt.alpha(s.blend(s.rainbow(0.9), s.tone, s.toneMix), 0.32) }
+                    GradientStop { position: 0.1; color: Qt.alpha(s.blend(s.hueAt(0), s.tone, s.toneMix), s.dark ? 0.32 : 0.42) }
+                    GradientStop { position: 0.5; color: Qt.alpha(s.blend(s.hueAt(0.45), s.tone, s.toneMix), s.dark ? 0.32 : 0.42) }
+                    GradientStop { position: 0.9; color: Qt.alpha(s.blend(s.hueAt(0.9), s.tone, s.toneMix), s.dark ? 0.32 : 0.42) }
                 }
                 PathRectangle { width: rim.width; height: rim.height; radius: rim.height / 2 }
                 PathRectangle { x: 1; y: 1; width: rim.width - 2; height: rim.height - 2; radius: (rim.height - 2) / 2 }
             }
         }
-        // Reflexo de cima: o vidro pega luz.
+        // Reflexo de cima: o vidro pega luz. A forma é a pílula inteira (1 px
+        // para dentro) e quem para na metade é o gradiente: o retângulo de
+        // meia altura de antes tinha o raio do canto limitado à metade do
+        // lado menor (o PathRectangle limita) e vazava para fora da curva da
+        // pílula, numa cunha clara nas pontas de cima.
         Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
@@ -383,10 +439,10 @@ CapsuleStyle {
                     y1: 0
                     x2: 0
                     y2: body.height * 0.5
-                    GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.08) }
+                    GradientStop { position: 0; color: Qt.rgba(1, 1, 1, s.dark ? 0.08 : 0.6) }
                     GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
                 }
-                PathRectangle { x: 1; y: 1; width: body.width - 2; height: body.height * 0.5; topLeftRadius: (body.height - 2) / 2; topRightRadius: (body.height - 2) / 2 }
+                PathRectangle { x: 1; y: 1; width: body.width - 2; height: body.height - 2; radius: (body.height - 2) / 2 }
             }
         }
 
@@ -395,17 +451,23 @@ CapsuleStyle {
         // (já recolhido na linha) encolhe e o texto ganha o espaço.
         Item {
             id: field
-            x: 26
-            y: 6
-            height: body.height - 12
-            width: body.width - x - 14 - info.width - 22
-            Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+            x: s.px(26)
+            y: s.px(6)
+            height: body.height - s.px(12)
+            width: body.width - x - s.px(14) - info.width - s.px(22)
+            Behavior on width { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
 
             readonly property real mid: height / 2
+            /// O horizonte: a fileira de pixel inteira entre a barra e o
+            /// reflexo (antes, meio pixel de cada lado de um meio fracionário,
+            /// que deixava a base de toda barra borrada).
+            readonly property int horizon: Math.round(mid - 0.5)
             /// Meia altura máxima da barra de cima (o reflexo é mais curto).
-            readonly property real reach: mid - 4
+            readonly property real reach: mid - s.px(4)
             readonly property real slot: width / s.count
-            readonly property real barWidth: Math.min(3, Math.max(1.5, slot * 0.42))
+            /// Largura inteira: 3 px na escala 1 quando cabe (42% da vaga),
+            /// nunca menos de 1.
+            readonly property int barWidth: Math.max(1, Math.min(s.px(3), Math.round(slot * 0.42)))
 
             Repeater {
                 model: s.count
@@ -416,7 +478,8 @@ CapsuleStyle {
                     readonly property color hueColor: s.barColor(u)
                     readonly property real level: s.shownBands[index] || 0
                     readonly property real peak: s.shownPeaks[index] || 0
-                    readonly property real px: Math.max(1, level * field.reach)
+                    readonly property real px: s.snap(Math.max(1, level * field.reach))
+                    readonly property real peakTop: s.snap(Math.max(bar.px, bar.peak * field.reach))
 
                     // Pixel inteiro: no renderizador por software, barra de 3 px
                     // em posição fracionária sai ora com 3, ora com 4 px.
@@ -426,41 +489,46 @@ CapsuleStyle {
                     opacity: 1 - s.calm
                     visible: opacity > 0.01
 
-                    // De cima: a barra; o meio-pixel de folga marca o horizonte.
+                    // De cima: a barra, assentada no horizonte (a fileira de
+                    // folga entre ela e o reflexo marca a linha).
                     Rectangle {
                         width: parent.width
                         radius: width / 2
-                        y: field.mid - 0.5 - bar.px
+                        y: field.horizon - bar.px
                         height: bar.px
                         color: bar.hueColor
                     }
-                    // De baixo: o reflexo, mais curto e apagado.
+                    // De baixo: o reflexo, mais curto e mais leve que a barra
+                    // (no claro ainda mais: a cor translúcida sobre o branco
+                    // já clareia).
                     Rectangle {
                         width: parent.width
                         radius: width / 2
-                        y: field.mid + 0.5
-                        height: Math.max(1, bar.px * 0.8)
+                        y: field.horizon + 1
+                        height: s.snap(Math.max(1, bar.px * 0.8))
                         color: bar.hueColor
-                        opacity: 0.38
+                        opacity: s.dark ? 0.38 : 0.32
                     }
                     // Picos: só na gravação, onde contam a história da voz.
+                    // Escuro: luz (a cor clareada). Claro: uma tampa mais
+                    // escura, que lê sobre o branco.
                     Rectangle {
                         width: parent.width
-                        height: 2
-                        radius: 1
-                        y: field.mid - 0.5 - Math.max(bar.px, bar.peak * field.reach) - 3.5
-                        color: Qt.lighter(bar.hueColor, 1.35)
+                        height: s.px(2)
+                        radius: height / 2
+                        y: field.horizon - bar.peakTop - s.snap(3.5 * s.unit)
+                        color: s.dark ? Qt.lighter(bar.hueColor, 1.35) : Qt.darker(bar.hueColor, 1.2)
                         opacity: s.recording && bar.peak > 0.06 ? 0.95 : 0
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade } }
                     }
                     Rectangle {
                         width: parent.width
-                        height: 1.5
-                        radius: 0.75
-                        y: field.mid + 0.5 + Math.max(bar.px, bar.peak * field.reach) * 0.8 + 2.5
+                        height: s.snap(1.5 * s.unit)
+                        radius: height / 2
+                        y: field.horizon + 1 + s.snap(bar.peakTop * 0.8 + 2.5 * s.unit)
                         color: bar.hueColor
-                        opacity: s.recording && bar.peak > 0.06 ? 0.32 : 0
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        opacity: s.recording && bar.peak > 0.06 ? (s.dark ? 0.32 : 0.28) : 0
+                        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade } }
                     }
                 }
             }
@@ -469,7 +537,7 @@ CapsuleStyle {
             // some nas pontas; e uma bainha de luz em volta dela.
             Shape {
                 id: sheath
-                readonly property real d: 60
+                readonly property real d: s.px(60)
                 x: parent.width / 2 - d / 2
                 y: field.mid - d / 2
                 width: d
@@ -485,8 +553,8 @@ CapsuleStyle {
                         focalX: centerX
                         focalY: centerY
                         centerRadius: sheath.d / 2
-                        GradientStop { position: 0; color: Qt.alpha(s.tone, 0.5) }
-                        GradientStop { position: 0.4; color: Qt.alpha(s.tone, 0.18) }
+                        GradientStop { position: 0; color: Qt.alpha(s.tone, s.dark ? 0.5 : 0.24) }
+                        GradientStop { position: 0.4; color: Qt.alpha(s.tone, s.dark ? 0.18 : 0.08) }
                         GradientStop { position: 1; color: Qt.alpha(s.tone, 0) }
                     }
                     PathRectangle { width: sheath.d; height: sheath.d }
@@ -495,14 +563,15 @@ CapsuleStyle {
                     origin.x: sheath.d / 2
                     origin.y: sheath.d / 2
                     xScale: field.width / sheath.d
-                    yScale: 14 / sheath.d
+                    yScale: s.px(14) / sheath.d
                 }
             }
             Shape {
                 id: line
                 width: parent.width
-                height: 2
-                y: field.mid - 1
+                height: s.px(2)
+                // Na grade, colada ao horizonte das barras.
+                y: Math.round(field.mid - height / 2)
                 visible: s.calm > 0.01
                 opacity: s.calm
                 preferredRendererType: Shape.CurveRenderer
@@ -514,12 +583,14 @@ CapsuleStyle {
                         x2: line.width
                         y2: 0
                         GradientStop { position: 0; color: Qt.alpha(s.tone, 0) }
-                        GradientStop { position: 0.25; color: Qt.alpha(Qt.lighter(s.tone, 1.2), 0.8) }
-                        GradientStop { position: 0.5; color: Qt.lighter(s.tone, 1.45) }
-                        GradientStop { position: 0.75; color: Qt.alpha(Qt.lighter(s.tone, 1.2), 0.8) }
+                        // Escuro: luz que clareia no meio. Claro: a própria cor,
+                        // cheia no meio (clarear sobre o branco a apagaria).
+                        GradientStop { position: 0.25; color: Qt.alpha(s.dark ? Qt.lighter(s.tone, 1.2) : s.tone, 0.8) }
+                        GradientStop { position: 0.5; color: s.dark ? Qt.lighter(s.tone, 1.45) : s.tone }
+                        GradientStop { position: 0.75; color: Qt.alpha(s.dark ? Qt.lighter(s.tone, 1.2) : s.tone, 0.8) }
                         GradientStop { position: 1; color: Qt.alpha(s.tone, 0) }
                     }
-                    PathRectangle { width: line.width; height: line.height; radius: 1 }
+                    PathRectangle { width: line.width; height: line.height; radius: line.height / 2 }
                 }
             }
         }
@@ -528,45 +599,51 @@ CapsuleStyle {
         Row {
             id: info
             anchors.right: parent.right
-            anchors.rightMargin: 22
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
+            anchors.rightMargin: s.px(22)
+            // Na grade: centrar pela âncora daria meio pixel com corpo de
+            // altura ímpar (Pequena: 51 px).
+            y: Math.round((body.height - height) / 2)
+            spacing: s.px(8)
             /// O que sobra para o texto depois de um mínimo para o espectro.
-            readonly property real room: body.width - field.x - 14 - 22 - (s.settled ? 60 : 140) - (glyph.visible ? glyph.width + spacing : 0)
+            readonly property real room: body.width - field.x - s.px(14) - s.px(22) - s.px(s.settled ? 60 : 140) - (glyph.visible ? glyph.width + spacing : 0)
 
             // Selo do estado: forma, não Rectangle (o renderizador por software
             // faria o círculo pequeno octogonal).
             Item {
                 id: glyph
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18
-                height: 18
+                width: s.px(18)
+                height: width
                 visible: s.settled
                 scale: s.settled ? 1 : 0.4
-                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                Behavior on scale {
+                    NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+                }
                 Shape {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         strokeColor: "transparent"
+                        // A luz de cima à esquerda: no claro mais curta, para
+                        // a marca branca continuar lendo.
                         fillGradient: RadialGradient {
-                            centerX: 6
-                            centerY: 5
-                            focalX: 6
-                            focalY: 5
-                            centerRadius: 15
-                            GradientStop { position: 0; color: Qt.lighter(s.tone, 1.4) }
+                            centerX: glyph.width / 3
+                            centerY: glyph.width * 5 / 18
+                            focalX: centerX
+                            focalY: centerY
+                            centerRadius: glyph.width * 5 / 6
+                            GradientStop { position: 0; color: Qt.lighter(s.tone, s.dark ? 1.4 : 1.2) }
                             GradientStop { position: 1; color: s.tone }
                         }
-                        PathRectangle { width: 18; height: 18; radius: 9 }
+                        PathRectangle { width: glyph.width; height: glyph.height; radius: glyph.width / 2 }
                     }
                 }
                 Text {
                     anchors.centerIn: parent
-                    anchors.verticalCenterOffset: -0.5
+                    anchors.verticalCenterOffset: -0.5 * s.unit
                     text: s.success ? "✓" : (s.error ? "!" : "i")
-                    color: "#ffffff"
-                    font.pixelSize: 11
+                    color: s.markInk
+                    font.pixelSize: s.px(11)
                     font.bold: true
                 }
             }
@@ -578,8 +655,8 @@ CapsuleStyle {
                 text: s.label
                 // O tempo é discreto (pequeno, levemente apagado): quem fala é
                 // o espectro. Mensagem tem tamanho de leitura.
-                color: s.error ? "#ffbdc6" : (s.recording ? "#c9cbd6" : "#f3f4f8")
-                font.pixelSize: s.recording ? 12 : 13
+                color: s.error ? Tokens.inkError(s.dark) : (s.recording ? Tokens.inkSoft(s.dark) : Tokens.ink(s.dark))
+                font.pixelSize: s.px(s.recording ? 12 : 13)
                 font.weight: Font.DemiBold
                 // Algarismos de largura igual: o tempo não treme a cada décimo.
                 font.features: { "tnum": 1 }
