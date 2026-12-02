@@ -241,5 +241,13 @@ passaram a pedir resposta sem raciocínio e com temperatura 0, e a página
 Pós-processamento sugere os modelos medidos, sem tirar nenhuma opção. O
 congelamento continua valendo.
 
+Atualizado para a 0.6.0 em 2026-12-02, por pedido explícito do Daniel ("um
+repositório meu, um link de download para cada um, sendo meu, em vez de
+depender de terceiros"; e o modelo do ajuste fino disponível para outros
+usarem): os modelos de voz vêm de cópias na conta do projeto no Hugging
+Face, e o modelo treinado para o surr se instala no Ollama por um botão da
+página Pós-processamento. Nenhuma opção saiu. O congelamento continua
+valendo.
+
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).
