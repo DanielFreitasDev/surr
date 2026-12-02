@@ -122,6 +122,12 @@ model=$MODEL
 language=pt
 provider=$PROVIDER
 EOF
+    # O --post-process do `surr --start` só pede o pós-processamento; sem
+    # `PostProcess/enabled=true` o daemon o pula em silêncio (o ditado sai
+    # cru, e nada no resultado acusa). Aconteceu em 2026-12-02.
+    if [ -n "$PP" ]; then
+        printf '\n[PostProcess]\nenabled=true\n' >> "$XDG_CONFIG_HOME/surrrc"
+    fi
     # Chaves extras (--set Grupo/chave=valor), cada uma no seu grupo.
     for kv in "${EXTRA[@]}"; do
         grupo="${kv%%/*}"; resto="${kv#*/}"

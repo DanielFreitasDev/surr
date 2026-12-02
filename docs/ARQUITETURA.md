@@ -112,6 +112,42 @@ só, o `capsules/CapsuleView.qml`, e os estilos leem só a fase. O check
   nítidos. Por isso texto nunca passa por `layer` nem `MultiEffect`: a textura
   ficaria borrada no Grande.
 
+**O modelo do surr se instala pela API do Ollama, não pelo `ollama pull`.**
+Desde a 0.6, a página Pós-processamento tem um botão que instala o
+`surr-ditado:e2b`, o Gemma 4 E2B ajustado para o surr (catálogo,
+`postProcessModels`). O `ollama pull hf.co/…` seria um comando só. Sem
+arquivos de receita no repositório, o Hugging Face entrega ao Ollama, para o
+Gemma 4, um TEMPLATE genérico e só os parâmetros de parada: sem o
+`RENDERER gemma4`, sem temperatura 0 e sem os 8192 de contexto com que o
+modelo foi medido ([pegadinha](learning/gotcha-ollama-no-pos-processamento.md),
+item 9). O repositório do modelo passou a trazer `template`, `params` e
+`system`, e o `pull` agora dá as mesmas respostas do `Modelfile`. O botão
+continua pela API: baixa pelo `ModelDownloader` do surr (SHA-256 conferido,
+retomada, progresso, hosts permitidos) e cria o modelo com o
+`RENDERER gemma4` do próprio Ollama, o da medição. O `LlmModelInstaller`
+(`surr_core`) refaz o caminho do `ollama create`, em etapas:
+
+- confere se o Ollama responde (`GET /api/version`) antes de baixar 3,3 GB
+  que não teriam para onde ir;
+- pergunta se o Ollama já tem o arquivo (`HEAD /api/blobs/sha256:…`): se só
+  a criação falhou da outra vez (Ollama antigo), não se baixa de novo;
+- baixa pelo `ModelDownloader`, com as regras de todo download do surr
+  (HTTPS, hosts do catálogo, revisão fixa, retomada, SHA-256), para
+  `~/.cache/surr/llm/`;
+- envia ao Ollama (`POST /api/blobs/sha256:…`), que confere a soma de novo, e
+  apaga o arquivo do cache: o Ollama guarda a cópia dele;
+- cria o modelo (`POST /api/create`) com a receita do catálogo: arquivo,
+  renderer, parser e parâmetros. Comparado em 2026-12-02 com o
+  `ollama create -f Modelfile`: a mesma receita.
+
+Quem instala é o daemon, como nos modelos de voz: o download sobrevive à
+janela fechada, e o fim vira notificação. A janela manda junto o endereço do
+Ollama que está no rascunho, porque o daemon só conhece o que já foi
+aplicado. O instalador tem um `ModelDownloader` próprio, para o modelo de
+texto nunca entrar no `ModelStore` dos modelos de voz. Os estados (`checking`,
+`downloading`, `sending`, `creating`, `done`, `failed`, `idle`) são texto
+estável, porque cruzam o D-Bus.
+
 **Regra de privacidade no log:** nunca registrar o texto transcrito, amostras
 de áudio, chaves de API ou restore tokens. Só tamanhos, durações e códigos.
 O WAV é apagado logo após o envio, salvo com **Modo de depuração** ligado.
@@ -128,6 +164,7 @@ perde uma transcrição.
 | Chaves de API e `restore_token` | KWallet, pasta `surr` (refúgio `secrets.json` 0600) |
 | Autostart | `~/.config/autostart/br.com.cepify.Surr.desktop` (cópia do instalado) |
 | WAV do ciclo | `$XDG_RUNTIME_DIR/surr/ditado-<runId>.wav` |
+| GGUF do modelo do surr, durante a instalação | `~/.cache/surr/llm/` (sai quando o Ollama recebe o arquivo; depois, só no Ollama) |
 
 `GROQ_API_KEY` no ambiente vence o KWallet — conveniência de desenvolvimento,
 nunca gravada em disco.

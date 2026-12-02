@@ -7,6 +7,7 @@
 #include "HistoryStore.h"
 #include "ITranscriptionProvider.h"
 #include "LlmClient.h"
+#include "LlmModelInstaller.h"
 #include "LocalProvider.h"
 #include "ModelCatalog.h"
 #include "ModelStore.h"
@@ -33,6 +34,8 @@
 #include <QJsonObject>
 #include <QLocale>
 #include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QPointer>
 #include <QProcess>
 #include <QTimeZone>
@@ -702,6 +705,16 @@ struct PostProcessBackend::Private {
     QVariantMap test;
     bool testing = false;
     int keys = 0;
+
+    // 0.6: os modelos do surr. Quem instala é o daemon; aqui só o que a
+    // página mostra.
+    QNetworkAccessManager *nam = nullptr;
+    ModelCatalog catalog;
+    QHash<QString, QString> surrState;
+    QHash<QString, QString> surrMessage;
+    QHash<QString, double> surrProgress;
+    /// Os nomes que o Ollama do rascunho diz ter (`/api/tags`).
+    QStringList ollamaModels;
 };
 
 PostProcessBackend::PostProcessBackend(SettingsBackend *settings, Settings *store, SecretStore *secrets,
@@ -717,6 +730,34 @@ PostProcessBackend::PostProcessBackend(SettingsBackend *settings, Settings *stor
         ++d->keys;
         Q_EMIT keysChanged();
     });
+
+    d->nam = nam;
+    d->catalog = ModelCatalog::builtin();
+    // Uma instalação já em curso (ou terminada) quando a janela abre.
+    {
+        QDBusMessage m = QDBusMessage::createMethodCall(kService, kPath, kIface, QStringLiteral("postProcessModelStates"));
+        m.setAutoStartService(false);
+        auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(m, 5000), this);
+        connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
+            w->deleteLater();
+            const QDBusMessage reply = w->reply();
+            if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) {
+                return;
+            }
+            const QJsonObject o = QJsonDocument::fromJson(reply.arguments().constFirst().toString().toUtf8()).object();
+            for (auto it = o.begin(); it != o.end(); ++it) {
+                const QJsonObject st = it.value().toObject();
+                d->surrState.insert(it.key(), st.value(QStringLiteral("state")).toString());
+                d->surrMessage.insert(it.key(), st.value(QStringLiteral("message")).toString());
+            }
+            Q_EMIT surrModelsChanged();
+        });
+    }
+    auto bus = QDBusConnection::sessionBus();
+    bus.connect(kService, kPath, kIface, QStringLiteral("postProcessModelStateChanged"), this,
+                SLOT(onSurrModelState(QString, QString, QString)));
+    bus.connect(kService, kPath, kIface, QStringLiteral("postProcessModelProgress"), this,
+                SLOT(onSurrModelProgress(QString, qlonglong, qlonglong)));
 }
 
 PostProcessBackend::~PostProcessBackend() { delete d; }
@@ -841,6 +882,94 @@ void PostProcessBackend::resetPrompt(const QString &id)
     d->draft->notifyChanged(PromptLibrary::builtin(id) ? QStringLiteral("Prompt de fábrica restaurado.")
                                                        : QStringLiteral("Prompt apagado."));
     Q_EMIT promptsChanged();
+}
+
+QVariantList PostProcessBackend::surrModels() const
+{
+    QVariantList out;
+    for (const PostProcessModelEntry &e : d->catalog.postProcessModels()) {
+        out.append(QVariantMap{
+            {QStringLiteral("id"), e.id},
+            {QStringLiteral("name"), e.name},
+            {QStringLiteral("description"), e.description},
+            {QStringLiteral("ollamaName"), e.ollamaName},
+            {QStringLiteral("size"), sizeText(e.bytes)},
+            {QStringLiteral("license"), e.license},
+            {QStringLiteral("attribution"), e.attribution},
+            {QStringLiteral("state"), d->surrState.value(e.id, QStringLiteral("idle"))},
+            {QStringLiteral("message"), d->surrMessage.value(e.id)},
+            {QStringLiteral("progress"), d->surrProgress.value(e.id, 0.0)},
+            {QStringLiteral("installed"), d->ollamaModels.contains(e.ollamaName)},
+        });
+    }
+    return out;
+}
+
+void PostProcessBackend::installSurrModel(const QString &id)
+{
+    // O endereço do rascunho, não o aplicado: é o Ollama que está na tela.
+    const QString base = d->draft->v(QStringLiteral("PostProcess.ollama/baseUrl")).toString();
+    d->surrState.insert(id, QStringLiteral("checking"));
+    d->surrMessage.remove(id);
+    d->surrProgress.insert(id, 0.0);
+    Q_EMIT surrModelsChanged();
+    callDaemon(this, QStringLiteral("installPostProcessModel"), {id, base}, [this, id](bool ok) {
+        if (!ok) {
+            d->surrState.insert(id, QStringLiteral("failed"));
+            d->surrMessage.insert(id, QStringLiteral("O surr precisa estar rodando para baixar o modelo (o download "
+                                                     "continua mesmo com esta janela fechada)."));
+            Q_EMIT surrModelsChanged();
+        }
+    });
+}
+
+void PostProcessBackend::cancelSurrModel(const QString &id)
+{
+    callDaemon(this, QStringLiteral("cancelPostProcessModel"), {id});
+}
+
+void PostProcessBackend::refreshSurrModels()
+{
+    QUrl u = LlmModelInstaller::ollamaRoot(d->draft->v(QStringLiteral("PostProcess.ollama/baseUrl")).toString());
+    u.setPath(u.path() + QStringLiteral("/api/tags"));
+    QNetworkRequest req(u);
+    req.setTransferTimeout(5'000);
+    QNetworkReply *r = d->nam->get(req);
+    connect(r, &QNetworkReply::finished, this, [this, r] {
+        r->deleteLater();
+        // Sem resposta, nada se afirma: o botão de instalar continua lá, e a
+        // instalação é quem explica que o Ollama não respondeu.
+        QStringList names;
+        const QJsonArray models =
+            QJsonDocument::fromJson(r->readAll()).object().value(QStringLiteral("models")).toArray();
+        for (const auto &m : models) {
+            names << m.toObject().value(QStringLiteral("name")).toString();
+        }
+        d->ollamaModels = names;
+        Q_EMIT surrModelsChanged();
+    });
+}
+
+void PostProcessBackend::onSurrModelState(const QString &id, const QString &state, const QString &message)
+{
+    d->surrState.insert(id, state);
+    d->surrMessage.insert(id, message);
+    if (state != QLatin1String("downloading") && state != QLatin1String("sending")) {
+        d->surrProgress.insert(id, 0.0);
+    }
+    Q_EMIT surrModelsChanged();
+    if (state == QLatin1String("done")) {
+        refreshSurrModels();
+        if (const PostProcessModelEntry *e = d->catalog.findPostProcessModel(id)) {
+            Q_EMIT surrModelInstalled(e->ollamaName);
+        }
+    }
+}
+
+void PostProcessBackend::onSurrModelProgress(const QString &id, qlonglong done, qlonglong total)
+{
+    d->surrProgress.insert(id, total > 0 ? double(done) / double(total) : 0.0);
+    Q_EMIT surrModelsChanged();
 }
 
 void PostProcessBackend::test(const QString &text)
