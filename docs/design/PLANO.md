@@ -120,27 +120,27 @@ bloqueado, com motivo no diário.
 - [x] F2.2 Nota curta ao Daniel (achados e plano), sem esperar resposta.
 
 ### F3 — Fundação
-- [ ] F3.1 Tokens no `Brand.js` (contraste ≥ 4,5:1 texto, ≥ 3:1 componentes,
+- [x] F3.1 Tokens no `Brand.js` (contraste ≥ 4,5:1 texto, ≥ 3:1 componentes,
   escala de elevação nomeada, sombras tingidas em duas camadas, pares das
   páginas equilibrados, durações) + `tokens.py` verde.
-- [ ] F3.2 `src/qml/capsules/CapsuleTokens.js`: paletas clara e escura, cores de
+- [x] F3.2 `src/qml/capsules/CapsuleTokens.js`: paletas clara e escura, cores de
   estado em pares aparentados com a janela, a cor escolhida adaptada em OKLCH
   (matiz fixo, luminosidade por tema; Branco na clara é o caso-limite).
 - [ ] F3.3 `docs/design/SISTEMA-VISUAL.md`.
-- [ ] F3.4 Tema da cápsula: chave `Capsule/theme` (auto, light, dark; padrão
+- [x] F3.4 Tema da cápsula: chave `Capsule/theme` (auto, light, dark; padrão
   auto), `--capsule-theme`, `previewCapsule`, `OverlayController` (relê o tema
   do sistema a cada `beginRecording()`), `CapsuleView`/`CapsuleStyle.dark`;
   escolha na página Cápsula; palco, galeria e "Ver na tela" seguem o rascunho.
 - [ ] F3.5 Nitidez: medidas inteiras por tamanho (`unit` no contrato, sem
   `scale` no `Loader`, na miniatura nem no palco); renderizador de texto
   decidido por superfície e provado nas escalas 1 e 2.
-- [ ] F3.6 Ferramentas de prova: laboratório da cápsula tema × fundo;
+- [x] F3.6 Ferramentas de prova: laboratório da cápsula tema × fundo;
   `surr-snapshot --capsula` honra `--tema` e os tamanhos; `tst_capsulas` nos
   dois temas; checks novos provados vermelhos.
 
 ### F4 — Cápsula
-- [ ] F4.1 Clássica: versão clara desenhada, escura refinada, grade inteira.
-- [ ] F4.2 Aurora: idem.
+- [x] F4.1 Clássica: versão clara desenhada, escura refinada, grade inteira.
+- [x] F4.2 Aurora: idem.
 - [ ] F4.3 Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal, Espectro
   (Neon, Terminal, Ilha e Vidro claro com releitura registrada no diário).
 - [ ] F4.4 Contraste medido de cada estilo × tema × fundo; A07–A09 corrigidos.
@@ -194,3 +194,70 @@ bloqueado, com motivo no diário.
   No dbus-python, o `UnixFd` guarda uma cópia do descritor: sem fechá-la, o
   pipe nunca termina. Ferramentas em `tools/design/kwin-aninhado.sh` e
   `captura.py`; o tópico de aprendizado do desfoque será corrigido.
+- **2026-12-02 · F3 (fundação).** `Brand.js`: `text3`, `accentFill`,
+  `dangerFill`, `fieldBorder` e o tom novo `info` passam no contraste; escala
+  de elevação nomeada (flat, card, floating, overlay, window) com sombra
+  tingida em duas camadas; tabela de movimento. `tokens.py`: nenhum par
+  reprovado. A11 e A12 resolvidos no token; A13 resolvido no token, falta
+  aplicar nos componentes (F5). A15: comentários dos pares corrigidos.
+- **decisão (Aplicativo).** São 11 páginas para 10 pares: o Aplicativo volta
+  ao violeta da marca de propósito, porque é a página do próprio surr.
+  Equilibrar a ponta escura dos pares (L de 0,517 a 0,708) fica para a F5,
+  com alternativas lado a lado.
+- **decisão (tons de estado).** A cápsula usa os tons da janela: erro =
+  `danger`, pronto = `success`, aviso = `warning`, refinando = `accent`,
+  transcrevendo e carregando = `info` (azul novo, da família do Histórico).
+  Gravando e preparando usam a cor da cápsula. No escuro, o erro passa a
+  `#ff7a88` (antes `#e05252`) e o pronto ao turquesa (antes o verde
+  `#4caf72`): é o parentesco com a janela que a §5 do pedido exige.
+- **decisão (cor escolhida no tema).** `accent` continua sendo a cor crua
+  escolhida: é a que a página mostra e a que os testes conferem. Os estilos
+  desenham com `styleAccent = Tokens.adapt(accent, dark)`, que mantém o matiz
+  OKLCH (deriva abaixo de 4°, conferida no teste) e move só a luminosidade até
+  3,2:1 sobre o corpo. Branco no claro vira grafite `#3d3a4f`; preto no escuro
+  vira `#c9c8d2`.
+- **decisão (onde mora o Tema).** Na última linha do cartão "Cor" da página
+  Cápsula, para nenhuma opção mudar de lugar; o subtítulo ganha "o tema".
+  Ícone `color-mode-invert-text-symbolic` (desenhado em 16 px; o
+  `contrast-symbolic` só existe em 22 e 24).
+- **F3.5 (grade), em andamento.** O contrato ganhou `unit`,
+  `designWidth`/`designHeight`, `scalesItself`, `px()` e `even()`. O
+  `CapsuleView` não escala estilo convertido, e o palco e a miniatura passam
+  `unit` em vez de `scale`. Medido na Clássica (`corrida` na linha do meio): no
+  Grande, larguras 3, 4, 4, 4, 3 e passos 7, 7, 7, 8 passam a 4 e 8 fixos; no
+  Pequeno, larguras 3, 3, 2, 2 e passos 5, 6, 5 passam a 3 e 6.
+  `test_medidasInteiras` foi provado vermelho por mutação. O recurso
+  `scalesItself` sai quando os dez estilos estiverem convertidos, com um teste
+  que exige isso.
+- **F4.1 Clássica.** Escura: o corpo `#212126` de sempre (identidade), sombra
+  em duas camadas tingidas e linha de luz no topo. Clara: corpo `#fbfaff`,
+  borda opaca `#d6d3e3`, que separa a cápsula de papel branco mesmo sem sombra
+  (software), e texto `#1b1830`. Imagens em `build-design/f4/`
+  (`classica-folha.png`, `classica-gpu.png`, `lupa-cl.png`).
+- **F4.2 Aurora.** A clara é vidro branco fosco com o mesmo anel que gira; o
+  coral e o turquesa da marca escurecem até 3,2:1 sobre o branco. Achado e
+  corrigido: sobre papel escuro aparecia uma cunha clara no canto superior
+  esquerdo. O reflexo de meia altura tinha o raio do canto cortado pelo
+  `PathRectangle` (que limita o raio à metade do lado menor) e vazava da curva
+  da pílula; agora a forma é a pílula inteira e o gradiente é que para na
+  metade (`f4/lupa-au.png` antes, `f4/lupa-au2.png` depois). O diff do quadro
+  parado escuro contra o antes, com tolerância 6, mostra que só mudaram o
+  contorno (anel na grade) e a onda (barras de altura par)
+  (`f4/diffs-escuras.png`).
+- **decisão (movimento da cápsula).** Tabela `motion` no `CapsuleTokens.js`:
+  fade 170, subida 240, pop 260 (OutBack 1,3), morph 300 e nível 90 ms. Antes,
+  cada estilo tinha a sua (de 120 a 180 ms para aparecer, de 160 a 320 ms para
+  crescer). As exceções são a identidade do estilo: a mola da Ilha, o tubo do
+  Terminal e o piscar do Neon.
+- **achado (qmllint).** A propriedade nova `info` da miniatura colidia com o id
+  `info` da coluna de texto, e o id vence a busca de nomes: a conta do tamanho
+  usava a largura da coluna. Renomeada para `drawn` (`af97276`).
+- **orquestração F4.3 (N2).** Declarada com atraso: os quatro agentes foram
+  lançados antes de a tabela ser escrita (desvio da política, registrado). Os
+  quatro rodam em opus com effort high, cada um dono de dois estilos e de
+  nenhum outro arquivo: Ilha e Mínima; Onda e Espectro; Orbe e Neon; Vidro e
+  Terminal. Nenhum faz git nem build. Cada relatório é conferido pelas
+  imagens, pela lupa e pelos testes antes do commit.
+- **fora do escopo (vai para o relatório).** Avisos de compilação que já
+  existiam: `FileTranscriber.cpp:72/81` (`-Wmissing-field-initializers`) e
+  `main.cpp:316` (`useLayerShell` obsoleto).
