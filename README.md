@@ -94,7 +94,8 @@ quando o modelo ouve "G-Tran".
 ### ✨ Pós-processamento (opcional)
 Um LLM — local (Ollama, LM Studio, llama.cpp) ou na nuvem (Anthropic, OpenAI,
 Groq, Gemini…) — arruma pontuação e tropeços antes de colar. Se falhar, cola o
-original.
+original. Novo na 0.5: o [modelo local medido](#-qual-modelo-local-usar) —
+gemma4:12b com placa de vídeo, nemotron-3.5-bolt só no processador.
 
 ### 🎨 Cápsula do seu jeito (novo na 0.4)
 Dez estilos — da Clássica de sempre ao Neon, ao Terminal e ao Espectro —, com
@@ -479,6 +480,63 @@ maiúsculas e tropeços antes de colar.
 - Só o **texto** vai ao provedor; o áudio, nunca. Com um provedor local, nem o
   texto sai da máquina.
 
+### 🏆 Qual modelo local usar
+
+Medidos com o surr em 01/12/2026: 21 modelos no Ollama 0.40.19, prompt
+**Ditado natural**, os 53 casos fixos de
+[`tools/eval/ditado.json`](tools/eval/ditado.json), numa RTX 3060 12 GB e num
+Ryzen 5 4600G (6 núcleos).
+
+| Modelo | Casos certos | Com placa de vídeo | Só processador | Memória |
+|---|---|---|---|---|
+| **`gemma4:12b-it-qat`** — o melhor com placa de vídeo | 52 de 53 | 0,9 s | 5,6 s | 7,6 GB de vídeo ou 8,2 GB de RAM |
+| **`nemotron-3.5-bolt:e4b`** — o melhor só no processador | 49 de 53 | 0,2 s | 2,4 s | 6,2 GB de vídeo ou 8,1 GB de RAM |
+| `gemma4:e4b-it-qat` — placa de 6 GB, menos RAM ou Ollama anterior à 0.40.10 | 47 de 53 | 0,3 s | 2,2 s | 4,0 GB de vídeo ou 6,1 GB de RAM |
+
+Tempo por ditado curto, com o modelo já carregado. Os dois gemma4 pedem o
+Ollama 0.30.5 ou mais novo; o nemotron-3.5-bolt, o 0.40.10.
+
+```bash
+ollama pull gemma4:12b-it-qat     # ou nemotron-3.5-bolt:e4b (pede o Ollama 0.40.10 ou mais novo)
+```
+
+Em **Configurações → Pós-processamento**, escolha **Ollama (local)**, digite o
+modelo e use **Testar**. A página mostra a mesma sugestão.
+
+- **O surr pede ao modelo que não "pense"** antes de responder e que use
+  temperatura 0 (sempre a resposta mais provável), no Ollama e no llama.cpp.
+  Sem isso, boa parte dos modelos de 2026 (gemma4:12b, qwen3.5, granite4.2…)
+  levava de 1,4 a 60 s por ditado, e os mais aleatórios trocavam palavras. O
+  `qwen3` de 2025 pensa mesmo assim (de 18 a 30 s): troque por um da tabela.
+  No Ollama anterior à 0.12.4, o pedido sai como antes.
+- **Ditado longo** (mais de ~4 minutos de fala): o Ollama usa 4096 tokens de
+  contexto, a resposta sai cortada e o surr cola o original. Aumente o
+  contexto do serviço e, no gemma4:12b, o prazo em **Pós-processamento**
+  (60 s; 5 minutos de fala levam ~28 s).
+- **Só processador:** depois de 5 minutos parado, o Ollama tira o modelo da
+  memória, e carregar de novo passa do prazo de 30 s. O primeiro ditado sai
+  sem pós-processamento. Deixe o modelo carregado. E evite o `qwen3.5` pelo
+  Ollama no processador: ele relê parte da instrução a cada ditado (10 s).
+- **llama.cpp** direto (`llama-server`, provedor **llama.cpp (local)**): a
+  mesma qualidade e, no processador, ~20% menos tempo.
+- Numa placa de 12 GB, o `gemma4:12b-it-qat` e a transcrição local (Whisper
+  Turbo) cabem juntos: pico de 10 GB.
+
+O contexto maior e o modelo sempre carregado se configuram no serviço do
+Ollama:
+
+```bash
+sudo systemctl edit ollama
+# acrescente, no espaço indicado:
+#   [Service]
+#   Environment="OLLAMA_CONTEXT_LENGTH=8192"
+#   Environment="OLLAMA_KEEP_ALIVE=-1"     (só para usar no processador)
+sudo systemctl restart ollama
+```
+
+Os 21 modelos, a CPU, o llama.cpp e o método:
+[`docs/learning/performance-llm-local-no-pos-processamento.md`](docs/learning/performance-llm-local-no-pos-processamento.md).
+
 ---
 
 ## 🎛️ Mais controles
@@ -677,6 +735,12 @@ texto original. Modelos locais que "pensam" antes de responder (como o
 **Pós-processamento** ou use um modelo sem raciocínio. Use **Testar** na mesma
 página para ver o antes, o depois e a latência.
 
+Com o Ollama, três casos comuns, explicados em
+[Qual modelo local usar](#-qual-modelo-local-usar): o modelo é do tipo que
+pensa sempre (o `qwen3` de 2025); o ditado passou de ~4 minutos e não coube
+nos 4096 tokens de contexto; ou, só com processador, o modelo tinha saído da
+memória e carregar passou do prazo.
+
 </details>
 
 <details>
@@ -719,7 +783,9 @@ surr --preview --capsule-style neon --capsule-size large --capsule-position top
 ./build/bin/surr-probe-transcribe <arquivo.wav> [groq|cepify|local]
 ./build/bin/surr-probe-models      # catálogo e estado de cada modelo
 ./build/bin/surr-probe-history     # quantos registros e o último (sem o texto)
-./build/bin/surr-probe-llm --provider ollama --model qwen3:4b --text "teste"
+./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --text "teste"
+./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/ditado.json --mostrar
+                                   # os 53 casos da medição dos modelos locais
 ./build/bin/surr-engine --devices  # placas de vídeo que o motor enxerga
 
 # vê o atalho chegando, de fora do app
