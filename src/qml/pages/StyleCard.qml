@@ -97,9 +97,11 @@ T.AbstractButton {
 
                 // O tamanho do estilo na escala 1 (constante: medir o desenho
                 // já encolhido faria a conta depender dela mesma).
-                readonly property var info: styleItem as CapsuleStyle
-                readonly property real designW: info ? (info.designWidth > 0 ? info.designWidth : info.implicitWidth) : 344
-                readonly property real designH: info ? (info.designHeight > 0 ? info.designHeight : info.implicitHeight) : 60
+                // (Não chame isto de "info": é o id da coluna de nome e frase,
+                // e o id venceria a propriedade na busca de nomes.)
+                readonly property CapsuleStyle drawn: styleItem as CapsuleStyle
+                readonly property real designW: drawn ? (drawn.designWidth > 0 ? drawn.designWidth : drawn.implicitWidth) : 344
+                readonly property real designH: drawn ? (drawn.designHeight > 0 ? drawn.designHeight : drawn.implicitHeight) : 60
                 // A miniatura é a cápsula desenhada pequena, em pixels
                 // inteiros (antes era a grande encolhida por uma escala
                 // fracionária: barras de 3, 2, 2, 2 px e texto borrado).
