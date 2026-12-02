@@ -78,6 +78,11 @@ Item {
         const r = Math.round(v * unit)
         return r === 0 && v !== 0 ? Math.sign(v) : r
     }
+    /// Altura par (no mínimo 2), em pixels: uma barra centrada numa faixa de
+    /// altura par fica simétrica em volta da linha do meio.
+    function even(v) {
+        return Math.max(2, 2 * Math.round(v * unit / 2))
+    }
 
     readonly property bool shown: phase !== "hidden"
     readonly property bool preparing: phase === "preparing"

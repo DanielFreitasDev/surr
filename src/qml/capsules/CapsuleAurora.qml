@@ -1,32 +1,43 @@
 import QtQuick
 import QtQuick.Shapes
 import "Styles.js" as Styles
+import "CapsuleTokens.js" as Tokens
 
 /*
- * Aurora: a cara do surr. Vidro escuro, borda em gradiente que gira devagar,
- * brilho que respira com a voz e 28 barras numa onda que corre, nas cores da
- * marca (coral → orquídea → turquesa).
+ * Aurora: a cara do surr. Vidro, borda em gradiente que gira devagar, brilho
+ * que respira com a voz e 28 barras numa onda que corre, nas cores da marca
+ * (coral → orquídea → turquesa).
+ *
+ * Escura: o vidro escuro de sempre. Clara: vidro branco fosco com o mesmo
+ * anel; as cores do anel, da onda e do orbe passam pela regra da cápsula
+ * clara (CapsuleTokens.adapt: mesmo matiz, luminosidade até 3,2:1 sobre o
+ * branco), senão o turquesa e o coral sumiriam. A aura e a sombra ficam mais
+ * leves: no claro, brilho forte vira mancha.
  *
  * Com outra cor escolhida, o gradiente nasce dela (mais clara → ela → vizinha
  * no círculo de cores), para a escolha do usuário mandar no visual inteiro.
  *
  * Tudo é forma e gradiente (QtQuick.Shapes): aparece igual no renderizador
- * por software, sem MultiEffect.
+ * por software, sem MultiEffect. Medidas por px(); as barras ao vivo têm
+ * altura contínua (a onda corre a cada quadro, e degraus de pixel fariam ela
+ * tremer), e paradas (miniatura, janela inativa) ficam na grade.
  */
 CapsuleStyle {
     id: s
 
-    implicitWidth: 344
-    implicitHeight: 60
+    designWidth: 344
+    designHeight: 60
+    scalesItself: true
 
     // ---- Paleta -----------------------------------------------------------
-    readonly property bool brand: Qt.colorEqual(s.accent, Styles.find("aurora").accent)
-    readonly property color c1: brand ? "#ff7a8a" : Qt.lighter(s.accent, 1.45)
+    /// A cor da marca, no tema (a escolha chega já adaptada ao tema).
+    readonly property bool brand: Qt.colorEqual(s.accent, Tokens.adapt(Styles.find("aurora").accent, s.dark))
+    readonly property color c1: Tokens.adapt(brand ? "#ff7a8a" : Qt.lighter(s.accent, 1.45), s.dark)
     readonly property color c2: s.accent
-    readonly property color c3: brand ? "#2fd6c6" : Qt.hsla((s.accent.hslHue + 0.12) % 1, Math.min(1, s.accent.hslSaturation + 0.1), Math.min(0.72, s.accent.hslLightness + 0.06), 1)
+    readonly property color c3: Tokens.adapt(brand ? "#2fd6c6" : Qt.hsla((s.accent.hslHue + 0.12) % 1, Math.min(1, s.accent.hslSaturation + 0.1), Math.min(0.72, s.accent.hslLightness + 0.06), 1), s.dark)
     /// Fora da gravação, o anel e o orbe tomam a cor do estado.
     readonly property bool byTone: s.working || s.success || s.error || s.notice
-    readonly property color ringA: byTone ? Qt.lighter(s.tone, 1.3) : c1
+    readonly property color ringA: byTone ? Tokens.adapt(Qt.lighter(s.tone, 1.3), s.dark) : c1
     readonly property color ringB: byTone ? s.tone : c2
     readonly property color ringC: byTone ? Qt.darker(s.tone, 1.25) : c3
 
@@ -66,7 +77,7 @@ CapsuleStyle {
         scale: s.shown ? 1 : 0.9
         transform: Translate {
             id: shake
-            y: s.shown ? 0 : 6
+            y: s.shown ? 0 : 6 * s.unit
             Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         }
         Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -75,9 +86,9 @@ CapsuleStyle {
         // Erro: um "não" curtinho, de lado.
         SequentialAnimation {
             id: nope
-            NumberAnimation { target: shake; property: "x"; to: -5; duration: 55 }
-            NumberAnimation { target: shake; property: "x"; to: 4; duration: 70 }
-            NumberAnimation { target: shake; property: "x"; to: -2; duration: 70 }
+            NumberAnimation { target: shake; property: "x"; to: -5 * s.unit; duration: 55 }
+            NumberAnimation { target: shake; property: "x"; to: 4 * s.unit; duration: 70 }
+            NumberAnimation { target: shake; property: "x"; to: -2 * s.unit; duration: 70 }
             NumberAnimation { target: shake; property: "x"; to: 0; duration: 80 }
         }
         Connections {
@@ -95,12 +106,12 @@ CapsuleStyle {
         // acabaria antes de se apagar, e a borda da forma apareceria reta.
         Shape {
             id: aura
-            readonly property real d: 200
+            readonly property real d: s.px(200)
             anchors.centerIn: parent
             width: d
             height: d
             preferredRendererType: Shape.CurveRenderer
-            opacity: 0.6 + s.shownLevel * 0.4
+            opacity: (s.dark ? 0.6 : 0.4) + s.shownLevel * (s.dark ? 0.4 : 0.3)
             ShapePath {
                 strokeColor: "transparent"
                 fillGradient: RadialGradient {
@@ -118,18 +129,19 @@ CapsuleStyle {
             transform: Scale {
                 origin.x: aura.d / 2
                 origin.y: aura.d / 2
-                xScale: (body.width + 90) / aura.d
-                yScale: (body.height + 44) / aura.d
+                xScale: (body.width + s.px(90)) / aura.d
+                yScale: (body.height + s.px(44)) / aura.d
             }
         }
 
-        // Sombra curta, para descolar do papel de parede claro.
+        // Sombra curta, para descolar do papel de parede claro: violeta
+        // quase preto no escuro, a cor da sombra da janela no claro.
         Shape {
             anchors.fill: parent
-            anchors.topMargin: 5
-            anchors.bottomMargin: -9
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
+            anchors.topMargin: s.px(5)
+            anchors.bottomMargin: -s.px(9)
+            anchors.leftMargin: s.px(10)
+            anchors.rightMargin: s.px(10)
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeColor: "transparent"
@@ -137,16 +149,16 @@ CapsuleStyle {
                     x1: 0
                     y1: 0
                     x2: 0
-                    y2: body.height + 4
+                    y2: body.height + s.px(4)
                     GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0) }
-                    GradientStop { position: 0.8; color: Qt.rgba(0, 0, 0, 0.32) }
+                    GradientStop { position: 0.8; color: s.dark ? Qt.rgba(0.02, 0.016, 0.047, 0.34) : Qt.rgba(0.165, 0.125, 0.376, 0.16) }
                     GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0) }
                 }
-                PathRectangle { width: body.width - 20; height: body.height + 4; radius: (body.height + 4) / 2 }
+                PathRectangle { width: body.width - s.px(20); height: body.height + s.px(4); radius: (body.height + s.px(4)) / 2 }
             }
         }
 
-        // Vidro escuro.
+        // O vidro.
         Shape {
             id: glass
             anchors.fill: parent
@@ -158,13 +170,17 @@ CapsuleStyle {
                     y1: 0
                     x2: 0
                     y2: glass.height
-                    GradientStop { position: 0; color: Qt.rgba(0.11, 0.09, 0.18, 0.94) }
-                    GradientStop { position: 1; color: Qt.rgba(0.05, 0.05, 0.10, 0.95) }
+                    GradientStop { position: 0; color: s.dark ? Qt.rgba(0.11, 0.09, 0.18, 0.94) : Qt.rgba(1, 1, 1, 0.95) }
+                    GradientStop { position: 1; color: s.dark ? Qt.rgba(0.05, 0.05, 0.10, 0.95) : Qt.rgba(0.957, 0.949, 0.992, 0.96) }
                 }
                 PathRectangle { width: glass.width; height: glass.height; radius: glass.height / 2 }
             }
         }
-        // Reflexo de cima: o vidro pega luz.
+        // Reflexo de cima: o vidro pega luz. A forma é a pílula inteira (um
+        // pouco para dentro) e quem para na metade é o gradiente: um retângulo
+        // de meia altura teria o raio do canto cortado pela metade da altura
+        // (o PathRectangle limita) e vazaria para fora da curva da pílula,
+        // numa cunha clara no canto de cima.
         Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
@@ -175,10 +191,16 @@ CapsuleStyle {
                     y1: 0
                     x2: 0
                     y2: body.height * 0.55
-                    GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.07) }
+                    GradientStop { position: 0; color: Qt.rgba(1, 1, 1, s.dark ? 0.07 : 0.7) }
                     GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
                 }
-                PathRectangle { x: 1.5; y: 1.5; width: body.width - 3; height: body.height * 0.55; topLeftRadius: (body.height - 3) / 2; topRightRadius: (body.height - 3) / 2 }
+                PathRectangle {
+                    x: 1.5 * s.unit
+                    y: 1.5 * s.unit
+                    width: body.width - 3 * s.unit
+                    height: body.height - 3 * s.unit
+                    radius: (body.height - 3 * s.unit) / 2
+                }
             }
         }
 
@@ -186,6 +208,7 @@ CapsuleStyle {
         // retângulos arredondados (regra par-ímpar).
         Shape {
             id: ring
+            readonly property real w: 1.6 * s.unit
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
@@ -201,7 +224,13 @@ CapsuleStyle {
                     GradientStop { position: 1; color: s.ringA }
                 }
                 PathRectangle { width: ring.width; height: ring.height; radius: ring.height / 2 }
-                PathRectangle { x: 1.6; y: 1.6; width: ring.width - 3.2; height: ring.height - 3.2; radius: (ring.height - 3.2) / 2 }
+                PathRectangle {
+                    x: ring.w
+                    y: ring.w
+                    width: ring.width - 2 * ring.w
+                    height: ring.height - 2 * ring.w
+                    radius: (ring.height - 2 * ring.w) / 2
+                }
             }
         }
 
@@ -209,15 +238,17 @@ CapsuleStyle {
         // Orbe à esquerda: o estado em uma bolinha.
         Item {
             id: orb
-            x: 18
+            x: s.px(18)
             anchors.verticalCenter: parent.verticalCenter
-            width: 24
-            height: 24
+            width: s.px(24)
+            height: width
 
             Shape {
+                id: halo
+                readonly property real d: s.px(44)
                 anchors.centerIn: parent
-                width: 44
-                height: 44
+                width: d
+                height: d
                 preferredRendererType: Shape.CurveRenderer
                 opacity: s.listening ? 0.5 + s.shownLevel * 0.5 : 0.45
                 scale: s.listening ? 0.85 + s.shownLevel * 0.35 : 0.8
@@ -225,54 +256,58 @@ CapsuleStyle {
                 ShapePath {
                     strokeColor: "transparent"
                     fillGradient: RadialGradient {
-                        centerX: 22
-                        centerY: 22
-                        focalX: 22
-                        focalY: 22
-                        centerRadius: 22
-                        GradientStop { position: 0; color: Qt.alpha(s.ringB, 0.55) }
+                        centerX: halo.d / 2
+                        centerY: halo.d / 2
+                        focalX: centerX
+                        focalY: centerY
+                        centerRadius: halo.d / 2
+                        GradientStop { position: 0; color: Qt.alpha(s.ringB, s.dark ? 0.55 : 0.4) }
                         GradientStop { position: 1; color: Qt.alpha(s.ringB, 0) }
                     }
-                    PathRectangle { width: 44; height: 44; radius: 22 }
+                    PathRectangle { width: halo.d; height: halo.d; radius: halo.d / 2 }
                 }
             }
             // Núcleo: forma, não Rectangle com gradiente (que o renderizador
             // por software desenha octogonal nesse tamanho).
             Shape {
+                id: core
+                readonly property real d: s.px(14)
                 anchors.centerIn: parent
-                width: 14
-                height: 14
+                width: d
+                height: d
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     strokeColor: "transparent"
                     fillGradient: RadialGradient {
-                        centerX: 5
-                        centerY: 4.5
-                        focalX: 5
-                        focalY: 4.5
-                        centerRadius: 11
+                        centerX: core.d * 0.36
+                        centerY: core.d * 0.32
+                        focalX: centerX
+                        focalY: centerY
+                        centerRadius: core.d * 0.79
                         GradientStop { position: 0; color: Qt.lighter(s.ringB, 1.45) }
                         GradientStop { position: 1; color: s.ringB }
                     }
-                    PathRectangle { width: 14; height: 14; radius: 7 }
+                    PathRectangle { width: core.d; height: core.d; radius: core.d / 2 }
                 }
                 Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
                 scale: s.success || s.error || s.notice ? 1.45 : 1
                 Text {
                     anchors.centerIn: parent
-                    anchors.verticalCenterOffset: -0.5
+                    anchors.verticalCenterOffset: -0.5 * s.unit
                     visible: s.success || s.error || s.notice
                     text: s.success ? "✓" : (s.error ? "!" : "i")
                     color: "#ffffff"
-                    font.pixelSize: 9
+                    font.pixelSize: s.px(9)
                     font.bold: true
                 }
             }
             // Preparando: um arco gira em volta do orbe.
             Shape {
+                id: arc
+                readonly property real d: s.px(24)
                 anchors.centerIn: parent
-                width: 24
-                height: 24
+                width: d
+                height: d
                 visible: s.preparing || s.working
                 preferredRendererType: Shape.CurveRenderer
                 RotationAnimation on rotation {
@@ -284,14 +319,14 @@ CapsuleStyle {
                 }
                 ShapePath {
                     strokeColor: s.ringA
-                    strokeWidth: 1.8
+                    strokeWidth: 1.8 * s.unit
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
                     PathAngleArc {
-                        centerX: 12
-                        centerY: 12
-                        radiusX: 10.5
-                        radiusY: 10.5
+                        centerX: arc.d / 2
+                        centerY: arc.d / 2
+                        radiusX: arc.d / 2 - 1.5 * s.unit
+                        radiusY: radiusX
                         startAngle: 0
                         sweepAngle: 240
                     }
@@ -304,9 +339,10 @@ CapsuleStyle {
         // lugar (o orbe e o anel contam o que está acontecendo).
         Row {
             id: wave
-            x: 54
+            x: s.px(54)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 3
+            height: s.even(34)
+            spacing: s.px(3)
             readonly property int count: 28
             opacity: s.listening ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 200 } }
@@ -328,11 +364,12 @@ CapsuleStyle {
                         const c = Math.sin(tt * 11.3 - index * 0.62)
                         return 0.55 + 0.26 * a + 0.15 * b + 0.06 * c
                     }
+                    readonly property real exact: s.listening ? 3 + s.shownLevel * 30 * envelope * speech : 3
 
-                    width: 3
-                    radius: 1.5
+                    width: s.px(3)
+                    radius: width / 2
                     anchors.verticalCenter: parent.verticalCenter
-                    height: s.listening ? 3 + s.shownLevel * 30 * envelope * speech : 3
+                    height: s.live && s.listening ? exact * s.unit : s.even(exact)
                     color: s.waveColor(u)
                     opacity: 0.95
                     Behavior on height {
@@ -346,12 +383,12 @@ CapsuleStyle {
         Text {
             id: caption
             anchors.verticalCenter: parent.verticalCenter
-            x: s.listening ? wave.x + wave.width + 14 : wave.x
-            width: parent.width - x - 22
+            x: s.listening ? wave.x + wave.width + s.px(14) : wave.x
+            width: parent.width - x - s.px(22)
             Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
             text: s.label
-            color: s.error ? "#ffb9c4" : "#f4f1ff"
-            font.pixelSize: 13
+            color: s.error ? (s.dark ? "#ffb9c4" : Tokens.inkError(false)) : (s.dark ? "#f4f1ff" : Tokens.ink(false))
+            font.pixelSize: s.px(13)
             font.weight: Font.DemiBold
             // Algarismos de largura igual: o tempo não treme a cada décimo.
             font.features: { "tnum": 1 }
