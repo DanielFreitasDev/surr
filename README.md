@@ -152,13 +152,13 @@ cápsula de verdade passando por todas as fases, com uma voz simulada, e o botã
 
 ### Kubuntu 26.04 LTS · Intel ou AMD de 64 bits (amd64)
 
-**[Baixar o surr 0.4.0 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.4.0/surr_0.4.0-1_amd64.deb)**
+**[Baixar o surr 0.5.0 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.5.0/surr_0.5.0-1_amd64.deb)**
 
 Abra um terminal na pasta em que salvou o arquivo e instale com o APT. Ele
 busca as dependências e registra o Surr no menu de aplicativos do Plasma.
 
 ```bash
-sudo apt install ./surr_0.4.0-1_amd64.deb
+sudo apt install ./surr_0.5.0-1_amd64.deb
 ```
 
 Abra **Surr** pelo menu de aplicativos na sessão **Plasma (Wayland)**. Ele
@@ -174,7 +174,7 @@ arquivo pelo APT e abra o aplicativo novamente. Para desinstalar, desmarque
 na sua conta de usuário.
 
 A release também oferece o código-fonte completo, a soma SHA-256 e as
-instruções para conferir a origem do pacote. [Arquivos da versão 0.4.0](https://github.com/DanielFreitasDev/surr/releases/tag/v0.4.0)
+instruções para conferir a origem do pacote. [Arquivos da versão 0.5.0](https://github.com/DanielFreitasDev/surr/releases/tag/v0.5.0)
 
 <details>
 <summary>Já uso o Surr compilado em <code>~/.local</code>. Como migrar?</summary>

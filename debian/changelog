@@ -1,3 +1,18 @@
+surr (0.5.0-1) resolute; urgency=medium
+
+  * Pós-processamento local medido: com o Ollama escolhido, a página
+    sugere o gemma4:12b com placa de vídeo e o nemotron-3.5-bolt só no
+    processador, escolhidos entre 21 modelos testados com o surr.
+  * Ollama e llama.cpp: o surr pede que o modelo não "pense" antes de
+    responder e use temperatura 0. Os que pensavam por padrão (gemma4:12b,
+    qwen3.5, granite4.2…) caem de até 60 s para menos de 1 s por ditado na
+    placa de vídeo, e trocam menos palavras. O Ollama de 0.11.5 a 0.12.3,
+    que recusa esse pedido, recebe o de antes.
+  * README: qual modelo local usar, ditado longo e uso só com o
+    processador.
+
+ -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Tue, 01 Dec 2026 22:50:26 -0300
+
 surr (0.4.0-1) resolute; urgency=medium
 
   * Cápsula do seu jeito: dez estilos (a Clássica de sempre continua a
