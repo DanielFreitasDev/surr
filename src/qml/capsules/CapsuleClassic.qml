@@ -36,8 +36,10 @@ CapsuleStyle {
 
         opacity: s.shown ? 1 : 0
         scale: s.shown ? 1 : 0.92
-        Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on scale {
+            NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+        }
 
         // Sombra ambiente: larga e suave, desenhada por um corpo igual por
         // baixo (o de cima cobre o miolo). Só existe com GPU.
@@ -165,7 +167,7 @@ CapsuleStyle {
                         height: s.even(s.animating ? noisy : still)
 
                         Behavior on height {
-                            NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
+                            NumberAnimation { duration: Tokens.motion.level; easing.type: Easing.OutQuad }
                         }
 
                         // Cada barra tem seu próprio relógio, deslocado no

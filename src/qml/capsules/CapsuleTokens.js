@@ -81,6 +81,22 @@ function shadowSize(d, layer) {
     return (layer === "contact" ? shadowContact : shadowAmbient)[d ? "dark" : "light"][1]
 }
 
+// ---- Movimento ---------------------------------------------------------------
+// Uma linguagem só para os dez estilos: a cápsula aparece, troca de fase e
+// some como um objeto, no mesmo ritmo, qualquer que seja o estilo. Antes cada
+// um tinha os seus (de 120 a 180 ms para aparecer, de 160 a 320 ms para o
+// corpo crescer). Em milissegundos:
+//   fade  — opacidade ao aparecer e sumir; texto ou ícone que troca (OutCubic)
+//   rise  — subir ao aparecer, texto que desliza (OutCubic)
+//   pop   — o corpo cresce ao aparecer, selo que pousa (OutBack, popOvershoot)
+//   morph — largura e posição entre fases (OutCubic)
+//   level — as barras seguindo o nível do microfone (OutQuad)
+// Exceções que são a identidade do estilo, e por isso ficam: a mola da Ilha
+// (estica e encolhe), o tubo que liga do Terminal e o piscar do Neon; os
+// tempos delas também saem daqui.
+var motion = { fade: 170, rise: 240, pop: 260, morph: 300, level: 90 }
+var popOvershoot = 1.3
+
 // ---- Estados ----------------------------------------------------------------
 /// A cor do estado (o inteiro do OverlayController::State): gravando e
 /// preparando são a cor da cápsula; o resto, os tons da janela.
