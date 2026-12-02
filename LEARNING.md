@@ -19,6 +19,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Modelo avulso sem "progress" fazia o QML avisar](docs/learning/bug-modelo-avulso-sem-progresso.md) — barra escondida também avalia a ligação; o avulso sai com os campos do catálogo.
 - [A barra de rolagem que aparece e some travava a janela](docs/learning/bug-barra-de-rolagem-travava-a-janela.md) — o ScrollView do KDE tirava a largura dela do texto; laço de layout sem fim. Barra é sobreposição.
 - [O brilho que segue o mouse aparecia cortado num quadrado](docs/learning/bug-brilho-cortado-em-quadrado.md) — `clip` ou forma que acaba antes do gradiente zerar deixa borda reta; desenhe com a forma exata.
+- [A janela não seguia a troca de tema do Plasma](docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md) — o nome do app mudava depois do `QApplication`; o Kirigami lia cores que ninguém relia. Nome definitivo antes dele.
 
 ## Pegadinhas de ambiente, dependências e bibliotecas
 

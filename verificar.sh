@@ -623,6 +623,32 @@ c_cores() {
     }
 }
 
+c_nome_do_app() {
+    # O tema do Plasma nasce com o QApplication e abre a configuração principal
+    # do aplicativo pelo nome que ele tem nessa hora. Nome trocado depois deixa
+    # o Kirigami lendo outra configuração, que ninguém relê quando o esquema de
+    # cores muda: a janela ficava no tema antigo
+    # (docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md). Os ramos de
+    # transcrição e de controle criam o QCoreApplication deles, que zera a conta.
+    awk '
+        /QCoreApplication app\(argc, argv\);/ { nome = 0; dominio = 0 }
+        /QCoreApplication::setApplicationName\(QStringLiteral\("Surr"\)\);/ { nome = 1 }
+        /QCoreApplication::setOrganizationDomain\(QStringLiteral\("cepify.com.br"\)\);/ { dominio = 1 }
+        /QApplication app\(argc, argv\);/ {
+            visto = 1
+            if (!nome || !dominio) {
+                printf "src/main.cpp:%d: o QApplication nasce antes de o nome (Surr) e o domínio serem os definitivos\n", FNR
+                erro = 1
+            }
+            exit
+        }
+        END {
+            if (!visto) { print "src/main.cpp: QApplication app(argc, argv); não encontrado"; erro = 1 }
+            exit erro
+        }
+    ' src/main.cpp
+}
+
 # ---------------------------------------------------------------------------
 
 echo "verificar.sh — surr"
@@ -651,6 +677,7 @@ check sem-segredos     "nada de chave, caminho pessoal, modelo, gravação ou ba
 check qml              "qmllint limpo; páginas e cápsula renderizam sem aviso"        c_qml
 check historico        "banco nasce 0600, migra, abre o futuro só para leitura"       c_historico
 check cores            "toda cor da janela é token do Brand.js (ou fixa, com motivo)" c_cores
+check nome-do-app      "nome do app definido antes do QApplication (tema ao vivo)"  c_nome_do_app
 
 echo
 if [ ${#FALHOU_LISTA[@]} -eq 0 ]; then
