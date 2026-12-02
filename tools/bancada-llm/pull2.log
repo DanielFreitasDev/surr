@@ -1,0 +1,10 @@
+19:46:46 lfm3:1.7b ok 23s
+19:47:15 bonsai-2:4b ok 29s
+19:47:29 qwen3.5:4b-mtp-q4_K_M ok 14s
+19:47:41 qwen3.5:2b-mtp-q4_K_M ok 13s
+19:49:52 nemotron-3.5-bolt:e4b ok 130s
+19:51:06 lfm2.5:8b ok 74s
+19:51:54 bonsai-2:9b ok 48s
+19:53:39 ornith-1.5:9b ok 105s
+19:55:38 mimo-v2.6:9b ok 119s
+FIM

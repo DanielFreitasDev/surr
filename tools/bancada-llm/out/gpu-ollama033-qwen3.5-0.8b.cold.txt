@@ -1,0 +1,10 @@
+### gpu-ollama033-qwen3.5-0.8b  (qwen3.5:0.8b @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none"})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... qwen3.5:0.8b
+latência ... 4829 ms
+saída ...... "eu tentei mais não consegui abrir o arquivo, aí eu mandei pro joao"
+### ps: NAME            ID              SIZE      PROCESSOR    CONTEXT    UNTIL              
+### ps: qwen3.5:0.8b    de63045f2975    560 MB    100% GPU     4096       4 minutes from now    
+### gpu: 2983 MiB, 57

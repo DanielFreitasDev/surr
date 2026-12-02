@@ -1,0 +1,6 @@
+surr.net: proxy: conexão direta
+surr.net: o servidor recusou o reasoning_effort (HTTP 400); o pedido sai de novo sem ele
+ok ......... sim
+modelo ..... qwen3:4b
+latência ... 93309 ms
+saída ...... "Eu tentei mas não consegui abrir o arquivo, aí eu mandei pro João."

@@ -1,0 +1,22 @@
+21:33:29 gpu-o40-t0-ornith1.5-9b 87s
+21:35:39 gpu-o40-t0-mimo2.6-9b 130s
+FIM
+21:36:04 gpu-o40-t0-qwen3.5-2b 24s
+21:36:26 gpu-o40-t0-qwen3.5-0.8b 23s
+21:36:51 gpu-o40-t0-gemma4-e2b 24s
+21:37:14 gpu-o40-t0-granite4.2-3b 23s
+21:37:41 gpu-o40-t0-ministral3-3b 27s
+21:39:25 gpu-o40-t0-lfm3-1.7b 104s
+21:40:05 gpu-o40-t0-nemotron3nano-4b 40s
+21:40:40 gpu-o40-t0-bonsai2-4b 35s
+21:41:20 gpu-o40-t0-qwen3.5-4b-mtp 40s
+21:41:47 gpu-o40-t0-qwen3.5-2b-mtp 27s
+FIM
+21:43:15 pos-gpu-o40-t0-gemma4-12b 88s
+21:43:47 pos-gpu-o40-t0-nemotron3.5bolt-e4b 32s
+21:44:20 pos-gpu-o40-t0-gemma4-e4b 33s
+21:45:20 pos-gpu-o40-t0-ministral3-8b 60s
+21:46:36 pos-gpu-o40-t0-qwen3.5-9b 76s
+21:47:09 pos-gpu-o40-t0-qwen3.5-4b 33s
+21:48:09 pos-gpu-o40-t0-ornith1.5-9b 60s
+FIM

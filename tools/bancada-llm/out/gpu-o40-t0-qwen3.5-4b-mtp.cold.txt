@@ -1,0 +1,10 @@
+### gpu-o40-t0-qwen3.5-4b-mtp  (qwen3.5:4b-mtp-q4_K_M @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none","temperature":0,"presence_penalty":0})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... qwen3.5:4b-mtp-q4_K_M
+latência ... 5115 ms
+saída ...... "Eu tentei, mas não consegui abrir o arquivo, aí eu mandei pro João."
+### ps: NAME                     ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+### ps: qwen3.5:4b-mtp-q4_K_M    1a672101e149    1.2 GB    100% GPU     4096       llamacpp    4 minutes from now    
+### gpu: 5905 MiB, 72

@@ -1,0 +1,10 @@
+### pos-gpu-o40-nemotron3.5bolt-e4b  (nemotron-3.5-bolt:e4b @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none"})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... nemotron-3.5-bolt:e4b
+latência ... 5658 ms
+saída ...... "Eu tentei, mas não consegui abrir o arquivo, aí eu mandei pro João."
+### ps: NAME                     ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+### ps: nemotron-3.5-bolt:e4b    69f2be39b309    1.1 GB    100% GPU     4096       llamacpp    4 minutes from now    
+### gpu: 7603 MiB, 68

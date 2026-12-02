@@ -33,3 +33,10 @@ models/
 !data/models/
 secrets.json
 __pycache__/
+
+# Bancada do LLM (tools/bancada-llm): as instâncias de teste do Ollama e os
+# binários do llama.cpp ficam ao lado dos scripts, fora do repositório.
+/tools/bancada-llm/*-home/
+/tools/bancada-llm/ollama-0123-models/
+/tools/bancada-llm/llamacpp/
+/tools/bancada-llm/out/*.pid

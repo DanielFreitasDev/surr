@@ -1,0 +1,10 @@
+### gpu-o40-gemma4-12b  (gemma4:12b-it-qat @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none"})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... gemma4:12b-it-qat
+latência ... 6562 ms
+saída ...... "Eu tentei mas não consegui abrir o arquivo, aí eu mandei pro João."
+### ps: NAME                 ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+### ps: gemma4:12b-it-qat    38044be4f923    7.7 GB    100% GPU     4096       llamacpp    4 minutes from now    
+### gpu: 9035 MiB, 71

@@ -2,6 +2,8 @@
 
 Kubuntu 26.04.1 · Plasma 6.6.6 · KWin 6.6.6 · Wayland · Qt 6.10.2 · KF6 6.24.0
 
+A máquina das medições, peça por peça e com as versões: §20.
+
 Medições feitas com `surr-probe` e introspecção D-Bus, não presumidas.
 
 ## 1. Atalho global: o portal GlobalShortcuts é viável (decisão tomada)
@@ -745,3 +747,63 @@ log do 0.12.3:                     400 em 0,5 ms; 200 em 1m33s (o qwen3 pensa; 3
 
 Com o prazo de 30 s do daemon, esse ditado do qwen3 colaria o original, como
 antes da 0.5: a repetição devolve o comportamento antigo, não o ganho.
+
+**Comparação com a nuvem: Claude Haiku 5.5** (2026-12-02). O mesmo caminho
+do surr, perfil Anthropic com o `claude-haiku-5-5`, prazo de 30 s. Do outro
+lado, o `gemma4:12b-it-qat` no serviço do Ollama desta máquina (0.40.19,
+contexto de 8192, sempre carregado), na mesma manhã. p50 e p90 pelo
+`analyze.py`.
+
+```
+                     ditado.json (53)            pos-processamento.json (26)   ditado longo (~5 min)
+claude-haiku-5-5     53/53 nas 3 rodadas         26/26 nas 2 rodadas           5,7 s, completo
+                     610 ms (p50 594, p90 670)   681 ms (p50 621, p90 889)
+gemma4:12b-it-qat    52/53                       26/26                         27,7 s, completo
+                     842 ms (p50 792, p90 975)   718 ms (p50 688, p90 865)
+```
+
+O caso que o gemma4:12b erra é o `regras-variantes`: "medrequest" no lugar de
+"merge request", em toda rodada desde 2026-12-01. O Haiku acerta nas 3. Nos
+dois modelos e nos dois conjuntos, a única queda para o original é a do caso
+vazio (`vazio`, `vazio-1`): a resposta vazia entrega o original, como deve.
+No ditado longo, os dois chegam ao fim ("…às 17h. Obrigado e bom trabalho pra
+todo mundo."), com 803 (Haiku) e 800 (gemma) das 824 palavras. O tempo do
+Haiku inclui a ida e a volta pela internet desta máquina. Em 2026-12-01, o
+mesmo prompt no Haiku deu ~0,8 s de média.
+
+```bash
+tools/bancada-llm/nuvem.sh nuvem-haiku-5-5 anthropic claude-haiku-5-5 3 2   # chave em SURR_BANCADA_CHAVE
+surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/ditado.json --mostrar --esfriar --timeout 30
+surr-probe-llm --provider ollama --model gemma4:12b-it-qat --prompt ditado --timeout 300 --text "$(cat tools/bancada-llm/ditado-longo.txt)"
+```
+
+**Scripts e dados brutos** desta seção: [`tools/bancada-llm/`](../tools/bancada-llm/README.md).
+Cada configuração e cada rodada têm seus arquivos em `out/`: a saída da sonda
+caso a caso, o `.jsonl` do proxy (tokens, motivo de parada, tempo e texto de
+cada pedido) e os logs dos servidores de teste. Os nomes seguem o rótulo das
+tabelas acima.
+
+## 20. A máquina das medições (2026-12-02)
+
+As §17 a §19 foram medidas nesta máquina. Conferido em 2026-12-02 com
+`lscpu`, `dmidecode`, `free`, `nvidia-smi`, `vulkaninfo --summary`, `lsblk`,
+`/etc/os-release` e as versões dos pacotes:
+
+| Peça | O quê |
+|---|---|
+| Processador | AMD Ryzen 5 4600G: 6 núcleos e 12 threads, até 4,31 GHz, L3 de 8 MiB; AVX2, sem AVX-512; governador `schedutil` |
+| Memória | 32 GB DDR4-2666 (2 × 16 GB); 30 GiB visíveis ao sistema; swap de 16 GiB |
+| Placa de vídeo | NVIDIA GeForce RTX 3060 12 GB; driver 595.99.02 (CUDA 13.2, Vulkan 1.4.329); PCIe 3.0 x16; limite de 170 W |
+| GPU integrada | AMD Radeon RENOIR (RADV, Mesa 26.0.8): aparece no `surr-engine --devices`, mas não entrou nas medições |
+| Discos | NVMe Kingston SNV3S1000G 1 TB (sistema e modelos do Ollama); HDD SATA Seagate ST1000LM035 1 TB |
+| Sistema | Kubuntu (Ubuntu 26.04.1 LTS), kernel 7.0.0-44-generic, x86_64 |
+| Área de trabalho | KDE Plasma 6.6.7 (KWin 6.6.7, Wayland), KDE Frameworks 6.24.0, Qt 6.10.2 |
+| Áudio | PipeWire 1.6.2, WirePlumber 0.5.13 |
+| Compilação | GCC 15.2.0, CMake 4.2.3, Ninja 1.13.2, Python 3.14.4 (bancada) |
+| Transcrição local | transcribe.cpp v0.5.2 (submódulo `af4ea6d`), Vulkan; loader Vulkan 1.4.341 |
+| LLM local | Ollama 0.40.19, atualizado do 0.33.2 em 2026-12-01 (o 0.12.3 só no teste do `reasoning_effort`); llama.cpp b12909, binários oficiais CUDA 12.8, Vulkan e CPU |
+
+O serviço do Ollama tem `OLLAMA_CONTEXT_LENGTH=8192` e
+`OLLAMA_KEEP_ALIVE=-1` desde 2026-12-02. As medições de 2026-12-01 usaram o
+contexto padrão, de 4096, salvo onde a §19 diz outro valor. A versão do Plasma no topo deste arquivo é a das
+primeiras medições.
