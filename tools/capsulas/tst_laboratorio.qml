@@ -22,6 +22,7 @@ import QtQuick.Shapes
 import QtTest
 import "../../src/qml/capsules"
 import "../../src/qml/capsules/Styles.js" as Styles
+import "../design/captura.js" as Captura
 
 Item {
     id: lab
@@ -77,6 +78,7 @@ Item {
     }
 
     TestCase {
+        id: test
         name: "Laboratorio"
         when: windowShown
 
@@ -95,8 +97,9 @@ Item {
             return Styles.styles.map(st => ({ tag: st.id, id: st.id }))
         }
 
+        // A foto inteira também por software em escala 2 (tools/design/captura.js).
         function shoot(name) {
-            grabImage(stage).save(name + ".png")
+            Captura.whole(test, stage, pixelFrame, Screen.devicePixelRatio).save(name + ".png")
         }
 
         function enter(state, message) {
@@ -172,4 +175,7 @@ Item {
             lab.light = false
         }
     }
+
+    // A moldura da foto inteira (tools/design/captura.js): vazia, não desenha nada.
+    Item { id: pixelFrame }
 }
