@@ -1,0 +1,6 @@
+### frio-cpu-surr-ditado-e2b (surr-ditado:e2b), prazo de 30 s como no daemon
+ditado 1: 12,9 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ditado 2: 1,2 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ditado 3: 1,3 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ditado 4: 1,3 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ps: surr-ditado:e2b    4f71be503d8e    3.5 GB    100% CPU     8192       llamacpp    29 minutes from now    
