@@ -54,6 +54,14 @@
       Ollama or llama.cpp, with a suggested model measured for graphics cards
       and for processors.
     </p>
+    <p>
+      A small model trained for Surr is installed in Ollama with one button,
+      and every model is downloaded from the project's own copies.
+    </p>
+    <p xml:lang="pt_BR">
+      Um modelo pequeno treinado para o Surr se instala no Ollama com um
+      botão, e todo modelo é baixado das cópias do próprio projeto.
+    </p>
     <p xml:lang="pt_BR">
       Se você quiser, um modelo de linguagem arruma pontuação, maiúsculas e
       tropeços antes de colar, num provedor na nuvem ou neste computador pelo
@@ -80,6 +88,20 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.6.0" date="2026-12-02">
+      <description>
+        <p>A model trained for Surr, installed with one button, and downloads that no longer depend on third parties.</p>
+        <p xml:lang="pt_BR">Um modelo treinado para o Surr, instalado com um botão, e downloads que não dependem mais de terceiros.</p>
+        <ul>
+          <li>The Post-processing page downloads a Gemma 4 E2B tuned for Surr's prompts and installs it in Ollama: as accurate as gemma4:12b with a fifth of the memory, on a graphics card or the processor alone</li>
+          <li xml:lang="pt_BR">A página Pós-processamento baixa um Gemma 4 E2B ajustado para os prompts do Surr e o instala no Ollama: acerta como o gemma4:12b com um quinto da memória, na placa de vídeo ou só no processador</li>
+          <li>Speech models come from the project's own copies on Hugging Face, with the same files and checksums as the originals</li>
+          <li xml:lang="pt_BR">Os modelos de voz vêm das cópias do próprio projeto no Hugging Face, com os mesmos arquivos e somas dos originais</li>
+          <li>The Whisper Large v3 Turbo license now reads MIT, as OpenAI publishes it, and the Parakeet Ultra credit names Moondream</li>
+          <li xml:lang="pt_BR">A licença do Whisper Large v3 Turbo passa a dizer MIT, como a OpenAI o publica, e o crédito do Parakeet Ultra cita a Moondream</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-01">
       <description>
         <p>Local post-processing, measured: the settings suggest the best small local model for your computer.</p>
