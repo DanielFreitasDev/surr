@@ -256,6 +256,7 @@ qt_add_qml_module(surr_ui
         qml/components/StepperButton.qml
         qml/components/SwitchRow.qml
         qml/components/Toast.qml
+        qml/components/ToggleLabel.qml
         qml/components/ToggleTrack.qml
         qml/components/Waveform.qml
         qml/components/WindowButton.qml
