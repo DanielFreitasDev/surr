@@ -202,6 +202,7 @@ qt_add_qml_module(surr_ui
         # A cápsula: o CapsuleView traduz o estado e carrega o estilo; cada
         # estilo só desenha (contrato em CapsuleStyle.qml).
         qml/capsules/Styles.js
+        qml/capsules/CapsuleTokens.js
         qml/capsules/CapsuleStyle.qml
         qml/capsules/CapsuleView.qml
         qml/capsules/CapsuleClassic.qml

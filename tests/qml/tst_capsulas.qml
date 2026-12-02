@@ -8,13 +8,20 @@
  *   - a cor: a do estilo, a do Plasma ("system") ou "#rrggbb"; lixo vira a
  *     do estilo;
  *   - a janela cresce com o tamanho, e a folga cresce junto;
- *   - parada (miniatura da galeria), a cápsula não anima.
+ *   - parada (miniatura da galeria), a cápsula não anima;
+ *   - o tema: automático segue o sistema, claro e escuro fixam; o estilo
+ *     recebe o tema resolvido;
+ *   - a cor no tema: mesmo matiz, 3,2:1 sobre o corpo nos dois temas; no
+ *     escuro as cores do catálogo saem iguais; o Branco na clara vira grafite;
+ *   - os tons de estado são os da janela (Brand.js), nos dois temas.
  * Cada caso fica vermelho se o comportamento correspondente sumir.
  */
 import QtQuick
 import QtTest
 import "../../src/qml/capsules"
 import "../../src/qml/capsules/Styles.js" as Styles
+import "../../src/qml/capsules/CapsuleTokens.js" as Tokens
+import "../../src/qml/components/Brand.js" as Brand
 
 Item {
     width: 760
@@ -48,6 +55,19 @@ Item {
             capsule.seconds = 2.5
             capsule.message = ""
             capsule.state = 0
+            capsule.themeChoice = "auto"
+            capsule.systemDark = true
+        }
+
+        // Contraste WCAG calculado aqui, sem usar o código que se testa.
+        function lum(c) {
+            const f = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+            return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
+        }
+        function ratio(a, b) {
+            const la = lum(Qt.color(a))
+            const lb = lum(Qt.color(b))
+            return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
         }
 
         function test_cadaEstiloEmCadaFase_data() {
@@ -106,7 +126,72 @@ Item {
             capsule.state = 2
             compare(capsule.tone, Qt.color("#1fd1c1"))
             capsule.state = 5
-            compare(capsule.tone, Qt.color("#e05252"))
+            compare(capsule.tone, Qt.color(Brand.danger(capsule.dark)))
+        }
+
+        function test_temaDaCapsula() {
+            capsule.state = 2
+            capsule.systemDark = false
+            verify(!capsule.dark, "automático segue o sistema claro")
+            verify(!capsule.styleItem.dark, "o estilo recebe o tema")
+            capsule.systemDark = true
+            verify(capsule.dark, "automático segue o sistema escuro")
+            verify(capsule.styleItem.dark)
+            capsule.themeChoice = "light"
+            verify(!capsule.dark, "clara fixada, com o sistema escuro")
+            capsule.systemDark = false
+            capsule.themeChoice = "dark"
+            verify(capsule.dark, "escura fixada, com o sistema claro")
+            capsule.themeChoice = "lixo"
+            verify(!capsule.dark, "valor desconhecido segue o sistema")
+        }
+
+        function test_corNoTema_data() {
+            const rows = Styles.swatches.map(w => ({ tag: w.name, color: w.color }))
+            for (const st of Styles.styles) {
+                rows.push({ tag: "estilo " + st.id, color: st.accent })
+            }
+            rows.push({ tag: "destaque do Plasma", color: "#3daee9" })
+            rows.push({ tag: "escura demais", color: "#1d1440" })
+            return rows
+        }
+
+        function test_corNoTema(row) {
+            capsule.colorChoice = row.color
+            for (const dark of [true, false]) {
+                capsule.themeChoice = dark ? "dark" : "light"
+                const shown = capsule.styleAccent
+                const r = ratio(shown, Tokens.body(dark))
+                verify(r >= 3.2 - 0.01, (dark ? "escura" : "clara") + ": " + shown + " a " + r.toFixed(2) + ":1")
+                const before = Tokens.rgbToOklch(Tokens.toRgb(row.color))
+                const after = Tokens.rgbToOklch(Tokens.toRgb(String(shown)))
+                if (before[1] >= 0.03) {
+                    let dh = Math.abs(before[2] - after[2]) * 180 / Math.PI
+                    dh = Math.min(dh, 360 - dh)
+                    verify(dh < 4, "o matiz fica: girou " + dh.toFixed(1) + "°")
+                }
+                // A escura parte da cápsula de hoje: a cor que já lia fica igual.
+                if (dark && ratio(row.color, Tokens.body(true)) >= 3.2) {
+                    compare(String(shown), row.color, "no escuro, a cor de sempre")
+                }
+            }
+            capsule.colorChoice = "#f2f2f4"
+            capsule.themeChoice = "light"
+            compare(String(capsule.styleAccent), "#3d3a4f", "o Branco na clara vira grafite")
+        }
+
+        function test_tonsDeEstadoSaoOsDaJanela() {
+            const expected = { 3: Brand.info, 4: Brand.success, 5: Brand.danger, 6: Brand.info,
+                               7: Brand.accent, 8: Brand.warning }
+            for (const dark of [true, false]) {
+                capsule.themeChoice = dark ? "dark" : "light"
+                for (const state in expected) {
+                    capsule.state = Number(state)
+                    compare(capsule.tone, Qt.color(expected[state](dark)), "estado " + state)
+                    verify(ratio(capsule.tone, Tokens.body(dark)) >= 3, "estado " + state + " lê sobre o corpo")
+                }
+            }
+            capsule.state = 0
         }
 
         function test_janelaCresceComOTamanho() {

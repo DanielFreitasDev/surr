@@ -25,6 +25,16 @@ import QtQuick
  *  - Funciona no renderizador por software (o surr-snapshot e o teste do
  *    pacote): lá o MultiEffect não desenha nada, e o estilo tem de continuar
  *    legível sem ele.
+ *  - Tem as duas versões, clara e escura (`dark`), desenhadas: nunca a
+ *    escura invertida. O comum (estados, corpo sólido, texto, sombra) vem de
+ *    CapsuleTokens.js; cor própria do estilo fica em par `s.dark ? a : b`.
+ *    Texto ≥ 4,5:1 sobre o corpo e formas de estado ≥ 3:1, nos dois temas,
+ *    sobre papel de parede claro e escuro (o corpo é opaco, ou quase).
+ *  - Desenha em `unit`: toda medida passa por px(), que devolve pixels
+ *    inteiros. O tamanho vem de designWidth × designHeight (na escala 1).
+ *    Ampliar o desenho pronto (o `scale` de antes) deixava barras de 3, 2,
+ *    2, 2 px e texto borrado fora do tamanho Médio; desenhar em cada tamanho
+ *    deixa tudo na grade de pixels.
  */
 Item {
     id: style
@@ -46,6 +56,28 @@ Item {
     property color tone: accent
     /// Animações contínuas permitidas (a galeria desliga nas miniaturas).
     property bool live: true
+    /// O tema da cápsula: escura (true) ou clara. Quem resolve é o
+    /// CapsuleView: o tema do sistema, ou o fixado em Capsule/theme.
+    property bool dark: true
+    /// A escala do desenho: 0,85 (Pequena), 1 (Média), 1,2 (Grande); a
+    /// galeria e o palco usam outras.
+    property real unit: 1
+    /// O tamanho da cápsula na escala 1 (cabe em 512 × 96).
+    property int designWidth: 0
+    property int designHeight: 0
+    /// O estilo desenha em `unit` (px em tudo). Um estilo ainda não
+    /// convertido deixa false, e o CapsuleView o amplia como antes.
+    property bool scalesItself: false
+
+    implicitWidth: px(designWidth)
+    implicitHeight: px(designHeight)
+
+    /// Uma medida do desenho (em px da escala 1), na escala de agora, em
+    /// pixels inteiros. Uma medida que não é zero nunca some.
+    function px(v) {
+        const r = Math.round(v * unit)
+        return r === 0 && v !== 0 ? Math.sign(v) : r
+    }
 
     readonly property bool shown: phase !== "hidden"
     readonly property bool preparing: phase === "preparing"
