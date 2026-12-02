@@ -48,6 +48,18 @@
       Uma cápsula pequena mostra cada etapa do ditado na tela, sem roubar o
       foco do teclado, em dez estilos, com a sua cor e o seu tamanho.
     </p>
+    <p>
+      Optionally, a language model fixes punctuation, capitalization and false
+      starts before pasting, on a cloud provider or on this computer through
+      Ollama or llama.cpp, with a suggested model measured for graphics cards
+      and for processors.
+    </p>
+    <p xml:lang="pt_BR">
+      Se você quiser, um modelo de linguagem arruma pontuação, maiúsculas e
+      tropeços antes de colar, num provedor na nuvem ou neste computador pelo
+      Ollama ou pelo llama.cpp, com um modelo sugerido e medido para placa de
+      vídeo e para processador.
+    </p>
   </description>
 
   <launchable type="desktop-id">br.com.cepify.Surr.desktop</launchable>
@@ -68,6 +80,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.5.0" date="2026-12-01">
+      <description>
+        <p>Local post-processing, measured: the settings suggest the best small local model for your computer.</p>
+        <p xml:lang="pt_BR">Pós-processamento local medido: as configurações sugerem o melhor modelo local pequeno para o seu computador.</p>
+        <ul>
+          <li>With Ollama chosen, the Post-processing page suggests gemma4:12b with a graphics card and nemotron-3.5-bolt on the processor alone, picked from 21 models tested through Surr</li>
+          <li xml:lang="pt_BR">Com o Ollama escolhido, a página Pós-processamento sugere o gemma4:12b com placa de vídeo e o nemotron-3.5-bolt só no processador, escolhidos entre 21 modelos testados com o Surr</li>
+          <li>Ollama and llama.cpp models no longer "think" before answering and use temperature 0: under a second per dictation on a graphics card, with fewer changed words</li>
+          <li xml:lang="pt_BR">Os modelos do Ollama e do llama.cpp não "pensam" mais antes de responder e usam temperatura 0: menos de um segundo por ditado na placa de vídeo, com menos palavras trocadas</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-01">
       <description>
         <p>The capsule your way: ten styles, your color, three sizes and two positions.</p>
