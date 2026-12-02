@@ -33,9 +33,9 @@ também erravam mais: o qwen3.5:4b foi de 43 para 48 casos certos.
   nunca vira padrão. Modelos mudam, e a mesma regra vale para o
   `defaultModel`.
 - **Ollama antigo:** antes da 0.11.5, o campo não existe e é ignorado. Da
-  0.11.5 à 0.12.3 (agosto e setembro de 2025), o "none" só vale para o
-  gpt-oss, e qualquer outro modelo volta HTTP 400. Da 0.12.4 em diante, ele
-  desliga o raciocínio. Nesse 400, o `LlmClient` repete o pedido uma vez,
+  0.11.5 à 0.12.3 (agosto e setembro de 2025), a validação só aceita "high",
+  "medium" e "low", e o "none" volta HTTP 400 em qualquer modelo. Da 0.12.4
+  em diante, ele desliga o raciocínio. Nesse 400, o `LlmClient` repete o pedido uma vez,
   sem o campo e dentro do mesmo prazo: quem ficou numa dessas versões tem o
   pós-processamento de antes, sem o ganho. Os modelos sugeridos pedem a
   0.30.5 ou mais nova, então a repetição só serve a modelos mais antigos.
