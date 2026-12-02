@@ -16,6 +16,8 @@
  *     janela trava — visto no contêiner do CI).
  *   - o brilho que segue o mouse chega até a borda do cartão e respeita o
  *     canto arredondado (antes, um recorte reto aparecia como um quadrado).
+ *   - a pílula que liga e desliga engrossa o texto sem mudar de largura
+ *     (antes, marcar um chip de fase o alargava e empurrava os vizinhos).
  * Cada caso fica vermelho se o comportamento correspondente sumir.
  */
 import QtQuick
@@ -69,6 +71,8 @@ Item {
             }
             Field { id: otherField }
             KeyCombo { id: keys }
+            ToggleLabel { id: pillLabel; text: "Transcrevendo" }
+            QQC2.Label { id: pillRegular; text: "Transcrevendo" }
             Item { Layout.preferredHeight: 1600 }
         }
     }
@@ -263,6 +267,16 @@ Item {
         // O brilho é desenhado com a forma do cartão. Antes, um recorte reto
         // 6 px para dentro da borda cortava o brilho, e o corte aparecia como
         // um quadrado quando o mouse chegava perto da borda.
+        function test_pilulaMarcadaNaoMudaDeLargura() {
+            pillLabel.strong = false
+            const off = pillLabel.implicitWidth
+            pillLabel.strong = true
+            compare(pillLabel.implicitWidth, off, "marcar não muda a largura")
+            // A reserva é necessária: o negrito é mais largo que o regular.
+            verify(pillRegular.implicitWidth < off, "regular " + pillRegular.implicitWidth + " × reservado " + off)
+            pillLabel.strong = false
+        }
+
         function test_brilhoChegaNaBordaERespeitaOCanto() {
             spotItem.pointX = 100
             spotItem.pointY = 0

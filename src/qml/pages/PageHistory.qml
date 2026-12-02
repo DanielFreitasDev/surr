@@ -131,10 +131,10 @@ SurrPage {
                         color: favoritesToggle.checked ? Brand.warning(page.dark) : Brand.text2(page.dark)
                         isMask: true
                     }
-                    QQC2.Label {
+                    ToggleLabel {
                         text: favoritesToggle.text
                         color: favoritesToggle.checked ? Brand.text(page.dark) : Brand.text2(page.dark)
-                        font.bold: favoritesToggle.checked
+                        strong: favoritesToggle.checked
                     }
                 }
                 background: Rectangle {
