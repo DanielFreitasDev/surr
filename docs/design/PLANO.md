@@ -172,8 +172,8 @@ bloqueado, com motivo no diário.
 ### F8 — Entrega
 - [x] F8.1 README, ACEITACAO, `debian/changelog`, metainfo.
 - [x] F8.2 `verificar.sh` verde; mesa de luz final.
-- [ ] F8.3 Push, ensaio do pacote no branch, PR, merge, release 0.7.0 com `.deb`.
-- [ ] F8.4 Relatório final (§12 do pedido).
+- [x] F8.3 Push, ensaio do pacote no branch, PR, merge, release 0.7.0 com `.deb`.
+- [x] F8.4 Relatório final (§12 do pedido).
 
 ## 6. Diário
 
@@ -711,3 +711,16 @@ bloqueado, com motivo no diário.
     nova).
   - O `main` andou mais uma vez (PR #16, só `docs/plano/0.6-DOWNLOADS.md`),
     sem conflito; entra no merge do PR #17.
+- **F8.3 (release).** PR #17 com merge em `f23248d`. Release v0.7.0
+  publicada nesse commit e marcada como a mais recente; o fluxo do pacote
+  (46982886334) passou nos dois jobs e anexou o `.deb` (8,1 MB), o fonte
+  (46,5 MB) e o `SHA256SUMS`. Baixados numa pasta à parte, sem instalar: a
+  soma confere, e o `gh attestation verify` aceita o `.deb` com duas
+  atestações, a da tag v0.7.0 (`f23248d`) e a do ensaio no branch
+  (`26a4540`). O pacote saiu idêntico byte a byte nos dois builds, porque
+  entre um commit e o outro só mudou documentação. A instalação fica com o
+  Daniel.
+- **F8.4.** Relatório final do §12 entregue na conversa, com as mudanças por
+  impacto e os pares antes e depois, as decisões, a tabela de medidas, os
+  comandos para o olho do Daniel, o que ficou fora do escopo e a
+  orquestração. **Plano concluído.**
