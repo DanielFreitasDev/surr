@@ -264,9 +264,6 @@ Item {
             compare(combo.currentIndex, 0)
         }
 
-        // O brilho é desenhado com a forma do cartão. Antes, um recorte reto
-        // 6 px para dentro da borda cortava o brilho, e o corte aparecia como
-        // um quadrado quando o mouse chegava perto da borda.
         function test_pilulaMarcadaNaoMudaDeLargura() {
             pillLabel.strong = false
             const off = pillLabel.implicitWidth
@@ -277,6 +274,9 @@ Item {
             pillLabel.strong = false
         }
 
+        // O brilho é desenhado com a forma do cartão. Antes, um recorte reto
+        // 6 px para dentro da borda cortava o brilho, e o corte aparecia como
+        // um quadrado quando o mouse chegava perto da borda.
         function test_brilhoChegaNaBordaERespeitaOCanto() {
             spotItem.pointX = 100
             spotItem.pointY = 0
