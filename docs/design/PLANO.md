@@ -171,7 +171,7 @@ bloqueado, com motivo no diário.
 
 ### F8 — Entrega
 - [x] F8.1 README, ACEITACAO, `debian/changelog`, metainfo.
-- [ ] F8.2 `verificar.sh` verde; mesa de luz final.
+- [x] F8.2 `verificar.sh` verde; mesa de luz final.
 - [ ] F8.3 Push, ensaio do pacote no branch, PR, merge, release 0.6.0 com `.deb`.
 - [ ] F8.4 Relatório final (§12 do pedido).
 
@@ -630,3 +630,53 @@ bloqueado, com motivo no diário.
   da cápsula do "Só eu julgo" (`ebd0fba`); o aprendizado da revisão, um
   tópico novo e seis atualizados, índice com 101 linhas e 70 links, nenhum
   quebrado, e o AGENTS com 23 checks e ~7 min (`bc9910f`).
+- **F8.2 (verificar e mesa de luz).**
+  - Retrato depois sobre `a971fa4` (depois dele, só documentação): 48
+    partes, nenhuma falha e nenhum aviso do QML, em 48 min 34 s. Os ícones
+    são os das 16:10, porque nenhum arquivo de ícone mudou depois.
+  - `verificar.sh`: 23 de 23, rc 0, em 7 min 22 s, sobre `92cc859`. Os
+    commits seguintes mexem só em ferramentas e documentação, fora do que
+    ele checa.
+  - O `main` andou: o PR #14 (ajuste fino do E2B, só documentação e
+    ferramentas) entrou depois que o branch saiu e veio em `92cc859`; o
+    conflito do índice do LEARNING.md se resolveu juntando os dois lados.
+    Ensaio do pacote verde antes (46960323211, `ebd0fba`) e depois
+    (46963805724, `92cc859`). README do branch renderizado pelo GitHub: os
+    33 links internos têm destino.
+  - `tools/design/papel_de_parede.qml` tinha aviso do qmllint (acesso não
+    qualificado no delegate): corrigido em `a006e65`, fotografado nos cinco
+    tipos, nenhum pixel muda.
+  - **Achado do resumo da mesa:** por software em escala 2, os dois
+    laboratórios guardavam só o quarto de cima à esquerda da cena (o
+    `grabImage` do QtTest sem a razão de pixels), no antes e no depois; 55
+    pares pareciam iguais porque a cápsula ficava fora da foto. Corrigido em
+    `8e90094` (`tools/design/captura.js`): 1520 × 480 com a cápsula
+    inteira, e em escala 1 as fotos saem idênticas. O depois foi refeito
+    nessa variante (`build-design/depois/retrato-sw-x2.log`); o antes não se
+    sobrescreve e fica recortado nela. A cápsula por software em escala 2 se
+    compara pelo `surr-snapshot` (160 pares, tamanho certo dos dois lados).
+    Tópico: `gotcha-grabimage-por-software-em-escala-2.md` (`14d8a72`).
+  - **Mesa final:** `build-design/mesa/index.html`, 2112 linhas (antes,
+    depois e diferença, no claro e no escuro; o laboratório de antes, sempre
+    escuro, na coluna do escuro), vista no Playwright
+    (`build-design/aud/mesa-final-*.png`). Toda diferença explicada:
+    - janela, 308 pares, todos mudam: tokens de texto, borda, sombra e tipo;
+      "0.5.0" vira "0.6.0" na barra lateral; na Cápsula, a linha Tema, os
+      chips de volta e o subtítulo que cita o tema empurram o resto para
+      baixo;
+    - cápsula, 960 pares, todos mudam: versão clara, sombra em duas camadas,
+      cores de estado e grade;
+    - laboratório, 600 pares comparáveis (GPU e software em escala 1): mudam
+      todos menos 2, a Mínima escura em "preparando" por software, que não
+      tem cor de estado e cuja sombra nova não se desenha por software;
+    - componentes, 726 pares comparáveis: 243 iguais, todos no tema claro
+      (botões, chips, faixas, amostras de cor, controles da janela,
+      deslizante e segmentado em repouso), onde esses controles já passavam
+      nas medidas; os defeitos de botão (A12) eram do escuro, e no claro
+      mudaram campo, interruptor e rádio (A13);
+    - ícones: 8 de 8 mudam (a marca);
+    - de um lado só: 920 imagens da versão clara do laboratório, 80 casos
+      novos de erro nos tamanhos Pequeno e Grande, o erro longo que mudou de
+      nome em `8caf1c7` (40 de cada lado: antes só no fundo escuro, agora
+      por tema), 48 componentes novos (o botão de perigo discreto e o
+      diálogo de apagar, A21) e 4 folhas de ícone no Plasma.
