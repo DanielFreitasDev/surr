@@ -131,7 +131,7 @@ bloqueado, com motivo no diário.
   auto), `--capsule-theme`, `previewCapsule`, `OverlayController` (relê o tema
   do sistema a cada `beginRecording()`), `CapsuleView`/`CapsuleStyle.dark`;
   escolha na página Cápsula; palco, galeria e "Ver na tela" seguem o rascunho.
-- [ ] F3.5 Nitidez: medidas inteiras por tamanho (`unit` no contrato, sem
+- [x] F3.5 Nitidez: medidas inteiras por tamanho (`unit` no contrato, sem
   `scale` no `Loader`, na miniatura nem no palco); renderizador de texto
   decidido por superfície e provado nas escalas 1 e 2.
 - [x] F3.6 Ferramentas de prova: laboratório da cápsula tema × fundo;
@@ -141,9 +141,9 @@ bloqueado, com motivo no diário.
 ### F4 — Cápsula
 - [x] F4.1 Clássica: versão clara desenhada, escura refinada, grade inteira.
 - [x] F4.2 Aurora: idem.
-- [ ] F4.3 Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal, Espectro
+- [x] F4.3 Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal, Espectro
   (Neon, Terminal, Ilha e Vidro claro com releitura registrada no diário).
-- [ ] F4.4 Contraste medido de cada estilo × tema × fundo; A07–A09 corrigidos.
+- [x] F4.4 Contraste medido de cada estilo × tema × fundo; A07–A09 corrigidos.
 
 ### F5 — Janela
 - [ ] F5.1 Componentes (estados sem salto de layout, sombras da escala,
@@ -261,3 +261,83 @@ bloqueado, com motivo no diário.
 - **fora do escopo (vai para o relatório).** Avisos de compilação que já
   existiam: `FileTranscriber.cpp:72/81` (`-Wmissing-field-initializers`) e
   `main.cpp:316` (`useLayerShell` obsoleto).
+- **F4.3 (oito estilos), com as releituras.** Feitos pelos quatro agentes e
+  conferidos por mim antes de cada commit (`4cc54e3`, `f7a65c1`, `0f816f4`,
+  `8864b01`): testes, qmllint, folhas por software e na GPU
+  (`build-design/f4/<par>/`) e lupas (`f4/ref/`).
+  - Ilha clara, "porcelana": marfim `#faf9f6`, esmalte sutil no lugar do
+    brilho do vidro preto, fio quente por dentro (é ele que separa a ilha do
+    papel branco sem sombra). A mola fica nos dois temas.
+  - Mínima clara: vidro branco fosco a 86 % (a 76 %, o texto de apoio caía a
+    3,9:1 no azul-noite do laboratório); o contraste é medido no corpo já
+    composto sobre o pior papel. Ponto escuro `#e05252` → `#f56664`
+    (`legible()`, 3:1 sobre o vidro no branco); erro claro `#a51d31`.
+  - Onda e Espectro claros: pílula branca opaca; as ondas e o arco-íris
+    passam pela regra da cápsula clara (mesmo matiz, até 3,2:1 sobre o
+    branco); reflexo a 0,32; no Espectro, o pico vira tampa mais escura.
+  - Orbe claro: luz difusa sobre o branco vira mancha, então o halo vira uma
+    sombra colorida curta embaixo da esfera, que acende com a voz.
+  - Neon de dia: tubo sólido de croma alto com um fio claro dentro; o halo
+    vira duas cópias que caem para baixo. Cor quase sem croma não ganha
+    saturação de neon: o corte é 0,2 porque o Branco do catálogo, que tem que
+    virar grafite, tem saturação HSL 0,155.
+  - Vidro: o desenho de hoje já é o claro (opacidade 0,87 → 0,91). A releitura
+    é a escura, "vidro fumê": vidro escuro a 93 %, filete e linha de luz em
+    branco baixo, acento `#6f57fc`.
+  - Terminal claro, "LCD": cristal refletivo `#e2e8d8`, tinta `#005619` a 7:1,
+    sem aura, clarão nem halo (LCD não emite luz).
+  - Achado na conferência: glifo branco sobre tom claro, no escuro (turquesa
+    1,77:1, âmbar 1,54:1), na Aurora, no Orbe, na Onda e no Espectro. Virou
+    `Tokens.onTone` (`c10c960`, `8864b01`). A cunha do reflexo de meia altura
+    (F4.2) também aparecia no Espectro e no Orbe; mesma correção.
+- **relatório da orquestração (F4.3).** Quatro agentes, todos opus com
+  effort high, cada um dono de dois estilos e de nenhum outro arquivo; nenhum
+  fez git nem build. Verificado por mim: 51 testes de pé a cada entrega,
+  qmllint 0, folhas e lupas vistas, e dois refatoramentos de helper provados
+  neutros (0 px de diferença com tolerância 6 nos quadros parados). Desvio:
+  a tabela de orquestração foi declarada depois do lançamento (registrado
+  acima).
+- **F3.5 concluída.** Sem estilo pendente, o `scalesItself` saiu e o teste
+  exige `designWidth`/`designHeight` de todo estilo (`e8b76b0`, provado
+  vermelho zerando a largura da Clássica). Medido no palco da janela de
+  760 px: as barras da Clássica, de 3 px a cada 4, 5, 5, 4 px, passam a 2 px
+  a cada 4 (`f5/lupa-palco-760.png`). Texto, revisto pela medida: a franja do
+  "3.2 s" da miniatura é o subpixel do sistema e não muda em 1:1 (|R−B| 136
+  antes e depois; 171 no título da página, `f5/x1-mini.png`); ampliado no
+  tamanho Grande, o texto escalado de antes quase não difere do de agora
+  (pixels cheios 14 % → 17 %, `f5/lupa-grande-texto.png`). O A05 era menor do
+  que a auditoria supôs; o ganho visível da grade é a geometria. Escala 2
+  conferida na miniatura (`f5/x2/lupa-mini.png`). O SISTEMA-VISUAL foi
+  corrigido: dizia que a franja era o defeito.
+- **decisão (movimento no Plasma).** O contrato expõe `s.motion =
+  Tokens.motionAt(Kirigami.Units.longDuration)`: a tabela na velocidade de
+  animação do Plasma (o dobro no lento, zero com as animações desligadas).
+  Teste novo, vermelho antes do `motionAt` existir.
+- **F4.4 (contraste medido).** `tools/capsulas/tst_contraste.qml`
+  (`ca0e397`): a cor declarada do texto contra o que está desenhado atrás
+  dele, fileira por fileira, em 10 estilos × 2 temas × 4 papéis (os do
+  laboratório e os extremos preto e branco, onde um corpo translúcido mais
+  perde) × as fases com texto, por software e na GPU: 1552 medidas, tabela no
+  SISTEMA-VISUAL. Pior texto 4,58:1 (Vidro claro sobre preto, erro), pior
+  sinal 3,49:1 (Aurora clara). Achou um defeito: no Terminal claro, as linhas
+  do cristal escureciam a fileira atrás das etiquetas e das mensagens de
+  erro e aviso (4,3–4,4:1); corrigido (`0eaf392`) e provado vermelho com a
+  ferramenta. Medir texto em imagem tem quatro armadilhas, todas no
+  cabeçalho da ferramenta: borda suavizada e franja de subpixel parecem
+  fundo, cópias de brilho parecem texto apagado, e um piscar captura a
+  metade apagada. A07–A09: resolvidos pela espera de 650 ms por estado no
+  `surr-snapshot` (F3.6).
+- **F5 até aqui.** Elevação na escala nomeada (`33c404f`): cartão, cartão do
+  atalho e miniaturas no degrau "card"; barra de ações, aviso e lista no
+  "floating"; diálogo no "overlay". Contato na superfície, ambiente no
+  `ShadowLayer` novo, fio de luz no escuro pelo `Sheen` novo
+  (`f5/lupa-elevacao-janela.png`: no claro, contato nítido e ambiente mais
+  leve, no lugar da mancha difusa). Borda de campo sob o mouse
+  (`ce6d105`): o hover usava o `borderStrong`, mais fraco que o repouso desde
+  antes do refino (18 % contra 22 %), e a borda clareava quando o mouse
+  chegava; agora `fieldBorderHover`, 5,5:1 nos dois temas. Interruptor
+  desligado (`4e86679`), entre três desenhos (`f5/interruptor-alternativas.png`):
+  A, contorno só no trilho (a bolinha branca continua a 1,45:1 no claro);
+  B, contorno no trilho e um fio na bolinha; C, bolinha escura sobre trilho
+  claro, à moda do Material. Fica o B: lê sem sombra (software) e mantém a
+  cara do controle; o C trocava a identidade.
