@@ -38,7 +38,6 @@ CapsuleStyle {
 
     designWidth: 460
     designHeight: 48
-    scalesItself: true
 
     // ---- Medidas e cores ----------------------------------------------------
     readonly property int maxWidth: s.px(460)
@@ -113,9 +112,9 @@ CapsuleStyle {
 
         opacity: s.shown ? 1 : 0
         scale: s.shown ? 1 : 0.86
-        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
         Behavior on scale {
-            NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+            NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
         }
 
         transform: Translate { id: shake }
@@ -224,8 +223,8 @@ CapsuleStyle {
             implicitHeight: prepRow.implicitHeight
             opacity: on ? 1 : 0
             scale: on ? 1 : 0.92
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
 
             Row {
                 id: prepRow
@@ -279,8 +278,8 @@ CapsuleStyle {
             anchors.fill: parent
             opacity: on ? 1 : 0
             scale: on ? 1 : 0.94
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
 
             Item {
                 id: recDot
@@ -408,8 +407,8 @@ CapsuleStyle {
             implicitHeight: workRow.implicitHeight
             opacity: on ? 1 : 0
             scale: on ? 1 : 0.92
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
 
             Row {
                 id: workRow
@@ -478,8 +477,8 @@ CapsuleStyle {
             implicitHeight: doneRow.implicitHeight
             opacity: on ? 1 : 0
             scale: on ? 1 : 0.92
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
 
             onOnChanged: {
                 if (on && s.live) {
@@ -495,10 +494,10 @@ CapsuleStyle {
                 id: doneIn
                 ScriptAction { script: { donePane.draw = 0; badge.scale = 0.4 } }
                 NumberAnimation {
-                    target: badge; property: "scale"; to: 1; duration: Tokens.motion.pop
+                    target: badge; property: "scale"; to: 1; duration: s.motion.pop
                     easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot
                 }
-                NumberAnimation { target: donePane; property: "draw"; to: 1; duration: Tokens.motion.rise; easing.type: Easing.OutCubic }
+                NumberAnimation { target: donePane; property: "draw"; to: 1; duration: s.motion.rise; easing.type: Easing.OutCubic }
             }
 
             Row {
@@ -568,8 +567,8 @@ CapsuleStyle {
             implicitHeight: alertRow.implicitHeight
             opacity: on ? 1 : 0
             scale: on ? 1 : 0.92
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
 
             Row {
                 id: alertRow

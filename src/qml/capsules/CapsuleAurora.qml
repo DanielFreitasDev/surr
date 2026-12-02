@@ -27,7 +27,6 @@ CapsuleStyle {
 
     designWidth: 344
     designHeight: 60
-    scalesItself: true
 
     // ---- Paleta -----------------------------------------------------------
     /// A cor da marca, no tema (a escolha chega já adaptada ao tema).
@@ -78,11 +77,11 @@ CapsuleStyle {
         transform: Translate {
             id: shake
             y: s.shown ? 0 : 6 * s.unit
-            Behavior on y { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
         }
-        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
         Behavior on scale {
-            NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+            NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
         }
 
         // Erro: um "não" curtinho, de lado.
@@ -292,7 +291,7 @@ CapsuleStyle {
                     PathRectangle { width: core.d; height: core.d; radius: core.d / 2 }
                 }
                 Behavior on scale {
-                    NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+                    NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
                 }
                 scale: s.success || s.error || s.notice ? 1.45 : 1
                 Text {
@@ -351,7 +350,7 @@ CapsuleStyle {
             spacing: s.px(3)
             readonly property int count: 28
             opacity: s.listening ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
 
             Repeater {
                 model: wave.count
@@ -380,7 +379,7 @@ CapsuleStyle {
                     opacity: 0.95
                     Behavior on height {
                         enabled: !s.live || !s.listening
-                        NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic }
                     }
                 }
             }
@@ -391,7 +390,7 @@ CapsuleStyle {
             anchors.verticalCenter: parent.verticalCenter
             x: s.listening ? wave.x + wave.width + s.px(14) : wave.x
             width: parent.width - x - s.px(22)
-            Behavior on x { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
             text: s.label
             color: s.error ? (s.dark ? "#ffb9c4" : Tokens.inkError(false)) : (s.dark ? "#f4f1ff" : Tokens.ink(false))
             font.pixelSize: s.px(13)

@@ -36,7 +36,6 @@ CapsuleStyle {
 
     designWidth: 320
     designHeight: 32
-    scalesItself: true
 
     // ---- Medidas e cores ----------------------------------------------------
     readonly property int maxWidth: s.px(320)
@@ -113,16 +112,16 @@ CapsuleStyle {
         // Altura par: o conteúdo centrado fica simétrico em volta do meio.
         height: s.even(30)
         property real bodyWidth: s.targetWidth
-        Behavior on bodyWidth { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
+        Behavior on bodyWidth { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
         width: bodyWidth
 
         opacity: s.shown ? 1 : 0
         scale: s.shown ? 1 : 0.94
-        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
         transform: Translate {
             y: s.shown ? 0 : 3 * s.unit
-            Behavior on y { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
         }
 
         // O vidro e a borda de 1 px físico (não escala: é um fio).
@@ -146,7 +145,7 @@ CapsuleStyle {
 
             anchors.fill: parent
             opacity: on ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
 
             Row {
                 id: recRow
@@ -212,7 +211,7 @@ CapsuleStyle {
 
             anchors.fill: parent
             opacity: on ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
 
             Row {
                 id: prepRow
@@ -268,7 +267,7 @@ CapsuleStyle {
 
             anchors.fill: parent
             opacity: on ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
 
             Row {
                 id: workRow
@@ -332,7 +331,7 @@ CapsuleStyle {
 
             anchors.fill: parent
             opacity: on ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
 
             onOnChanged: {
                 if (on && s.live) {
@@ -345,7 +344,7 @@ CapsuleStyle {
                 id: drawIn
                 PropertyAction { target: donePane; property: "draw"; value: 0 }
                 PauseAnimation { duration: 60 }
-                NumberAnimation { target: donePane; property: "draw"; to: 1; duration: Tokens.motion.rise; easing.type: Easing.OutCubic }
+                NumberAnimation { target: donePane; property: "draw"; to: 1; duration: s.motion.rise; easing.type: Easing.OutCubic }
             }
 
             Row {
@@ -406,7 +405,7 @@ CapsuleStyle {
 
             anchors.fill: parent
             opacity: on ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
 
             Row {
                 id: alertRow

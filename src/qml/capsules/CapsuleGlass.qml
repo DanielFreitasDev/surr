@@ -36,7 +36,6 @@ CapsuleStyle {
 
     designWidth: 330
     designHeight: 60
-    scalesItself: true
 
     // ---- Paleta -----------------------------------------------------------
     /// O vidro. Claro: 91 % de branco (era 87 %; sobre papel de parede escuro
@@ -99,11 +98,11 @@ CapsuleStyle {
         transform: Translate {
             id: nudge
             y: s.shown ? 0 : 8 * s.unit
-            Behavior on y { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
         }
-        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
         Behavior on scale {
-            NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+            NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
         }
 
         // Erro: um "não" curtinho, de lado.
@@ -243,7 +242,7 @@ CapsuleStyle {
                 preferredRendererType: Shape.CurveRenderer
                 scale: s.preparing ? 0.72 : 1
                 Behavior on scale {
-                    NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+                    NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
                 }
                 ShapePath {
                     strokeColor: "transparent"
@@ -328,7 +327,7 @@ CapsuleStyle {
                 preferredRendererType: Shape.CurveRenderer
                 scale: visible ? 1 : 0.6
                 Behavior on scale {
-                    NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+                    NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
                 }
                 // Fio de 1 px físico, no meio do pixel.
                 ShapePath {
@@ -377,7 +376,7 @@ CapsuleStyle {
             // apagadas e o "Preparando…" disputavam a mesma faixa).
             opacity: s.recording ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
 
             Repeater {
                 model: bars.count
@@ -402,7 +401,7 @@ CapsuleStyle {
                     color: Styles.mix(s.mark, s.accentLight, u)
                     Behavior on height {
                         enabled: !s.live || !s.recording
-                        NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic }
                     }
                 }
             }

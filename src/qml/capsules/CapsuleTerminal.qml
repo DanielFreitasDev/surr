@@ -41,7 +41,6 @@ CapsuleStyle {
 
     designWidth: 360
     designHeight: 56
-    scalesItself: true
 
     // ---- Paleta -----------------------------------------------------------
     /// O fundo da tela: o preto esverdeado do CRT, ou o cristal do LCD
@@ -183,10 +182,10 @@ CapsuleStyle {
             origin.y: body.height / 2
             xScale: s.shown ? 1 : 0.86
             yScale: s.shown ? 1 : 0.05
-            Behavior on xScale { NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutCubic } }
-            Behavior on yScale { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+            Behavior on xScale { NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutCubic } }
+            Behavior on yScale { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
         }
-        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
 
         // Brilho do fósforo vazando em volta do vidro, na cor da fase. Gradiente
         // num quadrado que zera no círculo inscrito, achatado na elipse: numa
@@ -246,7 +245,7 @@ CapsuleStyle {
             shadow.size: s.px(Tokens.shadowSize(s.dark, "contact"))
             shadow.yOffset: s.px(Tokens.shadowY(s.dark, "contact"))
             shadow.color: Tokens.shadowColor(s.dark, "contact")
-            Behavior on border.color { ColorAnimation { duration: Tokens.motion.fade } }
+            Behavior on border.color { ColorAnimation { duration: s.motion.fade } }
         }
 
         // LCD: o cristal fica um pouco para dentro da moldura, e a moldura

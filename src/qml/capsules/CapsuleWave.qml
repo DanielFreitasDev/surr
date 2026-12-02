@@ -41,7 +41,6 @@ CapsuleStyle {
 
     designWidth: 380
     designHeight: 64
-    scalesItself: true
 
     // ---- Paleta -----------------------------------------------------------
     // Com a cor "Branco" o matiz vem -1 (cor sem matiz): cai num azul neutro
@@ -68,11 +67,11 @@ CapsuleStyle {
     /// Fora da gravação, as ondas tomam a cor do estado (0 = cores da
     /// cápsula, 1 = tone).
     property real toneMix: s.listening ? 0 : 1
-    Behavior on toneMix { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
+    Behavior on toneMix { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
     /// Pronto, erro e aviso: as ondas assentam na linha.
     readonly property bool settled: s.success || s.error || s.notice
     property real calm: s.settled ? 1 : 0
-    Behavior on calm { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
+    Behavior on calm { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
 
     function blend(a, b, k) {
         return Qt.rgba(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, 1)
@@ -191,11 +190,11 @@ CapsuleStyle {
         transform: Translate {
             id: shake
             y: s.shown ? 0 : 6 * s.unit
-            Behavior on y { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
         }
-        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
         Behavior on scale {
-            NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+            NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
         }
 
         // Erro: um "não" curtinho, de lado.
@@ -367,7 +366,7 @@ CapsuleStyle {
             y: s.px(5)
             height: body.height - s.px(10)
             width: body.width - x - s.px(14) - info.width - s.px(22)
-            Behavior on width { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
 
             Shape {
                 id: waveShape
@@ -525,7 +524,7 @@ CapsuleStyle {
                 visible: s.settled
                 scale: s.settled ? 1 : 0.4
                 Behavior on scale {
-                    NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+                    NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
                 }
                 Shape {
                     anchors.fill: parent

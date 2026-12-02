@@ -39,7 +39,6 @@ CapsuleStyle {
 
     designWidth: 360
     designHeight: 58
-    scalesItself: true
 
     // ---- Paleta -----------------------------------------------------------
     /// Neon é cor saturada e acesa: o azul de "transcrevendo" (#5a9fd4) e o
@@ -146,9 +145,9 @@ CapsuleStyle {
         anchors.fill: parent
         opacity: s.shown ? 1 : 0
         scale: s.shown ? 1 : 0.96
-        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
         Behavior on scale {
-            NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+            NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
         }
 
         // Placa: preta no escuro, o corpo claro dos tokens no claro. Sombra
@@ -286,7 +285,7 @@ CapsuleStyle {
                     width: d
                     height: d
                     opacity: s.working ? s.power * (head ? 1 : 0.9 * Math.pow(1 - index / 16, 1.3)) : 0
-                    Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade } }
+                    Behavior on opacity { NumberAnimation { duration: s.motion.fade } }
                     visible: opacity > 0
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
@@ -464,7 +463,7 @@ CapsuleStyle {
             width: count * slot - (slot - barWidth)
             height: s.even(48)
             opacity: s.recording ? s.power : 0
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade } }
             visible: opacity > 0
 
             // A linha do meio: um fio de luz de 1 px que se apaga nas pontas.
@@ -557,7 +556,7 @@ CapsuleStyle {
         Item {
             id: caption
             x: s.recording ? bars.x + bars.width + s.px(16) : bars.x
-            Behavior on x { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
             width: body.width - x - s.px(30)
             height: body.height
             /// O topo do texto, arredondado: meio pixel borraria as letras.
