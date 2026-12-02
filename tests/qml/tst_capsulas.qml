@@ -180,6 +180,32 @@ Item {
             compare(String(capsule.styleAccent), "#3d3a4f", "o Branco na clara vira grafite")
         }
 
+        // Estilo convertido desenha em pixels inteiros em qualquer escala
+        // (Pequena, Média, Grande e a da galeria), sem ser ampliado pronto.
+        function test_medidasInteiras_data() {
+            return Styles.styles.map(s => ({ tag: s.id, id: s.id }))
+        }
+
+        function test_medidasInteiras(row) {
+            capsule.styleId = row.id
+            capsule.state = 2
+            const item = capsule.styleItem
+            if (!item.scalesItself) {
+                skip("estilo ainda não convertido")
+            }
+            for (const u of [0.62, 0.85, 1, 1.2]) {
+                capsule.unit = u
+                compare(item.unit, u)
+                compare(item.implicitWidth, Math.round(item.designWidth * u), "largura na escala " + u)
+                compare(item.implicitHeight, Math.round(item.designHeight * u), "altura na escala " + u)
+                compare(item.scale, 1, "nada de ampliar o desenho pronto")
+                compare(item.parent.scale, 1, "nem o Loader")
+                verify(item.y === Math.round(item.y), "na grade: y " + item.y)
+            }
+            capsule.unit = Qt.binding(() => capsule.sizeScale)
+            capsule.state = 0
+        }
+
         function test_tonsDeEstadoSaoOsDaJanela() {
             const expected = { 3: Brand.info, 4: Brand.success, 5: Brand.danger, 6: Brand.info,
                                7: Brand.accent, 8: Brand.warning }
