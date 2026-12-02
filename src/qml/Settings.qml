@@ -351,13 +351,12 @@ Item {
                             }
                             contentItem: RowLayout {
                                 spacing: Math.round(Kirigami.Units.gridUnit * 0.6)
-                                Kirigami.Icon {
+                                PageGlyph {
                                     Layout.leftMargin: Math.round(Kirigami.Units.gridUnit * 0.65)
                                     implicitWidth: Kirigami.Units.iconSizes.small
                                     implicitHeight: Kirigami.Units.iconSizes.small
-                                    source: entry.modelData.icon
+                                    name: entry.modelData.icon
                                     color: entry.current ? Brand.accent(root.dark) : Brand.text2(root.dark)
-                                    isMask: true
                                     Behavior on color {
                                         ColorAnimation { duration: Kirigami.Units.longDuration }
                                     }
