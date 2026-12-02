@@ -3,7 +3,9 @@
 Scripts e dados brutos da campanha que escolheu os modelos sugeridos na página
 Pós-processamento: 21 modelos locais, na GPU e na CPU, pelo Ollama e pelo
 llama.cpp (2026-12-01), mais o Claude Haiku 5.5 na nuvem para comparar
-(2026-12-02). Tudo passa pelo caminho do surr (`surr-probe-llm`: perfil,
+(2026-12-02) e o Gemma 4 E2B ajustado para o surr
+([`tools/ajuste-fino/`](../ajuste-fino/README.md), medido pelo `final.sh` de
+lá com os scripts daqui, em 2026-12-02). Tudo passa pelo caminho do surr (`surr-probe-llm`: perfil,
 prompt Ditado natural, limpeza do raciocínio, guarda de tamanho). Como o
 daemon, a sonda manda ao modelo a grafia fixa e as Substituições de cada
 caso, e avalia a resposta dele. Fica de fora só a troca direta, que o daemon
@@ -30,6 +32,7 @@ Cada configuração tem um rótulo: `<hardware>-<servidor>[-ajuste]-<modelo>`.
 | `pos-` | o conjunto de 26 casos |
 | `nuvem-` | modelo de nuvem (`nuvem.sh`) |
 | `longo-`, `frio-` | ditado de ~5 min; primeiro ditado na CPU com o modelo fora da memória |
+| `surr-ditado-e2b` | o Gemma 4 E2B ajustado (`surr-ditado:e2b` no Ollama), pelo `tools/ajuste-fino/final.sh` |
 
 | Arquivo | Conteúdo |
 |---|---|
@@ -39,7 +42,7 @@ Cada configuração tem um rótulo: `<hardware>-<servidor>[-ajuste]-<modelo>`.
 | `longo-*.txt`, `frio-*.txt` | os testes de ditado longo e de carga fria |
 | `memoria.txt` | memória de vídeo e RAM real (RSS) de cada modelo |
 | `ollama-0123-*.txt` | o HTTP 400 do Ollama 0.12.3 e o surr depois da correção |
-| `*.log` | logs dos servidores de teste (Ollama e `llama-server`) |
+| `*.log` | logs dos servidores de teste (Ollama e `llama-server`); o do segundo Ollama na medição do E2B ajustado é o `ollama-cpu-surr-ditado-e2b.log` |
 
 Nos resultados, `tools/bancada-llm`, `<repo>` e `~/` substituem os caminhos da
 máquina, e `GPU-<id>` substitui o identificador da placa. As linhas

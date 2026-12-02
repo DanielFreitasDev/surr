@@ -549,6 +549,34 @@ Os scripts e os dados brutos de cada caso estão em
 [`tools/bancada-llm/`](tools/bancada-llm/README.md). A máquina usada, peça
 por peça, está na [§20 dos achados](docs/ACHADOS-DO-AMBIENTE.md).
 
+### 🔬 Um modelo pequeno treinado para o surr (experimento)
+
+Em 02/12/2026, o Gemma 4 E2B (Apache 2.0) passou por um ajuste fino para o
+prompt **Ditado natural**, numa RTX 3060. Os textos de treino vieram do
+gemma4:12b, e as falas, de um programa que desfaz a escrita. Nenhum texto do
+Claude entrou no treino.
+
+| Modelo | Casos certos (53) | Teste cego (50) | Com placa de vídeo | Só processador | Memória |
+|---|---|---|---|---|---|
+| E2B ajustado (`surr-ditado:e2b`) | 52 | 45 | 0,17 s | 1,0 s | 1,6 GB de vídeo ou 3,5 GB de RAM |
+| `gemma4:12b-it-qat` | 52 | 45 | 0,9 s | 5,6 s | 7,6 GB de vídeo ou 8,2 GB de RAM |
+| `nemotron-3.5-bolt:e4b` | 49 | - | 0,2 s | 2,4 s | 6,2 GB de vídeo ou 8,1 GB de RAM |
+| Claude Haiku 5.5 (nuvem) | 53 | 46 | 0,6 s | - | - |
+
+O teste cego tem 50 casos novos que ninguém olhou antes da medição final.
+Nele, o E2B ajustado empata com o gemma4:12b usando um quinto da memória, e
+fica um caso atrás do Haiku 5.5. No processador, responde em 1 s e carrega a
+frio em 13 s, dentro do prazo de 30 s.
+
+Ainda é um experimento:
+
+- o arquivo (3,3 GB) não é distribuído;
+- dois dos cinco erros no teste cego apagam um trecho do texto;
+- no processador, 5 minutos de fala levam 67 s (aumente o prazo).
+
+O processo inteiro (dados, treino, teste, números) e como recriar o modelo
+estão em [`tools/ajuste-fino/`](tools/ajuste-fino/README.md).
+
 ---
 
 ## 🎛️ Mais controles

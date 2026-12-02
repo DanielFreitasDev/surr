@@ -1,0 +1,3 @@
+# Logs do llama-server: trazem caminhos da máquina e nada que as saídas
+# da sonda (out/*.txt) não mostrem.
+out/llama-*.log

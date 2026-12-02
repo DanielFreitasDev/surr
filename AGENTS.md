@@ -80,6 +80,13 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   dados brutos: `tools/bancada-llm/README.md`; a máquina, na ACHADOS §20.
   Trocou a sugestão? `modelHint` do perfil, README e
   `docs/learning/performance-llm-local-no-pos-processamento.md` mudam juntos.
+- Ajuste fino do LLM do pós-processamento (Gemma 4 E2B: dados, treino na RTX
+  3060, GGUF para o Ollama, medição): `tools/ajuste-fino/README.md`
+  (verificado em 2026-12-02). Ambiente, dados e modelos ficam fora do git, em
+  `~/.local/share/surr-ajuste-fino/`; o treino tira o gemma4:12b da placa.
+  Nenhum texto do Claude entra nos dados
+  (`docs/learning/decision-ajuste-fino-sem-dados-do-claude.md`), e o
+  `tools/eval/ditado-teste.json` só se mede no candidato final, uma vez.
 - Nunca use `pgrep -f`/`pkill -f`: casam o próprio shell e o matam. Use
   `pgrep -x surr` e mate por PID. Dois processos `surr` é normal (daemon + janela).
 
