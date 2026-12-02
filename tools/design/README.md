@@ -106,6 +106,22 @@ python3 -I tools/design/folha.py folha.png a.png b.png -- c.png d.png \
 Junta capturas lado a lado, com o nome de cada uma. `--recorte auto` corta o
 laboratório de componentes em volta do controle; `--` começa outra linha.
 
+## tst_contraste.qml — o contraste de cada estilo da cápsula
+
+```sh
+cd build-design/x && QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
+    -input ../../tools/capsulas/tst_contraste.qml [Contraste::test_estilo:terminal]
+```
+
+Cada estilo × tema (claro, escuro) × papel de parede (o escuro e o claro do
+laboratório, preto e branco puros) × fase com texto. A cor do texto é a
+declarada (com a opacidade); o fundo é o desenhado de verdade atrás das
+letras, fileira por fileira (vidro sobre o papel de parede e listras do
+Terminal incluídos). Texto pede 4,5:1; sinal de 1 ou 2 caracteres (✓, i),
+3:1. Cada medida sai numa linha `CONTRASTE` (estilo, tema, fundo, fase, o
+tamanho do texto, as duas cores e a razão); a reprovação salva a cena em PNG.
+~3 min por renderizador; com GPU, dentro do `xvfb-run` como o laboratório.
+
 ## tst_componentes_lab.qml — os estados de cada componente
 
 ```sh
