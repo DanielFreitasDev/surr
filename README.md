@@ -353,8 +353,8 @@ onde parou e é conferido pelo SHA-256 antes de ser usado. Os arquivos ficam em
 
 | Modelo | Tamanho | Idiomas | Licença | Erro em pt-BR (média*) | Melhor em |
 |---|---|---|---|---|---|
-| Whisper Large v3 Turbo (Q8_0) — **padrão** | 845 MB | 100 | Apache 2.0 | 13,51% | placa de vídeo |
-| Whisper Large v3 Turbo (Q5_K_M) | 591 MB | 100 | Apache 2.0 | 13,53% | pouco disco |
+| Whisper Large v3 Turbo (Q8_0) — **padrão** | 845 MB | 100 | MIT | 13,51% | placa de vídeo |
+| Whisper Large v3 Turbo (Q5_K_M) | 591 MB | 100 | MIT | 13,53% | pouco disco |
 | Parakeet Ultra (Q8_0) | 706 MB | 25 | CC-BY 4.0 | 12,95% | **processador** (e GPU) |
 | Parakeet TDT 0.6B v3 (Q8_0) | 705 MB | 25 | CC-BY 4.0 | 13,64% | processador |
 | Qwen3-ASR 1.7B (Q8_0) | 2,0 GB | 30 | Apache 2.0 | 13,64% | placa de vídeo |
