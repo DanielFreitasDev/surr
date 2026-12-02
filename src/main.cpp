@@ -116,13 +116,17 @@ struct CliOptions {
     QCommandLineOption capsulePosition{QStringLiteral("capsule-position"),
                                        i18n("Com --preview: posição da cápsula (bottom ou top)."),
                                        QStringLiteral("posição")};
+    QCommandLineOption capsuleTheme{QStringLiteral("capsule-theme"),
+                                    i18n("Com --preview: tema da cápsula (auto, light ou dark)."),
+                                    QStringLiteral("tema")};
 
     void addTo(QCommandLineParser &p)
     {
         for (QCommandLineOption *o : {&start, &stop, &toggle, &cancel, &status,
                                       &postProcess, &history, &transcribe, &output, &format, &provider,
                                       &model, &language, &instance, &noPortal, &page,
-                                      &capsuleStyle, &capsuleColor, &capsuleSize, &capsulePosition}) {
+                                      &capsuleStyle, &capsuleColor, &capsuleSize, &capsulePosition,
+                                      &capsuleTheme}) {
             p.addOption(*o);
         }
     }
@@ -313,9 +317,27 @@ int main(int argc, char **argv)
     }
 #endif
 
+    // Nome e domínio definitivos ANTES do QApplication. O tema do Plasma nasce
+    // com ele e abre a configuração principal do aplicativo (o kdeglobals vem
+    // por baixo) pelo nome que o aplicativo tem nessa hora: sem isto, o do
+    // argv[0], "surr". Mais abaixo o nome vira "Surr", e o Kirigami passava a
+    // ler as cores de outra configuração, que o tema do Plasma não relê quando
+    // o esquema de cores muda. Com a janela aberta, a paleta do sistema
+    // trocava e o Kirigami.Theme não: a janela ficava no tema antigo até ser
+    // reaberta. Reproduzido num programa mínimo e medido no KWin aninhado em
+    // 2026-12-02 (docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md).
+    // As linhas depois do KAboutData continuam: ele reescreve os dois.
+    QCoreApplication::setOrganizationDomain(QStringLiteral("cepify.com.br"));
+    QCoreApplication::setApplicationName(QStringLiteral("Surr"));
     QApplication app(argc, argv);
     QApplication::setDesktopFileName(QStringLiteral(SURR_APP_ID));
-    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("audio-input-microphone")));
+    // O ícone das janelas é o do aplicativo, o mesmo do menu: o Qt o manda ao
+    // KWin (xdg-toplevel-icon), que o mostra na barra de tarefas e no Alt+Tab.
+    // Era o audio-input-microphone do Breeze, que a 32 px é um microfone de
+    // estúdio colorido, outro desenho (medido no KWin aninhado em 2026-12-02).
+    // Sem o ícone instalado (build de desenvolvimento), fica o do Breeze.
+    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral(SURR_APP_ID),
+                                                 QIcon::fromTheme(QStringLiteral("audio-input-microphone"))));
     // Fechar a janela de configurações não pode encerrar o processo daemon.
     QApplication::setQuitOnLastWindowClosed(false);
 
@@ -370,6 +392,7 @@ int main(int argc, char **argv)
             look.color = settings.capsuleColor();
             look.size = settings.capsuleSize();
             look.position = settings.capsulePosition();
+            look.theme = settings.capsuleTheme();
             if (parser.isSet(cli.capsuleStyle)) {
                 look.style = parser.value(cli.capsuleStyle);
             }
@@ -381,6 +404,9 @@ int main(int argc, char **argv)
             }
             if (parser.isSet(cli.capsulePosition)) {
                 look.position = parser.value(cli.capsulePosition);
+            }
+            if (parser.isSet(cli.capsuleTheme)) {
+                look.theme = parser.value(cli.capsuleTheme);
             }
             overlay->setAppearance(look);
         }

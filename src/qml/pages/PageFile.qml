@@ -94,7 +94,7 @@ SurrPage {
                     implicitWidth: Kirigami.Units.iconSizes.smallMedium
                     implicitHeight: Kirigami.Units.iconSizes.smallMedium
                     source: page.chosenUrl !== "" ? "document-open-symbolic" : "cloud-upload-symbolic"
-                    color: "#ffffff"
+                    color: Brand.onAccent
                     isMask: true
                 }
                 transform: Translate {
@@ -189,6 +189,7 @@ SurrPage {
                             text: Math.round(fileJob.fraction * 100) + "%"
                             color: Brand.text2(page.dark)
                             font.bold: true
+                            font.features: Brand.tabular
                         }
                     }
                     ProgressLine {

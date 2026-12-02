@@ -114,6 +114,22 @@ qualquer camadas && prova camadas-store c_camadas "surr_store usando QGuiApplica
 qualquer log-limpo && prova log-limpo c_log_limpo "texto final do histórico num log" \
     'printf "\nvoid plantado(const surr::HistoryEntry &e) { qCInfo(SURR_STORE) << e.finalText; }\n" >> src/store/HistoryStore.cpp' \
     'git checkout -- src/store/HistoryStore.cpp'
+qualquer cores && prova cores c_cores "cor hexadecimal solta num componente" \
+    'sed -i "0,/^    id: card$/s//    id: card\n    property color plantada: \"#123456\"/" src/qml/components/Card.qml' \
+    'git checkout -- src/qml/components/Card.qml'
+qualquer cores && prova cores-rgba c_cores "Qt.rgba solto numa página" \
+    'sed -i "0,/^    id: page$/s//    id: page\n    property color plantada: Qt.rgba(1, 0, 0, 1)/" src/qml/pages/PageApp.qml' \
+    'git checkout -- src/qml/pages/PageApp.qml'
+
+qualquer nome-do-app && prova nome-do-app c_nome_do_app "nome e domínio definidos só depois do QApplication" \
+    'awk "/^    QApplication app\\(argc, argv\\);/{vista=1} !(!vista && /^    QCoreApplication::set(ApplicationName|OrganizationDomain)\\(/)" src/main.cpp > "$TMP/main.cpp" && cp "$TMP/main.cpp" src/main.cpp' \
+    'git checkout -- src/main.cpp'
+qualquer icone && prova icone c_icone "SVG do ícone de 22 px editado à mão, fora da grade" \
+    'sed -i "s/<rect x=\"9\" y=\"5\" width=\"4\"/<rect x=\"8.5\" y=\"5\" width=\"4\"/" data/icons/22x22/br.com.cepify.Surr.svg' \
+    'git checkout -- data/icons'
+qualquer instala && prova instala-icones c_instala "ícones por tamanho fora da instalação" \
+    'sed -i "/^foreach(_surr_icon_size/,/^endforeach()/d" data/CMakeLists.txt && rm -f "$PREFIXO"/share/icons/hicolor/*x*/apps/br.com.cepify.Surr.svg && compilar' \
+    'git checkout -- data/CMakeLists.txt && compilar'
 
 echo
 echo "| Check | Defeito plantado | rc no real | rc com o defeito | rc desfeito | sabe ficar vermelho |"

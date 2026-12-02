@@ -1,12 +1,14 @@
 import QtQuick
 import QtQuick.Shapes
+import org.kde.kirigami as Kirigami
+import "CapsuleTokens.js" as Tokens
 
 /*
  * Onda: ondas que respiram com a sua voz, no espírito dos assistentes de voz
- * de hoje. Quatro ondas translúcidas se sobrepõem numa pílula escura, cada
- * uma com frequência, fase e velocidade próprias, em cores nascidas da cor
- * da cápsula (ela, uma versão mais clara e as duas vizinhas no círculo de
- * cores). Elas se encontram nas pontas e crescem no meio, onde a voz está.
+ * de hoje. Quatro ondas translúcidas se sobrepõem numa pílula, cada uma com
+ * frequência, fase e velocidade próprias, em cores nascidas da cor da cápsula
+ * (ela, uma variação dela e as duas vizinhas no círculo de cores). Elas se
+ * encontram nas pontas e crescem no meio, onde a voz está.
  *
  * Cada onda é uma corrente de "lentes": a curva de cima vai, o espelho dela
  * volta, e o polígono fecha nos cruzamentos com a linha do meio. Com fases
@@ -16,7 +18,20 @@ import QtQuick.Shapes
  * Fases: preparando, as ondas quase paradas, respirando; gravando, a
  * amplitude segue o nível suavizado (sobe rápido, desce devagar); trabalhando,
  * ondas baixas e calmas na cor do estado; pronto, erro e aviso, as ondas
- * assentam numa linha luminosa na cor do estado e o texto fala.
+ * assentam numa linha na cor do estado e o texto fala.
+ *
+ * Escura: a pílula azul-noite de sempre, com as ondas acesas por dentro (a
+ * crista mais clara, o meio translúcido, como vidro). Clara: pílula branca
+ * opaca, e as ondas em tons mais profundos da mesma família: as
+ * vizinhas passam pela regra da cápsula clara (CapsuleTokens.adapt: mesmo
+ * matiz, luminosidade até 3,2:1 sobre o branco), a variação de trás é a cor
+ * escurecida em vez de clareada, e a crista é a própria cor, não uma mais
+ * clara. Clarear no branco faria pastel lavado; no claro, o brilho vira cor.
+ * Halo e luz interna ficam mais leves: no claro, brilho forte é névoa.
+ *
+ * Grade de pixels: toda medida passa por px(). As curvas das ondas são
+ * contínuas (elas se mexem a cada quadro, e pontos na grade fariam a curva
+ * tremer); a linha assentada e o texto ficam na grade.
  *
  * Tudo é forma e gradiente (QtQuick.Shapes): o renderizador por software
  * desenha igual, sem MultiEffect. Um FrameAnimation só move o relógio e o
@@ -25,39 +40,66 @@ import QtQuick.Shapes
 CapsuleStyle {
     id: s
 
-    implicitWidth: 380
-    implicitHeight: 64
+    designWidth: 380
+    designHeight: 64
 
     // ---- Paleta -----------------------------------------------------------
     // Com a cor "Branco" o matiz vem -1 (cor sem matiz): cai num azul neutro
-    // e a saturação zera, para as vizinhas também saírem brancas.
+    // e a saturação zera, para as vizinhas também saírem brancas (no claro, o
+    // Branco já chega grafite, e as vizinhas saem grafite também).
     readonly property real hue: s.accent.hslHue < 0 ? 0.62 : s.accent.hslHue
     readonly property real sat: s.accent.hslSaturation < 0.12 ? 0 : Math.max(0.8, s.accent.hslSaturation)
     readonly property real lum: Math.max(0.6, Math.min(0.68, s.accent.hslLightness))
     // Vizinhas a ±0,11 de volta: perto de 0,07 as quatro se fundiam num
     // cinza-azulado; aqui a sobreposição ainda lê como uma família só.
+    // A de índice 1 é a variação de trás: mais clara no escuro (luz), mais
+    // profunda no claro (tinta); clarear sobre o branco a apagaria.
     readonly property var baseColors: [
         s.accent,
-        Qt.lighter(s.accent, 1.3),
-        Qt.hsla((s.hue + 0.11) % 1, s.sat, s.lum, 1),
-        Qt.hsla((s.hue + 0.89) % 1, s.sat, s.lum, 1)
+        s.dark ? Qt.lighter(s.accent, 1.3) : Qt.darker(s.accent, 1.3),
+        s.onBody(Qt.hsla((s.hue + 0.11) % 1, s.sat, s.lum, 1)),
+        s.onBody(Qt.hsla((s.hue + 0.89) % 1, s.sat, s.lum, 1))
     ]
+    /// Uma cor derivada que precisa ler sobre o corpo: no escuro, a de hoje;
+    /// no claro, a regra da cápsula clara.
+    function onBody(c) {
+        return s.dark ? c : Qt.color(Tokens.adapt(c, false))
+    }
     /// Fora da gravação, as ondas tomam a cor do estado (0 = cores da
     /// cápsula, 1 = tone).
     property real toneMix: s.listening ? 0 : 1
-    Behavior on toneMix { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-    /// Pronto, erro e aviso: as ondas assentam na linha luminosa.
+    Behavior on toneMix { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
+    /// Pronto, erro e aviso: as ondas assentam na linha.
     readonly property bool settled: s.success || s.error || s.notice
     property real calm: s.settled ? 1 : 0
-    Behavior on calm { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+    Behavior on calm { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
 
     function blend(a, b, k) {
         return Qt.rgba(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, 1)
     }
+    /// A variação de trás, na cor do estado.
+    readonly property color toneAlt: s.dark ? Qt.lighter(s.tone, 1.3) : Qt.darker(s.tone, 1.3)
     function waveColor(i) {
-        return s.blend(s.baseColors[i], i === 1 ? Qt.lighter(s.tone, 1.3) : s.tone, s.toneMix)
+        return s.blend(s.baseColors[i], i === 1 ? s.toneAlt : s.tone, s.toneMix)
     }
     readonly property color glowColor: s.blend(s.accent, s.tone, s.toneMix)
+
+    /// A crista de cada onda: no escuro, a cor clareada e quase opaca (a luz
+    /// pega na borda da lente); no claro, a própria cor, mais opaca.
+    function crest(i) {
+        const c = s.waveColor(i)
+        const a = s.waves[i].a
+        return s.dark ? Qt.alpha(Qt.lighter(c, 1.35), Math.min(1, a + 0.3)) : Qt.alpha(c, Math.min(1, a + 0.38))
+    }
+    /// O miolo da lente, translúcido: as sobreposições continuam lendo.
+    function core(i) {
+        return Qt.alpha(s.waveColor(i), s.waves[i].a * (s.dark ? 0.45 : 0.5))
+    }
+
+    /// A marca do selo: escura sobre os tons claros do tema escuro (e sobre
+    /// o âmbar do aviso no claro), branca sobre os tons profundos do claro
+    /// (Tokens.onTone).
+    readonly property color markInk: Tokens.onTone(s.dark, s.tone)
 
     // ---- Tempo, fase e nível suavizado --------------------------------------
     property real t: 0
@@ -114,13 +156,14 @@ CapsuleStyle {
     readonly property int points: 60
 
     /// Os pontos de uma onda: a curva de cima e, de volta, o espelho dela.
+    /// Coordenadas contínuas: a curva se mexe a cada quadro.
     function lens(i, w, h, time, phase, amplitude) {
         const wave = s.waves[i]
         const mid = h / 2
         // Na voz cheia a lente do meio chega perto da borda da pílula (o
         // envelope quase nunca casa o pico com a crista do seno: medido no
         // quadro parado, a onda usava só metade da altura com mid − 2).
-        const a = (mid + 2) * amplitude * wave.w
+        const a = (mid + 2 * s.unit) * amplitude * wave.w
         // O "corpo" da onda passeia devagar: a parte mais alta não fica
         // sempre no meio, e cada onda passeia num ritmo.
         const centre = 0.5 + 0.2 * Math.sin(time * (0.33 + 0.11 * i) + i * 1.7)
@@ -148,18 +191,20 @@ CapsuleStyle {
         scale: s.shown ? 1 : 0.9
         transform: Translate {
             id: shake
-            y: s.shown ? 0 : 6
-            Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            y: s.shown ? 0 : 6 * s.unit
+            Behavior on y { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
         }
-        Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
+        Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on scale {
+            NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+        }
 
         // Erro: um "não" curtinho, de lado.
         SequentialAnimation {
             id: nope
-            NumberAnimation { target: shake; property: "x"; to: -5; duration: 55 }
-            NumberAnimation { target: shake; property: "x"; to: 4; duration: 70 }
-            NumberAnimation { target: shake; property: "x"; to: -2; duration: 70 }
+            NumberAnimation { target: shake; property: "x"; to: -5 * s.unit; duration: 55 }
+            NumberAnimation { target: shake; property: "x"; to: 4 * s.unit; duration: 70 }
+            NumberAnimation { target: shake; property: "x"; to: -2 * s.unit; duration: 70 }
             NumberAnimation { target: shake; property: "x"; to: 0; duration: 80 }
         }
         Connections {
@@ -175,10 +220,11 @@ CapsuleStyle {
         // gradiente zera exatamente no círculo de um quadrado, achatado depois
         // na elipse (num retângulo achatado ele acabaria antes de zerar e a
         // borda apareceria reta). Passa 18 px em cima e embaixo: some dentro
-        // da folga de 24 px da janela.
+        // da folga de 24 px da janela. No claro, metade: luz sobre o branco
+        // vira mancha.
         Shape {
             id: halo
-            readonly property real d: 200
+            readonly property real d: s.px(200)
             anchors.centerIn: parent
             width: d
             height: d
@@ -192,8 +238,8 @@ CapsuleStyle {
                     focalX: centerX
                     focalY: centerY
                     centerRadius: halo.d / 2
-                    GradientStop { position: 0; color: Qt.alpha(s.glowColor, 0.42) }
-                    GradientStop { position: 0.6; color: Qt.alpha(s.glowColor, 0.16) }
+                    GradientStop { position: 0; color: Qt.alpha(s.glowColor, s.dark ? 0.42 : 0.22) }
+                    GradientStop { position: 0.6; color: Qt.alpha(s.glowColor, s.dark ? 0.16 : 0.07) }
                     GradientStop { position: 1; color: Qt.alpha(s.glowColor, 0) }
                 }
                 PathRectangle { width: halo.d; height: halo.d }
@@ -201,35 +247,41 @@ CapsuleStyle {
             transform: Scale {
                 origin.x: halo.d / 2
                 origin.y: halo.d / 2
-                xScale: (body.width + 56) / halo.d
-                yScale: (body.height + 36) / halo.d
+                xScale: (body.width + s.px(56)) / halo.d
+                yScale: (body.height + s.px(36)) / halo.d
             }
         }
 
-        // Sombra curta, para descolar do papel de parede claro.
-        Shape {
+        // Sombra em duas camadas, uma luz só, de cima, como a da Clássica e
+        // a da Ilha: a ambiente (larga e leve) e a de contato (curta e
+        // firme), com os valores e a cor de CapsuleTokens. Corpo
+        // transparente: a pílula deixa passar um pouco do que está atrás, e
+        // um corpo opaco por baixo trocaria esse fundo pela cor dele. Antes,
+        // uma faixa com gradiente só vertical e lados retos, que se lia como
+        // uma laje sob a pílula (revisão "olho fresco" da 0.7). Só existe com
+        // GPU; no software, a borda separa a cápsula do papel de parede.
+        Kirigami.ShadowedRectangle {
             anchors.fill: parent
-            anchors.topMargin: 6
-            anchors.bottomMargin: -9
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeColor: "transparent"
-                fillGradient: LinearGradient {
-                    x1: 0
-                    y1: 0
-                    x2: 0
-                    y2: body.height + 3
-                    GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0) }
-                    GradientStop { position: 0.8; color: Qt.rgba(0, 0, 0, 0.3) }
-                    GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0) }
-                }
-                PathRectangle { width: body.width - 24; height: body.height + 3; radius: (body.height + 3) / 2 }
-            }
+            radius: height / 2
+            color: "transparent"
+            shadow.size: s.px(Tokens.shadowSize(s.dark, "ambient"))
+            shadow.yOffset: s.px(Tokens.shadowY(s.dark, "ambient"))
+            shadow.color: Tokens.shadowColor(s.dark, "ambient")
+        }
+        Kirigami.ShadowedRectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: "transparent"
+            shadow.size: s.px(Tokens.shadowSize(s.dark, "contact"))
+            shadow.yOffset: s.px(Tokens.shadowY(s.dark, "contact"))
+            shadow.color: Tokens.shadowColor(s.dark, "contact")
         }
 
-        // Pílula: azul-noite translúcida, mais clara em cima.
+        // Pílula: azul-noite translúcida no escuro, mais clara em cima. No
+        // claro, opaca, do branco em cima ao corpo claro dos tokens embaixo:
+        // as cores das ondas são adaptadas para 3,2:1 sobre esse corpo, e com
+        // 0,97 de opacidade e o fundo em #f3f2fc o acento caía a 2,89:1 sobre
+        // papel de parede escuro (medido com tools/design/medir.py).
         Shape {
             id: pill
             anchors.fill: parent
@@ -241,18 +293,19 @@ CapsuleStyle {
                     y1: 0
                     x2: 0
                     y2: pill.height
-                    GradientStop { position: 0; color: Qt.rgba(0.10, 0.11, 0.17, 0.9) }
-                    GradientStop { position: 1; color: Qt.rgba(0.04, 0.05, 0.09, 0.92) }
+                    GradientStop { position: 0; color: s.dark ? Qt.rgba(0.10, 0.11, 0.17, 0.9) : "#ffffff" }
+                    GradientStop { position: 1; color: s.dark ? Qt.rgba(0.04, 0.05, 0.09, 0.92) : Tokens.body(false) }
                 }
                 PathRectangle { width: pill.width; height: pill.height; radius: pill.height / 2 }
             }
         }
 
-        // Brilho interno atrás das ondas: na cor delas, mais forte com a voz.
-        // Fica dentro da pílula (a elipse cabe na altura útil).
+        // Luz interna atrás das ondas: na cor delas, mais forte com a voz.
+        // Fica dentro da pílula (a elipse cabe na altura útil). No claro é um
+        // tingido leve, não névoa: quem dá a cor são as ondas.
         Shape {
             id: inner
-            readonly property real d: 100
+            readonly property real d: s.px(100)
             x: field.x + field.width / 2 - d / 2
             y: body.height / 2 - d / 2
             width: d
@@ -267,8 +320,8 @@ CapsuleStyle {
                     focalX: centerX
                     focalY: centerY
                     centerRadius: inner.d / 2
-                    GradientStop { position: 0; color: Qt.alpha(s.glowColor, 0.38) }
-                    GradientStop { position: 0.5; color: Qt.alpha(s.glowColor, 0.14) }
+                    GradientStop { position: 0; color: Qt.alpha(s.glowColor, s.dark ? 0.38 : 0.14) }
+                    GradientStop { position: 0.5; color: Qt.alpha(s.glowColor, s.dark ? 0.14 : 0.05) }
                     GradientStop { position: 1; color: Qt.alpha(s.glowColor, 0) }
                 }
                 PathRectangle { width: inner.d; height: inner.d }
@@ -276,13 +329,15 @@ CapsuleStyle {
             transform: Scale {
                 origin.x: inner.d / 2
                 origin.y: inner.d / 2
-                xScale: (field.width + 24) / inner.d
-                yScale: (body.height - 10) / inner.d
+                xScale: (field.width + s.px(24)) / inner.d
+                yScale: (body.height - s.px(10)) / inner.d
             }
         }
 
-        // Fio de luz na borda: claro em cima, quase some embaixo (anel pela
-        // regra par-ímpar entre dois retângulos arredondados).
+        // Fio de borda (anel de 1 px físico, regra par-ímpar entre dois
+        // retângulos arredondados). Escuro: luz em cima, que quase some
+        // embaixo. Claro: um fio de tinta que separa a pílula de um papel de
+        // parede branco mesmo sem sombra, na cor das ondas embaixo.
         Shape {
             id: rim
             anchors.fill: parent
@@ -295,9 +350,9 @@ CapsuleStyle {
                     y1: 0
                     x2: 0
                     y2: rim.height
-                    GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.2) }
-                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.06) }
-                    GradientStop { position: 1; color: Qt.alpha(s.glowColor, 0.22) }
+                    GradientStop { position: 0; color: s.dark ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(0.106, 0.086, 0.251, 0.12) }
+                    GradientStop { position: 0.5; color: s.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0.106, 0.086, 0.251, 0.1) }
+                    GradientStop { position: 1; color: Qt.alpha(s.glowColor, s.dark ? 0.22 : 0.4) }
                 }
                 PathRectangle { width: rim.width; height: rim.height; radius: rim.height / 2 }
                 PathRectangle { x: 1; y: 1; width: rim.width - 2; height: rim.height - 2; radius: (rim.height - 2) / 2 }
@@ -309,11 +364,11 @@ CapsuleStyle {
         // encolhem e o texto ganha o espaço.
         Item {
             id: field
-            x: 22
-            y: 5
-            height: body.height - 10
-            width: body.width - x - 14 - info.width - 22
-            Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+            x: s.px(22)
+            y: s.px(5)
+            height: body.height - s.px(10)
+            width: body.width - x - s.px(14) - info.width - s.px(22)
+            Behavior on width { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
 
             Shape {
                 id: waveShape
@@ -323,12 +378,13 @@ CapsuleStyle {
                 opacity: 1 - 0.85 * s.calm
                 visible: opacity > 0.01
 
-                // Da de trás para a da frente: a mais clara atrás (na frente ela
-                // lavava as outras num cinza), a cor da cápsula por cima.
-                // Sem contorno: nas pontas os oito contornos se empilhavam na
-                // linha do meio e viravam um arame branco até a borda. O volume
-                // vem do gradiente vertical: a lente acende onde é mais alta e
-                // fica translúcida no meio, como vidro.
+                // Da de trás para a da frente: a variação (índice 1) atrás
+                // (na frente, a mais clara lavava as outras num cinza), a cor
+                // da cápsula por cima. Sem contorno: nas pontas os oito
+                // contornos se empilhavam na linha do meio e viravam um arame
+                // branco até a borda. O volume vem do gradiente vertical: a
+                // lente acende (ou, no claro, ganha tinta) onde é mais alta e
+                // fica translúcida no meio.
                 ShapePath {
                     strokeColor: "transparent"
                     fillGradient: LinearGradient {
@@ -336,9 +392,9 @@ CapsuleStyle {
                         y1: 0
                         x2: 0
                         y2: field.height
-                        GradientStop { position: 0.08; color: Qt.alpha(Qt.lighter(s.waveColor(1), 1.35), Math.min(1, s.waves[1].a + 0.3)) }
-                        GradientStop { position: 0.5; color: Qt.alpha(s.waveColor(1), s.waves[1].a * 0.45) }
-                        GradientStop { position: 0.92; color: Qt.alpha(Qt.lighter(s.waveColor(1), 1.35), Math.min(1, s.waves[1].a + 0.3)) }
+                        GradientStop { position: 0.08; color: s.crest(1) }
+                        GradientStop { position: 0.5; color: s.core(1) }
+                        GradientStop { position: 0.92; color: s.crest(1) }
                     }
                     PathPolyline { path: s.lens(1, field.width, field.height, s.shownT, s.shownPh, s.shownAmp) }
                 }
@@ -349,9 +405,9 @@ CapsuleStyle {
                         y1: 0
                         x2: 0
                         y2: field.height
-                        GradientStop { position: 0.08; color: Qt.alpha(Qt.lighter(s.waveColor(3), 1.35), Math.min(1, s.waves[3].a + 0.3)) }
-                        GradientStop { position: 0.5; color: Qt.alpha(s.waveColor(3), s.waves[3].a * 0.45) }
-                        GradientStop { position: 0.92; color: Qt.alpha(Qt.lighter(s.waveColor(3), 1.35), Math.min(1, s.waves[3].a + 0.3)) }
+                        GradientStop { position: 0.08; color: s.crest(3) }
+                        GradientStop { position: 0.5; color: s.core(3) }
+                        GradientStop { position: 0.92; color: s.crest(3) }
                     }
                     PathPolyline { path: s.lens(3, field.width, field.height, s.shownT, s.shownPh, s.shownAmp) }
                 }
@@ -362,9 +418,9 @@ CapsuleStyle {
                         y1: 0
                         x2: 0
                         y2: field.height
-                        GradientStop { position: 0.08; color: Qt.alpha(Qt.lighter(s.waveColor(2), 1.35), Math.min(1, s.waves[2].a + 0.3)) }
-                        GradientStop { position: 0.5; color: Qt.alpha(s.waveColor(2), s.waves[2].a * 0.45) }
-                        GradientStop { position: 0.92; color: Qt.alpha(Qt.lighter(s.waveColor(2), 1.35), Math.min(1, s.waves[2].a + 0.3)) }
+                        GradientStop { position: 0.08; color: s.crest(2) }
+                        GradientStop { position: 0.5; color: s.core(2) }
+                        GradientStop { position: 0.92; color: s.crest(2) }
                     }
                     PathPolyline { path: s.lens(2, field.width, field.height, s.shownT, s.shownPh, s.shownAmp) }
                 }
@@ -375,44 +431,49 @@ CapsuleStyle {
                         y1: 0
                         x2: 0
                         y2: field.height
-                        GradientStop { position: 0.08; color: Qt.alpha(Qt.lighter(s.waveColor(0), 1.35), Math.min(1, s.waves[0].a + 0.3)) }
-                        GradientStop { position: 0.5; color: Qt.alpha(s.waveColor(0), s.waves[0].a * 0.45) }
-                        GradientStop { position: 0.92; color: Qt.alpha(Qt.lighter(s.waveColor(0), 1.35), Math.min(1, s.waves[0].a + 0.3)) }
+                        GradientStop { position: 0.08; color: s.crest(0) }
+                        GradientStop { position: 0.5; color: s.core(0) }
+                        GradientStop { position: 0.92; color: s.crest(0) }
                     }
                     PathPolyline { path: s.lens(0, field.width, field.height, s.shownT, s.shownPh, s.shownAmp) }
                 }
             }
 
             // A linha do meio: um fio discreto que costura as ondas enquanto
-            // grava; assentando, vira a linha luminosa na cor do estado.
+            // grava; assentando, vira a linha na cor do estado. Parada, tem
+            // altura e posição inteiras (2 px, assentada 3 px, na escala 1);
+            // só a transição entre as duas é contínua.
             Shape {
                 id: beam
-                anchors.verticalCenter: parent.verticalCenter
+                readonly property real exact: (2 + s.calm) * s.unit
                 width: parent.width
-                height: 2 + 1 * s.calm
+                height: s.calm <= 0 ? s.px(2) : (s.calm >= 1 ? s.px(3) : exact)
+                y: Math.round((parent.height - height) / 2)
                 preferredRendererType: Shape.CurveRenderer
                 opacity: 0.4 + 0.6 * s.calm
                 ShapePath {
                     strokeColor: "transparent"
+                    // Escuro: luz que clareia no meio. Claro: a própria cor,
+                    // cheia no meio (clarear sobre o branco a apagaria).
                     fillGradient: LinearGradient {
                         x1: 0
                         y1: 0
                         x2: beam.width
                         y2: 0
                         GradientStop { position: 0; color: Qt.alpha(s.glowColor, 0) }
-                        GradientStop { position: 0.22; color: Qt.alpha(Qt.lighter(s.glowColor, 1.25), 0.45) }
-                        GradientStop { position: 0.5; color: Qt.lighter(s.glowColor, 1.5) }
-                        GradientStop { position: 0.78; color: Qt.alpha(Qt.lighter(s.glowColor, 1.25), 0.45) }
+                        GradientStop { position: 0.22; color: s.dark ? Qt.alpha(Qt.lighter(s.glowColor, 1.25), 0.45) : Qt.alpha(s.glowColor, 0.5) }
+                        GradientStop { position: 0.5; color: s.dark ? Qt.lighter(s.glowColor, 1.5) : s.glowColor }
+                        GradientStop { position: 0.78; color: s.dark ? Qt.alpha(Qt.lighter(s.glowColor, 1.25), 0.45) : Qt.alpha(s.glowColor, 0.5) }
                         GradientStop { position: 1; color: Qt.alpha(s.glowColor, 0) }
                     }
                     PathRectangle { width: beam.width; height: beam.height; radius: beam.height / 2 }
                 }
             }
             // Bainha de luz em volta da linha assentada (elipse achatada, que
-            // zera no próprio contorno).
+            // zera no próprio contorno). No claro, mais leve.
             Shape {
                 id: sheath
-                readonly property real d: 60
+                readonly property real d: s.px(60)
                 x: parent.width / 2 - d / 2
                 y: parent.height / 2 - d / 2
                 width: d
@@ -428,8 +489,8 @@ CapsuleStyle {
                         focalX: centerX
                         focalY: centerY
                         centerRadius: sheath.d / 2
-                        GradientStop { position: 0; color: Qt.alpha(s.tone, 0.55) }
-                        GradientStop { position: 0.4; color: Qt.alpha(s.tone, 0.2) }
+                        GradientStop { position: 0; color: Qt.alpha(s.tone, s.dark ? 0.55 : 0.26) }
+                        GradientStop { position: 0.4; color: Qt.alpha(s.tone, s.dark ? 0.2 : 0.09) }
                         GradientStop { position: 1; color: Qt.alpha(s.tone, 0) }
                     }
                     PathRectangle { width: sheath.d; height: sheath.d }
@@ -438,7 +499,7 @@ CapsuleStyle {
                     origin.x: sheath.d / 2
                     origin.y: sheath.d / 2
                     xScale: field.width * 0.95 / sheath.d
-                    yScale: 16 / sheath.d
+                    yScale: s.px(16) / sheath.d
                 }
             }
         }
@@ -447,45 +508,51 @@ CapsuleStyle {
         Row {
             id: info
             anchors.right: parent.right
-            anchors.rightMargin: 22
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
+            anchors.rightMargin: s.px(22)
+            // Na grade: centrar pela âncora daria meio pixel com corpo de
+            // altura ímpar (Grande: 77 px).
+            y: Math.round((body.height - height) / 2)
+            spacing: s.px(8)
             /// O que sobra para o texto depois de um mínimo para as ondas.
-            readonly property real room: body.width - field.x - 14 - 22 - (s.settled ? 64 : 110) - (glyph.visible ? glyph.width + spacing : 0)
+            readonly property real room: body.width - field.x - s.px(14) - s.px(22) - s.px(s.settled ? 64 : 110) - (glyph.visible ? glyph.width + spacing : 0)
 
             // Selo do estado: círculo na cor dele com a marca. Forma, não
             // Rectangle (o renderizador por software o faria octogonal).
             Item {
                 id: glyph
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18
-                height: 18
+                width: s.px(18)
+                height: width
                 visible: s.settled
                 scale: s.settled ? 1 : 0.4
-                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                Behavior on scale {
+                    NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+                }
                 Shape {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         strokeColor: "transparent"
+                        // A luz de cima à esquerda: no claro mais curta, para
+                        // a marca branca continuar lendo.
                         fillGradient: RadialGradient {
-                            centerX: 6
-                            centerY: 5
-                            focalX: 6
-                            focalY: 5
-                            centerRadius: 15
-                            GradientStop { position: 0; color: Qt.lighter(s.tone, 1.4) }
+                            centerX: glyph.width / 3
+                            centerY: glyph.width * 5 / 18
+                            focalX: centerX
+                            focalY: centerY
+                            centerRadius: glyph.width * 5 / 6
+                            GradientStop { position: 0; color: Qt.lighter(s.tone, s.dark ? 1.4 : 1.2) }
                             GradientStop { position: 1; color: s.tone }
                         }
-                        PathRectangle { width: 18; height: 18; radius: 9 }
+                        PathRectangle { width: glyph.width; height: glyph.height; radius: glyph.width / 2 }
                     }
                 }
                 Text {
                     anchors.centerIn: parent
-                    anchors.verticalCenterOffset: -0.5
+                    anchors.verticalCenterOffset: -0.5 * s.unit
                     text: s.success ? "✓" : (s.error ? "!" : "i")
-                    color: "#ffffff"
-                    font.pixelSize: 11
+                    color: s.markInk
+                    font.pixelSize: s.px(11)
                     font.bold: true
                 }
             }
@@ -495,8 +562,8 @@ CapsuleStyle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, Math.min(implicitWidth, info.room))
                 text: s.label
-                color: s.error ? "#ffbdc6" : "#f3f5ff"
-                font.pixelSize: 14
+                color: s.error ? Tokens.inkError(s.dark) : Tokens.ink(s.dark)
+                font.pixelSize: s.px(14)
                 font.weight: Font.DemiBold
                 // Algarismos de largura igual: o tempo não treme a cada décimo.
                 font.features: { "tnum": 1 }

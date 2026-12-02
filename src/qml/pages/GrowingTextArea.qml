@@ -48,7 +48,7 @@ QQC2.TextArea {
             color: Brand.inset(area.dark)
             border.width: 1
             border.color: area.activeFocus ? Brand.accent(area.dark)
-                        : area.hovered ? Brand.borderStrong(area.dark)
+                        : area.hovered ? Brand.fieldBorderHover(area.dark)
                         : Brand.fieldBorder(area.dark)
             Behavior on border.color {
                 ColorAnimation { duration: Kirigami.Units.shortDuration }

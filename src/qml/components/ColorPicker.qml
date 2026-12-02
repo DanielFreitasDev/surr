@@ -14,7 +14,7 @@ import "Brand.js" as Brand
 Item {
     id: picker
 
-    property color value: "#7c5cff"
+    property color value: Brand.violet
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
     signal picked(color value)
 
@@ -61,14 +61,14 @@ Item {
         radius: width / 2
         color: fill
         border.width: 2
-        border.color: "#ffffff"
+        border.color: Brand.handleRing
         Rectangle {
             anchors.fill: parent
             anchors.margins: -1
             radius: width / 2
             color: "transparent"
             border.width: 1
-            border.color: Qt.rgba(0, 0, 0, 0.35)
+            border.color: Brand.handleRingOuter
         }
     }
 
@@ -91,6 +91,7 @@ Item {
                 radius: Brand.radiusControl
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
+                    // cor fixa: o plano de saturação vai do branco à cor pura
                     GradientStop { position: 0; color: "#ffffff" }
                     GradientStop { position: 1; color: Qt.hsva(picker.hue, 1, 1, 1) }
                 }
@@ -102,6 +103,7 @@ Item {
                 border.color: Brand.border(picker.dark)
                 gradient: Gradient {
                     GradientStop { position: 0; color: "transparent" }
+                    // cor fixa: o brilho desce até o preto
                     GradientStop { position: 1; color: "#000000" }
                 }
             }

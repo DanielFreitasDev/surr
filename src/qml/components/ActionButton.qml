@@ -11,8 +11,18 @@ import "Brand.js" as Brand
  *   secondary  superfície com borda (o padrão)
  *   ghost      só texto, fundo aparece no hover
  *   danger     texto vermelho, fundo tingido no hover (apagar)
+ *   dangerQuiet o apagar que se repete em cada item de uma lista: texto
+ *               com o peso dos vizinhos e só a lixeira vermelha; no hover,
+ *               no aperto e no foco, todo vermelho, como o danger. Um
+ *               "Apagar" vermelho em cada cartão do Histórico competia com o
+ *               texto ditado (build-design/f5/apagar/alternativas.png); quem
+ *               protege é o diálogo de confirmação, que segue vermelho.
  *   dangerFill vermelho cheio, para a confirmação de algo irreversível
- * Afunda de leve ao apertar; desabilitado fica a meia opacidade.
+ * Afunda de leve ao apertar. Desligado: os tons cheios viram uma superfície
+ * rebaixada com o texto apagado, sem acento nem brilho (a meia opacidade
+ * pesava diferente em cada tema: lavanda que sumia no claro, violeta quase
+ * ativo no escuro; build-design/f5/botao/alternativas.png); os outros ficam a
+ * meia opacidade. O texto continua em negrito: ligar não muda a largura.
  */
 T.Button {
     id: control
@@ -20,11 +30,17 @@ T.Button {
     property string tone: "secondary"
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
     readonly property bool filled: tone === "primary" || tone === "dangerFill"
+    /// Cheio e desligado: superfície rebaixada, sem acento.
+    readonly property bool inert: filled && !enabled
+    /// O dangerQuiet acende (todo vermelho) quando a ação está por vir.
+    readonly property bool armed: tone === "dangerQuiet" && (hovered || down || visualFocus)
     readonly property color foreground: {
+        if (inert) return Brand.text3(dark)
         if (filled) return Brand.onAccent
-        if (tone === "danger") return Brand.danger(dark)
+        if (tone === "danger" || armed) return Brand.danger(dark)
         return Brand.text(dark)
     }
+    readonly property color iconColor: tone === "dangerQuiet" ? Brand.danger(dark) : foreground
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
@@ -39,7 +55,7 @@ T.Button {
     font.bold: control.filled
     icon.width: Kirigami.Units.iconSizes.small
     icon.height: Kirigami.Units.iconSizes.small
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled || filled ? 1 : 0.45
     scale: down ? 0.97 : 1
 
     Behavior on scale {
@@ -58,7 +74,7 @@ T.Button {
             implicitWidth: control.icon.width
             implicitHeight: control.icon.height
             source: control.icon.name
-            color: control.foreground
+            color: control.iconColor
             isMask: true
         }
         QQC2.Label {
@@ -69,6 +85,10 @@ T.Button {
             color: control.foreground
             elide: Text.ElideRight
             textFormat: Text.PlainText
+            // Acompanha a camada de estado, que entra em shortDuration.
+            Behavior on color {
+                ColorAnimation { duration: Kirigami.Units.shortDuration }
+            }
         }
         Item { Layout.fillWidth: true }
     }
@@ -80,7 +100,7 @@ T.Button {
         // Brilho colorido embaixo do botão principal, mais forte no hover.
         Kirigami.ShadowedRectangle {
             anchors.fill: parent
-            visible: control.filled
+            visible: control.filled && !control.inert
             radius: Brand.radiusControl
             color: control.tone === "primary" ? Brand.accentFill(control.dark) : Brand.dangerFill(control.dark)
             shadow.size: control.hovered && control.enabled ? 18 : 10
@@ -94,19 +114,21 @@ T.Button {
         Rectangle {
             anchors.fill: parent
             radius: Brand.radiusControl
-            visible: control.tone === "primary"
+            visible: control.tone === "primary" && !control.inert
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0; color: Brand.accentFill(control.dark) }
                 GradientStop { position: 1; color: control.dark ? Brand.orchid : Brand.violet }
             }
         }
-        // Superfície dos tons sem preenchimento.
+        // Superfície dos tons sem preenchimento, e a do cheio desligado (um
+        // degrau abaixo do cartão, como o campo).
         Rectangle {
             anchors.fill: parent
             radius: Brand.radiusControl
-            visible: !control.filled
-            color: control.tone === "secondary" ? Brand.raised(control.dark) : "transparent"
+            visible: !control.filled || control.inert
+            color: control.inert ? Brand.inset(control.dark)
+                 : control.tone === "secondary" ? Brand.raised(control.dark) : "transparent"
             border.width: control.tone === "secondary" ? 1 : 0
             border.color: Brand.borderStrong(control.dark)
         }
@@ -115,8 +137,8 @@ T.Button {
             anchors.fill: parent
             radius: Brand.radiusControl
             color: {
-                if (control.filled) return control.down ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.12)
-                if (control.tone === "danger") return Brand.dangerSoft(control.dark)
+                if (control.filled) return control.down ? Brand.fillPressed : Brand.fillHover
+                if (control.tone === "danger" || control.tone === "dangerQuiet") return Brand.dangerSoft(control.dark)
                 return control.down ? Brand.pressed(control.dark) : Brand.hover(control.dark)
             }
             opacity: (control.hovered || control.down) && control.enabled ? 1 : 0
@@ -126,11 +148,11 @@ T.Button {
         }
         // Fio de luz no topo do botão cheio: dá volume sem sombra pesada.
         Rectangle {
-            visible: control.filled
+            visible: control.filled && !control.inert
             x: Brand.radiusControl
             width: parent.width - Brand.radiusControl * 2
             height: 1
-            color: Qt.rgba(1, 1, 1, 0.28)
+            color: Brand.fillSheen
         }
         FocusRing {
             visible: control.visualFocus

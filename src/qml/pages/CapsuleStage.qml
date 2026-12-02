@@ -4,6 +4,7 @@ import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import "../components/Brand.js" as Brand
 import "../capsules"
+import "../capsules/Styles.js" as Styles
 
 /*
  * Um pedaço de área de trabalho de mentira, com a cápsula de verdade em cima:
@@ -22,6 +23,9 @@ Item {
     property string colorChoice: ""
     property string sizeId: "medium"
     property string placement: "bottom"
+    /// O tema da cápsula (Capsule/theme) e o da janela, que é o do sistema.
+    property string themeChoice: "auto"
+    property bool systemDark: true
     property bool lightWallpaper: false
     /// O estado da cápsula (o mesmo inteiro que o C++ manda).
     property int capsuleState: 0
@@ -86,18 +90,18 @@ Item {
     }
 
     Wallpaper {
-        from: "#241b3a"
-        to: "#0f1d33"
-        blobA: "#7c5cff"
-        blobB: "#1fd1c1"
-        strength: 0.42
+        from: Brand.wallpaper(false).from
+        to: Brand.wallpaper(false).to
+        blobA: Brand.wallpaper(false).blobA
+        blobB: Brand.wallpaper(false).blobB
+        strength: Brand.wallpaper(false).strength
     }
     Wallpaper {
-        from: "#dfe6f3"
-        to: "#f6efe7"
-        blobA: "#9b8cff"
-        blobB: "#5fe0cf"
-        strength: 0.38
+        from: Brand.wallpaper(true).from
+        to: Brand.wallpaper(true).to
+        blobA: Brand.wallpaper(true).blobA
+        blobB: Brand.wallpaper(true).blobB
+        strength: Brand.wallpaper(true).strength
         opacity: stage.lightWallpaper ? 1 : 0
         visible: opacity > 0
         Behavior on opacity {
@@ -115,7 +119,7 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeColor: "transparent"
-            fillColor: stage.lightWallpaper ? Qt.rgba(1, 1, 1, 0.62) : Qt.rgba(0.04, 0.04, 0.09, 0.62)
+            fillColor: Brand.stagePanel(stage.lightWallpaper)
             PathRectangle {
                 width: panel.width
                 height: panel.height
@@ -129,7 +133,7 @@ Item {
             anchors.leftMargin: Kirigami.Units.largeSpacing
             spacing: Math.round(Kirigami.Units.smallSpacing * 1.5)
             Repeater {
-                model: ["#7c5cff", "#3daee9", "#f67400", "#27ae60", "#da4453"]
+                model: Brand.stageApps
                 delegate: Rectangle {
                     required property string modelData
                     width: Math.round(stage.panelHeight * 0.55)
@@ -144,9 +148,9 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: Kirigami.Units.largeSpacing
             text: "16:59"
-            color: stage.lightWallpaper ? "#3a3650" : "#d9d5ea"
+            color: Brand.stageInk(stage.lightWallpaper)
             font.pixelSize: Math.round(stage.panelHeight * 0.42)
-            font.features: { "tnum": 1 }
+            font.features: Brand.tabular
         }
     }
 
@@ -158,19 +162,21 @@ Item {
         systemAccent: Kirigami.Theme.highlightColor
         sizeId: stage.sizeId
         placement: stage.placement
+        themeChoice: stage.themeChoice
+        systemDark: stage.systemDark
         state: stage.capsuleState
         level: stage.level
         seconds: stage.seconds
         message: stage.message
         live: stage.live
 
+        // Do tamanho de verdade, a não ser que o palco seja mais estreito
+        // que a janela da cápsula: aí ela é desenhada menor (em pixels
+        // inteiros), nunca ampliada ou reduzida depois de pronta.
+        unit: sizeScale * Math.min(1, (stage.width - Kirigami.Units.largeSpacing) / Math.ceil(Styles.canvas.width * sizeScale))
         width: canvasWidth
         height: canvasHeight
         anchors.horizontalCenter: parent.horizontalCenter
-        // Do tamanho de verdade, a não ser que o palco seja mais estreito
-        // que a janela da cápsula.
-        scale: Math.min(1, (stage.width - Kirigami.Units.largeSpacing) / canvasWidth)
-        transformOrigin: atTop ? Item.Top : Item.Bottom
         y: atTop ? Kirigami.Units.smallSpacing : stage.height - stage.panelHeight - Kirigami.Units.smallSpacing - height
         Behavior on y {
             NumberAnimation { duration: Kirigami.Units.longDuration * 2; easing.type: Easing.OutCubic }

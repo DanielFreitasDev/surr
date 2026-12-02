@@ -21,7 +21,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Brand.radiusSmall + 2
-        color: keycap.dark ? "#07060f" : "#c4bfda"
+        color: Brand.keycapBase(keycap.dark)
     }
     Rectangle {
         id: face
@@ -32,11 +32,11 @@ Item {
         anchors.bottomMargin: keycap.depth
         radius: Brand.radiusSmall + 2
         gradient: Gradient {
-            GradientStop { position: 0; color: keycap.dark ? "#38355a" : "#ffffff" }
-            GradientStop { position: 1; color: keycap.dark ? "#29273f" : "#f0eef8" }
+            GradientStop { position: 0; color: Brand.keycapFace(keycap.dark)[0] }
+            GradientStop { position: 1; color: Brand.keycapFace(keycap.dark)[1] }
         }
         border.width: 1
-        border.color: keycap.dark ? Brand.alpha("#ffffff", 0.16) : Brand.alpha("#1b1640", 0.14)
+        border.color: Brand.keycapBorder(keycap.dark)
 
         QQC2.Label {
             id: label

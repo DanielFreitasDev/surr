@@ -102,6 +102,7 @@ instalado por um botão.
 ### 🎨 Cápsula do seu jeito (novo na 0.4)
 Dez estilos — da Clássica de sempre ao Neon, ao Terminal e ao Espectro —, com
 a sua cor (ou a de destaque do Plasma), três tamanhos e embaixo ou em cima.
+Novo na 0.7: clara ou escura, acompanhando o tema do Plasma.
 
 </td>
 </tr>
@@ -113,23 +114,25 @@ Uma cápsula discreta surge na parte de baixo da tela, sem roubar o foco do
 teclado:
 
 <div align="center">
-<img src="docs/assets/capsula-estados.png" alt="Cápsula nos estados gravando, transcrevendo e pronto" width="100%">
+<img src="docs/assets/capsula-estados.png" alt="Cápsula Clássica nos estados gravando, transcrevendo e pronto, no tema escuro (em cima) e no claro (embaixo)" width="100%">
 <br>
-<sub><b>Gravando</b> (nível do microfone ao vivo) → <b>Transcrevendo</b> → <b>Pronto</b></sub>
+<sub><b>Gravando</b> (nível do microfone ao vivo) → <b>Transcrevendo</b> → <b>Pronto</b>, no tema escuro e no claro</sub>
 </div>
 
 <br>
 
 Desde a 0.4, a cápsula é do seu jeito. Em **Configurações → Cápsula** você
 escolhe entre dez estilos, a cor (a do estilo, a de destaque do Plasma, dez
-prontas ou qualquer outra), o tamanho e a borda da tela. A página mostra a
+prontas ou qualquer outra), o tamanho e a borda da tela. Desde a 0.7, ela
+acompanha o tema claro ou escuro do Plasma, ou fica fixa num deles pela linha
+**Tema**. A página mostra a
 cápsula de verdade passando por todas as fases, com uma voz simulada, e o botão
 **Ver na tela** a põe no lugar real por alguns segundos, antes de aplicar.
 
 <div align="center">
-<img src="docs/assets/capsulas.png" alt="Os dez estilos da cápsula gravando: Clássica, Aurora, Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal e Espectro" width="720">
+<img src="docs/assets/capsulas.png" alt="Os dez estilos da cápsula gravando, no tema escuro à esquerda e no claro à direita: Clássica, Aurora, Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal e Espectro" width="720">
 <br>
-<sub>Os dez estilos, gravando. Todos desenhados em QML puro (formas e gradientes), iguais com ou sem placa de vídeo.</sub>
+<sub>Os dez estilos, gravando, no tema escuro e no claro. Todos desenhados em QML puro (formas e gradientes), iguais com ou sem placa de vídeo.</sub>
 </div>
 
 <br>
@@ -138,13 +141,13 @@ cápsula de verdade passando por todas as fases, com uma voz simulada, e o botã
 <summary><b>🖼️ Ver a janela de configurações</b></summary>
 <br>
 <div align="center">
-<img src="docs/assets/configuracoes.png" alt="Janela de configurações do surr no tema escuro, na página Modelos locais" width="720">
+<img src="docs/assets/configuracoes.png" alt="Janela de configurações do surr no tema escuro, na página Modelos locais" width="800">
 <br><br>
-<img src="docs/assets/capsula-pagina.png" alt="Página Cápsula no tema escuro, com a prévia da cápsula sobre um papel de parede e a galeria de estilos" width="720">
+<img src="docs/assets/capsula-pagina.png" alt="Página Cápsula no tema claro, com a prévia da cápsula sobre um papel de parede e a galeria de estilos" width="800">
 <br><br>
-<img src="docs/assets/historico.png" alt="Página Histórico no tema claro, com busca, filtros, favoritos e ações por ditado" width="720">
+<img src="docs/assets/historico.png" alt="Página Histórico no tema escuro, com busca, filtros, favoritos e ações por ditado" width="800">
 <br>
-<sub>Capturas geradas por <code>surr-snapshot --sem-aviso --exemplos --atalho Pause</code> num Xvfb (para os efeitos de GPU aparecerem), com dados inventados.</sub>
+<sub>Imagens geradas por <code>tools/design/readme.sh</code>: o <code>surr-snapshot --exemplos</code>, com dados inventados, num KWin aninhado na escala 2, com a sombra e o desfoque do KWin de verdade.</sub>
 </div>
 </details>
 
@@ -154,13 +157,13 @@ cápsula de verdade passando por todas as fases, com uma voz simulada, e o botã
 
 ### Kubuntu 26.04 LTS · Intel ou AMD de 64 bits (amd64)
 
-**[Baixar o surr 0.6.0 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.6.0/surr_0.6.0-1_amd64.deb)**
+**[Baixar o surr 0.7.0 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.7.0/surr_0.7.0-1_amd64.deb)**
 
 Abra um terminal na pasta em que salvou o arquivo e instale com o APT. Ele
 busca as dependências e registra o Surr no menu de aplicativos do Plasma.
 
 ```bash
-sudo apt install ./surr_0.6.0-1_amd64.deb
+sudo apt install ./surr_0.7.0-1_amd64.deb
 ```
 
 Abra **Surr** pelo menu de aplicativos na sessão **Plasma (Wayland)**. Ele
@@ -176,7 +179,7 @@ arquivo pelo APT e abra o aplicativo novamente. Para desinstalar, desmarque
 na sua conta de usuário.
 
 A release também oferece o código-fonte completo, a soma SHA-256 e as
-instruções para conferir a origem do pacote. [Arquivos da versão 0.6.0](https://github.com/DanielFreitasDev/surr/releases/tag/v0.6.0)
+instruções para conferir a origem do pacote. [Arquivos da versão 0.7.0](https://github.com/DanielFreitasDev/surr/releases/tag/v0.7.0)
 
 <details>
 <summary>Já uso o Surr compilado em <code>~/.local</code>. Como migrar?</summary>
@@ -670,7 +673,7 @@ portais XDG, as APIs oficiais que o Plasma oferece para isso.
 | 📥 Colagem | `RemoteDesktop.ConnectToEIS` + **libei**, enviando só `Ctrl+V` |
 | 🔑 Credenciais | KWallet |
 | 🔔 Bandeja | `KStatusNotifierItem` |
-| 💊 Cápsula | Qt Quick + LayerShellQt, sem foco de teclado; dez estilos em QML (QtQuick.Shapes), sem shader próprio |
+| 💊 Cápsula | Qt Quick + LayerShellQt, sem foco de teclado; dez estilos em QML (QtQuick.Shapes), sem shader próprio, cada um com a versão clara e a escura, desenhado em pixels inteiros em todo tamanho |
 | 🖥️ Motor local | `surr-engine`, processo à parte com a [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (ggml + Vulkan), falando JSON por linha |
 | 🔇 Detector de fala | Silero VAD v6.2 (1,2 MB, embutido), no mesmo motor, sempre na CPU |
 | 📜 Histórico | SQLite (Qt Sql) com busca FTS5 sem acento |
@@ -871,7 +874,8 @@ Ferramentas de diagnóstico:
 ```bash
 surr --preview                     # mostra os estados da cápsula, sem gravar nem gastar API
 surr --preview --capsule-style neon --capsule-size large --capsule-position top
-                                   # experimenta um estilo sem mudar nada (cor: --capsule-color '#1fd1c1')
+                                   # experimenta um estilo sem mudar nada (cor: --capsule-color '#1fd1c1';
+                                   # tema: --capsule-theme light ou dark)
 ./build/bin/surr-probe             # o portal avisa quando a tecla é solta?
 ./build/bin/surr-probe-audio       # grava 3 s e valida o WAV
 ./build/bin/surr-probe-paste       # cadeia completa: sessão → clipboard → Ctrl+V

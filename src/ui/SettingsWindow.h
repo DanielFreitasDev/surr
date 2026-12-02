@@ -135,7 +135,7 @@ public:
     /// (página Cápsula). Roda `surr --preview` noutro processo: só ele pode
     /// ligar o layer-shell. Uma prévia por vez; fechar a janela não a corta.
     Q_INVOKABLE void previewCapsule(const QString &style, const QString &color, const QString &size,
-                                    const QString &position);
+                                    const QString &position, const QString &theme);
 
     // Para os outros backends da janela (C++ só).
     Settings *settingsStore() const;
@@ -186,12 +186,16 @@ public:
 private Q_SLOTS:
     /// Liga (ou desliga) o desfoque do compositor atrás da barra lateral.
     void updateBlur();
-    /// Sombra da janela sem moldura (some quando maximizada).
+    /// Sombra da janela sem moldura: some quando maximizada e se refaz
+    /// quando o tema ou a escala da tela mudam.
     void updateShadow();
 
 private:
     QQuickView *m_view = nullptr;
     KWindowShadow *m_shadow = nullptr;
+    /// Tema e escala com que os ladrilhos da sombra foram feitos.
+    bool m_shadowDark = false;
+    qreal m_shadowDpr = 0;
     SettingsBackend *m_backend = nullptr;
     ModelsBackend *m_models = nullptr;
     HistoryModel *m_history = nullptr;

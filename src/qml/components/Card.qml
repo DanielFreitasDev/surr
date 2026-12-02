@@ -4,9 +4,11 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Cartão: a superfície onde moram as linhas de um grupo. Borda de 1 px e
- * sombra difusa no claro; no escuro a sombra quase não se vê, então quem
- * separa o cartão do fundo é o degrau de cor e a borda.
+ * Cartão: a superfície onde moram as linhas de um grupo, no degrau "card" da
+ * escala de elevação (Brand.elevations): borda de 1 px, sombra de contato no
+ * próprio cartão e a ambiente por baixo (ShadowLayer). No escuro a sombra
+ * quase não se vê, então quem separa o cartão do fundo é o degrau de cor, a
+ * borda e o fio de luz no topo (Sheen).
  *
  * A sombra (ShadowedRectangle) é desenhada fora do item e ignora o recorte da
  * área rolável — por isso a página continua com `layer.enabled`
@@ -27,12 +29,22 @@ Kirigami.ShadowedRectangle {
     color: Brand.card(dark)
     border.width: 1
     border.color: highlighted ? Qt.alpha(Brand.accent(dark), 0.55) : Brand.border(dark)
-    shadow.size: dark ? 12 : 18
-    shadow.yOffset: dark ? 2 : 4
-    shadow.color: Brand.shadow(dark)
+    shadow.size: Brand.shadowShape("card", "contact")[1]
+    shadow.yOffset: Brand.shadowShape("card", "contact")[0]
+    shadow.color: Brand.shadowTint("card", "contact", dark)
 
     Behavior on border.color {
         ColorAnimation { duration: Kirigami.Units.longDuration }
+    }
+
+    ShadowLayer {
+        level: "card"
+        dark: card.dark
+        surfaceRadius: card.radius
+    }
+    Sheen {
+        dark: card.dark
+        radius: card.radius
     }
 
     ColumnLayout {

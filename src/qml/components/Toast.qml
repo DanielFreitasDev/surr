@@ -45,9 +45,21 @@ Item {
         color: Brand.raised(toast.dark)
         border.width: 1
         border.color: Brand.border(toast.dark)
-        shadow.size: 24
-        shadow.yOffset: 8
-        shadow.color: Brand.shadowStrong(toast.dark)
+        // Degrau "floating" da escala de elevação: contato aqui, ambiente
+        // por baixo, fio de luz no topo no escuro.
+        shadow.size: Brand.shadowShape("floating", "contact")[1]
+        shadow.yOffset: Brand.shadowShape("floating", "contact")[0]
+        shadow.color: Brand.shadowTint("floating", "contact", toast.dark)
+
+        ShadowLayer {
+            level: "floating"
+            dark: toast.dark
+            surfaceRadius: Brand.radiusCard
+        }
+        Sheen {
+            dark: toast.dark
+            radius: Brand.radiusCard
+        }
     }
 
     RowLayout {
@@ -72,7 +84,7 @@ Item {
                 implicitWidth: Math.round(Kirigami.Units.iconSizes.small * 0.8)
                 implicitHeight: implicitWidth
                 source: "data-information"
-                color: "#ffffff"
+                color: Brand.onAccent
                 isMask: true
             }
         }

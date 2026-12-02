@@ -55,6 +55,8 @@ Rectangle {
             color: Brand.tone(chip.tone, chip.dark)
             font.pointSize: Kirigami.Theme.smallFont.pointSize
             font.bold: true
+            // "Baixando 42%", "60%": o número muda sem o texto dançar.
+            font.features: Brand.tabular
             textFormat: Text.PlainText
         }
     }

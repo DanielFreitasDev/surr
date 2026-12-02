@@ -22,6 +22,8 @@ struct CapsuleAppearance {
     QString size = QStringLiteral("medium");
     /// "bottom" | "top"
     QString position = QStringLiteral("bottom");
+    /// "auto" (o tema do Plasma, relido a cada gravação) | "light" | "dark"
+    QString theme = QStringLiteral("auto");
 
     bool operator==(const CapsuleAppearance &) const = default;
 };

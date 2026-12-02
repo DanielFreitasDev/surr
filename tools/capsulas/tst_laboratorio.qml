@@ -12,14 +12,17 @@
  *   xvfb-run -a -s "-screen 0 1920x1200x24" env QT_QPA_PLATFORM=xcb …
  *
  * Qualquer aviso do QML reprova o estilo. Os arquivos saem na pasta atual:
- * <estilo>-<fundo>-<n>-<fase>.png, mais a miniatura parada da galeria, os
- * três tamanhos, a cápsula em cima e o erro longo (elide).
+ * <estilo>-<fundo>-<n>-<fase>-tema-<tema>.png (a cápsula clara e a escura,
+ * cada uma sobre papel de parede escuro e claro), mais a miniatura parada da
+ * galeria, os tamanhos Pequeno e Grande (gravando e no erro), a cápsula em
+ * cima e o erro longo (elide), nos dois temas.
  */
 import QtQuick
 import QtQuick.Shapes
 import QtTest
 import "../../src/qml/capsules"
 import "../../src/qml/capsules/Styles.js" as Styles
+import "../design/captura.js" as Captura
 
 Item {
     id: lab
@@ -75,6 +78,7 @@ Item {
     }
 
     TestCase {
+        id: test
         name: "Laboratorio"
         when: windowShown
 
@@ -84,6 +88,7 @@ Item {
             capsule.sizeId = "medium"
             capsule.placement = "bottom"
             capsule.colorChoice = ""
+            capsule.themeChoice = "dark"
             capsule.state = 0
             lab.light = false
         }
@@ -92,8 +97,9 @@ Item {
             return Styles.styles.map(st => ({ tag: st.id, id: st.id }))
         }
 
+        // A foto inteira também por software em escala 2 (tools/design/captura.js).
         function shoot(name) {
-            grabImage(stage).save(name + ".png")
+            Captura.whole(test, stage, pixelFrame, Screen.devicePixelRatio).save(name + ".png")
         }
 
         function enter(state, message) {
@@ -116,14 +122,18 @@ Item {
                 [7, "7-refinando", ""],
                 [8, "8-aviso", "Não ouvi fala"]
             ]
-            for (const light of [false, true]) {
-                lab.light = light
-                for (const [state, name, message] of phases) {
-                    enter(state, message)
-                    shoot(row.id + (light ? "-claro-" : "-escuro-") + name)
+            for (const theme of ["escuro", "claro"]) {
+                capsule.themeChoice = theme === "claro" ? "light" : "dark"
+                const tag = "-tema-" + theme
+                for (const light of [false, true]) {
+                    lab.light = light
+                    for (const [state, name, message] of phases) {
+                        enter(state, message)
+                        shoot(row.id + (light ? "-claro-" : "-escuro-") + name + tag)
+                    }
+                    capsule.state = 0
+                    wait(300)
                 }
-                capsule.state = 0
-                wait(300)
             }
             lab.light = false
 
@@ -135,24 +145,37 @@ Item {
             verify(item.implicitHeight > 0 && item.implicitHeight <= Styles.canvas.height - 2 * Styles.canvas.pad,
                    "altura " + item.implicitHeight)
 
-            enter(5, "Não foi possível falar com o servidor: o tempo se esgotou depois de 30 segundos sem nenhuma resposta.")
-            shoot(row.id + "-escuro-5b-erro-longo")
+            for (const theme of ["escuro", "claro"]) {
+                capsule.themeChoice = theme === "claro" ? "light" : "dark"
+                lab.light = theme === "claro"
+                const tag = "-tema-" + theme
+                enter(5, "Não foi possível falar com o servidor: o tempo se esgotou depois de 30 segundos sem nenhuma resposta.")
+                shoot(row.id + "-5b-erro-longo" + tag)
 
-            capsule.live = false
-            enter(2, "")
-            shoot(row.id + "-galeria-parada")
-            capsule.live = true
-
-            for (const size of ["small", "large"]) {
-                capsule.sizeId = size
+                capsule.live = false
                 enter(2, "")
-                shoot(row.id + "-tamanho-" + size)
+                shoot(row.id + "-galeria-parada" + tag)
+                capsule.live = true
+
+                for (const size of ["small", "large"]) {
+                    capsule.sizeId = size
+                    enter(2, "")
+                    shoot(row.id + "-tamanho-" + size + tag)
+                    enter(5, "A Groq recusou a chave de API.")
+                    shoot(row.id + "-tamanho-" + size + "-erro" + tag)
+                }
+                capsule.sizeId = "medium"
+                capsule.placement = "top"
+                enter(2, "")
+                shoot(row.id + "-em-cima" + tag)
+                capsule.placement = "bottom"
+                capsule.state = 0
+                wait(300)
             }
-            capsule.sizeId = "medium"
-            capsule.placement = "top"
-            enter(2, "")
-            shoot(row.id + "-em-cima")
-            capsule.state = 0
+            lab.light = false
         }
     }
+
+    // A moldura da foto inteira (tools/design/captura.js): vazia, não desenha nada.
+    Item { id: pixelFrame }
 }
