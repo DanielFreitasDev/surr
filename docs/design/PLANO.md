@@ -159,7 +159,7 @@ bloqueado, com motivo no diário.
   aninhado.
 
 ### F6 — Coerência
-- [ ] F6.1 Ícone do aplicativo e da bandeja conferidos nos tamanhos reais.
+- [x] F6.1 Ícone do aplicativo e da bandeja conferidos nos tamanhos reais.
 - [ ] F6.2 Imagens do README refeitas nos dois temas, na escala 2.
 - [ ] F6.3 Tópicos em `docs/learning/`.
 
@@ -445,3 +445,31 @@ bloqueado, com motivo no diário.
   Tópico: `docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md`.
 - **F5 concluída.** ctest 100 %, testes QML 74 de 74, laboratório de
   componentes 45 de 45 por software e na GPU, nenhum aviso de QML.
+- **F6.1 (ícones).** Folha dos ícones nos tamanhos em que o Plasma os pede
+  (16, 22, 24, 32 e 48), carregados como o Plasma carrega (tema de plataforma
+  do KDE, hicolor por tamanho), nos dois temas e nas escalas 1 e 2
+  (`tools/design/icones.sh`, `5821e70`). Dois achados:
+  - o ícone do app era o microfone em `currentColor` sem a folha
+    `current-color-scheme`: o KIconLoader só pinta as classes `ColorScheme-*`,
+    e ele saía preto nos dois temas (1,33:1 sobre o painel escuro);
+  - a janela mandava ao gerenciador de tarefas e ao Alt+Tab o microfone do
+    Breeze, outro desenho (sonda com `WAYLAND_DEBUG=client` no KWin aninhado:
+    `xdg_toplevel_icon_v1.set_name("audio-input-microphone")`).
+
+  Três desenhos (`f6/icone/alternativas-x4.png`): A, o mesmo traço com a
+  classe `ColorScheme-Text` (segue o tema, mas é glifo, não ícone de app); B,
+  a marca do banner e da janela, o quadrado violeta com o microfone branco;
+  C, o microfone violeta sem o quadrado, fraco no escuro. Fica o B: é a
+  identidade aprovada, e o banner já o chama de "o mesmo microfone do app".
+  Desenhado na grade de cada tamanho por `tools/design/icone.py`
+  (`5b9f420`), com o microfone maior nos pequenos (tamanho óptico). Pixels
+  de meia-tinta nos cortes das bordas retas, escalado → na grade: 16: 12 → 6,
+  22: 11 → 4, 24: 13 → 4, 32: 11 → 2, 48: 9 → 1
+  (`f6/icone/escalado-grade-x6.png`, `f6/icone/escala2-antes-depois.png`). A
+  janela passa a mandar o ícone do app (`15b0d9f`; a mesma sonda:
+  `set_name("br.com.cepify.Surr")`). Os ícones da bandeja ficam os do Breeze,
+  monocromáticos, como pede o Plasma: na folha, legíveis nos dois temas. O
+  check `icone` (o 23º) gera de novo e compara com o `data/icons/`; o
+  `instala` exige os quatro tamanhos. Os dois provados vermelhos
+  (`tools/plano/vermelhos.sh icone instala`: provas `icone` e
+  `instala-icones`, `rc=0`).
