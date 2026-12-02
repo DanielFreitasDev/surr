@@ -30,7 +30,10 @@ laboratório de estados `tools/design/tst_componentes_lab.qml`) e `icones`
 - **GPU** é o Xvfb com OpenGL por software (llvmpipe), o mesmo caminho de RHI
   da sessão real.
 - **Escala** vem de `QT_SCALE_FACTOR`: o PNG sai em pixels de dispositivo
-  (980×700 na escala 2 vira 1960×1400; verificado em 2026-12-02).
+  (980×700 na escala 2 vira 1960×1400; verificado em 2026-12-02). Nos dois
+  laboratórios, a foto passa pelo `captura.js`: por software em escala 2, o
+  `grabImage` do QtTest sozinho guardava só o quarto de cima à esquerda
+  (`docs/learning/gotcha-grabimage-por-software-em-escala-2.md`).
 - Tudo roda isolado: o `surr-snapshot` usa XDG temporário e não fala D-Bus;
   nada toca o `surrrc` nem o daemon em uso.
 
