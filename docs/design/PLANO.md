@@ -160,7 +160,8 @@ bloqueado, com motivo no diário.
 
 ### F6 — Coerência
 - [x] F6.1 Ícone do aplicativo e da bandeja conferidos nos tamanhos reais.
-- [ ] F6.2 Imagens do README refeitas nos dois temas, na escala 2.
+- [x] F6.2 Imagens do README refeitas nos dois temas, na escala 2 (gerador
+  pronto e imagens conferidas; a cópia para `docs/assets/` entra com a 0.6.0).
 - [ ] F6.3 Tópicos em `docs/learning/`.
 
 ### F7 — Revisões independentes
@@ -473,3 +474,54 @@ bloqueado, com motivo no diário.
   `instala` exige os quatro tamanhos. Os dois provados vermelhos
   (`tools/plano/vermelhos.sh icone instala`: provas `icone` e
   `instala-icones`, `rc=0`).
+- **ferramenta (escala do KWin aninhado).** O `--escala 2` do
+  `kwin-aninhado.sh` não dava escala 2 a ninguém: o `--scale` do
+  `kwin_wayland --virtual` só aumentava a saída, e o KWin a punha em escala 1
+  (um caso de teste lá dentro lia `Screen.devicePixelRatio` 1 numa tela de
+  2800×1800). Nenhuma prova anterior dependia disso (o diário não cita foto
+  do KWin aninhado na escala 2). Agora a escala vai por dentro, pelo
+  `kscreen-doctor`, e o mesmo caso de teste lê 2 numa tela de 1400×900
+  (`5f252c7`). O `surr-snapshot --segurar` (`67370a3`) deixa a janela na
+  tela para o KWin fotografá-la com a sombra e o desfoque.
+- **F6.2 (imagens do README).** Um comando gera as cinco
+  (`tools/design/readme.sh`), tudo no KWin aninhado na escala 2, com o texto
+  em tons de cinza (A06). Decisões, cada uma vista em imagem:
+  - Cápsula (`capsula-estados`, `capsulas`): o QML da própria cápsula em
+    cartões com o palco do laboratório, o tema escuro e o claro de cada
+    estilo, parada (`live: false`, o quadro da galeria das Configurações,
+    igual ao animado: `f6/readme/proto/vivo-x-parado.png`). Fundo
+    transparente tirado de duas fotos, sobre preto e sobre branco: os três
+    canais concordam até 3 níveis, e a imagem recomposta volta às duas fotos
+    com erro de até 1,8 nível. Assenta no GitHub claro e no escuro
+    (`f6/readme/proto/vitrine-estados.png`).
+  - Galeria, entre dois arranjos (`f6/readme/alternativas-galeria-720.png`):
+    A, duas colunas de estilos, cada um com o escuro em cima do claro; B, um
+    estilo por linha, o escuro à esquerda e o claro à direita. Fica o B: o
+    tema é a coluna e o estilo é a linha; no A, as faixas escuras e claras se
+    alternam pela largura toda e o par se confunde com o vizinho. Rótulo de
+    18 px, que vira ~11 px no README, o da galeria da 0.4.
+  - Janela, entre duas saídas (`f6/readme/alternativas-janela-720.png`): A,
+    fundo transparente; B, cartão com o palco atrás. Fica o B: a barra
+    lateral é translúcida (alfa 0,70 e 0,74), e no A a página do GitHub
+    aparece através dela, cinza no tema oposto. Para o B, o
+    `papel_de_parede.qml` ganhou o palco suave (manchas em gradiente radial):
+    os modos de antes têm o contorno de círculo à mostra. A conferência do
+    recorte compara a faixa do título com a foto que a janela tira de si:
+    0,10 a 0,34 nível de diferença média, a janela está onde o recorte
+    espera.
+  - Temas das três janelas: escuro, claro, escuro (Modelos locais, Cápsula,
+    Histórico). Os dois aparecem e cada imagem contrasta com a vizinha; a
+    primeira conversa com o banner escuro, e a Cápsula no claro mostra a
+    cápsula clara seguindo o tema dentro da janela
+    (`f6/readme/v1/folha-janelas-800.png`, as seis).
+
+  Os números do pedido (§6), refeitos nas imagens novas
+  (`f6/readme/lupa-readme-antes-depois.png`): na linha "O processo está
+  parado desde segunda.", 959 de 1222 pixels de texto (78 %) com croma acima
+  de 40 e |R−B| até 151 → 0 de 3331, |R−B| até 21; as barras da Clássica na
+  miniatura da galeria, larguras 3, 3, 4, 3… e passos 5, 5, 6, 5… → 18
+  barras de 6 px a cada 12 px. Peso: as cinco somam 4,7 MB em PNG, contra
+  0,83 MB na 0.4 (quatro vezes os pixels, e gradientes); WebP sem perda
+  daria a metade, mas o PNG serve em todo lugar. A cópia para `docs/assets/`
+  fica para a F8.1, depois de subir a versão: a janela mostra "0.5.0", e as
+  imagens entrariam duas vezes no histórico do git.
