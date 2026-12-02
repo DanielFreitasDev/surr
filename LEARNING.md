@@ -47,13 +47,14 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Pegadinhas ao desenhar um estilo da cápsula](docs/learning/gotcha-pegadinhas-ao-desenhar-estilo-da-capsula.md) — medidas inteiras por software, borda do ShadowedRectangle, `left` FINAL, ondas sem contorno.
 - [A cápsula só aparece depois de o KWin responder](docs/learning/gotcha-capsula-espera-o-kwin.md) — sem barramento de sessão ela nunca aparece; instantâneo usa `grabWindow`.
 - [O `disconnect` nulo no fim do `--preview` é o Qt saindo](docs/learning/gotcha-aviso-do-qt-na-saida-da-previa.md) — `~QQuickWindow` depois de o app se desmontar; inofensivo. Origem de aviso do Qt: `%{backtrace}`.
-- [O Ollama no pós-processamento](docs/learning/gotcha-ollama-no-pos-processamento.md) — modelo novo pede Ollama novo; 4096 de contexto corta ditado de ~5 min; qwen3.5 relê 500 tokens na CPU; `ollama ps` subestima a RAM; 0.11.5 a 0.12.3 recusam o "none".
+- [O Ollama no pós-processamento](docs/learning/gotcha-ollama-no-pos-processamento.md) — modelo novo pede Ollama novo; 4096 de contexto corta ditado de ~5 min; qwen3.5 relê 500 tokens na CPU; `ollama ps` subestima a RAM; 0.11.5 a 0.12.3 recusam o "none"; `ollama pull hf.co/` sem `template`/`params`/`system` vem sem a receita; `ollama rm` de teste descarrega o modelo em uso.
 - [Link para título com emoji no GitHub](docs/learning/gotcha-link-para-titulo-com-emoji.md) — ⚙️ e 🎛️ deixam um U+FE0F invisível no id; `#-como-funciona` não tinha destino. Confira no HTML do `gh api`.
 - [Migrar do `~/.local` para o .deb pelo terminal](docs/learning/gotcha-migrar-do-local-para-o-pacote.md) — parar a unidade, apt, renomear dois arquivos e recopiar o autostart; nada pede permissão. Depois, atualize só pelo .deb.
 - [O LLM que gera dados de treino copia os exemplos das regras](docs/learning/gotcha-gerador-de-dados-copia-o-prompt.md) — telefone e data dos exemplos repetidos, "09h15", "17h00"; sorteie de novo o que foi copiado e recuse o que o rótulo não decide.
 - [Treinar o Gemma 4 E2B numa RTX 3060 de 12 GB](docs/learning/gotcha-treinar-gemma4-e2b-numa-3060.md) — PLE na CPU, várias falas por sequência com o prompt uma vez, K/V compartilhado só na resposta; pico de 8 GiB.
 - [LoRA mesclado num modelo QAT perde o ajuste em Q4_0](docs/learning/gotcha-lora-mesclado-em-modelo-qat.md) — o arredondamento devolve os pesos à grade; o `mescla_q4_0.py` grava o ajuste no Q4_0 oficial com arredondamento estocástico; o Ollama 0.40 recusa ADAPTER.
 - [Os dados de treino precisam do tamanho e do equilíbrio do uso real](docs/learning/gotcha-equilibrio-dos-dados-de-treino.md) — fala de 36 palavras contra 9 nos casos, sinal mais assunto que comando; a validação não acusa. Rode o `equilibrio.py`.
+- [O moc perde a classe com aspa ímpar numa string crua](docs/learning/gotcha-moc-perde-a-classe-com-aspa-impar.md) — `.moc` vazio sem erro, "undefined reference to vtable" no linker; corpos fora da classe.
 
 ## Decisões de arquitetura
 
@@ -71,7 +72,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [A janela de configurações tem visual próprio](docs/learning/decision-janela-com-visual-proprio.md) — paleta em Brand.js e controles sobre QtQuick.Templates; sem FormCard; a roda rola a página.
 - [A janela de configurações não tem a moldura do sistema](docs/learning/decision-janela-sem-moldura.md) — o QML arrasta e redimensiona pelo compositor; sombra do KWindowShadow; cantos por máscara só com GPU.
 - [A cápsula tem estilos, e o daemon e a janela desenham a mesma](docs/learning/decision-capsula-com-estilos.md) — CapsuleView traduz, o estilo só desenha; janela com folga de 24 px e margem descontada.
-- [LLM local sem raciocínio, com temperatura 0 e modelo sugerido](docs/learning/decision-modelo-local-do-pos-processamento.md) — perfis Ollama e llama.cpp; a página sugere gemma4:12b (GPU) e nemotron-3.5-bolt (CPU), sem virar padrão.
+- [LLM local sem raciocínio, com temperatura 0 e modelo sugerido](docs/learning/decision-modelo-local-do-pos-processamento.md) — perfis Ollama e llama.cpp; a página sugere surr-ditado:e2b, gemma4:12b (GPU) e nemotron-3.5-bolt (CPU), sem virar padrão.
 - [O ajuste fino não usa nenhum texto do Claude](docs/learning/decision-ajuste-fino-sem-dados-do-claude.md) — a Política de Uso proíbe destilar o Claude; dados do gemma4:12b e de um programa que desfaz a escrita; a chave só mede o Haiku.
 - [O modelo ajustado se escolhe por regra escrita antes](docs/learning/decision-escolha-do-modelo-ajustado.md) — 1 ou 2 casos vão e voltam entre pontos; regra no diário antes de medir, teste cego uma vez, só no escolhido.
 

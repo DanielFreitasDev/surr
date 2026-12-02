@@ -83,6 +83,9 @@ qualquer motor-isolado && prova motor-isolado c_motor_isolado "Qt6::Gui linkado 
 qualquer catalogo && prova catalogo c_catalogo "SHA-256 com 63 caracteres" \
     'python3 -c "import json;p=\"src/core/catalog/models.json\";d=json.load(open(p));d[\"models\"][0][\"sha256\"]=d[\"models\"][0][\"sha256\"][:63];json.dump(d,open(p,\"w\"),indent=4)"' \
     'git checkout -- src/core/catalog/models.json'
+qualquer catalogo && prova catalogo-pos c_catalogo "modelo de pós-processamento com revisão \"main\"" \
+    'python3 -c "import json;p=\"src/core/catalog/models.json\";d=json.load(open(p));d[\"postProcessModels\"][0][\"revision\"]=\"main\";json.dump(d,open(p,\"w\"),indent=4)"' \
+    'git checkout -- src/core/catalog/models.json'
 qualquer contrato-preservado && prova contrato-preservado c_contrato_preservado "chave minimumHoldMs renomeada" \
     'sed -i "s/\"minimumHoldMs\"/\"minHoldMs\"/g" src/platform/Settings.cpp' \
     'git checkout -- src/platform/Settings.cpp'

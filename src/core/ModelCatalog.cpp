@@ -21,10 +21,16 @@ namespace {
 const QStringList kDefaultHosts{QStringLiteral("huggingface.co"), QStringLiteral("hf.co")};
 } // namespace
 
-QUrl ModelEntry::url() const
+namespace {
+QUrl resolveUrl(const QString &repository, const QString &revision, const QString &file)
 {
     return QUrl(QStringLiteral("https://huggingface.co/%1/resolve/%2/%3").arg(repository, revision, file));
 }
+} // namespace
+
+QUrl ModelEntry::url() const { return resolveUrl(repository, revision, file); }
+
+QUrl PostProcessModelEntry::url() const { return resolveUrl(repository, revision, file); }
 
 ModelCatalog ModelCatalog::builtin()
 {
@@ -90,7 +96,38 @@ ModelCatalog ModelCatalog::fromJson(const QByteArray &json, QString *error)
         e.benchWer = o.value(QStringLiteral("benchWer")).toObject();
         c.m_models.append(e);
     }
+    for (const auto &v : root.value(QStringLiteral("postProcessModels")).toArray()) {
+        const QJsonObject o = v.toObject();
+        PostProcessModelEntry e;
+        e.id = o.value(QStringLiteral("id")).toString();
+        e.name = o.value(QStringLiteral("name")).toString();
+        e.description = o.value(QStringLiteral("description")).toString();
+        e.ollamaName = o.value(QStringLiteral("ollamaName")).toString();
+        e.repository = o.value(QStringLiteral("repository")).toString();
+        e.revision = o.value(QStringLiteral("revision")).toString();
+        e.file = o.value(QStringLiteral("file")).toString();
+        e.bytes = o.value(QStringLiteral("bytes")).toInteger();
+        e.sha256 = o.value(QStringLiteral("sha256")).toString();
+        e.license = o.value(QStringLiteral("license")).toString();
+        e.licenseUrl = o.value(QStringLiteral("licenseUrl")).toString();
+        e.attribution = o.value(QStringLiteral("attribution")).toString();
+        const QJsonObject ollama = o.value(QStringLiteral("ollama")).toObject();
+        e.renderer = ollama.value(QStringLiteral("renderer")).toString();
+        e.parser = ollama.value(QStringLiteral("parser")).toString();
+        e.parameters = ollama.value(QStringLiteral("parameters")).toObject();
+        c.m_postProcess.append(e);
+    }
     return c;
+}
+
+const PostProcessModelEntry *ModelCatalog::findPostProcessModel(const QString &id) const
+{
+    for (const PostProcessModelEntry &e : m_postProcess) {
+        if (e.id == id) {
+            return &e;
+        }
+    }
+    return nullptr;
 }
 
 const ModelEntry *ModelCatalog::find(const QString &id) const
@@ -140,6 +177,32 @@ QStringList ModelCatalog::validate() const
     static const QRegularExpression hex40(QStringLiteral("^[0-9a-f]{40}$"));
     static const QRegularExpression hex64(QStringLiteral("^[0-9a-f]{64}$"));
     static const QRegularExpression repo(QStringLiteral("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"));
+    // As mesmas regras para todo arquivo que o surr baixa, de voz ou de texto.
+    auto checkFile = [&](const QString &who, const QString &repository, const QString &revision,
+                         const QString &sha256, qint64 bytes, const QString &file, const QString &license,
+                         const QUrl &u) {
+        if (!repo.match(repository).hasMatch()) {
+            problems << QStringLiteral("%1: repositório inválido").arg(who);
+        }
+        if (!hex40.match(revision).hasMatch()) {
+            problems << QStringLiteral("%1: revisão não é um commit fixo de 40 hex").arg(who);
+        }
+        if (!hex64.match(sha256).hasMatch()) {
+            problems << QStringLiteral("%1: SHA-256 malformado").arg(who);
+        }
+        if (bytes <= 0) {
+            problems << QStringLiteral("%1: tamanho ausente").arg(who);
+        }
+        if (!safeFileName(file)) {
+            problems << QStringLiteral("%1: nome de arquivo inseguro").arg(who);
+        }
+        if (license.isEmpty()) {
+            problems << QStringLiteral("%1: licença ausente").arg(who);
+        }
+        if (u.scheme() != QLatin1String("https") || !hostAllowed(u.host(), m_hosts)) {
+            problems << QStringLiteral("%1: endereço fora de HTTPS ou de host permitido").arg(who);
+        }
+    };
     QStringList ids;
     int defaults = 0;
     for (const ModelEntry &e : m_models) {
@@ -149,28 +212,28 @@ QStringList ModelCatalog::validate() const
         }
         ids << e.id;
         defaults += e.isDefault ? 1 : 0;
-        if (!repo.match(e.repository).hasMatch()) {
-            problems << QStringLiteral("%1: repositório inválido").arg(who);
+        checkFile(who, e.repository, e.revision, e.sha256, e.bytes, e.file, e.license, e.url());
+    }
+    // O nome que o Ollama aceita (`nome:etiqueta`, minúsculas) e uma receita
+    // que só pode ter palavras simples: ela vai inteira para o /api/create.
+    // Âncoras exatas: com ^…$, um "\n" no fim passaria.
+    static const QRegularExpression ollamaName(QRegularExpression::anchoredPattern(
+        QStringLiteral("[a-z0-9][a-z0-9._-]*(:[a-z0-9][a-z0-9._-]*)?")));
+    static const QRegularExpression word(QRegularExpression::anchoredPattern(QStringLiteral("[a-z0-9._-]*")));
+    QStringList postIds;
+    for (const PostProcessModelEntry &e : m_postProcess) {
+        const QString who = e.id.isEmpty() ? QStringLiteral("(sem id)") : e.id;
+        if (e.id.isEmpty() || postIds.contains(e.id)) {
+            problems << QStringLiteral("%1: id vazio ou repetido").arg(who);
         }
-        if (!hex40.match(e.revision).hasMatch()) {
-            problems << QStringLiteral("%1: revisão não é um commit fixo de 40 hex").arg(who);
+        postIds << e.id;
+        if (!ollamaName.match(e.ollamaName).hasMatch()) {
+            problems << QStringLiteral("%1: nome no Ollama inválido").arg(who);
         }
-        if (!hex64.match(e.sha256).hasMatch()) {
-            problems << QStringLiteral("%1: SHA-256 malformado").arg(who);
+        if (!word.match(e.renderer).hasMatch() || !word.match(e.parser).hasMatch()) {
+            problems << QStringLiteral("%1: renderer ou parser inválido").arg(who);
         }
-        if (e.bytes <= 0) {
-            problems << QStringLiteral("%1: tamanho ausente").arg(who);
-        }
-        if (!safeFileName(e.file)) {
-            problems << QStringLiteral("%1: nome de arquivo inseguro").arg(who);
-        }
-        if (e.license.isEmpty()) {
-            problems << QStringLiteral("%1: licença ausente").arg(who);
-        }
-        const QUrl u = e.url();
-        if (u.scheme() != QLatin1String("https") || !hostAllowed(u.host(), m_hosts)) {
-            problems << QStringLiteral("%1: endereço fora de HTTPS ou de host permitido").arg(who);
-        }
+        checkFile(who, e.repository, e.revision, e.sha256, e.bytes, e.file, e.license, e.url());
     }
     for (const QString &h : m_hosts) {
         if (h.contains(QLatin1Char('/')) || h.contains(QLatin1Char(':')) || h.isEmpty()) {
