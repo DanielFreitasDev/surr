@@ -53,13 +53,13 @@ function edge(d) { return d ? "#39393e" : "#d6d3e3" }
 /// A linha de luz no topo, dentro da borda: no escuro é o que diz "isto está
 /// acima"; no claro, a sombra já diz.
 function sheen(d) { return d ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0) }
-/// Texto principal (escuro 15,9:1; claro 16,9:1 sobre o corpo).
+/// Texto principal (sobre o corpo: escuro 14,3:1; claro 16,6:1).
 function ink(d) { return d ? "#f2f2f4" : Brand.text(false) }
-/// Texto de apoio (tempo secundário, rótulos pequenos): ≥ 4,5:1.
+/// Texto de apoio (tempo secundário, rótulos pequenos): escuro 7,7:1; claro 6,5:1.
 function inkSoft(d) { return d ? "#b3b2bd" : Brand.text2(false) }
-/// O texto da mensagem de erro (escuro 9,9:1; claro 5,6:1).
+/// O texto da mensagem de erro (escuro 9,5:1; claro 5,6:1).
 function inkError(d) { return d ? "#ffb4b4" : Brand.danger(false) }
-/// O texto do aviso, quando o estilo o tinge (claro 5,9:1).
+/// O texto do aviso, quando o estilo o tinge (escuro 12,7:1; claro 5,7:1).
 function inkNotice(d) { return d ? "#ffe2a6" : Brand.warning(false) }
 /// Trilho apagado (barra parada, fundo de medidor).
 function track(d) { return d ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0.106, 0.086, 0.251, 0.12) }
