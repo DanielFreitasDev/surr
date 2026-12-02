@@ -170,7 +170,7 @@ bloqueado, com motivo no diário.
 - [x] F7.2 "Olho fresco" (só a §1 do pedido e as folhas de contato).
 
 ### F8 — Entrega
-- [ ] F8.1 README, ACEITACAO, `debian/changelog`, metainfo.
+- [x] F8.1 README, ACEITACAO, `debian/changelog`, metainfo.
 - [ ] F8.2 `verificar.sh` verde; mesa de luz final.
 - [ ] F8.3 Push, ensaio do pacote no branch, PR, merge, release 0.6.0 com `.deb`.
 - [ ] F8.4 Relatório final (§12 do pedido).
@@ -620,4 +620,13 @@ bloqueado, com motivo no diário.
     microfone colorido do Breeze em 48 e 64 px (a bandeja usa os pequenos, e
     o pedido não troca ícones); "3.2 s" com ponto na cápsula e "4,2 s" com
     vírgula na janela (texto, já era assim no `main`).
-
+- **F8.1 (documentação).** A versão sobe para 0.6.0 em `ad1528d`: README
+  (o `.deb` da 0.6.0 e o tema da cápsula), ACEITACAO (a linha do pedido, os
+  três checks novos e a caixa da 0.6 em "Só eu julgo"), changelog, metainfo
+  (nota da versão; `appstreamcli validate` passa, com a mesma nota pedante
+  do `main`) e as cinco imagens do README. Depois da F7.2: as quatro imagens
+  que mudaram (`a971fa4`; a `capsula-estados` saiu idêntica); "parentes das
+  da janela" no changelog e no metainfo, e as duas exceções de cor no item
+  da cápsula do "Só eu julgo" (`ebd0fba`); o aprendizado da revisão, um
+  tópico novo e seis atualizados, índice com 101 linhas e 70 links, nenhum
+  quebrado, e o AGENTS com 23 checks e ~7 min (`bc9910f`).
