@@ -100,8 +100,8 @@ T.AbstractButton {
                 // (Não chame isto de "info": é o id da coluna de nome e frase,
                 // e o id venceria a propriedade na busca de nomes.)
                 readonly property CapsuleStyle drawn: styleItem as CapsuleStyle
-                readonly property real designW: drawn ? (drawn.designWidth > 0 ? drawn.designWidth : drawn.implicitWidth) : 344
-                readonly property real designH: drawn ? (drawn.designHeight > 0 ? drawn.designHeight : drawn.implicitHeight) : 60
+                readonly property real designW: drawn ? drawn.designWidth : 344
+                readonly property real designH: drawn ? drawn.designHeight : 60
                 // A miniatura é a cápsula desenhada pequena, em pixels
                 // inteiros (antes era a grande encolhida por uma escala
                 // fracionária: barras de 3, 2, 2, 2 px e texto borrado).
