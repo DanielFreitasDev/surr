@@ -152,7 +152,10 @@ sleep 2.4; $KN_CAPTURA saida/aurora.png      # a tela inteira, em PNG
   `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1` no ambiente do **próprio** KWin
   aninhado (o script cuida disso; nunca ponha isso na sessão do usuário).
 - O `papel_de_parede.qml` põe um fundo claro, escuro ou movimentado em tela
-  cheia por 45 s, para a cápsula ter o que cobrir.
+  cheia por 45 s, para a cápsula ter o que cobrir. Os modos `palco_claro` e
+  `palco_escuro` são o palco do laboratório da cápsula em tela cheia, com as
+  manchas em gradiente radial (sem o contorno de círculo dos outros): o fundo
+  das imagens do README.
 - `--escala 2` dá escala 2 de verdade aos clientes: o `--scale` do
   `kwin_wayland --virtual` só aumentava a saída (2800×1800 em escala 1,
   `Screen.devicePixelRatio` 1, medido em 2026-12-02), e o script aplica a
@@ -211,6 +214,40 @@ de plataforma do KDE, como o menu e o painel: escolhe o arquivo do tamanho e
 pinta as classes `ColorScheme-*`. O `XDG_DATA_HOME` também é temporário,
 senão o ícone instalado na máquina (pacote ou `~/.local`) vence o da árvore.
 O `retrato.sh` (parte `icones`) chama este roteiro.
+
+## readme.sh, readme.py e tst_readme.qml — as imagens do README
+
+```sh
+tools/design/readme.sh build-design/readme [--binario build-dev/bin/surr-snapshot]
+# olhe as imagens; depois: cp build-design/readme/*.png docs/assets/
+```
+
+Gera as cinco imagens do README de uma vez, na escala 2, dentro do KWin
+aninhado (1 min 18 s nesta máquina, medido em 2026-12-02): o texto sai em
+tons de cinza, porque a saída virtual não informa subpixel, e fica limpo em
+qualquer tela. Duas rodadas dão a mesma cápsula (no máximo 1 nível de
+diferença); na janela, mudam a hora dos registros de exemplo e a onda do
+cartão do atalho.
+
+- `capsula-estados.png` e `capsulas.png` saem do `tst_readme.qml`: o QML da
+  própria cápsula em cartões com o palco do laboratório, o tema escuro e o
+  claro de cada estilo. Cada composição é fotografada sobre preto e sobre
+  branco, e o `readme.py fundo` tira dali o fundo transparente exato (recusa
+  se as duas fotos diferem além do fundo); por isso as cápsulas ficam paradas
+  (`live: false`, o quadro da galeria das Configurações).
+- `configuracoes.png`, `capsula-pagina.png` e `historico.png` são a janela do
+  `surr-snapshot --exemplos --sem-aviso --atalho Pause` (dados inventados),
+  segurada na tela pelo `--segurar` enquanto o KWin fotografa: com a sombra e
+  o desfoque do compositor, sobre o palco. O `readme.py confere` prova que a
+  janela está onde o recorte espera (a faixa do título comparada com a foto
+  que a janela tira de si), e o `readme.py cartao` recorta o cartão de cantos
+  redondos, com o mesmo raio e o mesmo fio dos cartões da cápsula. A janela
+  leva o próprio fundo porque a barra lateral é translúcida: sem ele, a página
+  do GitHub apareceria através dela.
+- A tabela `JANELAS` do script diz qual página e qual tema vai para cada
+  arquivo; as três páginas nos dois temas ficam em `<pasta>/janelas/`.
+- `readme.py vitrine saida.png imagem.png…` põe cada imagem sobre o fundo do
+  GitHub claro e do escuro, lado a lado.
 
 ## O que medir em cada captura (seção 4 do pedido)
 
