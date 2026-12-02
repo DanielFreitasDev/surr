@@ -487,7 +487,7 @@ Item {
             // O brilho atrás do ícone do cabeçalho da página. Dentro dela, o
             // círculo era cortado pela borda de cima (logo abaixo da faixa de
             // título) e pela da esquerda: uma reta no meio do fundo, que
-            // continua por trás das duas (revisão "olho fresco" da 0.6; degrau
+            // continua por trás das duas (revisão "olho fresco" da 0.7; degrau
             // de 13 níveis no escuro). Aqui, atrás da página e fora do recorte
             // dela, ele se apaga inteiro. Acompanha a entrada da página e a
             // rolagem, e some logo que o cabeçalho começa a subir, para não
@@ -668,7 +668,7 @@ Item {
                 // Vidro quase opaco no claro: a 0,68, o palco escuro da galeria
                 // passava por baixo e a barra ficava cinza e manchada (fundo de
                 // 183 a 242 de luminância, 60 níveis de variação, na página
-                // Cápsula a 980×700; revisão "olho fresco" da 0.6). A 0,92, de
+                // Cápsula a 980×700; revisão "olho fresco" da 0.7). A 0,92, de
                 // 237 a 252. No escuro, o que passa por baixo é escuro também.
                 color: Qt.alpha(Brand.raised(root.dark), root.softwareRendering ? 0.95 : (root.dark ? 0.72 : 0.92))
                 border.width: 1

@@ -18,7 +18,7 @@ Pause, falar, soltar, e o texto aparecer onde o cursor já estava.
 
 ## Pronto é isto
 
-Vinte e três checks (doze desde a 0.1.0, oito novos na 0.2 e três na 0.6). Cada um é decidido pela
+Vinte e três checks (doze desde a 0.1.0, oito novos na 0.2 e três na 0.7). Cada um é decidido pela
 máquina sozinha, sem rede e sem sessão gráfica. `./verificar.sh` roda todos, imprime ✔/✘ por check e sai 0 só se todos
 passarem. Nada aqui altera o projeto, a instalação em `~/.local` ou o
 `~/.config/surrrc`: a compilação e a instalação de teste vão para um diretório
@@ -52,7 +52,7 @@ temporário, apagado no fim.
 
 Os oito checks novos foram vistos vermelhos com o defeito da última coluna
 plantado numa árvore de trabalho temporária (`tools/plano/vermelhos.sh`; tabela
-em `docs/plano/EVIDENCIAS.md`, F11.1). Os três da 0.6 também, pelo mesmo
+em `docs/plano/EVIDENCIAS.md`, F11.1). Os três da 0.7 também, pelo mesmo
 roteiro, e o `instala` passou a exigir os ícones por tamanho (diário em
 `docs/design/PLANO.md`).
 

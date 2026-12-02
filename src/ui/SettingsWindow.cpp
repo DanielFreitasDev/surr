@@ -126,7 +126,7 @@ QRegion roundedRegion(const QRect &rect, int radius, bool left, bool right)
 }
 
 /// A sombra como o KWin a espera: os oito ladrilhos do WindowShadow, na cor
-/// do tema. Antes da 0.6 eram uma camada só, preta, com números próprios.
+/// do tema. Antes da 0.7 eram uma camada só, preta, com números próprios.
 void attachShadowTiles(KWindowShadow *shadow, qreal dpr, bool dark)
 {
     const WindowShadowTiles tiles = windowShadowTiles(kWindowRadius, dpr, dark);

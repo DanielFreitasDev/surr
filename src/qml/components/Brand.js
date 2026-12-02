@@ -224,9 +224,9 @@ var tabular = { "tnum": 1 }
  * página, descrição de linha e de cartão): a última palavra nunca fica
  * sozinha na última linha, e a palavra de uma letra (o, a, e, é) não termina
  * a linha, vai junto da seguinte. Só troca espaços por espaços inseparáveis
- * (U+00A0); o texto e a largura são os mesmos. Na 0.6, "lugar." ficava
- * sozinho no subtítulo da Cápsula a 980×700, "coloridas." na galeria, e
- * "Escolha o" terminava a linha a 760×520 (revisão "olho fresco").
+ * (U+00A0); o texto e a largura são os mesmos. Durante o refino, "lugar."
+ * ficava sozinho no subtítulo da Cápsula a 980×700, "coloridas." na galeria,
+ * e "Escolha o" terminava a linha a 760×520 (revisão "olho fresco").
  */
 function typeset(text) {
     var words = String(text).split(" ")

@@ -102,7 +102,7 @@ instalado por um botão.
 ### 🎨 Cápsula do seu jeito (novo na 0.4)
 Dez estilos — da Clássica de sempre ao Neon, ao Terminal e ao Espectro —, com
 a sua cor (ou a de destaque do Plasma), três tamanhos e embaixo ou em cima.
-Novo na 0.6: clara ou escura, acompanhando o tema do Plasma.
+Novo na 0.7: clara ou escura, acompanhando o tema do Plasma.
 
 </td>
 </tr>
@@ -123,7 +123,7 @@ teclado:
 
 Desde a 0.4, a cápsula é do seu jeito. Em **Configurações → Cápsula** você
 escolhe entre dez estilos, a cor (a do estilo, a de destaque do Plasma, dez
-prontas ou qualquer outra), o tamanho e a borda da tela. Desde a 0.6, ela
+prontas ou qualquer outra), o tamanho e a borda da tela. Desde a 0.7, ela
 acompanha o tema claro ou escuro do Plasma, ou fica fixa num deles pela linha
 **Tema**. A página mostra a
 cápsula de verdade passando por todas as fases, com uma voz simulada, e o botão
@@ -157,13 +157,13 @@ cápsula de verdade passando por todas as fases, com uma voz simulada, e o botã
 
 ### Kubuntu 26.04 LTS · Intel ou AMD de 64 bits (amd64)
 
-**[Baixar o surr 0.6.0 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.6.0/surr_0.6.0-1_amd64.deb)**
+**[Baixar o surr 0.7.0 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.7.0/surr_0.7.0-1_amd64.deb)**
 
 Abra um terminal na pasta em que salvou o arquivo e instale com o APT. Ele
 busca as dependências e registra o Surr no menu de aplicativos do Plasma.
 
 ```bash
-sudo apt install ./surr_0.6.0-1_amd64.deb
+sudo apt install ./surr_0.7.0-1_amd64.deb
 ```
 
 Abra **Surr** pelo menu de aplicativos na sessão **Plasma (Wayland)**. Ele
@@ -179,7 +179,7 @@ arquivo pelo APT e abra o aplicativo novamente. Para desinstalar, desmarque
 na sua conta de usuário.
 
 A release também oferece o código-fonte completo, a soma SHA-256 e as
-instruções para conferir a origem do pacote. [Arquivos da versão 0.6.0](https://github.com/DanielFreitasDev/surr/releases/tag/v0.6.0)
+instruções para conferir a origem do pacote. [Arquivos da versão 0.7.0](https://github.com/DanielFreitasDev/surr/releases/tag/v0.7.0)
 
 <details>
 <summary>Já uso o Surr compilado em <code>~/.local</code>. Como migrar?</summary>

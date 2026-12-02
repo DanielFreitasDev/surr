@@ -10,7 +10,7 @@ Plasma (claro ↔ escuro) não mudava nada nela: ficava no tema antigo até ser
 fechada e aberta de novo. A cápsula seguia normalmente.
 
 **Como apareceu.** Ao provar que a sombra da janela (KWindowShadow) troca de
-cor com o tema, no KWin aninhado (F5.3 do refino visual, 0.6). O sinal de
+cor com o tema, no KWin aninhado (F5.3 do refino visual, 0.7). O sinal de
 troca chegava à janela (`dbus-monitor` mostrou a inscrição em
 `/KGlobalSettings notifyChange` e a emissão), e um log temporário no QML
 mostrou o ponto exato: depois do sinal, o `SystemPalette` ia para `#202326`

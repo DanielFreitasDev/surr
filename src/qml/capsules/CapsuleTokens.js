@@ -129,7 +129,7 @@ function tone(state, d, accent) {
  * O "pronto" é o turquesa da janela (`Brand.success`, matiz 184° no OKLCH).
  * Numa cápsula da mesma família de cor, pronto e gravando sairiam iguais: o
  * ciano do Neon está a 25° dele, a Turquesa da paleta a 0°, e de canto de
- * olho só o ícone separaria os dois (revisão "olho fresco" da 0.6). Aí o
+ * olho só o ícone separaria os dois (revisão "olho fresco" da 0.7). Aí o
  * pronto vai para o verde irmão do turquesa: a mesma luminosidade e o mesmo
  * croma do `success` de cada tema, no matiz do verde de antes (#4caf72,
  * 154°); 9,0:1 sobre o corpo escuro e 5,0:1 sobre o claro. Cor sem croma
@@ -151,7 +151,7 @@ function success(d, accent) {
  * O aviso no claro. O âmbar da janela (`Brand.warning`, #8a5a00) é um tom de
  * texto, 5,7:1 sobre o branco; numa forma grande (a esfera do Orbe, o tubo do
  * Neon, o anel da Aurora) ele vira bronze, quase marrom (revisão "olho
- * fresco" da 0.6). A forma só precisa do piso da cápsula (3,2:1): o mesmo
+ * fresco" da 0.7). A forma só precisa do piso da cápsula (3,2:1): o mesmo
  * matiz (75° no OKLCH) com mais luz é âmbar de verdade, e o sinal por cima
  * vai na tinta escura (5,5:1), como no escuro e como em toda placa de aviso.
  * O texto do aviso segue no tom de texto (`inkNotice`).

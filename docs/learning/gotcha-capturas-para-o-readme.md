@@ -1,12 +1,12 @@
 ---
 name: Capturas para o README — tools/design/readme.sh, no KWin aninhado e na escala 2
-description: desde a 0.6 as cinco imagens saem de um comando, no KWin aninhado (texto em cinza), na escala 2 e nos dois temas; a cápsula com fundo transparente, a janela num cartão com o palco. O inkscape ainda confere os SVG.
+description: desde a 0.7 as cinco imagens saem de um comando, no KWin aninhado (texto em cinza), na escala 2 e nos dois temas; a cápsula com fundo transparente, a janela num cartão com o palco. O inkscape ainda confere os SVG.
 type: project
 category: gotcha
 date: 2026-10-28
 updated: 2026-12-02
 ---
-Desde a 0.6, as imagens de `docs/assets/` saem de
+Desde a 0.7, as imagens de `docs/assets/` saem de
 `tools/design/readme.sh <pasta>` (1 min 18 s), sem tocar na tela nem na sessão:
 tudo roda num KWin aninhado na escala 2, e só depois de olhar se copia para
 `docs/assets/`.

@@ -182,9 +182,9 @@ tamanhos (`build-design/f5/tipos/`).
 quebra (subtítulo da página, descrição de linha, de cartão e de estilo): a
 última palavra nunca fica sozinha na última linha, e palavra de uma letra
 (o, a, e, é) não termina linha. Só troca espaços por espaços inseparáveis; o
-texto é o mesmo. Na 0.6, "lugar." ficava sozinho no subtítulo da Cápsula a
-980×700, "coloridas." na galeria, e "Escolha o" terminava a linha a 760×520
-(`build-design/f7/tipografia/`).
+texto é o mesmo. Durante o refino, "lugar." ficava sozinho no subtítulo da
+Cápsula a 980×700, "coloridas." na galeria, e "Escolha o" terminava a linha a
+760×520 (`build-design/f7/tipografia/`).
 
 ## Ritmo
 
@@ -195,7 +195,7 @@ A mesma relação tem a mesma distância em todas as páginas.
 **Um passo só dentro de uma caixa:** o diálogo tem o mesmo recuo (22 px, o
 `padding` dele) no topo, nos lados, no vão até os botões e embaixo deles. O
 rodapé de um `T.Dialog` fica colado na borda de baixo, fora do recuo; antes
-da 0.6 o espaço ia todo para cima dos botões, e o botão encostava na borda.
+da 0.7 o espaço ia todo para cima dos botões, e o botão encostava na borda.
 
 ## Movimento
 

@@ -94,7 +94,7 @@ só, o `capsules/CapsuleView.qml`, e os estilos leem só a fase. O check
 - O **Ver na tela** roda `surr --preview` com o rascunho (`--capsule-*`), noutro
   processo. Só um processo inteiro pode ligar o layer-shell, e a janela de
   configurações não pode.
-- Desde a 0.6, a cápsula segue o tema: o `CapsuleView` recebe a escolha
+- Desde a 0.7, a cápsula segue o tema: o `CapsuleView` recebe a escolha
   (`themeChoice`: auto, light, dark) e o tema do sistema (`systemDark`, relido
   a cada gravação, pela mesma regra da janela), e cada estilo desenha a versão
   clara e a escura. Toda medida passa por `px()` na escala `unit`: nada amplia

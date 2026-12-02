@@ -10,7 +10,7 @@ Por software (`QT_QPA_PLATFORM=offscreen`) com `QT_SCALE_FACTOR=2`, o
 do item, cortada da janela já dobrada: só o quarto de cima à esquerda. Sem
 erro e sem aviso.
 
-**Problema/Contexto:** no resumo da mesa de luz da 0.6, 55 pares do
+**Problema/Contexto:** no resumo da mesa de luz da 0.7, 55 pares do
 laboratório da cápsula por software em escala 2 saíram idênticos entre o
 antes e o depois, inclusive o pronto e o erro da Ilha, cujas cores mudaram.
 As fotos tinham 760 × 240, o tamanho da escala 1 (na GPU em escala 2,
@@ -41,5 +41,5 @@ foto é a do `grabImage`, como antes.
 imagens iguais onde deveria haver mudança, confira primeiro o tamanho da foto
 contra o esperado em pixels de dispositivo.
 
-**Evidência:** `8e90094`; teste mínimo e folha em `build-design/` da 0.6
+**Evidência:** `8e90094`; teste mínimo e folha em `build-design/` da 0.7
 (fora do git).

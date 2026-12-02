@@ -6,7 +6,7 @@ category: decision
 date: 2026-12-02
 updated: 2026-12-02
 ---
-Desde a 0.6 a cápsula segue o tema do Plasma (ou fica fixa no claro ou no
+Desde a 0.7 a cápsula segue o tema do Plasma (ou fica fixa no claro ou no
 escuro, na página Cápsula). Cada estilo tem as duas versões desenhadas; a escura
 nunca é invertida para virar a clara.
 

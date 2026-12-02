@@ -16,7 +16,7 @@ namespace surr {
  * - ambiente: larga e suave; diz a altura.
  *
  * Os números e as cores são os do Brand.js, e o WindowShadowTest lê o
- * Brand.js para os dois lados não se separarem. Antes da 0.6, a sombra era
+ * Brand.js para os dois lados não se separarem. Antes da 0.7, a sombra era
  * uma camada só, em preto puro (alfa 0,34), com números próprios.
  */
 struct ShadowLayer {

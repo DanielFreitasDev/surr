@@ -36,7 +36,7 @@ atrás do ícone do cabeçalho de cada página (2,4 vezes o quadrado) passava da
 borda de cima da página, que recorta tudo (`clip` e `layer.enabled` no
 `SurrPage`, por causa da sombra dos cartões). A aurora e a grade continuam por
 trás da faixa de título, então o corte era uma reta no meio do fundo (degrau
-de 10,6 níveis no escuro e 14,7 no claro; revisão "olho fresco" da 0.6). A
+de 10,6 níveis no escuro e 14,7 no claro; revisão "olho fresco" da 0.7). A
 saída foi a página informar o centro e o diâmetro (`glowCenter`, `glowSize`)
 e a janela desenhar o brilho atrás dela, fora do recorte, junto da aurora,
 acompanhando a entrada e a rolagem (1,6 e 2,0 níveis). Menor, o brilho
