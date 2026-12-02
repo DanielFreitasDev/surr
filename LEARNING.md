@@ -84,7 +84,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 ## Notas de performance
 
 - [Quanto o modo Local leva](docs/learning/performance-transcricao-local-e-arquivos.md) — clipe de 10 s e arquivo de 5 min, por modelo, na GPU e na CPU.
-- [Qual LLM local usar no pós-processamento](docs/learning/performance-llm-local-no-pos-processamento.md) — 21 modelos: gemma4:12b 52/53 em 0,9 s na GPU; nemotron-3.5-bolt 49/53 em 2,4 s na CPU; Haiku 5.5 (nuvem) 53/53 em 0,6 s. Dados em `tools/bancada-llm/`.
+- [Qual LLM local usar no pós-processamento](docs/learning/performance-llm-local-no-pos-processamento.md) — 21 modelos: gemma4:12b 52/53 em 0,9 s na GPU; nemotron-3.5-bolt 49/53 em 2,4 s na CPU; Haiku 5.5 (nuvem) 53/53 em 0,6 s; E2B ajustado 52/53 em 1 s na CPU. Dados em `tools/bancada-llm/`.
 
 ## Referências externas
 
