@@ -226,14 +226,33 @@ Item {
         }
 
         function test_tonsDeEstadoSaoOsDaJanela() {
+            // O aviso no claro é o âmbar de forma (Tokens.notice): o da janela
+            // é tom de texto, e numa forma grande virava bronze.
             const expected = { 3: Brand.info, 4: Brand.success, 5: Brand.danger, 6: Brand.info,
-                               7: Brand.accent, 8: Brand.warning }
+                               7: Brand.accent, 8: Tokens.notice }
             for (const dark of [true, false]) {
                 capsule.themeChoice = dark ? "dark" : "light"
                 for (const state in expected) {
                     capsule.state = Number(state)
                     compare(capsule.tone, Qt.color(expected[state](dark)), "estado " + state)
                     verify(ratio(capsule.tone, Tokens.body(dark)) >= 3, "estado " + state + " lê sobre o corpo")
+                }
+            }
+            compare(Tokens.notice(true), Brand.warning(true), "no escuro, o âmbar da janela")
+            capsule.state = 0
+        }
+
+        function test_sinalLeSobreOTom() {
+            // O ✓, o ! e o i pintados sobre um selo da cor do estado: a tinta
+            // que o Tokens.onTone escolhe lê a 4,5:1 sobre todo tom, nos dois
+            // temas (no claro, o branco não lê sobre o âmbar do aviso).
+            for (const dark of [true, false]) {
+                capsule.themeChoice = dark ? "dark" : "light"
+                for (const state of [3, 4, 5, 6, 7, 8]) {
+                    capsule.state = state
+                    const sinal = Tokens.onTone(dark, capsule.tone)
+                    verify(ratio(sinal, capsule.tone) >= 4.5,
+                           (dark ? "escuro" : "claro") + ", estado " + state + ": " + ratio(sinal, capsule.tone).toFixed(2) + ":1")
                 }
             }
             capsule.state = 0

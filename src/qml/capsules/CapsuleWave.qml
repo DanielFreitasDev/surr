@@ -96,9 +96,10 @@ CapsuleStyle {
         return Qt.alpha(s.waveColor(i), s.waves[i].a * (s.dark ? 0.45 : 0.5))
     }
 
-    /// A marca do selo: escura sobre os tons claros do tema escuro, branca
-    /// sobre os tons profundos do claro (Tokens.onTone).
-    readonly property color markInk: Tokens.onTone(s.dark)
+    /// A marca do selo: escura sobre os tons claros do tema escuro (e sobre
+    /// o âmbar do aviso no claro), branca sobre os tons profundos do claro
+    /// (Tokens.onTone).
+    readonly property color markInk: Tokens.onTone(s.dark, s.tone)
 
     // ---- Tempo, fase e nível suavizado --------------------------------------
     property real t: 0

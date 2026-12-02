@@ -276,6 +276,18 @@ cinza e por isso fica bom em qualquer tela.
   a Turquesa da paleta a 0°): ali ele teria a cor de gravando, e vai para o
   verde irmão do `success`, com a mesma luminosidade e o mesmo croma no matiz
   do verde de antes (`#76d698` no escuro, `#3b7951` no claro).
+- **O aviso no claro tem um âmbar de forma.** O `warning` claro da janela
+  (`#8a5a00`, 5,7:1) é tom de texto, e numa forma grande (a esfera do Orbe, o
+  tubo do Neon, o anel da Aurora) virava bronze. A cápsula usa `#be8104`: o
+  mesmo matiz (75° no OKLCH) no piso de forma, 3,2:1 sobre o corpo. O texto do
+  aviso segue no tom de texto (`inkNotice`), e quem desenha sobre vidro
+  (Vidro) leva o tom ao piso sobre o pior corpo, como faz com a cor
+  escolhida. A alternativa a 4,4:1 (`#9f6b06`, que ainda aceitava o sinal
+  branco) quase não mudava nada (`build-design/f7/aviso/`).
+- **O sinal sobre o tom é a tinta que mais lê** (`Tokens.onTone`): a escura
+  `#16141f` sobre os tons do escuro e sobre o âmbar do aviso no claro (5,5:1;
+  o branco daria 3,3:1), o branco sobre os outros tons do claro. Teste: todo
+  sinal lê a 4,5:1 sobre todo tom de estado, nos dois temas.
 - **A cor escolhida, no tema.** Ela passa por `Tokens.adapt`: mantém o matiz
   OKLCH e move a luminosidade só até 3,2:1 sobre o corpo. No escuro, as cores
   do catálogo já passam e saem iguais. No claro, as luminosas escurecem (âmbar,
@@ -325,16 +337,21 @@ ele acontece. Texto pede 4,5:1; sinal de 1 ou 2 caracteres (✓, i), 3:1.
 
 | Estilo | Claro: texto | Claro: sinal | Escuro: texto | Escuro: sinal |
 |---|---|---|---|---|
-| Clássica | 5,59 (erro) | 5,02 (pronto) | 9,48 (erro) | 9,06 (pronto) |
-| Aurora | 4,97 (preto, erro) | 3,49 (pronto) | 9,70 (branco, erro) | 13,00 (pronto) |
+| Clássica | 5,59 (erro) | 3,19 (aviso) | 9,48 (erro) | 9,06 (pronto) |
+| Aurora | 4,96 (preto, erro) | 3,49 (pronto) | 9,50 (branco, erro) | 13,00 (escuro, pronto) |
 | Ilha | 5,39 (erro) | — | 12,29 (preparando) | — |
-| Onda | 5,65 (erro) | 4,28 (pronto) | 8,86 (branco, erro) | 10,68 (erro) |
+| Onda | 5,65 (erro) | 4,28 (pronto) | 8,53 (branco, erro) | 10,68 (erro) |
 | Orbe | 5,60 (erro) | — | 11,89 (erro) | — |
 | Mínima | 4,71 (preto, preparando) | — | 4,72 (branco, preparando) | — |
-| Neon | 5,13 (erro) | — | 11,02 (refinando) | — |
-| Vidro | 4,58 (preto, erro) | 3,74 (preto, erro) | 6,39 (branco, preparando) | 4,07 (branco, erro) |
-| Terminal | 4,71 (aviso) | 4,69 (transcrevendo) | 5,90 (branco, erro) | 5,71 (branco, refinando) |
-| Espectro | 5,65 (erro) | 4,35 (pronto) | 8,36 (branco, gravando) | 11,74 (pronto) |
+| Neon | 5,00 (aviso) | — | 11,02 (refinando) | — |
+| Vidro | 4,58 (preto, erro) | 3,05 (preto, aviso) | 6,39 (branco, preparando) | 4,07 (branco, erro) |
+| Terminal | 4,67 (aviso) | 4,69 (transcrevendo) | 5,90 (branco, erro) | 5,71 (branco, refinando) |
+| Espectro | 5,65 (erro) | 4,35 (pronto) | 8,18 (branco, gravando) | 11,74 (pronto) |
+
+Refeita na F7.2, depois do âmbar de forma do aviso no claro (os sinais do
+aviso passam a ser o pior caso da Clássica e do Vidro, ainda acima de 3:1) e
+da sombra em duas camadas na Aurora, na Onda e no Espectro (o texto do
+escuro sobre papel branco perde até 0,33, ainda acima de 8:1).
 
 Sem fundo indicado, o pior caso é igual nos quatro (corpo opaco). Os estilos
 de corpo translúcido (Aurora, Mínima, Vidro) perdem no papel do tema oposto,

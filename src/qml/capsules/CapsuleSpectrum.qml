@@ -74,9 +74,10 @@ CapsuleStyle {
     /// O brilho que varre: luz no escuro; no claro, um tom mais vivo do
     /// estado que ainda lê sobre o branco.
     readonly property color sweepColor: s.dark ? Qt.lighter(s.tone, 1.7) : Qt.color(Tokens.adapt(Qt.lighter(s.tone, 1.45), false))
-    /// A marca do selo: escura sobre os tons claros do tema escuro, branca
-    /// sobre os tons profundos do claro (Tokens.onTone).
-    readonly property color markInk: Tokens.onTone(s.dark)
+    /// A marca do selo: escura sobre os tons claros do tema escuro (e sobre
+    /// o âmbar do aviso no claro), branca sobre os tons profundos do claro
+    /// (Tokens.onTone).
+    readonly property color markInk: Tokens.onTone(s.dark, s.tone)
     /// Medida que se mexe a cada quadro ao vivo; parada, na grade.
     function snap(v) {
         return s.live ? v : Math.round(v)

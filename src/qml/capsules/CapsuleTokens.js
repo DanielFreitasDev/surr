@@ -117,7 +117,7 @@ function tone(state, d, accent) {
     switch (state) {
     case 5: return Brand.danger(d)
     case 4: return success(d, accent)
-    case 8: return Brand.warning(d)
+    case 8: return notice(d)
     case 7: return Brand.accent(d)
     case 3:
     case 6: return Brand.info(d)
@@ -147,11 +147,35 @@ function success(d, accent) {
     return Math.min(gap, 360 - gap) < successNear ? successGreen(d) : Brand.success(d)
 }
 
-/// A cor de um sinal (✓, !, i) desenhado sobre um selo pintado com o tom do
-/// estado. No escuro os tons são claros e o branco por cima não lê (1,8:1 no
-/// turquesa de pronto, 1,5:1 no âmbar de aviso): o sinal vai na tinta escura
-/// (de 6,6:1 a 11,8:1). No claro os tons são escuros e o branco lê (≥ 5,0:1).
-function onTone(d) { return d ? "#16141f" : "#ffffff" }
+/*
+ * O aviso no claro. O âmbar da janela (`Brand.warning`, #8a5a00) é um tom de
+ * texto, 5,7:1 sobre o branco; numa forma grande (a esfera do Orbe, o tubo do
+ * Neon, o anel da Aurora) ele vira bronze, quase marrom (revisão "olho
+ * fresco" da 0.6). A forma só precisa do piso da cápsula (3,2:1): o mesmo
+ * matiz (75° no OKLCH) com mais luz é âmbar de verdade, e o sinal por cima
+ * vai na tinta escura (5,5:1), como no escuro e como em toda placa de aviso.
+ * O texto do aviso segue no tom de texto (`inkNotice`).
+ */
+function notice(d) { return d ? Brand.warning(true) : "#be8104" }
+
+/*
+ * A cor de um sinal (✓, !, i) desenhado sobre um selo pintado com o tom do
+ * estado: a tinta escura ou o branco, o que ler mais sobre ele. No escuro os
+ * tons são claros e o branco por cima não lê (1,8:1 no turquesa de pronto,
+ * 1,5:1 no âmbar de aviso): sai a tinta (de 6,6:1 a 11,8:1). No claro os tons
+ * são escuros e o branco lê (≥ 5,0:1), menos no âmbar do aviso, claro demais
+ * para ele (3,3:1): ali a tinta, a 5,5:1. Sem o tom, a regra de cada tema.
+ */
+var signInk = "#16141f"
+function onTone(d, tone) {
+    if (tone === undefined) {
+        return d ? signInk : "#ffffff"
+    }
+    var l = luminance(toRgb(tone))
+    return contrast(l, luminance(toRgb(signInk))) > contrast(l, 1) ? signInk : "#ffffff"
+}
+/// O sinal sobre o tom é a tinta escura (e não o branco)?
+function signIsInk(d, tone) { return onTone(d, tone) === signInk }
 
 // ---- A cor escolhida, no tema ------------------------------------------------
 /// Contraste mínimo da cor da cápsula sobre o corpo (ponto e barras são

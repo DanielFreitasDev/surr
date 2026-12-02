@@ -553,13 +553,14 @@ CapsuleStyle {
                         height: mark.height
                         y: shade ? 1.2 * s.unit : 0
                         preferredRendererType: Shape.CurveRenderer
-                        // O sinal na cor que lê sobre o tom (Tokens.onTone): no
-                        // claro, branco em relevo com sombra escura embaixo; no
-                        // escuro a esfera é clara e o branco ficava a 1,8:1, então
-                        // o sinal é escuro e entalhado, com o realce claro embaixo
-                        // (a luz vem de cima nos dois).
-                        readonly property color ink: shade ? (s.dark ? Qt.alpha("#ffffff", 0.45) : Qt.alpha(s.cDeep, 0.7))
-                                                           : Tokens.onTone(s.dark)
+                        // O sinal na cor que lê sobre o tom (Tokens.onTone): na
+                        // esfera escura (os tons do claro), branco em relevo com
+                        // sombra escura embaixo; na esfera clara (os tons do
+                        // escuro e o âmbar do aviso no claro) o branco não lê,
+                        // então o sinal é escuro e entalhado, com o realce claro
+                        // embaixo (a luz vem de cima nos dois).
+                        readonly property color ink: shade ? (Tokens.signIsInk(s.dark, s.tone) ? Qt.alpha("#ffffff", 0.45) : Qt.alpha(s.cDeep, 0.7))
+                                                           : Tokens.onTone(s.dark, s.tone)
                         // Visto.
                         ShapePath {
                             strokeColor: s.success ? glyph.ink : "transparent"
