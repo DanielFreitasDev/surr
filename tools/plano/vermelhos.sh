@@ -115,6 +115,10 @@ qualquer cores && prova cores-rgba c_cores "Qt.rgba solto numa página" \
     'sed -i "0,/^    id: page$/s//    id: page\n    property color plantada: Qt.rgba(1, 0, 0, 1)/" src/qml/pages/PageApp.qml' \
     'git checkout -- src/qml/pages/PageApp.qml'
 
+qualquer nome-do-app && prova nome-do-app c_nome_do_app "nome e domínio definidos só depois do QApplication" \
+    'awk "/^    QApplication app\\(argc, argv\\);/{vista=1} !(!vista && /^    QCoreApplication::set(ApplicationName|OrganizationDomain)\\(/)" src/main.cpp > "$TMP/main.cpp" && cp "$TMP/main.cpp" src/main.cpp' \
+    'git checkout -- src/main.cpp'
+
 echo
 echo "| Check | Defeito plantado | rc no real | rc com o defeito | rc desfeito | sabe ficar vermelho |"
 echo "|---|---|---|---|---|---|"

@@ -317,6 +317,18 @@ int main(int argc, char **argv)
     }
 #endif
 
+    // Nome e domínio definitivos ANTES do QApplication. O tema do Plasma nasce
+    // com ele e abre a configuração principal do aplicativo (o kdeglobals vem
+    // por baixo) pelo nome que o aplicativo tem nessa hora: sem isto, o do
+    // argv[0], "surr". Mais abaixo o nome vira "Surr", e o Kirigami passava a
+    // ler as cores de outra configuração, que o tema do Plasma não relê quando
+    // o esquema de cores muda. Com a janela aberta, a paleta do sistema
+    // trocava e o Kirigami.Theme não: a janela ficava no tema antigo até ser
+    // reaberta. Reproduzido num programa mínimo e medido no KWin aninhado em
+    // 2026-12-02 (docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md).
+    // As linhas depois do KAboutData continuam: ele reescreve os dois.
+    QCoreApplication::setOrganizationDomain(QStringLiteral("cepify.com.br"));
+    QCoreApplication::setApplicationName(QStringLiteral("Surr"));
     QApplication app(argc, argv);
     QApplication::setDesktopFileName(QStringLiteral(SURR_APP_ID));
     QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("audio-input-microphone")));
