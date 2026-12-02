@@ -8,9 +8,17 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/br.com.cepify.Surr.desktop
 install(FILES br.com.cepify.Surr.metainfo.xml
         DESTINATION ${KDE_INSTALL_METAINFODIR})
 
-# Ícone escalável: a bandeja e o menu resolvem pelo nome do app-id.
+# Ícone do aplicativo: o menu, a barra de tarefas, o Alt+Tab e as notificações
+# resolvem pelo nome do app-id. Um desenho por tamanho em que o Plasma o pede
+# (16, 22, 24 e 32), na grade de pixels daquele tamanho, e o escalável (de 48)
+# para os outros: um SVG só, escalado, borra o microfone nos pequenos. Os
+# arquivos saem do tools/design/icone.py.
 install(FILES icons/br.com.cepify.Surr.svg
         DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/scalable/apps)
+foreach(_surr_icon_size 16 22 24 32)
+    install(FILES icons/${_surr_icon_size}x${_surr_icon_size}/br.com.cepify.Surr.svg
+            DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/${_surr_icon_size}x${_surr_icon_size}/apps)
+endforeach()
 
 # Configuração das notificações do KNotification.
 install(FILES surr.notifyrc

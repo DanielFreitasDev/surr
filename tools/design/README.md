@@ -21,7 +21,8 @@ Partes: `janela` (11 páginas × claro/escuro × 760×520, 980×700 e 1440×960 
 software/GPU × escala 1 e 2), `janela-robustez` (escalas 1,25 e 1,5),
 `capsula` (todo estilo × as 8 fases, como o daemon a cria), `lab` (o
 laboratório `tools/capsulas/tst_laboratorio.qml`), `componentes` (o
-laboratório de estados `tools/design/tst_componentes_lab.qml`) e `icones`.
+laboratório de estados `tools/design/tst_componentes_lab.qml`) e `icones`
+(o ícone do app rasterizado e a folha do `icones.sh`, nas escalas 1 e 2).
 
 - **Software** é o renderizador do Qt Quick sem GPU (`QT_QPA_PLATFORM=offscreen`):
   o do `verificar.sh` e o do teste do pacote. `MultiEffect` e shaders somem nele
@@ -178,6 +179,33 @@ tools/design/kwin-aninhado.sh --tamanho 1400x900 -- tools/design/janela-kwin.sh 
 - Com 1400 × 900 a janela (980 × 700) fica em (210, 100). Para medir a sombra,
   capture também o papel sem janela e compare pixel a pixel (queda de L em
   OKLab); a referência de peso é uma janela comum do Breeze no mesmo KWin.
+
+## icone.py — o ícone do aplicativo, na grade de cada tamanho
+
+```sh
+python3 -I tools/design/icone.py data/icons
+```
+
+Gera o ícone do app (a marca: o quadrado violeta com o microfone branco) em
+um SVG por tamanho em que o Plasma o pede, 16, 22, 24 e 32 (`data/icons/<N>x<N>/`),
+e o escalável de 48 (`data/icons/`). Cada tamanho tem as medidas inteiras
+dele, e o gerador recusa borda reta fora do pixel inteiro. O
+`data/icons/` versionado é a saída: o check `icone` do `verificar.sh` gera de
+novo e compara. Para mudar o desenho, mude a tabela `TAMANHOS` e gere.
+
+## icones.sh e tst_icones.qml — os ícones como o Plasma os mostra
+
+```sh
+tools/design/icones.sh saida/ [--fonte <árvore de outro commit>] [--escala 2]
+```
+
+Folha com o ícone do app e os quatro da bandeja (pronto, gravando,
+transcrevendo, erro) em 16, 22, 24, 32 e 48 px, sobre a cor de fundo de cada
+tema (`icones-tema-claro.png`, `icones-tema-escuro.png`). Carrega pelo tema
+de plataforma do KDE, como o menu e o painel: escolhe o arquivo do tamanho e
+pinta as classes `ColorScheme-*`. O `XDG_DATA_HOME` também é temporário,
+senão o ícone instalado na máquina (pacote ou `~/.local`) vence o da árvore.
+O `retrato.sh` (parte `icones`) chama este roteiro.
 
 ## O que medir em cada captura (seção 4 do pedido)
 

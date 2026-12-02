@@ -118,6 +118,12 @@ qualquer cores && prova cores-rgba c_cores "Qt.rgba solto numa página" \
 qualquer nome-do-app && prova nome-do-app c_nome_do_app "nome e domínio definidos só depois do QApplication" \
     'awk "/^    QApplication app\\(argc, argv\\);/{vista=1} !(!vista && /^    QCoreApplication::set(ApplicationName|OrganizationDomain)\\(/)" src/main.cpp > "$TMP/main.cpp" && cp "$TMP/main.cpp" src/main.cpp' \
     'git checkout -- src/main.cpp'
+qualquer icone && prova icone c_icone "SVG do ícone de 22 px editado à mão, fora da grade" \
+    'sed -i "s/<rect x=\"9\" y=\"5\" width=\"4\"/<rect x=\"8.5\" y=\"5\" width=\"4\"/" data/icons/22x22/br.com.cepify.Surr.svg' \
+    'git checkout -- data/icons'
+qualquer instala && prova instala-icones c_instala "ícones por tamanho fora da instalação" \
+    'sed -i "/^foreach(_surr_icon_size/,/^endforeach()/d" data/CMakeLists.txt && rm -f "$PREFIXO"/share/icons/hicolor/*x*/apps/br.com.cepify.Surr.svg && compilar' \
+    'git checkout -- data/CMakeLists.txt && compilar'
 
 echo
 echo "| Check | Defeito plantado | rc no real | rc com o defeito | rc desfeito | sabe ficar vermelho |"
