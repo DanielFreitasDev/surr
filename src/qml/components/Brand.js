@@ -197,6 +197,25 @@ function shadowShape(level, layer) {
 /// A linha de luz no topo de uma superfície elevada, no escuro (no claro,
 /// a sombra já conta a altura).
 function sheen(d) { return d ? alpha("#ffffff", 0.07) : alpha("#ffffff", 0) }
+// ---- Tipografia ---------------------------------------------------------------
+// Poucos tamanhos, todos relativos à fonte do sistema: quem aumenta a fonte
+// do Plasma aumenta a janela inteira. Abaixo do corpo, a fonte pequena do
+// tema; acima, uma escala de terça maior (×1,25 por degrau: 1,25, 1,55 e
+// 1,9 são 1,25¹, 1,25² e 1,25³ arredondados).
+/// × fonte pequena: os rótulos de grupo da barra lateral, em caixa alta.
+var typeOverline = 0.92
+/// × fonte do corpo: o título de diálogo e de estado vazio.
+var typeHeading = 1.25
+/// × fonte do corpo: o nome do app (barra lateral e página Aplicativo), com
+/// o espaçamento apertado que o nome pede nesse tamanho.
+var typeDisplay = 1.55
+var displayLetterSpacing = -0.6
+/// × fonte do corpo: o título da página.
+var typeTitle = 1.9
+/// Algarismos de mesma largura (OpenType "tnum"), para número que muda na
+/// tela (progresso, volume, passo, relógio) não fazer o texto dançar.
+var tabular = { "tnum": 1 }
+
 // ---- Peças de controle -------------------------------------------------------
 /// O trilho vazio da barra de progresso e do deslizante.
 function track(d) { return d ? "#2e2c44" : "#e2dfee" }

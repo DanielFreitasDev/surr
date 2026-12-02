@@ -215,9 +215,9 @@ Item {
                         QQC2.Label {
                             text: "surr"
                             color: Brand.text(root.dark)
-                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.55
+                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * Brand.typeDisplay
                             font.bold: true
-                            font.letterSpacing: -0.6
+                            font.letterSpacing: Brand.displayLetterSpacing
                             Accessible.name: "Surr"
                         }
                         QQC2.Label {
@@ -320,7 +320,7 @@ Item {
                             y: sidebar.groupHeaderHeight - height - Kirigami.Units.smallSpacing
                             text: entry.modelData.group.toUpperCase()
                             color: Brand.text3(root.dark)
-                            font.pointSize: Kirigami.Theme.smallFont.pointSize * 0.92
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize * Brand.typeOverline
                             font.bold: true
                             font.letterSpacing: 1.1
                         }

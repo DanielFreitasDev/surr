@@ -30,6 +30,8 @@ RowLayout {
 
         objectName: "spin"
         editable: true
+        // O valor muda a cada clique: algarismos de mesma largura.
+        font.features: Brand.tabular
         hoverEnabled: true
         onValueModified: stepper.valueModified()
 
