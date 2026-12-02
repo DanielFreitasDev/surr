@@ -49,18 +49,25 @@ CapsuleStyle {
     readonly property color screen: s.dark ? "#07100a" : "#e2e8d8"
     /// O vidro do CRT deixa 6 % do papel de parede passar; o LCD é opaco.
     readonly property color glassColor: s.dark ? Qt.rgba(0.027, 0.063, 0.039, 0.94) : s.screen
-    /// O pior fundo do texto: o CRT composto sobre papel branco (#161e19).
-    readonly property color worstScreen: s.dark ? "#161e19" : s.screen
+    /// O pior fundo do texto: a fileira de varredura sobre o pior vidro. A
+    /// linha passa a cada 3 px por trás das letras: no CRT acende 6 % (sobre
+    /// o vidro composto no papel branco, #161e19), no LCD escurece 4 %. A
+    /// conta usa a tinta mais forte que a linha pode ter (branco no CRT,
+    /// preto no LCD), que nenhuma fase passa. Medido em
+    /// tools/capsulas/tst_contraste.qml: com o cristal liso, "[ERRO]" e
+    /// "[ OK ]" ficavam a 4,3:1 nas fileiras da linha.
+    readonly property color worstScreen: s.dark ? Styles.mix("#161e19", "#ffffff", 0.06)
+                                                : Styles.mix(s.screen, "#000000", 0.04)
     /// A cor que manda em cada fase (borda, brilho, etiqueta e cursor): o tom
     /// do estado, a 4,5:1 sobre a tela (é texto: "REC", "[ OK ]"). O verde
     /// do catálogo sai igual no escuro e #007726 no LCD.
     readonly property color lineColor: s.atLeast(s.tone, s.worstScreen, 4.5)
     /// O texto comum. Escuro: a cor da cápsula clareada, como o fósforo
     /// aceso (pura, #33ff66, ela ofusca em blocos grandes de texto). Claro: o
-    /// mesmo verde mais fundo que a etiqueta, a 7:1 (#005619), como o
-    /// segmento escuro do cristal.
+    /// mesmo verde mais fundo que a etiqueta, a 7:1 até na fileira da linha,
+    /// como o segmento escuro do cristal.
     readonly property color phosphor: s.dark ? s.atLeast(Styles.mix(s.accent, "#ffffff", 0.32), s.worstScreen, 4.5)
-                                             : s.atLeast(s.accent, s.screen, 7.0)
+                                             : s.atLeast(s.accent, s.worstScreen, 7.0)
     /// O LCD não emite luz: sem brilho em volta do texto e das células.
     readonly property bool glows: s.dark
     readonly property string monoFamily: "monospace"
@@ -368,8 +375,11 @@ CapsuleStyle {
                 pixelSize: s.px(13)
                 glowAlpha: s.glows ? 0.16 : 0
                 // Erro e aviso nos tons de texto da janela (no escuro, os
-                // claros: #ffb4b4 e #ffe2a6 leem a 10:1 no CRT).
-                color: s.error ? Tokens.inkError(s.dark) : (s.notice ? Tokens.inkNotice(s.dark) : s.phosphor)
+                // claros: #ffb4b4 e #ffe2a6 leem a 10:1 no CRT). No LCD, o
+                // vermelho e o âmbar da janela ficavam a 4,4 e 4,5:1 na
+                // fileira da linha do cristal: escurecem só o necessário.
+                color: s.error ? s.atLeast(Tokens.inkError(s.dark), s.worstScreen, 4.5)
+                               : (s.notice ? s.atLeast(Tokens.inkNotice(s.dark), s.worstScreen, 4.5) : s.phosphor)
                 text: s.preparing ? "mic " + s.spin
                       : s.recording ? s.clock(s.seconds)
                       : s.working ? s.workName + s.dots
