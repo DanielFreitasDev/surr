@@ -101,7 +101,7 @@ T.Dialog {
                     Layout.fillWidth: true
                     text: dialog.title
                     color: Brand.text(dialog.dark)
-                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
+                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * Brand.typeHeading
                     font.bold: true
                     wrapMode: Text.Wrap
                     textFormat: Text.PlainText

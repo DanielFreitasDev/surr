@@ -173,7 +173,7 @@ QQC2.ScrollView {
                         Layout.fillWidth: true
                         text: page.title
                         color: Brand.text(page.dark)
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.9
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * Brand.typeTitle
                         font.bold: true
                         font.letterSpacing: -0.5
                         wrapMode: Text.Wrap

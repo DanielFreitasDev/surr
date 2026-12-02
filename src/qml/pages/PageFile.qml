@@ -189,6 +189,7 @@ SurrPage {
                             text: Math.round(fileJob.fraction * 100) + "%"
                             color: Brand.text2(page.dark)
                             font.bold: true
+                            font.features: Brand.tabular
                         }
                     }
                     ProgressLine {

@@ -150,7 +150,7 @@ Item {
             text: "16:59"
             color: Brand.stageInk(stage.lightWallpaper)
             font.pixelSize: Math.round(stage.panelHeight * 0.42)
-            font.features: { "tnum": 1 }
+            font.features: Brand.tabular
         }
     }
 
