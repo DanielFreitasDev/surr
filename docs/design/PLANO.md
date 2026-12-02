@@ -146,7 +146,7 @@ bloqueado, com motivo no diário.
 - [x] F4.4 Contraste medido de cada estilo × tema × fundo; A07–A09 corrigidos.
 
 ### F5 — Janela
-- [ ] F5.1 Componentes (estados sem salto de layout, sombras da escala,
+- [x] F5.1 Componentes (estados sem salto de layout, sombras da escala,
   bordas a 3:1, chips de fase visíveis, ícone da Cápsula por software).
 - [ ] F5.2 Páginas, uma a uma, claro e escuro lado a lado.
 - [ ] F5.3 Sombra da janela (KWin) tingida em duas camadas, provada num KWin
@@ -341,3 +341,26 @@ bloqueado, com motivo no diário.
   B, contorno no trilho e um fio na bolinha; C, bolinha escura sobre trilho
   claro, à moda do Material. Fica o B: lê sem sombra (software) e mantém a
   cara do controle; o C trocava a identidade.
+- **F5.1 concluída.** Chips "Fixar uma fase" (A17, `8e457a5`): o
+  `T.AbstractButton` não tira tamanho do conteúdo, e os chips mediam 0×0;
+  agora declaram `implicitWidth`/`implicitHeight` (`f5/chips/chips-par.png`).
+  Estado sem salto (`e58d07e`): marcar um chip ou o "Só favoritos" engrossava
+  o texto e alargava a pílula 3–4 px, empurrando as vizinhas; o
+  `ToggleLabel` reserva a largura do negrito (teste novo, provado vermelho).
+  Os outros negritos de estado (barra lateral, combo, segmentado, botão)
+  não mudam a largura de ninguém. Ícone da Cápsula (A14, `645e4b6`): o
+  `media-record-symbolic` do Breeze é o colorido, sem classe de cor; o
+  `PageGlyph` desenha o mesmo disco na cor pedida (`f5/marca/antes-depois.png`,
+  última linha). Borda dos quadrados de cor (A20, `7a4a919`), entre três
+  desenhos (`f5/marca/alternativas.png`): sem borda; o fio 1 px para dentro;
+  luz só no alto. Fica a luz do alto, a regra de uma luz só do `Sheen`.
+  Botão cheio desligado (A18, `e70b2e2`), entre quatro
+  (`f5/botao/alternativas.png`): neutro com contorno parecia um secundário
+  ligado, o acento suave parecia o botão tonal do Material, e a opacidade
+  por tema não resolvia o peso; fica o neutro sem contorno, a superfície do
+  campo com o texto em `text3`. Apagar de cada item (A21, `fb5b957`), entre
+  três (`f5/apagar/alternativas.png`): fica o tom `dangerQuiet`, texto dos
+  vizinhos e lixeira vermelha, todo vermelho no hover e no foco; vale para
+  o Histórico e o catálogo de Modelos, e os apagar que aparecem uma vez só
+  seguem `danger`. O laboratório de componentes não carrega o tema de
+  ícones: os ícones se conferem nas páginas.
