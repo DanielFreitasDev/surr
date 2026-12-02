@@ -68,29 +68,12 @@ CapsuleStyle {
     }
     /// A cor de uma forma de estado (ponto, arco, visto, sinal) que lê a
     /// 3:1 sobre o vidro em qualquer papel de parede: o mesmo matiz, com a
-    /// luminosidade (OKLCH) movida só o necessário, como Tokens.adapt faz
-    /// contra o corpo opaco. O vermelho padrão no escuro sai de 2,4:1 para
-    /// 3:1 sobre o vidro no branco (um pouco mais claro); no claro, escurece.
+    /// luminosidade (OKLCH) movida só o necessário (Tokens.legibleOn), como
+    /// Tokens.adapt faz contra o corpo opaco. O vermelho padrão no escuro sai
+    /// de 2,4:1 para 3:1 sobre o vidro no branco (um pouco mais claro); no
+    /// claro, escurece.
     function legible(c) {
-        const minimum = 3.0
-        const rgb = Tokens.toRgb(c)
-        const bodyLum = Tokens.luminance(s.worstBody)
-        if (Tokens.contrast(Tokens.luminance(rgb), bodyLum) >= minimum) {
-            return c
-        }
-        const lch = Tokens.rgbToOklch(rgb)
-        let L = lch[0]
-        for (let i = 0; i < 100; ++i) {
-            L += s.dark ? 0.01 : -0.01
-            if (L <= 0.05 || L >= 0.98) {
-                break
-            }
-            const out = Tokens.oklchToRgb(L, lch[1], lch[2])
-            if (Tokens.contrast(Tokens.luminance(out), bodyLum) >= minimum) {
-                return Tokens.hex(out)
-            }
-        }
-        return s.dark ? "#ffffff" : "#000000"
+        return Tokens.legibleOn(c, Tokens.hex(s.worstBody), 3.0, s.dark)
     }
     readonly property color dotColor: s.legible(s.accent)
 
