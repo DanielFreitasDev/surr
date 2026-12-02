@@ -1,0 +1,10 @@
+### gpu-o40-bonsai2-9b  (bonsai-2:9b @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none"})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... bonsai-2:9b
+latência ... 4455 ms
+saída ...... "Eu tentei mais, não consegui abrir o arquivo; então eu mandei pro João."
+### ps: NAME           ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+### ps: bonsai-2:9b    c8b5462f8688    2.8 GB    100% GPU     4096       llamacpp    4 minutes from now    
+### gpu: 4759 MiB, 73

@@ -1,9 +1,10 @@
 ---
 name: Qual LLM local usar no pós-processamento, na GPU e na CPU
-description: 21 modelos medidos com o surr; gemma4:12b vence na GPU (52/53, 0,9 s), nemotron-3.5-bolt:e4b na CPU (49/53, 2,4 s); qwen3.5 na CPU só pelo llama.cpp.
+description: 21 modelos medidos com o surr; gemma4:12b vence na GPU (52/53, 0,9 s), nemotron-3.5-bolt:e4b na CPU (49/53, 2,4 s); qwen3.5 na CPU só pelo llama.cpp; o Claude Haiku 5.5, na nuvem, fica um caso e ~0,2 s à frente.
 type: project
 category: performance
 date: 2026-12-01
+updated: 2026-12-02
 ---
 Na GPU, o `gemma4:12b-it-qat` é o melhor. Na CPU, o `nemotron-3.5-bolt:e4b`
 dá a melhor qualidade abaixo de 3 s por ditado, com ~8 GiB de RAM livres.
@@ -64,9 +65,23 @@ no nemotron), e não serve para dimensionar. ¹ Só os 12 primeiros casos.
   (2026-12-01, contexto de 4096). Medido em 2026-12-02 com o surr 0.5.0
   instalado (`tools/e2e/ditado.sh --bin /usr/bin/surr`) e o Parakeet Ultra
   no Vulkan.
+- **Contra a nuvem (Claude Haiku 5.5, 2026-12-02):** 53/53 nas 3 rodadas,
+  0,61 s de média, e 26/26 em 0,68 s. O gemma4:12b, na mesma manhã: 52/53 em
+  0,84 s e 26/26 em 0,72 s. A diferença é um caso só, o `regras-variantes`
+  ("medrequest" no lugar de "merge request"), que o gemma4:12b erra em toda
+  rodada, no Ollama e no llama.cpp. No ditado longo (~5 min de fala), 5,7 s
+  contra 27,7 s, os dois completos. O local fica ~0,2 s atrás no ditado
+  curto, sem custo por uso, sem internet e sem o texto sair da máquina.
+- **Ollama ou llama.cpp:** com placa de vídeo, o Ollama. No gemma4:12b dá
+  a mesma qualidade e a mesma velocidade, e o Ollama baixa, carrega e
+  descarrega os modelos sozinho. No llama.cpp, o arquivo do modelo e as
+  opções do `llama-server` (camadas na GPU, contexto, porta) ficam por conta
+  de quem usa. Ele só compensa no processador (~20% menos tempo) ou com o
+  qwen3.5.
 
 **Como aplicar:** a sugestão da página Pós-processamento e a tabela do README
 saem daqui. Ao medir de novo, repita o método e atualize os três juntos.
 
-**Evidência:** ACHADOS §19 (tabelas completas, comandos, logs); dados brutos
-de cada caso guardados fora do repositório.
+**Evidência:** ACHADOS §19 (tabelas completas, comandos, logs) e §20 (a
+máquina e as versões). Scripts e dados brutos de cada caso, por configuração e
+rodada, em [`tools/bancada-llm/`](../../tools/bancada-llm/README.md).

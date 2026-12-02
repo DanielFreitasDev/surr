@@ -1,0 +1,7 @@
+surr.net: proxy: conexão direta
+surr.net: pós-processamento falhou: "truncated" ""
+ok ......... não (truncated)
+modelo ..... gemma4:12b-it-qat
+latência ... 24277 ms
+saída ...... ""
+rc=1 24.306695896 s

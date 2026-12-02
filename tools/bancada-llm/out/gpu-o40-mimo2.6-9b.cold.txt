@@ -1,0 +1,10 @@
+### gpu-o40-mimo2.6-9b  (mimo-v2.6:9b @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none"})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... mimo-v2.6:9b
+latência ... 4817 ms
+saída ...... "Eu tentei, mas não consegui abrir o arquivo. Aí eu mandei pro João."
+### ps: NAME            ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+### ps: mimo-v2.6:9b    cc58eacf0e3e    5.6 GB    100% GPU     4096       llamacpp    4 minutes from now    
+### gpu: 7625 MiB, 67

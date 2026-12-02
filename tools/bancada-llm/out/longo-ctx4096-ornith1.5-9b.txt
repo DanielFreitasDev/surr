@@ -1,0 +1,7 @@
+surr.net: proxy: conexão direta
+surr.net: pós-processamento falhou: "truncated" ""
+ok ......... não (truncated)
+modelo ..... ornith-1.5:9b
+latência ... 17034 ms
+saída ...... ""
+rc=1 17.064779380 s

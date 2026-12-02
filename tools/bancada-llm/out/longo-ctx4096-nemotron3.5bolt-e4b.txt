@@ -1,0 +1,7 @@
+surr.net: proxy: conexão direta
+surr.net: pós-processamento falhou: "truncated" ""
+ok ......... não (truncated)
+modelo ..... nemotron-3.5-bolt:e4b
+latência ... 4427 ms
+saída ...... ""
+rc=1 4.456820019 s

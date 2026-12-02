@@ -1,0 +1,10 @@
+### gpu-o40-t0-ministral3-3b  (ministral-3:3b @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none","temperature":0,"presence_penalty":0})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... ministral-3:3b
+latência ... 3272 ms
+saída ...... "Eu tentei mais não consegui abrir o arquivo, aí mandei pro João."
+### ps: NAME              ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+### ps: ministral-3:3b    f04aa1c738f6    2.7 GB    100% GPU     4096       llamacpp    4 minutes from now    
+### gpu: 4763 MiB, 72

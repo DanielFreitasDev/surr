@@ -1,0 +1,8 @@
+### gpu-lcpp-qwen3.5-4b  (qwen3.5:4b-q4_K_M @ http://127.0.0.1:18900, injeta {})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... qwen3.5:4b-q4_K_M
+latência ... 1074 ms
+saída ...... "Eu tentei, mas não consegui abrir o arquivo, aí eu mandei pro João."
+### gpu: 4295 MiB, 72

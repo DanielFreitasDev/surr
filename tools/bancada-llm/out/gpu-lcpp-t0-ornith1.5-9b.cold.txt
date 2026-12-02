@@ -1,0 +1,8 @@
+### gpu-lcpp-t0-ornith1.5-9b  (ornith-1.5:9b @ http://127.0.0.1:18900, injeta {"temperature":0,"presence_penalty":0})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... ornith-1.5:9b
+latência ... 449 ms
+saída ...... "Eu tentei mais não consegui abrir o arquivo, aí eu mandei pro João."
+### gpu: 6631 MiB, 73
