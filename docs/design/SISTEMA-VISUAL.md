@@ -8,8 +8,9 @@ Os valores moram em código, aqui só o resumo:
   e o contrato [`CapsuleStyle.qml`](../../src/qml/capsules/CapsuleStyle.qml).
 
 Quem confere: `tools/design/tokens.py` (todo par de cor da janela, nos dois
-temas) e `tests/qml/tst_capsulas.qml` (tema, cor no tema, tons de estado e
-grade da cápsula). Como medir uma imagem: [`tools/design/README.md`](../../tools/design/README.md).
+temas), `tests/qml/tst_capsulas.qml` (tema, cor no tema, tons de estado,
+grade e movimento da cápsula) e `tools/capsulas/tst_contraste.qml` (o
+contraste de cada estilo, medido na imagem). Como medir uma imagem: [`tools/design/README.md`](../../tools/design/README.md).
 
 ## Princípios
 
@@ -133,8 +134,11 @@ velocidade de animação do Plasma (zero desliga):
 
 Só o que "pousa" (selo, marcação) usa OutBack.
 
-**Cápsula:** os dez estilos falam a mesma língua (`CapsuleTokens.motion`). A
-cápsula aparece, troca de fase e some como um objeto que muda:
+**Cápsula:** os dez estilos falam a mesma língua: a tabela
+`CapsuleTokens.motion`, que cada estilo lê como `s.motion` na velocidade de
+animação do Plasma (`motionAt(Kirigami.Units.longDuration)`: o dobro no
+Plasma lento, zero com as animações desligadas). A cápsula aparece, troca de
+fase e some como um objeto que muda:
 
 | Papel | Na velocidade padrão | Curva |
 |---|---|---|
@@ -152,8 +156,14 @@ anel) só roda com `animating`.
 
 O renderizador é o nativo, com a suavização do sistema, nas duas superfícies, e
 **sempre em 1:1**: nenhum texto passa por `scale` depois de desenhado. Em 1:1 o
-subpixel é o mesmo de todo app do KDE na tela. Escalado, ele vira halo
-colorido, e esse era o defeito: o "3.2 s" da miniatura chegava a |R−B| 136.
+subpixel é o mesmo de todo app do KDE na tela.
+
+A franja de cor medida no "3.2 s" da miniatura (|R−B| 136) é esse subpixel, e
+em 1:1 ela é a mesma: 136 antes e depois, 171 no título da página. Ampliado,
+o texto escalado de antes e o de agora quase não diferem (pixels cheios do
+"3.2 s" no tamanho Grande: 14 % antes, 17 % agora). O que a escala estragava
+de verdade era a geometria (veja "Grade de pixels", abaixo).
+
 As imagens do README saem de um KWin aninhado, que entrega texto em tons de
 cinza e por isso fica bom em qualquer tela.
 
@@ -182,9 +192,65 @@ cinza e por isso fica bom em qualquer tela.
   turquesa, o verde do Terminal). Cor sem croma é o caso-limite: Branco na
   clara vira grafite `#3d3a4f`, preto na escura vira `#c9c8d2`.
 - **Grade de pixels.** O estilo se desenha no tamanho escolhido
-  (`unit` = 0,85, 1 ou 1,2): toda medida passa por `px()`, e as barras paradas
-  por `even()` (altura par, simétrica em volta do meio). Nenhum `scale` dá
-  tamanho. Animado a cada quadro pode ser contínuo; parado, cai na grade.
+  (`unit` = 0,85, 1 ou 1,2; o palco e a miniatura passam o deles): toda
+  medida passa por `px()`, e as barras paradas por `even()` (altura par,
+  simétrica em volta do meio). Nenhum `scale` dá tamanho. Animado a cada
+  quadro pode ser contínuo; parado, cai na grade. Medido nas barras da
+  Clássica: no Grande, larguras 3, 4, 4, 4, 3 a cada 7, 7, 7, 8 px viram 4 px
+  a cada 8; no palco da janela de 760 px, 3 px a cada 4, 5, 5, 4 viram 2 px a
+  cada 4.
 - **Folga de 24 px.** Brilho e sombra se apagam dentro dela.
 - **A borda separa.** No software não há sombra; a borda opaca (claro
   `#d6d3e3`, escuro `#39393e`) é o que separa a pílula do papel de parede.
+
+### Clara e escura, estilo a estilo
+
+A escura é a de sempre, refinada (sombra em duas camadas tingidas, grade de
+pixels). A clara é desenhada para a luz, com o mesmo conceito:
+
+| Estilo | A clara |
+|---|---|
+| Clássica | a mesma pílula em `#fbfaff`, borda opaca `#d6d3e3` (separa do papel branco sem sombra), texto da janela |
+| Aurora | vidro branco fosco com o mesmo anel que gira; coral e turquesa da marca escurecidos até 3,2:1 sobre o branco |
+| Ilha | "porcelana": marfim `#faf9f6`, esmalte sutil no lugar do brilho do vidro preto e um fio quente por dentro; a mesma mola |
+| Onda | pílula branca opaca; as ondas em tons mais fundos da mesma família (no claro, o brilho vira cor) |
+| Orbe | a esfera numa pílula quase branca; o halo vira uma sombra colorida curta embaixo da esfera, que acende com a voz |
+| Mínima | vidro branco fosco a 86 % (a 76 %, o texto de apoio caía a 3,9:1); erro `#a51d31` |
+| Neon | "neon de dia": tubo sólido de croma alto com um fio claro dentro; o halo vira duas cópias que caem para baixo |
+| Vidro | é o tema dele (opacidade 0,87 → 0,91). A releitura é a escura, "vidro fumê": vidro escuro a 93 %, filete e linha de luz em branco baixo |
+| Terminal | "LCD": cristal `#e2e8d8`, tinta `#005619` (7:1), sem brilho; as linhas viram as fileiras do cristal |
+| Espectro | pílula branca opaca; cada matiz do arco-íris passa pela regra da cápsula clara, e o pico vira tampa mais escura |
+
+Cor quase sem croma (Branco escolhido, saturação abaixo de 0,2) não ganha
+saturação de neon: no Neon de dia, o Branco vira grafite.
+
+### Contraste medido, estilo a estilo
+
+Medido na imagem por `tools/capsulas/tst_contraste.qml`: a cor declarada do
+texto contra o que está desenhado atrás dele, fileira por fileira, em cada
+fase com texto, sobre quatro papéis de parede (o escuro e o claro do
+laboratório, preto e branco puros), por software e na GPU. São 1552 medidas.
+A tabela mostra o pior caso de cada estilo e tema, com o fundo e a fase onde
+ele acontece. Texto pede 4,5:1; sinal de 1 ou 2 caracteres (✓, i), 3:1.
+
+| Estilo | Claro: texto | Claro: sinal | Escuro: texto | Escuro: sinal |
+|---|---|---|---|---|
+| Clássica | 5,59 (erro) | 5,02 (pronto) | 9,48 (erro) | 9,06 (pronto) |
+| Aurora | 4,97 (preto, erro) | 3,49 (pronto) | 9,70 (branco, erro) | 13,00 (pronto) |
+| Ilha | 5,39 (erro) | — | 12,29 (preparando) | — |
+| Onda | 5,65 (erro) | 4,28 (pronto) | 8,86 (branco, erro) | 10,68 (erro) |
+| Orbe | 5,60 (erro) | — | 11,89 (erro) | — |
+| Mínima | 4,71 (preto, preparando) | — | 4,72 (branco, preparando) | — |
+| Neon | 5,13 (erro) | — | 11,02 (refinando) | — |
+| Vidro | 4,58 (preto, erro) | 3,74 (preto, erro) | 6,39 (branco, preparando) | 4,07 (branco, erro) |
+| Terminal | 4,71 (aviso) | 4,69 (transcrevendo) | 5,90 (branco, erro) | 5,71 (branco, refinando) |
+| Espectro | 5,65 (erro) | 4,35 (pronto) | 8,36 (branco, gravando) | 11,74 (pronto) |
+
+Sem fundo indicado, o pior caso é igual nos quatro (corpo opaco). Os estilos
+de corpo translúcido (Aurora, Mínima, Vidro) perdem no papel do tema oposto,
+como previsto: a cor do texto deles é calculada contra o corpo composto sobre
+esse papel. Na Ilha, no Orbe e na Mínima os sinais (✓, !, i) são traços, não
+fonte, e ficam fora desta medida: a forma de estado deles usa os tons de
+estado da janela ou o `legible()` da Mínima (≥ 3:1 sobre o corpo), e o traço
+sobre um selo cheio usa `Tokens.onTone` (tinta escura sobre tom claro, branco
+sobre tom fundo).
