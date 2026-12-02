@@ -123,6 +123,14 @@ const QList<LlmProfile> &all()
         //    qwen3.5:9b de 46 a 48; nenhum modelo piorou além da variação
         //    entre repetições.
         ollama.extraBodyJson = R"({"reasoning_effort":"none","temperature":0,"presence_penalty":0})";
+        // Os melhores de 21 modelos locais medidos com o surr em 2026-12-01
+        // (ACHADOS §19): na RTX 3060, o gemma4:12b acertou 52 de 53 casos
+        // em 0,9 s (7,6 GiB de vídeo); no Ryzen 5 4600G, o nemotron-3.5-bolt
+        // acertou 49 em 2,4 s por ditado (8,1 GiB de RAM). Só texto na tela:
+        // nunca vira padrão, porque modelos mudam.
+        ollama.modelHint = QStringLiteral(
+            "Sugestão medida com o surr: gemma4:12b-it-qat com placa de vídeo de 10 GB ou mais; "
+            "nemotron-3.5-bolt:e4b com placa menor ou só o processador. Baixe com ollama pull.");
         l << ollama;
         l << local("lmstudio", "LM Studio (local)", "http://localhost:1234/v1");
         LlmProfile llamacpp = local("llamacpp", "llama.cpp (local)", "http://localhost:8080/v1");

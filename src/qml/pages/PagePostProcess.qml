@@ -110,7 +110,9 @@ SurrPage {
         SettingRow {
             visible: page.profile !== null
             title: "Modelo"
-            description: page.profile && page.profile.defaultModel ? "Padrão: " + page.profile.defaultModel + "." : "Escolha na lista ou digite o nome."
+            description: page.profile && page.profile.defaultModel ? "Padrão: " + page.profile.defaultModel + "."
+                       : page.profile && page.profile.modelHint ? page.profile.modelHint
+                       : "Escolha na lista ou digite o nome."
             below: [
                 Select {
                     id: modelCombo

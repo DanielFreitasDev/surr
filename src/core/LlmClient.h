@@ -34,6 +34,9 @@ struct LlmProfile {
     /// Cabeçalhos extras (ex.: OpenRouter).
     QList<QPair<QByteArray, QByteArray>> extraHeaders;
     QString defaultModel;      ///< vazio = o usuário escolhe; só a Anthropic tem um fixo
+    /// Sugestão para o campo Modelo, medida com o surr e datada: só texto na
+    /// tela, nunca usada sozinha (modelos mudam; ver defaultModel).
+    QString modelHint;
     bool local = false;        ///< roda neste computador
     bool custom = false;       ///< endereço digitado pelo usuário
 };

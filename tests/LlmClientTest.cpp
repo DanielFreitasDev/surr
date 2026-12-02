@@ -420,12 +420,16 @@ void LlmClientTest::everyProfileLoads()
         }
         // Fora o inicial da Anthropic, nenhum modelo fixo: eles mudam.
         QVERIFY2(p.defaultModel.isEmpty() || p.id == QLatin1String("anthropic"), qPrintable(p.id));
+        // Sugestão só onde foi medida com o surr: nos locais.
+        QVERIFY2(p.modelHint.isEmpty() || p.local, qPrintable(p.id));
     }
     for (const char *must : {"openai", "anthropic", "openrouter", "groq", "moonshot", "zai", "deepseek", "gemini", "mistral",
                              "xai", "cerebras", "together", "ollama", "lmstudio", "llamacpp", "vllm", "jan",
                              "custom-openai", "custom-anthropic"}) {
         QVERIFY2(ids.contains(QString::fromLatin1(must)), must);
     }
+    // A sugestão medida aparece na página quando o Ollama é escolhido.
+    QVERIFY(LlmProfiles::find(QStringLiteral("ollama"))->modelHint.contains(QLatin1String("gemma4:12b-it-qat")));
 }
 
 void LlmClientTest::postProcessorFailuresNeverDeliverGarbage()
