@@ -6,6 +6,12 @@ import "Brand.js" as Brand
  * O desenho do interruptor: trilho que acende no gradiente da marca e uma
  * bolinha que desliza com um leve "passar do ponto" e se estica enquanto o
  * dedo segura. Só visual — quem decide é o T.Switch que o usa.
+ *
+ * Desligado, o trilho tem contorno de 1 px a 3:1 (WCAG 1.4.11) e a bolinha um
+ * fio da mesma cor: no claro, bolinha branca sobre trilho claro ficava a
+ * 1,45:1 e, por software (sem a sombra), sumia. Escolhido entre três
+ * desenhos (build-design/f5/interruptor-alternativas.png); a bolinha escura
+ * do Material trocava a cara do controle.
  */
 Item {
     id: track
@@ -20,7 +26,14 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: track.dark ? "#3a3852" : "#d6d3e4"
+        color: Brand.trackOff(track.dark)
+        border.width: 1
+        // Ligado, o gradiente cobre o trilho; o contorno some junto, senão
+        // a borda suavizada dele faria um aro escuro em volta do gradiente.
+        border.color: track.checked ? Qt.alpha(Brand.fieldBorder(track.dark), 0) : Brand.fieldBorder(track.dark)
+        Behavior on border.color {
+            ColorAnimation { duration: Kirigami.Units.longDuration }
+        }
     }
     Rectangle {
         anchors.fill: parent
@@ -45,6 +58,8 @@ Item {
         y: gap
         x: track.checked ? track.width - width - gap : gap
         color: "#ffffff"
+        border.width: track.checked ? 0 : 1
+        border.color: Brand.fieldBorder(track.dark)
         shadow.size: 6
         shadow.yOffset: 1
         shadow.color: Qt.rgba(0.08, 0.04, 0.2, 0.35)
