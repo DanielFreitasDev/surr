@@ -1,0 +1,194 @@
+# Plano do refino visual 0.6 — cápsula que segue o tema, nitidez e acabamento
+
+Pedido: [`PEDIDO.md`](PEDIDO.md) (é a especificação; este plano só a executa).
+Sistema visual: [`SISTEMA-VISUAL.md`](SISTEMA-VISUAL.md). Ferramentas e como
+medir: [`tools/design/README.md`](../../tools/design/README.md).
+
+**Depois de qualquer resumo de contexto: releia a §2 (regras), a fase em
+andamento na §5 e o diário (§6) antes de continuar.**
+
+---
+
+## 1. O que é "pronto" (resumo da §10 do pedido)
+
+1. `./verificar.sh` sai 0, rodado sem pipe; check ou teste novo se provou
+   vermelho antes.
+2. A matriz renderiza sem aviso do QML, por software e por GPU, nos dois temas.
+3. A cápsula segue o tema ao vivo, pode ser fixada, e os dez estilos funcionam
+   nos dois temas e nos dois fundos, com contraste medido.
+4. Cada pista de nitidez confirmada ou descartada; correções provadas nas
+   escalas 1 e 2.
+5. Nenhum valor solto onde existe token.
+6. Mesa de luz final; toda diferença inesperada explicada.
+7. As duas revisões independentes sem nada em aberto.
+8. README, ACEITACAO (linha do pedido + caixinha em "Só eu julgo"),
+   `docs/learning`, `debian/changelog` e metainfo atualizados.
+9. Commits, push, ensaio do pacote verde no branch, PR, merge e release 0.6.0
+   com o `.deb`.
+
+## 2. Regras desta execução
+
+- **O surr em uso e o Plasma do Daniel não são tocados.** Build em `build-dev`,
+  XDG isolado, nada instalado por cima do daemon, nada no `surrrc` dele,
+  nenhuma configuração do sistema alterada. Tema trocado só em sessão isolada
+  (instantâneo com `kdeglobals` próprio ou KWin aninhado). Na sessão real, só
+  `surr --preview` por segundos.
+- **Acrescentar, nunca tirar:** nenhuma opção, texto, ordem ou comportamento
+  muda; a identidade (banner violeta → turquesa com coral nas ondas, aurora com
+  grade, estrutura da janela, os dez conceitos com a Clássica padrão) fica.
+- **O olho decide, a medida confirma.** Achado que não se vê numa imagem não é
+  achado. Toda mudança: claro e escuro renderizados, diff de pixels provando o
+  que não devia mudar, 2–3 alternativas quando a escolha é de desenho.
+- O retrato `build-design/antes/` nunca é sobrescrito (binário e QML do commit
+  `fdece7a` congelados em `build-design/antes-bin/` e num `git archive`).
+- Repositório público: nada de chave, endereço, transcrição real ou caminho com
+  nome de usuário em captura, texto ou script.
+- Subagentes: `model` e `effort` explícitos, nunca Fable; no máximo 10.
+- Commits pequenos, um assunto cada, Conventional Commits em pt-BR, sem rodapé
+  de IA. Cada fase deixa a árvore verde.
+- Todo comando longo com prazo (`timeout`). Nunca `pgrep -f`/`pkill -f`.
+
+## 3. Fatos medidos (2026-12-02)
+
+| Fato | Valor | Como |
+|---|---|---|
+| Tela do Daniel | 1 monitor HDMI-A-1, 1920×1080@60, **escala 1** | `kscreen-doctor -o` (leitura) |
+| Fontes do sistema | Noto Sans; antialias, hinting **slight**, **rgba=rgb** (subpixel), lcdfilter default; vem de `/etc/fonts/conf.d` (o XDG isolado herda) | `fc-match -v` com e sem XDG isolado |
+| Qt / KWin / Plasma | 6.10.2 / 6.6.7 / 6.6.7 | `qmltestrunner`, `kwin_wayland --version` |
+| Linha de base | `verificar.sh` 20 de 20, `rc=0` | `$XDG_RUNTIME_DIR/rv-verificar-base.txt` |
+| Escala no instantâneo | `QT_SCALE_FACTOR` é honrado: 980×700 → 1960×1400 (2) e 1225×875 (1,25) | `magick identify` |
+| Texto por software | tons de cinza: croma máx. 43, 0 % dos pixels de texto acima de 40 | `medir.py croma` |
+| Texto por GPU (Xvfb) | subpixel: 45 % acima de 40, máx. 83 — o mesmo que a sessão real (README: 43 %, máx. 139) | `medir.py croma` |
+| Sombra por software | o `ShadowedRectangle` do Kirigami não desenha sombra sem GPU | instantâneo sw × gpu |
+| Ícone tingido | `Kirigami.Icon` com `color` tinge por shader: por software, ícone colorido sai com as cores originais | lupa sw × gpu |
+
+## 4. Achados da auditoria
+
+Cada achado tem imagem em `build-design/antes/` (ou `build-design/aud/`) e
+uma medida. Coluna **F** = fase que resolve.
+
+| # | Superfície | O que se vê | Medida | F |
+|---|---|---|---|---|
+| A01 | Cápsula (todas) | No tema claro a cápsula continua escura: palco, galeria e tela | `janela/gpu-x1/04-capsula-claro-980x700.png` | 3–4 |
+| A02 | Cápsula, tamanhos P e G | O `Loader` escala 0,85/1,2: tudo fora da grade | barras da miniatura com passo 5,5,6,5… (`medir.py corrida` no README) | 3–4 |
+| A03 | Miniaturas (galeria) | `transform: Scale` fracionário nas miniaturas | barras 3,2,2,2 px; passo irregular | 3 |
+| A04 | Palco da Cápsula | `scale: min(1, …)` fracionário quando o palco estreita | idem A03 | 3 |
+| A05 | Texto da miniatura e dos tamanhos P/G | texto com subpixel **escalado** depois de desenhado (`transform: Scale`, `Loader.scale`): o subpixel só é certo em 1:1, escalado vira halo colorido e borrão | "3.2 s" da miniatura |R−B| até 136 | 3 |
+| A06 | Texto da janela | subpixel do sistema (rgb) em 1:1: é o mesmo de todo app do KDE nesta tela; só incomoda nas imagens do README, vistas em outras telas | `historico.png` |R−B| até 151, 78 % dos pixels | 6 |
+| A07 | Mínima (transcrevendo, erro) | a pílula fica do tamanho de um círculo e o texto sai dela, solto no papel de parede | `aud/caps-suspeitas.png` | 4 |
+| A08 | Ilha (erro) | o texto passa da borda direita do corpo e o selo fica fora pela esquerda | `aud/caps-suspeitas.png` | 4 |
+| A09 | Onda e Espectro (transcrevendo, erro, aviso) | a linha corre até encostar no texto; no erro, o texto cola no selo | `aud/caps-suspeitas.png` | 4 |
+| A10 | Cores de estado da cápsula | conjunto próprio (#e05252, #4caf72, #c9a227, #9b7fd4, #5a9fd4) sem parentesco com os da janela | `CapsuleView.qml` | 3 |
+| A11 | `text3` (títulos da barra lateral, placeholders) | abaixo de 4,5:1 nos dois temas | 2,96–4,42:1 (`tokens.py`) | 3 |
+| A12 | Botão principal e de perigo (escuro) | branco sobre o preenchimento abaixo de 4,5:1 | 4,35:1 e 3,88:1 | 3 |
+| A13 | Bordas de campo, trilho do interruptor desligado, anel do rádio | abaixo de 3:1 contra o cartão | campo 1,8–2,0:1 | 5 |
+| A14 | Ícone da Cápsula (barra lateral e cabeçalho) | por software sai vermelho (`media-record` colorido, tingido só por shader) | `aud/icone-capsula-sw-gpu.png` | 5 |
+| A15 | Pares de cor das páginas | 10 pares para 11 páginas; comentários defasados desde a Cápsula (índice 3); Aplicativo repete o violeta; ponta escura vai de L 0,517 a 0,708 | `Brand.js`, `medir.py oklch` | 3 |
+| A16 | Sombras | seis receitas soltas; a da janela (KWin) é preto puro; nenhuma em duas camadas | `SettingsWindow.cpp`, `grep shadow.` | 3/5 |
+| A17 | Chips "Fixar uma fase" (Ciclo, Gravando…) | não aparecem: `T.AbstractButton` sem `implicitWidth` dá 0×0 | `antes/janela/*/04-capsula-*`: faixa vazia entre o palco e "Estilo" | 5 |
+| A18 | Arquivo, "Transcrever" desligado | apagado no claro, quase ativo no escuro: o mesmo estado com pesos diferentes | `aud/paginas-*.png` | 5 |
+| A19 | Valores soltos | 69 cores literais fora do `Brand.js` (componentes e páginas); `ToggleTrack` com cores próprias | `grep` | 3/5 |
+
+(Os achados continuam a ser acrescentados conforme a matriz é olhada; cada um
+ganha linha aqui antes de ser corrigido.)
+
+## 5. Fases e checklist
+
+Marcação: `[ ]` a fazer · `[x]` feito e provado (commit + prova vista) · `[~]`
+feito, prova depende do Daniel (vira caixinha em "Só eu julgo") · `[!]`
+bloqueado, com motivo no diário.
+
+### F0 — Preparação
+- [x] F0.1 Branch `feat/refino-visual`; pedido em `docs/design/PEDIDO.md` (`fdece7a`).
+- [x] F0.2 `verificar.sh` verde antes de qualquer mudança (20/20, `rc=0`).
+- [x] F0.3 Tela, fontes e renderizadores medidos (§3); Playwright disponível.
+
+### F1 — Retrato do antes
+- [x] F1.1 Ferramentas: `retrato.sh`, `medir.py`, `mesa.py`, `folha.py`,
+  `tokens.py`, laboratório de componentes; README em `tools/design/`.
+- [x] F1.2 Matriz inteira em `build-design/antes/` (janela 11 páginas × tema ×
+  3 tamanhos × sw/gpu × escala 1/2, robustez 1,25/1,5, cápsula, laboratório,
+  componentes, ícones), sem aviso do QML: 52 partes ok + 41 componentes ×
+  estados × 2 temas × 4 retratos; 3.084 imagens.
+- [x] F1.3 Primeira mesa de luz servida por HTTP e vista no Playwright
+  (`build-design/aud/mesa-antes-classica.png`).
+
+### F2 — Auditoria
+- [ ] F2.1 Achados da §4 completos, cada um com imagem e medida.
+- [ ] F2.2 Nota curta ao Daniel (achados e plano), sem esperar resposta.
+
+### F3 — Fundação
+- [ ] F3.1 Tokens no `Brand.js` (contraste ≥ 4,5:1 texto, ≥ 3:1 componentes,
+  escala de elevação nomeada, sombras tingidas em duas camadas, pares das
+  páginas equilibrados, durações) + `tokens.py` verde.
+- [ ] F3.2 `src/qml/capsules/CapsuleTokens.js`: paletas clara e escura, cores de
+  estado em pares aparentados com a janela, a cor escolhida adaptada em OKLCH
+  (matiz fixo, luminosidade por tema; Branco na clara é o caso-limite).
+- [ ] F3.3 `docs/design/SISTEMA-VISUAL.md`.
+- [ ] F3.4 Tema da cápsula: chave `Capsule/theme` (auto, light, dark; padrão
+  auto), `--capsule-theme`, `previewCapsule`, `OverlayController` (relê o tema
+  do sistema a cada `beginRecording()`), `CapsuleView`/`CapsuleStyle.dark`;
+  escolha na página Cápsula; palco, galeria e "Ver na tela" seguem o rascunho.
+- [ ] F3.5 Nitidez: medidas inteiras por tamanho (`unit` no contrato, sem
+  `scale` no `Loader`, na miniatura nem no palco); renderizador de texto
+  decidido por superfície e provado nas escalas 1 e 2.
+- [ ] F3.6 Ferramentas de prova: laboratório da cápsula tema × fundo;
+  `surr-snapshot --capsula` honra `--tema` e os tamanhos; `tst_capsulas` nos
+  dois temas; checks novos provados vermelhos.
+
+### F4 — Cápsula
+- [ ] F4.1 Clássica: versão clara desenhada, escura refinada, grade inteira.
+- [ ] F4.2 Aurora: idem.
+- [ ] F4.3 Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal, Espectro
+  (Neon, Terminal, Ilha e Vidro claro com releitura registrada no diário).
+- [ ] F4.4 Contraste medido de cada estilo × tema × fundo; A07–A09 corrigidos.
+
+### F5 — Janela
+- [ ] F5.1 Componentes (estados sem salto de layout, sombras da escala,
+  bordas a 3:1, chips de fase visíveis, ícone da Cápsula por software).
+- [ ] F5.2 Páginas, uma a uma, claro e escuro lado a lado.
+- [ ] F5.3 Sombra da janela (KWin) tingida em duas camadas, provada num KWin
+  aninhado.
+
+### F6 — Coerência
+- [ ] F6.1 Ícone do aplicativo e da bandeja conferidos nos tamanhos reais.
+- [ ] F6.2 Imagens do README refeitas nos dois temas, na escala 2.
+- [ ] F6.3 Tópicos em `docs/learning/`.
+
+### F7 — Revisões independentes
+- [ ] F7.1 "Nada sumiu" (opção a opção, chave a chave, comando a comando,
+  contra o `main`).
+- [ ] F7.2 "Olho fresco" (só a §1 do pedido e as folhas de contato).
+
+### F8 — Entrega
+- [ ] F8.1 README, ACEITACAO, `debian/changelog`, metainfo.
+- [ ] F8.2 `verificar.sh` verde; mesa de luz final.
+- [ ] F8.3 Push, ensaio do pacote no branch, PR, merge, release 0.6.0 com `.deb`.
+- [ ] F8.4 Relatório final (§12 do pedido).
+
+## 6. Diário
+
+- **2026-12-02 · F0.** Submódulo do motor não estava iniciado (o configure
+  falhou); `git submodule update --init third_party/transcribe.cpp` resolveu.
+  Linha de base 20/20.
+- **2026-12-02 · F1.** O retrato do antes roda com o binário copiado para
+  `build-design/antes-bin/` e o QML de um `git archive` de `fdece7a`, para
+  nenhuma mudança minha contaminá-lo. Componentes capturados à parte
+  (`build-design/antes-componentes/`) e juntados depois.
+- **2026-12-02 · decisão (texto), revista pela medida.** A hipótese era pôr
+  a cápsula em tons de cinza com `QFont::NoSubpixelAntialias` na fonte da
+  aplicação. Medido: não muda nada no Xvfb (269 px com croma > 40 antes e
+  depois), nem `QT_SUBPIXEL_AA_TYPE`, nem fontconfig `rgba=none`; no KWin
+  aninhado (Wayland), tudo já sai em cinza (croma máx. 17 a 28), com ou sem a
+  mudança, porque a saída virtual não informa subpixel. Sem prova, a mudança
+  foi desfeita. Decisão: **renderizador nativo e o antialias do sistema nas
+  duas superfícies, sempre em 1:1** (nenhum texto passa por `scale`): o
+  subpixel em 1:1 é o mesmo de todo app do KDE na tela do Daniel; o que era
+  defeito (A05) é o texto escalado depois de desenhado, e a F3.5 acaba com
+  isso. As imagens do README saem do KWin aninhado, em cinza (A06).
+- **2026-12-02 · KWin aninhado captura.** `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1`
+  no ambiente do próprio `kwin_wayland` libera o `ScreenShot2` (o plugin
+  `screenshot.so` lê essa; a `KWIN_WAYLAND_NO_PERMISSION_CHECKS` não serve).
+  No dbus-python, o `UnixFd` guarda uma cópia do descritor: sem fechá-la, o
+  pipe nunca termina. Ferramentas em `tools/design/kwin-aninhado.sh` e
+  `captura.py`; o tópico de aprendizado do desfoque será corrigido.
