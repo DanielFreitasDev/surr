@@ -28,7 +28,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O teste `settings` não roda sem display](docs/learning/gotcha-teste-settings-exige-display.md) — linkar `Qt6::Gui` muda o `QTEST_MAIN`; sem sessão, `QT_QPA_PLATFORM=offscreen`.
 - [`appstreamtest` valida o metainfo INSTALADO](docs/learning/gotcha-appstreamtest-valida-o-instalado.md) — sem instalar, passa sem validar; valide o fonte com `appstreamcli`.
 - [O separador de dígitos do C++ quebra varredores](docs/learning/gotcha-separador-de-digitos-quebra-varredor.md) — `90'000` engana um varredor ingênuo; teste todo check nos dois sentidos.
-- [`PIPESTATUS` é do bash; no zsh o veredito some](docs/learning/gotcha-pipestatus-no-zsh.md) — nunca canalize o `verificar.sh`; redirecione e leia o `$?`.
+- [`PIPESTATUS` é do bash; no zsh o veredito some](docs/learning/gotcha-pipestatus-no-zsh.md) — nunca canalize o `verificar.sh`; redirecione para um arquivo só seu (`mktemp`) e leia o `$?`.
 - [Mover a pasta do projeto inutiliza o `build/`](docs/learning/gotcha-mover-pasta-inutiliza-build.md) — o `CMakeCache` guarda caminhos absolutos; apague e reconfigure.
 - [Capturas para o README](docs/learning/gotcha-capturas-para-o-readme.md) — cápsula pelo `--preview` recortado, janela pelo `spectacle -a`, SVG conferido no inkscape.
 - [O FormCard pinta por cima do rodapé](docs/learning/gotcha-formcard-pinta-fora-do-recorte.md) — o ShadowedRectangle ignora o clip; `layer.enabled` na página corta.
