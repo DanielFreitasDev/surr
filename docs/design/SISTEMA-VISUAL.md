@@ -221,6 +221,23 @@ de verdade era a geometria (veja "Grade de pixels", abaixo).
 As imagens do README saem de um KWin aninhado, que entrega texto em tons de
 cinza e por isso fica bom em qualquer tela.
 
+## O que fica em volta: ícone e imagens do README
+
+- **O ícone do app é a marca**: o quadrado com o gradiente violeta
+  (`violetSoft` → `violetDeep`) e o microfone branco, com a luz só no alto (a
+  regra do `Sheen`), o mesmo da `BrandMark` e do banner. Colorido de propósito:
+  o Plasma pinta só os ícones simbólicos. Cada tamanho em que o Plasma o pede
+  (16, 22, 24, 32 e o escalável de 48) tem o desenho dele, com as bordas retas
+  em pixel inteiro e o microfone maior nos pequenos (tamanho óptico), gerado
+  pelo `tools/design/icone.py`. Os ícones da bandeja seguem os do Breeze,
+  monocromáticos.
+- **As imagens do README** (`tools/design/readme.sh`) são da escala 2, nos dois
+  temas, sobre o palco do laboratório (gradiente e as manchas violeta e
+  turquesa da marca), em cartões de raio 14 com o fio de contorno de 1 px: o
+  escuro, branco a 10 %; o claro, tinta a 12 %. A cápsula tem fundo
+  transparente; a janela leva o palco atrás, porque a barra lateral é
+  translúcida. Nas três janelas os temas se alternam (escuro, claro, escuro).
+
 ## A cápsula
 
 - **Segue o tema.** A fonte da verdade é a mesma da janela: a luminância da cor

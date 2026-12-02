@@ -162,7 +162,7 @@ bloqueado, com motivo no diário.
 - [x] F6.1 Ícone do aplicativo e da bandeja conferidos nos tamanhos reais.
 - [x] F6.2 Imagens do README refeitas nos dois temas, na escala 2 (gerador
   pronto e imagens conferidas; a cópia para `docs/assets/` entra com a 0.6.0).
-- [ ] F6.3 Tópicos em `docs/learning/`.
+- [x] F6.3 Tópicos em `docs/learning/`.
 
 ### F7 — Revisões independentes
 - [ ] F7.1 "Nada sumiu" (opção a opção, chave a chave, comando a comando,
@@ -525,3 +525,15 @@ bloqueado, com motivo no diário.
   daria a metade, mas o PNG serve em todo lugar. A cópia para `docs/assets/`
   fica para a F8.1, depois de subir a versão: a janela mostra "0.5.0", e as
   imagens entrariam duas vezes no histórico do git.
+- **F6.3 (aprendizado).** Dez tópicos novos e dois corrigidos, todos com
+  commit ou teste de evidência (o `build-design/` fica fora do git): o
+  `T.AbstractButton` sem tamanho, o negrito que alarga, o `media-record`
+  colorido, as armadilhas de medir contraste em imagem, o rodapé do
+  `T.Dialog` e a foto de popup, as três pegadinhas do ícone do app, o zsh que
+  não separa palavras, e as decisões da cápsula que segue o tema, que desenha
+  em cada tamanho e do ícone que é a marca. Corrigidos: o do desfoque (o KWin
+  aninhado fotografa, e a escala vai pelo `kscreen-doctor`) e o das capturas
+  do README (o `readme.sh`; o texto da 0.4 fica embaixo). Índice com 100
+  linhas, nenhum link quebrado. O `SISTEMA-VISUAL.md` fecha com o ícone do
+  app e as imagens do README.
+- **F6 concluída.**
