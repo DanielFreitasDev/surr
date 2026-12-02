@@ -30,6 +30,8 @@ RowLayout {
 
         objectName: "spin"
         editable: true
+        // O valor muda a cada clique: algarismos de mesma largura.
+        font.features: Brand.tabular
         hoverEnabled: true
         onValueModified: stepper.valueModified()
 
@@ -98,7 +100,7 @@ RowLayout {
                 color: Brand.inset(stepper.dark)
                 border.width: 1
                 border.color: spin.activeFocus ? Brand.accent(stepper.dark)
-                            : spin.hovered ? Brand.borderStrong(stepper.dark)
+                            : spin.hovered ? Brand.fieldBorderHover(stepper.dark)
                             : Brand.fieldBorder(stepper.dark)
             }
         }

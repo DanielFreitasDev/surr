@@ -937,6 +937,7 @@ void ApplicationController::applyLiveSettings()
     look.color = d->settings->capsuleColor();
     look.size = d->settings->capsuleSize();
     look.position = d->settings->capsulePosition();
+    look.theme = d->settings->capsuleTheme();
     d->overlay->setAppearance(look);
 }
 

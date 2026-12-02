@@ -171,11 +171,13 @@ qt_add_library(surr_ui STATIC
     ui/OverlayController.cpp
     ui/TrayIcon.cpp
     ui/SettingsWindow.cpp
+    ui/WindowShadow.cpp
     ui/ApplicationController.cpp
 
     ui/OverlayController.h
     ui/TrayIcon.h
     ui/SettingsWindow.h
+    ui/WindowShadow.h
     ui/ApplicationController.h
 )
 
@@ -204,6 +206,7 @@ qt_add_qml_module(surr_ui
         # A cápsula: o CapsuleView traduz o estado e carrega o estilo; cada
         # estilo só desenha (contrato em CapsuleStyle.qml).
         qml/capsules/Styles.js
+        qml/capsules/CapsuleTokens.js
         qml/capsules/CapsuleStyle.qml
         qml/capsules/CapsuleView.qml
         qml/capsules/CapsuleClassic.qml
@@ -238,6 +241,7 @@ qt_add_qml_module(surr_ui
         qml/components/IconButton.qml
         qml/components/KeyCombo.qml
         qml/components/Keycap.qml
+        qml/components/PageGlyph.qml
         qml/components/PasswordField.qml
         qml/components/ProgressLine.qml
         qml/components/RowDivider.qml
@@ -248,6 +252,8 @@ qt_add_qml_module(surr_ui
         qml/components/Segmented.qml
         qml/components/Select.qml
         qml/components/SettingRow.qml
+        qml/components/ShadowLayer.qml
+        qml/components/Sheen.qml
         qml/components/SliderControl.qml
         qml/components/Spinner.qml
         qml/components/Spotlight.qml
@@ -255,6 +261,7 @@ qt_add_qml_module(surr_ui
         qml/components/StepperButton.qml
         qml/components/SwitchRow.qml
         qml/components/Toast.qml
+        qml/components/ToggleLabel.qml
         qml/components/ToggleTrack.qml
         qml/components/Waveform.qml
         qml/components/WindowButton.qml

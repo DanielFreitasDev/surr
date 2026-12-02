@@ -1,52 +1,100 @@
 import QtQuick
+import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
+import "CapsuleTokens.js" as Tokens
 
 /*
  * Clássica: a cápsula de sempre (a única até a 0.3.1) e o padrão. Pílula
- * escura, ponto que pulsa, 18 barras de nível e pontinhos enquanto trabalha.
+ * sólida, ponto que pulsa, 18 barras de nível e pontinhos enquanto trabalha.
  *
- * Mesmas medidas, cores e tempos da cápsula antiga. Só a sombra mudou de
- * técnica: antes um MultiEffect copiava a cápsula inteira (com o texto) para
- * uma textura, que ficaria borrada no tamanho Grande; agora a sombra é do
- * ShadowedRectangle, e o texto é desenhado uma vez, nítido. A cópia antiga
- * desenhava o corpo duas vezes (0,92 sobre 0,92): a opacidade daqui (0,99)
- * reproduz o resultado. A borda já vem misturada com o corpo porque o
- * ShadowedRectangle pinta a borda sobre a sombra, não sobre o corpo: com o
- * branco translúcido de antes, o papel de parede claro vazava num anel claro.
+ * Escura: as medidas, cores e tempos da cápsula antiga, com a sombra em duas
+ * camadas tingidas (contato e ambiente, CapsuleTokens.js) e uma linha de luz
+ * no topo, por dentro da borda: é o que diz "isto flutua" no escuro, onde a
+ * sombra mal aparece. Clara: a mesma pílula quase branca, borda que a separa
+ * de um papel de parede branco mesmo sem sombra (software), texto na cor do
+ * texto da janela e a cor escolhida escurecida até ler sobre o branco.
+ *
+ * Grade de pixels: toda medida passa por px(), e as barras têm altura par
+ * numa faixa de altura fixa; assim cada barra fica simétrica em volta da
+ * linha do meio em qualquer tamanho (antes, a cápsula ampliada pronta deixava
+ * barras de 3, 2, 2, 2 px).
+ *
+ * A borda é opaca, já misturada com o corpo: o ShadowedRectangle pinta a
+ * borda sobre a sombra, e uma borda translúcida deixaria o papel de parede
+ * vazar num anel na borda suavizada.
  */
 CapsuleStyle {
     id: s
 
-    implicitWidth: 324
-    implicitHeight: 60
+    designWidth: 324
+    designHeight: 60
 
-    Kirigami.ShadowedRectangle {
+    Item {
         id: capsule
         anchors.fill: parent
-        radius: height / 2
-        color: Qt.rgba(0.13, 0.13, 0.15, 0.99)
-        border.color: Qt.rgba(0.225, 0.225, 0.243, 0.99)
-        border.width: 1
-        shadow.size: 14
-        shadow.yOffset: 3
-        shadow.color: Qt.rgba(0, 0, 0, 0.45)
 
         opacity: s.shown ? 1 : 0
         scale: s.shown ? 1 : 0.92
-        Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+        Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on scale {
+            NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+        }
+
+        // Sombra ambiente: larga e suave, desenhada por um corpo igual por
+        // baixo (o de cima cobre o miolo). Só existe com GPU.
+        Kirigami.ShadowedRectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: Tokens.body(s.dark)
+            shadow.size: s.px(Tokens.shadowSize(s.dark, "ambient"))
+            shadow.yOffset: s.px(Tokens.shadowY(s.dark, "ambient"))
+            shadow.color: Tokens.shadowColor(s.dark, "ambient")
+        }
+        // Corpo, borda e a sombra de contato (curta, colada).
+        Kirigami.ShadowedRectangle {
+            id: body
+            anchors.fill: parent
+            radius: height / 2
+            color: Tokens.body(s.dark)
+            border.color: Tokens.edge(s.dark)
+            border.width: 1
+            shadow.size: s.px(Tokens.shadowSize(s.dark, "contact"))
+            shadow.yOffset: s.px(Tokens.shadowY(s.dark, "contact"))
+            shadow.color: Tokens.shadowColor(s.dark, "contact")
+        }
+        // Linha de luz no topo, por dentro da borda (anel de 1 px que se
+        // apaga até a metade da altura). No claro é transparente.
+        Shape {
+            anchors.fill: parent
+            visible: s.dark
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: "transparent"
+                fillRule: ShapePath.OddEvenFill
+                fillGradient: LinearGradient {
+                    x1: 0
+                    y1: 1
+                    x2: 0
+                    y2: body.height / 2
+                    GradientStop { position: 0; color: Tokens.sheen(s.dark) }
+                    GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+                }
+                PathRectangle { x: 1; y: 1; width: body.width - 2; height: body.height - 2; radius: (body.height - 2) / 2 }
+                PathRectangle { x: 2; y: 2; width: body.width - 4; height: body.height - 4; radius: (body.height - 4) / 2 }
+            }
+        }
 
         Row {
             anchors.centerIn: parent
-            spacing: 12
+            spacing: s.px(12)
 
             // Ponto de gravação: pulsa enquanto grava, fica parado no resto.
             Rectangle {
                 id: dot
                 anchors.verticalCenter: parent.verticalCenter
-                width: 11
-                height: 11
-                radius: 5.5
+                width: s.px(11)
+                height: width
+                radius: width / 2
                 color: s.tone
 
                 SequentialAnimation on opacity {
@@ -71,12 +119,12 @@ CapsuleStyle {
                 // "gravando" antes disso faria o usuário falar no vazio.
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 20
-                    height: 20
-                    radius: 10
+                    width: s.px(20)
+                    height: width
+                    radius: width / 2
                     color: "transparent"
                     border.color: s.tone
-                    border.width: 1.5
+                    border.width: 1.5 * s.unit
                     visible: s.preparing
                     opacity: 0.5
                     RotationAnimation on rotation {
@@ -89,10 +137,13 @@ CapsuleStyle {
                 }
             }
 
-            // Barras de nível, alimentadas pelo áudio real.
+            // Barras de nível, alimentadas pelo áudio real, numa faixa de
+            // altura fixa (a faixa não muda de tamanho a cada nível, então
+            // nada se desloca meio pixel).
             Row {
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 3
+                height: s.even(30)
+                spacing: s.px(3)
                 visible: s.listening
 
                 Repeater {
@@ -102,20 +153,20 @@ CapsuleStyle {
                         required property int index
                         // Mais alta no meio: o conjunto parece uma onda.
                         readonly property real centre: 1.0 - Math.abs(index - 8.5) / 11.0
-                        /// Alvo sorteado a cada passo, enquanto anima.
+                        /// Alvo sorteado a cada passo, enquanto anima (na escala 1).
                         property real noisy: 4
                         /// Parada (miniatura da galeria): um desenho fixo do nível.
                         readonly property real still: 4 + s.level * 26 * centre * (0.72 + 0.28 * Math.abs(Math.sin(index * 1.7)))
 
-                        width: 3
-                        radius: 1.5
+                        width: s.px(3)
+                        radius: width / 2
                         color: s.tone
-                        opacity: 0.85
+                        opacity: s.dark ? 0.85 : 0.92
                         anchors.verticalCenter: parent.verticalCenter
-                        height: s.animating ? noisy : still
+                        height: s.even(s.animating ? noisy : still)
 
                         Behavior on height {
-                            NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
+                            NumberAnimation { duration: s.motion.level; easing.type: Easing.OutQuad }
                         }
 
                         // Cada barra tem seu próprio relógio, deslocado no
@@ -137,15 +188,15 @@ CapsuleStyle {
             // Pontinhos de "transcrevendo".
             Row {
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 5
+                spacing: s.px(5)
                 visible: s.working
                 Repeater {
                     model: 3
                     Rectangle {
                         required property int index
-                        width: 6
-                        height: 6
-                        radius: 3
+                        width: s.px(6)
+                        height: width
+                        radius: width / 2
                         color: s.tone
                         anchors.verticalCenter: parent.verticalCenter
                         SequentialAnimation on opacity {
@@ -164,17 +215,17 @@ CapsuleStyle {
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: s.notice
-                width: 18
-                height: 18
-                radius: 9
+                width: s.px(18)
+                height: width
+                radius: width / 2
                 color: "transparent"
                 border.color: s.tone
-                border.width: 1.5
+                border.width: 1.5 * s.unit
                 Text {
                     anchors.centerIn: parent
                     text: "i"
                     color: s.tone
-                    font.pixelSize: 12
+                    font.pixelSize: s.px(12)
                     font.bold: true
                 }
             }
@@ -185,20 +236,22 @@ CapsuleStyle {
                 visible: s.success
                 text: "✓"
                 color: s.tone
-                font.pixelSize: 20
+                font.pixelSize: s.px(20)
                 font.bold: true
             }
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: s.label
-                color: s.error ? "#ffb4b4" : "#f2f2f4"
-                font.pixelSize: 13
+                color: s.error ? Tokens.inkError(s.dark) : Tokens.ink(s.dark)
+                font.pixelSize: s.px(13)
                 font.family: "Noto Sans"
+                // Algarismos de largura igual: o tempo não treme a cada décimo.
+                font.features: { "tnum": 1 }
                 // Mensagem de erro pode ser longa; elide em vez de esticar a
                 // cápsula pela tela toda.
                 elide: Text.ElideRight
-                width: Math.min(implicitWidth, capsule.width - 120)
+                width: Math.min(implicitWidth, capsule.width - s.px(120))
             }
         }
     }

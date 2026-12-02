@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" width="22" height="22">
+  <!-- Gerado por tools/design/icone.py (22 px, na grade). A marca do
+       banner e da janela: o quadrado violeta com o microfone branco. -->
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a48bff"/>
+      <stop offset="1" stop-color="#5a3df0"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="20" height="20" rx="5" fill="url(#fundo)"/>
+  <g fill="#ffffff">
+    <rect x="9" y="5" width="4" height="7" rx="2"/>
+    <rect x="10" y="14" width="2" height="2"/>
+    <rect x="7" y="16" width="8" height="1" rx="0.5"/>
+  </g>
+  <path d="M7.5 10A3.5 3.5 0 0 0 14.5 10" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round"/>
+</svg>

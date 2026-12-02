@@ -86,6 +86,10 @@ c_instala() {
         "$PREFIXO/share/applications/br.com.cepify.Surr.desktop"
         "$PREFIXO/share/metainfo/br.com.cepify.Surr.metainfo.xml"
         "$PREFIXO/share/icons/hicolor/scalable/apps/br.com.cepify.Surr.svg"
+        "$PREFIXO/share/icons/hicolor/16x16/apps/br.com.cepify.Surr.svg"
+        "$PREFIXO/share/icons/hicolor/22x22/apps/br.com.cepify.Surr.svg"
+        "$PREFIXO/share/icons/hicolor/24x24/apps/br.com.cepify.Surr.svg"
+        "$PREFIXO/share/icons/hicolor/32x32/apps/br.com.cepify.Surr.svg"
         "$PREFIXO/share/knotifications6/surr.notifyrc"
     )
     local f
@@ -621,6 +625,72 @@ c_historico() {
 }
 
 # ---------------------------------------------------------------------------
+# 21. cores — nenhuma cor solta na janela: toda cor de página e de componente
+#     é um token do Brand.js, onde o contraste é medido (tools/design/
+#     tokens.py) e o par claro/escuro mora junto. A exceção é a cor que não é
+#     escolha de desenho (o plano HSV do seletor, a máscara da janela): ela
+#     leva um comentário "cor fixa:" com o motivo, na linha ou na de cima.
+#     Os estilos da cápsula têm o próprio arquivo de tokens e ficam de fora.
+# ---------------------------------------------------------------------------
+c_cores() {
+    local achados
+    achados="$(awk '
+        FNR == 1 { prev = "" }
+        /"#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]*"|Qt\.rgba\(|"(white|black|red|green|blue|gray|grey|yellow|orange|purple|pink|cyan|magenta)"/ {
+            if ($0 !~ /cor fixa:/ && prev !~ /cor fixa:/) printf "%s:%d:%s\n", FILENAME, FNR, $0
+        }
+        { prev = $0 }
+    ' src/qml/*.qml src/qml/components/*.qml src/qml/pages/*.qml)"
+    [ -z "$achados" ] || {
+        echo "cor fora do Brand.js (use um token, ou explique com // cor fixa: …):"
+        printf '%s\n' "$achados" | head -20
+        return 1
+    }
+}
+
+c_nome_do_app() {
+    # O tema do Plasma nasce com o QApplication e abre a configuração principal
+    # do aplicativo pelo nome que ele tem nessa hora. Nome trocado depois deixa
+    # o Kirigami lendo outra configuração, que ninguém relê quando o esquema de
+    # cores muda: a janela ficava no tema antigo
+    # (docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md). Os ramos de
+    # transcrição e de controle criam o QCoreApplication deles, que zera a conta.
+    awk '
+        /QCoreApplication app\(argc, argv\);/ { nome = 0; dominio = 0 }
+        /QCoreApplication::setApplicationName\(QStringLiteral\("Surr"\)\);/ { nome = 1 }
+        /QCoreApplication::setOrganizationDomain\(QStringLiteral\("cepify.com.br"\)\);/ { dominio = 1 }
+        /QApplication app\(argc, argv\);/ {
+            visto = 1
+            if (!nome || !dominio) {
+                printf "src/main.cpp:%d: o QApplication nasce antes de o nome (Surr) e o domínio serem os definitivos\n", FNR
+                erro = 1
+            }
+            exit
+        }
+        END {
+            if (!visto) { print "src/main.cpp: QApplication app(argc, argv); não encontrado"; erro = 1 }
+            exit erro
+        }
+    ' src/main.cpp
+}
+
+# ---------------------------------------------------------------------------
+# 23. icone — o ícone do aplicativo é o que o tools/design/icone.py gera: um
+#     desenho por tamanho em que o Plasma o pede, com cada borda reta em pixel
+#     inteiro (o gerador confere), e o escalável de 48. Um SVG editado à mão
+#     sai da grade, e o microfone volta a borrar nos tamanhos pequenos.
+# ---------------------------------------------------------------------------
+c_icone() {
+    local gerado
+    gerado="$(mktemp -d "$TMP/icone.XXXXXX")" || return 1
+    python3 -I tools/design/icone.py "$gerado" || return 1
+    diff -r "$gerado" data/icons || {
+        echo "data/icons difere do gerador: python3 -I tools/design/icone.py data/icons"
+        return 1
+    }
+}
+
+# ---------------------------------------------------------------------------
 
 echo "verificar.sh — surr"
 echo "raiz:  $RAIZ"
@@ -628,7 +698,7 @@ echo "build: $TMP (temporário, apagado no fim)"
 echo
 
 check build            "compila do zero, em Release, com Ninja"                      c_build
-check instala          "instala binário, .desktop, metainfo, ícone e notifyrc"       c_instala
+check instala          "instala binário, .desktop, metainfo, ícones e notifyrc"      c_instala
 check testes           "ctest: 100% dos testes passam (offscreen)"                   c_testes
 check camadas          "surr_core e surr_store sem DBus, GUI, Quick, Multimedia…"    c_camadas
 check sem-x11          "nenhum xdotool, XTest, uinput ou ydotool no código"          c_sem_x11
@@ -647,6 +717,9 @@ check atalhos-padrao   "com os opcionais desligados, a lista do portal é a da 0
 check sem-segredos     "nada de chave, caminho pessoal, modelo, gravação ou banco"    c_sem_segredos
 check qml              "qmllint limpo; páginas e cápsula renderizam sem aviso"        c_qml
 check historico        "banco nasce 0600, migra, abre o futuro só para leitura"       c_historico
+check cores            "toda cor da janela é token do Brand.js (ou fixa, com motivo)" c_cores
+check nome-do-app      "nome do app definido antes do QApplication (tema ao vivo)"  c_nome_do_app
+check icone            "ícone do app é o do icone.py, na grade de cada tamanho"      c_icone
 
 echo
 if [ ${#FALHOU_LISTA[@]} -eq 0 ]; then

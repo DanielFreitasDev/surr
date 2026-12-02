@@ -42,11 +42,13 @@
     </p>
     <p>
       A small capsule shows each step of the dictation on screen, without
-      taking the keyboard focus, in ten styles, with your color and size.
+      taking the keyboard focus, in ten styles, light or dark with the Plasma
+      theme, with your color and size.
     </p>
     <p xml:lang="pt_BR">
       Uma cápsula pequena mostra cada etapa do ditado na tela, sem roubar o
-      foco do teclado, em dez estilos, com a sua cor e o seu tamanho.
+      foco do teclado, em dez estilos, clara ou escura como o tema do Plasma,
+      com a sua cor e o seu tamanho.
     </p>
     <p>
       Optionally, a language model fixes punctuation, capitalization and false
@@ -88,6 +90,22 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.7.0" date="2026-12-02">
+      <description>
+        <p>Visual refinement: the capsule follows the light or dark Plasma theme, and the capsule and the settings window are sharp at every size.</p>
+        <p xml:lang="pt_BR">Refino visual: a cápsula segue o tema claro ou escuro do Plasma, e a cápsula e a janela de configurações ficam nítidas em todo tamanho.</p>
+        <ul>
+          <li>The capsule follows the Plasma theme and switches on the next dictation; the new Theme row on the Capsule page pins it to light or dark. All ten styles have a designed light and dark version, and the capsule state colors are kin to the window's</li>
+          <li xml:lang="pt_BR">A cápsula segue o tema do Plasma e troca no ditado seguinte; a nova linha Tema da página Cápsula fixa a clara ou a escura. Os dez estilos têm versão clara e escura desenhadas, e as cores de estado da cápsula são parentes das da janela</li>
+          <li>No more blurry scaling: every capsule style draws itself at the Small and Large sizes and in the thumbnails, on whole pixels</li>
+          <li xml:lang="pt_BR">Sem pixelamento: cada estilo da cápsula se desenha nos tamanhos Pequena e Grande e nas miniaturas, em pixels inteiros</li>
+          <li>Settings window: readable contrast for every text and control in both themes, a two-layer shadow in the theme color, one type scale, and the open window follows a Plasma theme change</li>
+          <li xml:lang="pt_BR">Janela de configurações: contraste de leitura em todo texto e controle nos dois temas, sombra em duas camadas na cor do tema, uma escala de texto só, e a janela aberta acompanha a troca de tema do Plasma</li>
+          <li>New app icon: the Surr mark, drawn for each size</li>
+          <li xml:lang="pt_BR">Ícone novo: a marca do Surr, desenhada para cada tamanho</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-12-02">
       <description>
         <p>A model trained for Surr, installed with one button, and downloads that no longer depend on third parties.</p>

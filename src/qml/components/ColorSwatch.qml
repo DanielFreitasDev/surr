@@ -17,13 +17,13 @@ import "Brand.js" as Brand
 T.AbstractButton {
     id: control
 
-    property color swatch: "#e05252"
+    property color swatch: Brand.violet
     property string kind: "color"
     property bool selected: false
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
     readonly property real size: Math.round(Kirigami.Units.gridUnit * 1.55)
     /// Ícone claro sobre cor escura, escuro sobre cor clara.
-    readonly property color ink: Brand.isDark(swatch) ? "#ffffff" : "#1b1830"
+    readonly property color ink: Brand.isDark(swatch) ? Brand.onAccent : Brand.text(false)
     readonly property bool rainbow: kind === "custom" && !selected
 
     implicitWidth: size + 8
@@ -59,7 +59,7 @@ T.AbstractButton {
                 preferredRendererType: Shape.CurveRenderer
                 visible: !control.rainbow
                 ShapePath {
-                    strokeColor: Qt.alpha(control.dark ? "#ffffff" : "#1b1640", 0.16)
+                    strokeColor: Brand.swatchRing(control.dark)
                     strokeWidth: 1
                     fillColor: control.swatch
                     PathRectangle { width: disc.width; height: disc.height; radius: disc.width / 2 }
@@ -75,13 +75,13 @@ T.AbstractButton {
                         centerX: disc.width / 2
                         centerY: disc.height / 2
                         angle: 90
-                        GradientStop { position: 0.0; color: "#ff5f6d" }
-                        GradientStop { position: 0.17; color: "#ffc857" }
-                        GradientStop { position: 0.33; color: "#4cd964" }
-                        GradientStop { position: 0.5; color: "#1fd1c1" }
-                        GradientStop { position: 0.67; color: "#4f8cff" }
-                        GradientStop { position: 0.83; color: "#b57cff" }
-                        GradientStop { position: 1.0; color: "#ff5f6d" }
+                        GradientStop { position: 0.0; color: Brand.rainbow[0] }
+                        GradientStop { position: 0.17; color: Brand.rainbow[1] }
+                        GradientStop { position: 0.33; color: Brand.rainbow[2] }
+                        GradientStop { position: 0.5; color: Brand.rainbow[3] }
+                        GradientStop { position: 0.67; color: Brand.rainbow[4] }
+                        GradientStop { position: 0.83; color: Brand.rainbow[5] }
+                        GradientStop { position: 1.0; color: Brand.rainbow[6] }
                     }
                     PathRectangle { width: disc.width; height: disc.height; radius: disc.width / 2 }
                 }
@@ -99,8 +99,8 @@ T.AbstractButton {
                         focalX: centerX
                         focalY: centerY
                         centerRadius: disc.width * 0.6
-                        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.55) }
-                        GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+                        GradientStop { position: 0; color: Brand.swatchGleam }
+                        GradientStop { position: 1; color: Qt.alpha(Brand.swatchGleam, 0) }
                     }
                     PathRectangle { width: disc.width; height: disc.height; radius: disc.width / 2 }
                 }
@@ -114,7 +114,7 @@ T.AbstractButton {
                       : control.kind === "auto" ? "starred-symbolic"
                       : control.kind === "custom" ? (control.selected ? "document-edit-symbolic" : "list-add-symbolic")
                       : ""
-                color: control.rainbow ? "#ffffff" : control.ink
+                color: control.rainbow ? Brand.onAccent : control.ink
                 isMask: true
             }
         }

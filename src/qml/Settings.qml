@@ -215,9 +215,9 @@ Item {
                         QQC2.Label {
                             text: "surr"
                             color: Brand.text(root.dark)
-                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.55
+                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * Brand.typeDisplay
                             font.bold: true
-                            font.letterSpacing: -0.6
+                            font.letterSpacing: Brand.displayLetterSpacing
                             Accessible.name: "Surr"
                         }
                         QQC2.Label {
@@ -320,7 +320,7 @@ Item {
                             y: sidebar.groupHeaderHeight - height - Kirigami.Units.smallSpacing
                             text: entry.modelData.group.toUpperCase()
                             color: Brand.text3(root.dark)
-                            font.pointSize: Kirigami.Theme.smallFont.pointSize * 0.92
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize * Brand.typeOverline
                             font.bold: true
                             font.letterSpacing: 1.1
                         }
@@ -351,13 +351,12 @@ Item {
                             }
                             contentItem: RowLayout {
                                 spacing: Math.round(Kirigami.Units.gridUnit * 0.6)
-                                Kirigami.Icon {
+                                PageGlyph {
                                     Layout.leftMargin: Math.round(Kirigami.Units.gridUnit * 0.65)
                                     implicitWidth: Kirigami.Units.iconSizes.small
                                     implicitHeight: Kirigami.Units.iconSizes.small
-                                    source: entry.modelData.icon
+                                    name: entry.modelData.icon
                                     color: entry.current ? Brand.accent(root.dark) : Brand.text2(root.dark)
-                                    isMask: true
                                     Behavior on color {
                                         ColorAnimation { duration: Kirigami.Units.longDuration }
                                     }
@@ -389,6 +388,7 @@ Item {
                 // O atalho de verdade, como o sistema registrou, no espírito da
                 // tecla "Pause" do banner. Só aparece quando o daemon responde.
                 Kirigami.ShadowedRectangle {
+                    id: shortcutCard
                     Layout.fillWidth: true
                     Layout.margins: Kirigami.Units.largeSpacing
                     // Em janela baixa, a lista de páginas tem prioridade: o
@@ -407,9 +407,20 @@ Item {
                     color: Brand.card(root.dark)
                     border.width: 1
                     border.color: Brand.border(root.dark)
-                    shadow.size: root.dark ? 0 : 10
-                    shadow.yOffset: 2
-                    shadow.color: Brand.shadow(root.dark)
+                    // Degrau "card" da escala de elevação, como os cartões das páginas.
+                    shadow.size: Brand.shadowShape("card", "contact")[1]
+                    shadow.yOffset: Brand.shadowShape("card", "contact")[0]
+                    shadow.color: Brand.shadowTint("card", "contact", root.dark)
+
+                    ShadowLayer {
+                        level: "card"
+                        dark: root.dark
+                        surfaceRadius: shortcutCard.radius
+                    }
+                    Sheen {
+                        dark: root.dark
+                        radius: shortcutCard.radius
+                    }
 
                     ColumnLayout {
                         id: shortcutColumn
@@ -471,6 +482,31 @@ Item {
                     return page ? page.scrollY : 0
                 }
                 opacity: 1 - Math.min(1, scrolled / (Kirigami.Units.gridUnit * 14)) * 0.8
+            }
+
+            // O brilho atrás do ícone do cabeçalho da página. Dentro dela, o
+            // círculo era cortado pela borda de cima (logo abaixo da faixa de
+            // título) e pela da esquerda: uma reta no meio do fundo, que
+            // continua por trás das duas (revisão "olho fresco" da 0.7; degrau
+            // de 13 níveis no escuro). Aqui, atrás da página e fora do recorte
+            // dela, ele se apaga inteiro. Acompanha a entrada da página e a
+            // rolagem, e some logo que o cabeçalho começa a subir, para não
+            // sobrar sobre a faixa de título; à esquerda, para na barra lateral.
+            Item {
+                anchors.fill: parent
+                clip: true
+                Glow {
+                    readonly property SurrPage page: pageLoader.item as SurrPage
+                    visible: page !== null && page.glowSize > 0
+                    width: page ? page.glowSize : 0
+                    height: width
+                    x: pageLoader.x + (page ? page.glowCenter.x : 0) - width / 2
+                    y: pageLoader.y + pageShift.y + (page ? page.glowCenter.y : 0) - height / 2
+                    opacity: pageLoader.opacity
+                             * (1 - Math.min(1, (page ? page.scrollY : 0) / (Kirigami.Units.gridUnit * 2)))
+                    tint: root.currentHue[1]
+                    strength: root.dark ? 0.5 : 0.32
+                }
             }
 
             // Faixa de título: arrasta a janela, clique duplo maximiza, e os
@@ -629,12 +665,29 @@ Item {
                 anchors.bottomMargin: Kirigami.Units.largeSpacing * 1.5
                 implicitHeight: barRow.implicitHeight + Kirigami.Units.largeSpacing * 2
                 radius: Brand.radiusCard + 2
-                color: Qt.alpha(Brand.raised(root.dark), root.softwareRendering ? 0.95 : (root.dark ? 0.72 : 0.68))
+                // Vidro quase opaco no claro: a 0,68, o palco escuro da galeria
+                // passava por baixo e a barra ficava cinza e manchada (fundo de
+                // 183 a 242 de luminância, 60 níveis de variação, na página
+                // Cápsula a 980×700; revisão "olho fresco" da 0.7). A 0,92, de
+                // 237 a 252. No escuro, o que passa por baixo é escuro também.
+                color: Qt.alpha(Brand.raised(root.dark), root.softwareRendering ? 0.95 : (root.dark ? 0.72 : 0.92))
                 border.width: 1
                 border.color: backend.dirty ? Qt.alpha(Brand.accent(root.dark), 0.45) : Brand.border(root.dark)
-                shadow.size: 28
-                shadow.yOffset: 8
-                shadow.color: Brand.shadowStrong(root.dark)
+                // Degrau "floating" da escala de elevação: a barra flutua sobre
+                // a página que rola por baixo dela.
+                shadow.size: Brand.shadowShape("floating", "contact")[1]
+                shadow.yOffset: Brand.shadowShape("floating", "contact")[0]
+                shadow.color: Brand.shadowTint("floating", "contact", root.dark)
+
+                ShadowLayer {
+                    level: "floating"
+                    dark: root.dark
+                    surfaceRadius: actionBar.radius
+                }
+                Sheen {
+                    dark: root.dark
+                    radius: actionBar.radius
+                }
 
                 Behavior on border.color {
                     ColorAnimation { duration: Kirigami.Units.longDuration }
@@ -726,6 +779,7 @@ Item {
         layer.enabled: true
         radius: root.windowRadius
         antialiasing: true
+        // cor fixa: máscara, só o alfa conta
         color: "black"
     }
 

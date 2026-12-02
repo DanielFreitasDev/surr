@@ -4,10 +4,12 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * A marca: o microfone do ícone do app (data/icons/br.com.cepify.Surr.svg)
- * em branco, num quadrado arredondado com o gradiente violeta do banner, borda
- * de luz e um brilho atrás. Desenhado com Shapes a partir do mesmo SVG, para
- * não depender do ícone instalado no tema.
+ * A marca: o microfone em branco, num quadrado arredondado com o gradiente
+ * violeta do banner, borda de luz (de cima, por dentro: Sheen) e um brilho
+ * atrás. Desde a 0.7 é também o ícone do aplicativo (data/icons/, gerado por
+ * tools/design/icone.py, que redesenha o microfone na grade de cada tamanho).
+ * Aqui ele vem da geometria original, na grade de 48, desenhado com Shapes
+ * para não depender do ícone instalado no tema.
  */
 Item {
     id: mark
@@ -28,14 +30,19 @@ Item {
     }
 
     Rectangle {
+        id: square
         anchors.fill: parent
         radius: Math.round(mark.size * 0.28)
         gradient: Gradient {
             GradientStop { position: 0; color: Brand.violetSoft }
             GradientStop { position: 1; color: Brand.violetDeep }
         }
-        border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.25)
+        Sheen {
+            visible: true
+            radius: square.radius
+            fade: square.height / 2
+            light: Brand.markSheen
+        }
     }
 
     // O microfone, nas coordenadas 48×48 do SVG do ícone, escalado.
@@ -47,13 +54,13 @@ Item {
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
-            fillColor: "#ffffff"
+            fillColor: Brand.onAccent
             strokeColor: "transparent"
             PathSvg { path: "M18 12 A6 6 0 0 1 30 12 L30 22 A6 6 0 0 1 18 22 Z" }
         }
         ShapePath {
             fillColor: "transparent"
-            strokeColor: "#ffffff"
+            strokeColor: Brand.onAccent
             strokeWidth: 3
             capStyle: ShapePath.RoundCap
             joinStyle: ShapePath.RoundJoin

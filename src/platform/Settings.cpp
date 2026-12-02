@@ -180,6 +180,10 @@ QString Settings::capsuleSize() const { return SURR_GET("Capsule", "size", QStri
 void Settings::setCapsuleSize(const QString &v) { SURR_SET("Capsule", "size", v); }
 QString Settings::capsulePosition() const { return SURR_GET("Capsule", "position", QStringLiteral("bottom")); }
 void Settings::setCapsulePosition(const QString &v) { SURR_SET("Capsule", "position", v); }
+// Padrão: segue o tema do sistema. Até a 0.5 a cápsula era sempre escura; no
+// tema escuro (o de quem já usava), "auto" dá a mesma cápsula de antes.
+QString Settings::capsuleTheme() const { return SURR_GET("Capsule", "theme", QStringLiteral("auto")); }
+void Settings::setCapsuleTheme(const QString &v) { SURR_SET("Capsule", "theme", v); }
 
 QString Settings::postProcessBaseUrl(const QString &provider) const
 {

@@ -27,6 +27,16 @@ QQC2.ScrollView {
     readonly property Flickable flickable: contentItem as Flickable
     /// Quanto a página já rolou; o Settings.qml apaga a aurora conforme ela sobe.
     readonly property real scrollY: flickable ? flickable.contentY : 0
+    /// O brilho atrás do ícone do cabeçalho: o centro, nas coordenadas da
+    /// página e já com a rolagem, e o diâmetro (zero sem ícone). Quem o
+    /// desenha é o Settings.qml, atrás da página e fora do recorte dela (o
+    /// porquê está lá).
+    readonly property point glowCenter: Qt.point(
+        (flickable ? flickable.x - flickable.contentX : 0) + column.x + body.x + header.x
+            + iconHolder.x + iconHolder.width / 2,
+        (flickable ? flickable.y : 0) - scrollY + column.y + body.y + header.y
+            + iconHolder.y + iconHolder.height / 2)
+    readonly property real glowSize: iconName !== "" ? iconHolder.width * 2.4 : 0
     /// O item com o foco na janela (o anexo Window o acompanha).
     readonly property Item focusedItem: Window.activeFocusItem
     /// Animação contínua permitida: janela ativa, Plasma animando e alguém
@@ -104,6 +114,7 @@ QQC2.ScrollView {
     }
 
     ColumnLayout {
+        id: column
         width: page.availableWidth
         spacing: 0
 
@@ -122,39 +133,40 @@ QQC2.ScrollView {
             spacing: Kirigami.Units.smallSpacing
 
             RowLayout {
+                id: header
                 Layout.fillWidth: true
                 Layout.bottomMargin: Kirigami.Units.smallSpacing
                 spacing: Math.round(Kirigami.Units.gridUnit * 0.9)
 
                 Item {
+                    id: iconHolder
                     Layout.alignment: Qt.AlignTop
                     visible: page.iconName !== ""
                     implicitWidth: Math.round(Kirigami.Units.gridUnit * 3)
                     implicitHeight: implicitWidth
 
-                    Glow {
-                        anchors.centerIn: parent
-                        width: parent.width * 2.4
-                        height: width
-                        tint: page.hue[1]
-                        strength: page.dark ? 0.5 : 0.32
-                    }
                     Rectangle {
+                        id: iconSquare
                         anchors.fill: parent
                         radius: Math.round(width * 0.3)
                         gradient: Gradient {
                             GradientStop { position: 0; color: page.hue[0] }
                             GradientStop { position: 1; color: page.hue[1] }
                         }
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.28)
-                        Kirigami.Icon {
+                        // Borda de luz de cima, por dentro (a de fora, branca
+                        // translúcida, virava um anel acinzentado no escuro).
+                        Sheen {
+                            visible: true
+                            radius: iconSquare.radius
+                            fade: iconSquare.height / 2
+                            light: Brand.markSheen
+                        }
+                        PageGlyph {
                             anchors.centerIn: parent
                             implicitWidth: Kirigami.Units.iconSizes.smallMedium
                             implicitHeight: Kirigami.Units.iconSizes.smallMedium
-                            source: page.iconName
-                            color: "#ffffff"
-                            isMask: true
+                            name: page.iconName
+                            color: Brand.onAccent
                         }
                     }
                 }
@@ -167,7 +179,7 @@ QQC2.ScrollView {
                         Layout.fillWidth: true
                         text: page.title
                         color: Brand.text(page.dark)
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.9
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * Brand.typeTitle
                         font.bold: true
                         font.letterSpacing: -0.5
                         wrapMode: Text.Wrap
@@ -177,7 +189,7 @@ QQC2.ScrollView {
                     QQC2.Label {
                         Layout.fillWidth: true
                         visible: text !== ""
-                        text: page.subtitle
+                        text: Brand.typeset(page.subtitle)
                         color: Brand.text2(page.dark)
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText

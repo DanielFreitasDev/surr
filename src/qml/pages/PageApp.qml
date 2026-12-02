@@ -77,9 +77,9 @@ SurrPage {
                         QQC2.Label {
                             text: "Surr"
                             color: Brand.text(page.dark)
-                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.6
+                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * Brand.typeDisplay
                             font.bold: true
-                            font.letterSpacing: -0.5
+                            font.letterSpacing: Brand.displayLetterSpacing
                         }
                         Chip {
                             text: backend.version

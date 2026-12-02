@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
+import "Brand.js" as Brand
 
 /*
  * Luz que segue o mouse num cartão, como nos sites: um brilho suave no fundo
@@ -23,7 +24,7 @@ Item {
     property real radius: 14
     /// Largura do anel que acende a borda.
     property real edge: 1.5
-    property color tint: "#7c5cff"
+    property color tint: Brand.violet
     /// Opacidade do brilho do fundo, no centro.
     property real strength: 0.25
     /// Opacidade da borda acesa, no ponto mais perto do mouse.

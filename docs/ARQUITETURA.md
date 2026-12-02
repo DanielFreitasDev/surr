@@ -94,6 +94,12 @@ só, o `capsules/CapsuleView.qml`, e os estilos leem só a fase. O check
 - O **Ver na tela** roda `surr --preview` com o rascunho (`--capsule-*`), noutro
   processo. Só um processo inteiro pode ligar o layer-shell, e a janela de
   configurações não pode.
+- Desde a 0.7, a cápsula segue o tema: o `CapsuleView` recebe a escolha
+  (`themeChoice`: auto, light, dark) e o tema do sistema (`systemDark`, relido
+  a cada gravação, pela mesma regra da janela), e cada estilo desenha a versão
+  clara e a escura. Toda medida passa por `px()` na escala `unit`: nada amplia
+  o desenho pronto (`docs/learning/decision-capsula-segue-o-tema.md` e
+  `decision-capsula-desenha-em-cada-tamanho.md`).
 
 **A janela da cápsula é maior que a cápsula, e a margem desconta a diferença.**
 - **O tamanho da janela:** a moldura vem do QML (`canvasWidth`/`canvasHeight`,
@@ -160,7 +166,7 @@ perde uma transcrição.
 
 | O quê | Onde |
 |---|---|
-| Configuração | `~/.config/surrrc` (KConfig) — gravado só no Aplicar/OK; a cápsula no grupo `Capsule` (estilo, cor, tamanho, posição) |
+| Configuração | `~/.config/surrrc` (KConfig) — gravado só no Aplicar/OK; a cápsula no grupo `Capsule` (estilo, cor, tema, tamanho, posição) |
 | Chaves de API e `restore_token` | KWallet, pasta `surr` (refúgio `secrets.json` 0600) |
 | Autostart | `~/.config/autostart/br.com.cepify.Surr.desktop` (cópia do instalado) |
 | WAV do ciclo | `$XDG_RUNTIME_DIR/surr/ditado-<runId>.wav` |

@@ -23,6 +23,8 @@ T.AbstractButton {
     property string styleId: "classica"
     property string description
     property string colorChoice
+    property string themeChoice: "auto"
+    property bool systemDark: true
     property bool selected: false
     property bool lightWallpaper: false
     /// Voz simulada da página (vale com o mouse em cima).
@@ -61,8 +63,8 @@ T.AbstractButton {
                         y1: 0
                         x2: wall.width
                         y2: wall.height
-                        GradientStop { position: 0; color: control.lightWallpaper ? "#dfe6f3" : "#241b3a" }
-                        GradientStop { position: 1; color: control.lightWallpaper ? "#f6efe7" : "#0f1d33" }
+                        GradientStop { position: 0; color: Brand.wallpaper(control.lightWallpaper).from }
+                        GradientStop { position: 1; color: Brand.wallpaper(control.lightWallpaper).to }
                     }
                     PathRectangle { width: wall.width; height: wall.height; topLeftRadius: wall.r; topRightRadius: wall.r }
                 }
@@ -74,8 +76,8 @@ T.AbstractButton {
                         focalX: centerX
                         focalY: centerY
                         centerRadius: wall.height * 1.1
-                        GradientStop { position: 0; color: Qt.alpha("#7c5cff", control.lightWallpaper ? 0.3 : 0.38) }
-                        GradientStop { position: 1; color: Qt.alpha("#7c5cff", 0) }
+                        GradientStop { position: 0; color: Qt.alpha(Brand.violet, control.lightWallpaper ? 0.3 : 0.38) }
+                        GradientStop { position: 1; color: Qt.alpha(Brand.violet, 0) }
                     }
                     PathRectangle { width: wall.width; height: wall.height; topLeftRadius: wall.r; topRightRadius: wall.r }
                 }
@@ -86,28 +88,31 @@ T.AbstractButton {
                 styleId: control.styleId
                 colorChoice: control.colorChoice
                 systemAccent: Kirigami.Theme.highlightColor
+                themeChoice: control.themeChoice
+                systemDark: control.systemDark
                 state: 2
                 level: control.lively ? control.level : 0.7
                 seconds: control.lively ? control.seconds : 3.2
                 live: control.lively
 
+                // O tamanho do estilo na escala 1 (constante: medir o desenho
+                // já encolhido faria a conta depender dela mesma).
+                // (Não chame isto de "info": é o id da coluna de nome e frase,
+                // e o id venceria a propriedade na busca de nomes.)
+                readonly property CapsuleStyle drawn: styleItem as CapsuleStyle
+                readonly property real designW: drawn ? drawn.designWidth : 344
+                readonly property real designH: drawn ? drawn.designHeight : 60
+                // A miniatura é a cápsula desenhada pequena, em pixels
+                // inteiros (antes era a grande encolhida por uma escala
+                // fracionária: barras de 3, 2, 2, 2 px e texto borrado).
+                unit: Math.min(0.9, (preview.width - 16) / (designW + 36), (preview.height - 10) / (designH + 28))
                 // A cápsula fica no pé da janela dela; o centro do desenho
                 // (não o da janela) vai para o centro do mini palco.
-                readonly property real styleW: styleItem ? styleItem.implicitWidth : 344
-                readonly property real styleH: styleItem ? styleItem.implicitHeight : 60
-                readonly property real centreY: canvasHeight - edgeInset - styleH / 2
-                readonly property real fit: Math.min(0.9, (preview.width - 16) / (styleW + 36),
-                                                     (preview.height - 10) / (styleH + 28))
+                readonly property real drawnH: designH * unit
                 width: canvasWidth
                 height: canvasHeight
-                x: preview.width / 2 - canvasWidth / 2
-                y: preview.height / 2 - centreY
-                transform: Scale {
-                    origin.x: mini.canvasWidth / 2
-                    origin.y: mini.centreY
-                    xScale: mini.fit
-                    yScale: mini.fit
-                }
+                x: Math.round(preview.width / 2 - canvasWidth / 2)
+                y: Math.round(preview.height / 2 - (canvasHeight - edgeInset - drawnH / 2))
             }
         }
 
@@ -146,14 +151,14 @@ T.AbstractButton {
                         implicitWidth: Math.round(parent.width * 0.7)
                         implicitHeight: implicitWidth
                         source: "object-select-symbolic"
-                        color: "#ffffff"
+                        color: Brand.onAccent
                         isMask: true
                     }
                 }
             }
             QQC2.Label {
                 Layout.fillWidth: true
-                text: control.description
+                text: Brand.typeset(control.description)
                 color: Brand.text2(control.dark)
                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                 wrapMode: Text.Wrap
@@ -166,27 +171,48 @@ T.AbstractButton {
 
     background: Item {
         Kirigami.ShadowedRectangle {
+            id: surface
             anchors.fill: parent
             radius: Brand.radiusCard
             color: control.selected ? Qt.tint(Brand.card(control.dark), Brand.accentSoft(control.dark))
                  : control.hovered ? Brand.cardHover(control.dark) : Brand.card(control.dark)
             border.width: control.selected ? 2 : 1
             border.color: control.selected ? Brand.accent(control.dark) : Brand.border(control.dark)
-            shadow.size: control.hovered || control.selected ? 22 : 12
-            shadow.yOffset: control.hovered ? 6 : 3
-            shadow.color: control.selected ? Brand.accentGlow(control.dark) : Brand.shadow(control.dark)
-            Behavior on shadow.size {
-                NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
-            }
+            // Degrau "card" da escala; sob o mouse, a camada ambiente sobe ao
+            // "floating" (o cartão levanta). Selecionada, a ambiente vira o
+            // brilho do acento: luz emitida em volta, quase sem deslocamento.
+            shadow.size: Brand.shadowShape("card", "contact")[1]
+            shadow.yOffset: Brand.shadowShape("card", "contact")[0]
+            shadow.color: Brand.shadowTint("card", "contact", control.dark)
             Behavior on color {
                 ColorAnimation { duration: Kirigami.Units.longDuration }
+            }
+
+            ShadowLayer {
+                level: control.hovered ? "floating" : "card"
+                dark: control.dark
+                surfaceRadius: surface.radius
+                shadow.size: control.selected ? 22 : Math.round(shape[1])
+                shadow.yOffset: control.selected && !control.hovered ? 3 : Math.round(shape[0])
+                shadow.color: control.selected ? Brand.accentGlow(control.dark) : Brand.shadowTint(level, "ambient", control.dark)
+                Behavior on shadow.size {
+                    NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
+                }
+                Behavior on shadow.yOffset {
+                    NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
+                }
+            }
+            Sheen {
+                dark: control.dark
+                radius: surface.radius
+                inset: surface.border.width
             }
         }
         Spotlight {
             anchors.fill: parent
             radius: Brand.radiusCard
             edge: control.selected ? 2 : 1.5
-            tint: control.dark ? "#a48bff" : "#6246ea"
+            tint: control.dark ? Brand.violetSoft : Brand.accentFill(false)
             strength: control.dark ? 0.16 : 0.1
             edgeStrength: control.dark ? 0.75 : 0.6
             pointX: pointer.point.position.x

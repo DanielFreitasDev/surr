@@ -8,8 +8,9 @@ transferência: o ferramental de X11 (`xdotool`, XTest, `ydotool`,
 portais XDG (`GlobalShortcuts`, `RemoteDesktop`, `Clipboard`) e pela libei.
 
 Leituras de apoio: `README.md` (uso, instalação), `docs/ARQUITETURA.md` (o que
-não é óbvio, explicado por inteiro) e `docs/ACHADOS-DO-AMBIENTE.md` (medições
-brutas que justificam as decisões).
+não é óbvio, explicado por inteiro), `docs/ACHADOS-DO-AMBIENTE.md` (medições
+brutas que justificam as decisões) e `docs/design/SISTEMA-VISUAL.md` (cor,
+sombra, tipo, ritmo e movimento da janela e da cápsula, com valores e porquês).
 
 ## Comandos
 
@@ -27,10 +28,10 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - Juiz do "pronto": `out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX"); ./verificar.sh > "$out" 2>&1; rc=$?`
   (arquivo só seu: outra sessão pode rodar o juiz em outro checkout ao mesmo tempo).
   **Nunca canalize** o script: no zsh o `PIPESTATUS` não existe e o veredito some.
-  São 20 checks, ~5 min do zero (verificado em 2026-12-01). Check novo se prova
+  São 23 checks, ~7 min do zero (verificado em 2026-12-02). Check novo se prova
   vermelho com `tools/plano/vermelhos.sh` (árvore de trabalho temporária).
 - Instantâneos da janela e da cápsula, sem tela, em XDG isolado e sem D-Bus:
-  `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--exemplos] [--capsula] [--estilos a,b] [--sem-aviso] [--atalho Pause]`
+  `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--paginas a,b] [--exemplos] [--capsula] [--tema-capsula claro] [--estilos a,b] [--sem-aviso] [--atalho Pause] [--segurar MS]`
   (verificado em 2026-12-01). Sai 1 se o QML avisar qualquer coisa. Desenha por
   software; para ver os efeitos de GPU (vidro, brilho), o mesmo comando dentro
   de `xvfb-run -a -s "-screen 0 1920x1200x24" env QT_QPA_PLATFORM=xcb …`
@@ -40,9 +41,14 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   `QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tools/capsulas/tst_laboratorio.qml [Laboratorio::test_estilo:<id>]`
   (verificado em 2026-12-01; GPU com o mesmo `xvfb-run … QT_QPA_PLATFORM=xcb`).
 - Experimentar um estilo na tela, sem mudar o surrrc:
-  `surr --preview --capsule-style neon [--capsule-color '#1fd1c1'] [--capsule-size large] [--capsule-position top]`
+  `surr --preview --capsule-style neon [--capsule-color '#1fd1c1'] [--capsule-size large] [--capsule-position top] [--capsule-theme light]`
   (verificado no Xvfb em 2026-12-01; a pergunta ao KWin precisa do barramento
   da sessão, sem ele a cápsula nunca aparece).
+- Ver a janela com a sombra e o desfoque do KWin sem tocar na sessão: num KWin
+  aninhado, `tools/design/kwin-aninhado.sh [--escala 2] -- <roteiro>`. As
+  imagens do README saem de `tools/design/readme.sh <pasta>` (os dois temas,
+  escala 2, 1 min 18 s; verificado em 2026-12-02): olhe e só então copie para
+  `docs/assets/`. Retrato, medida e mesa de luz: `tools/design/README.md`.
 - Ditado de ponta a ponta sem humano e sem tocar no surr em uso:
   `tools/e2e/ditado.sh --bin build-dev/bin/surr --provider local --model parakeet-ultra-q8_0 --accelerator cpu`
   (instância isolada, microfone virtual; verificado em 2026-12-01).
@@ -136,7 +142,9 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   que herda o contrato do `CapsuleStyle.qml` (leia as regras lá: cabe em
   512 × 96, brilho se apaga em 24 px, anima só com `animating`, texto fora de
   `layer`), uma entrada no `Styles.js` e uma linha no `src/CMakeLists.txt`.
-  Prove no laboratório, na GPU e por software, nos dois fundos.
+  Prove no laboratório, na GPU e por software, nos dois fundos e nos dois temas
+  (versão clara e escura desenhadas, medidas por `px()`), e meça o contraste
+  com `tools/capsulas/tst_contraste.qml`.
 - **Privacidade:** o log nunca registra texto transcrito, áudio, prompt, resposta
   de LLM, chave ou token — só tamanhos, durações e códigos. Chave só no KWallet.
 - **Nenhuma falha vira texto colado**, e nenhuma transcrição se perde: se a

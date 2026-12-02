@@ -4,6 +4,7 @@ description: medidas fracionárias e formas pequenas no renderizador por softwar
 type: project
 category: gotcha
 date: 2026-12-01
+updated: 2026-12-02
 ---
 O que custou tempo aos dez estilos da 0.4. A cápsula roda na GPU no daemon,
 mas o `surr-snapshot` e o teste do pacote desenham **por software**, e um
@@ -31,9 +32,21 @@ estilo tem de ficar certo nos dois.
 - **Relógio parado na miniatura:** com `live: false`, zere o relógio de passos.
   Senão o quadro parado pega um instante feio, como o cursor apagado do
   Terminal.
+- **Sombra feita de gradiente só vertical lê como laje.** Aurora, Onda e
+  Espectro tinham uma faixa com lados retos sob a pílula (degrau de 11,6
+  níveis entre vizinhos). Use as duas camadas dos tokens num
+  `ShadowedRectangle`; sob corpo translúcido, com `color: "transparent"` (o
+  sombreado aparece por baixo do corpo também, e um corpo opaco trocaria o
+  fundo que o vidro deixa passar).
+- **Tom de estado também precisa de piso no estilo translúcido.** O piso de
+  3:1 do tom vale sobre o corpo sólido; sobre vidro, e mais ainda num selo
+  tingido com o próprio tom, o fundo é mais escuro. O Vidro levava o âmbar do
+  aviso a 2,69:1 no papel preto, na GPU (por software, 3,08). Leve o tom ao
+  piso contra o pior fundo onde ele é desenhado (`atLeast`).
 
 **Como aplicar:** desenhe com medidas inteiras e rode o laboratório por
 software antes de dar o estilo por pronto (`AGENTS.md`, comandos).
 
 **Evidência:** relatos dos quatro agentes que escreveram os estilos e as
-folhas de contato do laboratório, na GPU e por software (2026-12-01).
+folhas de contato do laboratório, na GPU e por software (2026-12-01). A
+sombra e o piso do tom: `32055f0` e `a67129c` (2026-12-02).

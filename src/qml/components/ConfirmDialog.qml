@@ -27,9 +27,14 @@ T.Dialog {
     width: Math.min(parent ? parent.width - Kirigami.Units.gridUnit * 2 : 0, Kirigami.Units.gridUnit * 25)
     modal: true
     focus: true
+    // Um passo só: o recuo do topo, o dos lados, o vão até os botões e o
+    // recuo de baixo dos botões são o mesmo. O rodapé de um T.Dialog fica
+    // colado na borda de baixo, fora do recuo; antes da 0.7 o espaço ia todo
+    // para cima dos botões (36 px) e nenhum para baixo, e o botão vermelho
+    // encostava na borda (build-design/f5/dialogo-alternativas.png).
     padding: Math.round(Kirigami.Units.gridUnit * 1.2)
     topPadding: padding
-    bottomPadding: Kirigami.Units.gridUnit
+    bottomPadding: padding
 
     implicitHeight: implicitContentHeight + implicitFooterHeight + topPadding + bottomPadding
 
@@ -51,14 +56,26 @@ T.Dialog {
         NumberAnimation { property: "scale"; to: 0.97; duration: Kirigami.Units.shortDuration }
     }
 
+    // Degrau "overlay" da escala de elevação: o mais alto dentro da janela.
     background: Kirigami.ShadowedRectangle {
+        id: dialogSurface
         radius: Brand.radiusCard + 4
         color: Brand.raised(dialog.dark)
         border.width: 1
         border.color: Brand.border(dialog.dark)
-        shadow.size: 40
-        shadow.yOffset: 14
-        shadow.color: Brand.shadowStrong(dialog.dark)
+        shadow.size: Brand.shadowShape("overlay", "contact")[1]
+        shadow.yOffset: Brand.shadowShape("overlay", "contact")[0]
+        shadow.color: Brand.shadowTint("overlay", "contact", dialog.dark)
+
+        ShadowLayer {
+            level: "overlay"
+            dark: dialog.dark
+            surfaceRadius: dialogSurface.radius
+        }
+        Sheen {
+            dark: dialog.dark
+            radius: dialogSurface.radius
+        }
     }
 
     contentItem: ColumnLayout {
@@ -89,7 +106,7 @@ T.Dialog {
                     Layout.fillWidth: true
                     text: dialog.title
                     color: Brand.text(dialog.dark)
-                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
+                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * Brand.typeHeading
                     font.bold: true
                     wrapMode: Text.Wrap
                     textFormat: Text.PlainText
@@ -113,12 +130,12 @@ T.Dialog {
     }
 
     footer: Item {
-        implicitHeight: buttons.implicitHeight + Kirigami.Units.gridUnit
+        implicitHeight: buttons.implicitHeight + dialog.padding
         RowLayout {
             id: buttons
             anchors.right: parent.right
             anchors.rightMargin: dialog.padding
-            anchors.bottom: parent.bottom
+            anchors.top: parent.top
             spacing: Kirigami.Units.smallSpacing
             ActionButton {
                 id: cancelButton

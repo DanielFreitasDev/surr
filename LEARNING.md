@@ -18,7 +18,8 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - ["GETRAN" saía G-Tran/GTRAN](docs/learning/bug-vocabulario-nao-chegava-a-groq.md) — o Vocabulário não ia à Groq; vai como `prompt` com ponto final, e o `TextReplacer` garante.
 - [Modelo avulso sem "progress" fazia o QML avisar](docs/learning/bug-modelo-avulso-sem-progresso.md) — barra escondida também avalia a ligação; o avulso sai com os campos do catálogo.
 - [A barra de rolagem que aparece e some travava a janela](docs/learning/bug-barra-de-rolagem-travava-a-janela.md) — o ScrollView do KDE tirava a largura dela do texto; laço de layout sem fim. Barra é sobreposição.
-- [O brilho que segue o mouse aparecia cortado num quadrado](docs/learning/bug-brilho-cortado-em-quadrado.md) — `clip` ou forma que acaba antes do gradiente zerar deixa borda reta; desenhe com a forma exata.
+- [O brilho que segue o mouse aparecia cortado num quadrado](docs/learning/bug-brilho-cortado-em-quadrado.md) — `clip` ou forma que acaba antes do gradiente zerar deixa borda reta; desenhe com a forma exata. O do cabeçalho mora na janela, fora do recorte da página.
+- [A janela não seguia a troca de tema do Plasma](docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md) — o nome do app mudava depois do `QApplication`; o Kirigami lia cores que ninguém relia. Nome definitivo antes dele.
 
 ## Pegadinhas de ambiente, dependências e bibliotecas
 
@@ -30,7 +31,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O separador de dígitos do C++ quebra varredores](docs/learning/gotcha-separador-de-digitos-quebra-varredor.md) — `90'000` engana um varredor ingênuo; teste todo check nos dois sentidos.
 - [`PIPESTATUS` é do bash; no zsh o veredito some](docs/learning/gotcha-pipestatus-no-zsh.md) — nunca canalize o `verificar.sh`; redirecione para um arquivo só seu (`mktemp`) e leia o `$?`.
 - [Mover a pasta do projeto inutiliza o `build/`](docs/learning/gotcha-mover-pasta-inutiliza-build.md) — o `CMakeCache` guarda caminhos absolutos; apague e reconfigure.
-- [Capturas para o README](docs/learning/gotcha-capturas-para-o-readme.md) — cápsula pelo `--preview` recortado, janela pelo `spectacle -a`, SVG conferido no inkscape.
+- [Capturas para o README](docs/learning/gotcha-capturas-para-o-readme.md) — `tools/design/readme.sh`: KWin aninhado, escala 2, os dois temas; cápsula com fundo transparente, janela num cartão com o palco.
 - [O FormCard pinta por cima do rodapé](docs/learning/gotcha-formcard-pinta-fora-do-recorte.md) — o ShadowedRectangle ignora o clip; `layer.enabled` na página corta.
 - [Papel "model" deixa tudo indefinido no delegate](docs/learning/gotcha-qml-papel-model-colide-com-delegate.md) — nunca use `model`, `index` ou `modelData` como papel.
 - [i18n no QML exige o KLocalizedContext](docs/learning/gotcha-klocalizedcontext-no-qml.md) — o Kirigami Addons chama `i18ndc`.
@@ -41,7 +42,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [AppStream: traduza o item, não a lista](docs/learning/gotcha-appstream-traduz-item-nao-lista.md) — `<li xml:lang>`, nunca `<ul xml:lang>`.
 - [O surr-snapshot desenha por software](docs/learning/gotcha-instantaneo-sem-gpu.md) — MultiEffect e shader somem sem aviso; efeito de GPU se confere no Xvfb com llvmpipe.
 - [Behavior em propriedade readonly derruba o componente](docs/learning/gotcha-behavior-em-propriedade-readonly.md) — erro só ao carregar ("Type … unavailable" na página); o qmllint não acusa.
-- [Desfoque do KWin atrás da janela](docs/learning/gotcha-desfoque-do-kwin-na-janela.md) — alfa antes de a janela existir; KWin aninhado prova o "ligado", o spectacle não captura.
+- [Desfoque do KWin atrás da janela](docs/learning/gotcha-desfoque-do-kwin-na-janela.md) — alfa antes de a janela existir; o KWin aninhado fotografa (variável no ambiente dele) e só fica na escala 2 pelo `kscreen-doctor`.
 - [O teste do pacote roda sem o tema do KDE e com outra fonte](docs/learning/gotcha-teste-do-pacote-sem-tema-do-kde.md) — teclas padrão e medidas de texto mudam; reproduza com Docker igual ao CI.
 - [Redimensionar uma janela viva e destruí-la em seguida perde o tamanho](docs/learning/gotcha-resize-antes-de-destroy.md) — o resize espera a plataforma confirmar; destrua antes, redimensione depois.
 - [Pegadinhas ao desenhar um estilo da cápsula](docs/learning/gotcha-pegadinhas-ao-desenhar-estilo-da-capsula.md) — medidas inteiras por software, borda do ShadowedRectangle, `left` FINAL, ondas sem contorno.
@@ -50,6 +51,16 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O Ollama no pós-processamento](docs/learning/gotcha-ollama-no-pos-processamento.md) — modelo novo pede Ollama novo; 4096 de contexto corta ditado de ~5 min; qwen3.5 relê 500 tokens na CPU; `ollama ps` subestima a RAM; 0.11.5 a 0.12.3 recusam o "none"; `ollama pull hf.co/` sem `template`/`params`/`system` vem sem a receita; `ollama rm` de teste descarrega o modelo em uso.
 - [Link para título com emoji no GitHub](docs/learning/gotcha-link-para-titulo-com-emoji.md) — ⚙️ e 🎛️ deixam um U+FE0F invisível no id; `#-como-funciona` não tinha destino. Confira no HTML do `gh api`.
 - [Migrar do `~/.local` para o .deb pelo terminal](docs/learning/gotcha-migrar-do-local-para-o-pacote.md) — parar a unidade, apt, renomear dois arquivos e recopiar o autostart; nada pede permissão. Depois, atualize só pelo .deb.
+- [A sombra do KWin aparece através da barra translúcida](docs/learning/gotcha-sombra-do-kwin-atraves-da-barra-translucida.md) — zero por dentro da forma da janela; a lateral sai de uma linha fora do arco da camada deslocada.
+- [T.AbstractButton não tira tamanho do conteúdo](docs/learning/gotcha-abstractbutton-sem-tamanho.md) — sem `implicitWidth`/`implicitHeight` nasce 0 × 0, sem aviso; os chips da Cápsula sumiram da 0.4 à 0.6.
+- [Negrito de estado alarga o rótulo](docs/learning/gotcha-negrito-de-estado-alarga.md) — a pílula marcada crescia 3–4 px e empurrava as vizinhas; o `ToggleLabel` reserva a largura do negrito.
+- [O `media-record-symbolic` do Breeze é colorido](docs/learning/gotcha-icone-media-record-colorido.md) — só o shader o tinge, e por software saía vermelho; o `PageGlyph` desenha o disco.
+- [Medir contraste de texto numa imagem](docs/learning/gotcha-medir-contraste-em-imagem.md) — borda suavizada, franja de subpixel, cópias de brilho e piscar enganam; o `tst_contraste.qml` contorna os quatro.
+- [O rodapé do T.Dialog encosta na borda](docs/learning/gotcha-dialogo-rodape-e-foto-de-popup.md) — o `footer` fica fora do `padding`; foto de popup espera o `opened`, não um tempo fixo.
+- [Ícone do app no Plasma](docs/learning/gotcha-icone-do-app-no-plasma.md) — `currentColor` sem `current-color-scheme` sai preto; a janela manda o ícone dela ao KWin; teste isola o `XDG_DATA_HOME`.
+- [No zsh, `$var` não vira várias palavras](docs/learning/gotcha-zsh-nao-separa-palavras.md) — `set -- $spec` e `$CMD args` passam uma string só; use `${=var}` ou um array.
+- [No laboratório, o estado de um controle composto se simula no filho](docs/learning/gotcha-laboratorio-de-controle-composto.md) — hover no meio do segmentado pega a opção marcada; foco na raiz não acende anel.
+- [O grabImage, por software em escala 2, guarda só um quarto](docs/learning/gotcha-grabimage-por-software-em-escala-2.md) — corta a janela dobrada pelas medidas lógicas, sem aviso; foto de laboratório passa pelo `tools/design/captura.js`.
 - [O LLM que gera dados de treino copia os exemplos das regras](docs/learning/gotcha-gerador-de-dados-copia-o-prompt.md) — telefone e data dos exemplos repetidos, "09h15", "17h00"; sorteie de novo o que foi copiado e recuse o que o rótulo não decide.
 - [Treinar o Gemma 4 E2B numa RTX 3060 de 12 GB](docs/learning/gotcha-treinar-gemma4-e2b-numa-3060.md) — PLE na CPU, várias falas por sequência com o prompt uma vez, K/V compartilhado só na resposta; pico de 8 GiB.
 - [LoRA mesclado num modelo QAT perde o ajuste em Q4_0](docs/learning/gotcha-lora-mesclado-em-modelo-qat.md) — o arredondamento devolve os pesos à grade; o `mescla_q4_0.py` grava o ajuste no Q4_0 oficial com arredondamento estocástico; o Ollama 0.40 recusa ADAPTER.
@@ -75,6 +86,9 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [A janela de configurações não tem a moldura do sistema](docs/learning/decision-janela-sem-moldura.md) — o QML arrasta e redimensiona pelo compositor; sombra do KWindowShadow; cantos por máscara só com GPU.
 - [A cápsula tem estilos, e o daemon e a janela desenham a mesma](docs/learning/decision-capsula-com-estilos.md) — CapsuleView traduz, o estilo só desenha; janela com folga de 24 px e margem descontada.
 - [LLM local sem raciocínio, com temperatura 0 e modelo sugerido](docs/learning/decision-modelo-local-do-pos-processamento.md) — perfis Ollama e llama.cpp; a página sugere surr-ditado:e2b, gemma4:12b (GPU) e nemotron-3.5-bolt (CPU), sem virar padrão.
+- [A cápsula segue o tema do Plasma](docs/learning/decision-capsula-segue-o-tema.md) — `Capsule/theme` (auto, light, dark) relida a cada gravação; versões clara e escura desenhadas; tons de estado da janela, menos o pronto na cápsula turquesa e o âmbar de forma do aviso no claro.
+- [A cápsula desenha em cada tamanho](docs/learning/decision-capsula-desenha-em-cada-tamanho.md) — `unit` e `px()`, nunca `scale`: no Grande, barras 3, 4, 4, 4 e passos 7, 7, 7, 8 → 4 e 8.
+- [O ícone do app é a marca, na grade de cada tamanho](docs/learning/decision-icone-do-app-e-a-marca.md) — quadrado violeta com o microfone branco, um SVG por tamanho pelo `icone.py`; o check `icone` compara.
 - [O ajuste fino não usa nenhum texto do Claude](docs/learning/decision-ajuste-fino-sem-dados-do-claude.md) — a Política de Uso proíbe destilar o Claude; dados do gemma4:12b e de um programa que desfaz a escrita; a chave só mede o Haiku.
 - [O modelo ajustado se escolhe por regra escrita antes](docs/learning/decision-escolha-do-modelo-ajustado.md) — 1 ou 2 casos vão e voltam entre pontos; regra no diário antes de medir, teste cego uma vez, só no escolhido.
 - [Os modelos vêm de cópias na conta do projeto no Hugging Face](docs/learning/decision-copias-dos-modelos-no-hugging-face.md) — mesmo arquivo e mesmo SHA-256, origem em `origin`; página completa em português em cada uma; o modelo do surr se instala por um botão.

@@ -141,7 +141,7 @@ T.ComboBox {
             color: control.editable ? Brand.inset(control.dark) : Brand.raised(control.dark)
             border.width: 1
             border.color: control.popup.visible || (control.editable && control.activeFocus) ? Brand.accent(control.dark)
-                        : control.hovered ? Brand.borderStrong(control.dark)
+                        : control.hovered ? Brand.fieldBorderHover(control.dark)
                         : Brand.fieldBorder(control.dark)
             Behavior on border.color {
                 ColorAnimation { duration: Kirigami.Units.shortDuration }
@@ -194,14 +194,27 @@ T.ComboBox {
             }
         }
 
+        // Degrau "floating" da escala de elevação (como o aviso e a barra de
+        // ações): contato aqui, ambiente por baixo, fio de luz no escuro.
         background: Kirigami.ShadowedRectangle {
+            id: popupSurface
             radius: Brand.radiusControl + 2
             color: Brand.raised(control.dark)
             border.width: 1
             border.color: Brand.border(control.dark)
-            shadow.size: 26
-            shadow.yOffset: 8
-            shadow.color: Brand.shadowStrong(control.dark)
+            shadow.size: Brand.shadowShape("floating", "contact")[1]
+            shadow.yOffset: Brand.shadowShape("floating", "contact")[0]
+            shadow.color: Brand.shadowTint("floating", "contact", control.dark)
+
+            ShadowLayer {
+                level: "floating"
+                dark: control.dark
+                surfaceRadius: popupSurface.radius
+            }
+            Sheen {
+                dark: control.dark
+                radius: popupSurface.radius
+            }
         }
     }
 
