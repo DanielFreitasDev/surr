@@ -43,8 +43,12 @@ ColumnLayout {
                 GradientStop { position: 0; color: empty.hue[0] }
                 GradientStop { position: 1; color: empty.hue[1] }
             }
-            border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.25)
+            Sheen {
+                visible: true
+                radius: parent.radius
+                fade: parent.height / 2
+                light: Brand.markSheen
+            }
             Kirigami.Icon {
                 anchors.centerIn: parent
                 implicitWidth: Kirigami.Units.iconSizes.medium

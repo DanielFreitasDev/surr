@@ -197,6 +197,12 @@ function shadowShape(level, layer) {
 /// A linha de luz no topo de uma superfície elevada, no escuro (no claro,
 /// a sombra já conta a altura).
 function sheen(d) { return d ? alpha("#ffffff", 0.07) : alpha("#ffffff", 0) }
+/// A borda de luz de um quadrado de cor (a marca, o ícone de cada página, o
+/// estado vazio), nos dois temas: luz de cima, 1 px por dentro da borda, que
+/// se apaga até a metade. Mais forte que o sheen porque fica sobre cor
+/// saturada. (Antes era uma borda branca a 25–28 % na beirada, que se
+/// misturava com o fundo de fora e virava um anel acinzentado.)
+var markSheen = alpha("#ffffff", 0.45)
 
 // ---- Movimento ----------------------------------------------------------------
 // Uma tabela só, em múltiplos das unidades do Kirigami (que seguem a
