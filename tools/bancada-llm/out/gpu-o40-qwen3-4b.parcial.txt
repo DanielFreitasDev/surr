@@ -1,0 +1,37 @@
+surr.net: proxy: conexão direta
+   (GPU a 82 °C: esperando 65 °C)
+auto-numero     ✔   18588 ms  
+                └ Vamos ser seis pessoas na reunião.
+   (GPU a 81 °C: esperando 65 °C)
+auto-dia        ✔   18215 ms  
+                └ Marca a reunião pra quarta de manhã.
+   (GPU a 80 °C: esperando 65 °C)
+surr.net: pós-processamento falhou: "timeout" ""
+auto-acao       ✘   29995 ms  [falhou: timeout, entregue o original] contém "comprar"
+                └ eu vou comprar o notebook. na verdade vou alugar o notebook
+   (GPU a 82 °C: esperando 65 °C)
+surr.net: pós-processamento falhou: "timeout" ""
+auto-pedido     ✘   29992 ms  [falhou: timeout, entregue o original] contém "ou melhor"; contém "main"
+                └ faz o commit e abre o merge request pra main, ou melhor, pra develop
+   (GPU a 83 °C: esperando 65 °C)
+auto-nome       ✔   22327 ms  
+                └ Manda o arquivo pro Paulo
+   (GPU a 82 °C: esperando 65 °C)
+mantem-nao      ✔   26209 ms  
+                └ Não, obrigado. Eu já almocei.
+   (GPU a 83 °C: esperando 65 °C)
+surr.net: pós-processamento falhou: "timeout" ""
+mantem-enfase   ✔   29973 ms  [falhou: timeout, entregue o original] 
+                └ na verdade eu prefiro resolver isso pessoalmente
+   (GPU a 83 °C: esperando 65 °C)
+surr.net: pós-processamento falhou: "timeout" ""
+mantem-explica  ✔   29993 ms  [falhou: timeout, entregue o original] 
+                └ vou sair mais cedo hoje. na verdade tô com dor de cabeça
+   (GPU a 83 °C: esperando 65 °C)
+mantem-definicao  ✔   27443 ms  
+                └ Assíncrono quer dizer que não bloqueia a thread.
+   (GPU a 83 °C: esperando 65 °C)
+surr.net: pós-processamento falhou: "timeout" ""
+mantem-alias    ✔   30494 ms  [falhou: timeout, entregue o original] 
+                └ o hotel é perto da praia e aliás tem estacionamento
+   (GPU a 83 °C: esperando 65 °C)

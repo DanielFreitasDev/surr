@@ -1,0 +1,10 @@
+### gpu-o40-qwen3-4b  (qwen3:4b @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none"})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... qwen3:4b
+latência ... 28484 ms
+saída ...... "Eu tentei mas não consegui abrir o arquivo, aí eu mandei pro João"
+### ps: NAME        ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+### ps: qwen3:4b    359d7dd4bcda    3.2 GB    100% GPU     4096       llamacpp    4 minutes from now    
+### gpu: 4421 MiB, 82

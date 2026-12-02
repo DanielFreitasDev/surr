@@ -1,0 +1,8 @@
+### cpu-lcpp-t0-max12-nemotron3.5bolt-e4b  (nemotron-3.5-bolt:e4b @ http://127.0.0.1:18901, injeta {"temperature":0,"presence_penalty":0})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... nemotron-3.5-bolt:e4b
+latência ... 26777 ms
+saída ...... "Eu tentei, mas não consegui abrir o arquivo, aí eu mandei pro João."
+### gpu: 1251 MiB, 56

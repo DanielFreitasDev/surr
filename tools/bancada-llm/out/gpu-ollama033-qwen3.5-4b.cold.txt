@@ -1,0 +1,10 @@
+### gpu-ollama033-qwen3.5-4b  (qwen3.5:4b-q4_K_M @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none"})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... qwen3.5:4b-q4_K_M
+latência ... 8388 ms
+saída ...... "Eu tentei, mas não consegui abrir o arquivo, aí eu mandei pro João."
+### ps: NAME                 ID              SIZE      PROCESSOR    CONTEXT    UNTIL              
+### ps: qwen3.5:4b-q4_K_M    d8b0f5e9760c    3.1 GB    100% GPU     4096       4 minutes from now    
+### gpu: 5025 MiB, 65

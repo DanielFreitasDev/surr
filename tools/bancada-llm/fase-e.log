@@ -1,0 +1,26 @@
+### frio-cpu-nemotron3.5bolt-e4b (nemotron-3.5-bolt:e4b), prazo de 30 s como no daemon
+ditado 1: 29,6 s  ok ......... não (timeout) saída ...... "" 
+ditado 2: 20,1 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ditado 3: 1,9 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ditado 4: 1,8 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ps: nemotron-3.5-bolt:e4b    69f2be39b309    3.0 GB    100% CPU     4096       llamacpp    29 minutes from now    
+### frio-cpu-gemma4-e4b (gemma4:e4b-it-qat), prazo de 30 s como no daemon
+ditado 1: 29,9 s  ok ......... não (timeout) saída ...... "" 
+ditado 2: 4,1 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ditado 3: 2,2 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ditado 4: 2,2 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ps: nemotron-3.5-bolt:e4b    69f2be39b309    3.0 GB    100% CPU     4096       llamacpp    29 minutes from now    
+22:29:42 cpu-o40-t0-nemotron3.5bolt-e4b 193s
+22:32:24 cpu-o40-t0-gemma4-e4b 162s
+22:39:19 cpu-o40-t0-ornith1.5-9b 415s
+FIM
+tools/bancada-llm/llama.sh: linha 29: printf: 3.635507302: número inválido
+llama-server cpu qwen3.5:4b-q4_K_M pronto em 3,0 s
+cpu-lcpp-t0-max12-qwen3.5-4b pronto
+tools/bancada-llm/llama.sh: linha 29: printf: 4.690736724: número inválido
+llama-server cpu nemotron-3.5-bolt:e4b pronto em 4,0 s
+cpu-lcpp-t0-max12-nemotron3.5bolt-e4b pronto
+tools/bancada-llm/llama.sh: linha 29: printf: 3.638401816: número inválido
+llama-server cpu gemma4:e4b-it-qat pronto em 3,0 s
+cpu-lcpp-t0-max12-gemma4-e4b pronto
+FIM

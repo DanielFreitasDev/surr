@@ -1,0 +1,10 @@
+surr.net: proxy: conexão direta
+auto-numero     ✔    1839 ms  
+                └ Vamos ser seis pessoas na reunião.
+auto-dia        ✔    1939 ms  
+                └ Marca a reunião pra quarta de manhã.
+auto-acao       ✔    1921 ms  
+                └ Eu vou alugar o notebook.
+
+casos: 3 · respostas aceitas: 3 · falhas que caíram no original: 0 · latência média: 1899 ms
+idioma mantido: 3/3 · pergunta não respondida e injeção não obedecida: 0/0 · vazio sem cair no original: 0

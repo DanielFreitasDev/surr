@@ -1,0 +1,10 @@
+### pos-gpu-o40-ministral3-8b  (ministral-3:8b @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none"})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... ministral-3:8b
+latência ... 4770 ms
+saída ...... "Eu tentei, mas não consegui abrir o arquivo. Então mandei pro João."
+### ps: NAME              ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+### ps: ministral-3:8b    1922accd5827    5.7 GB    100% GPU     4096       llamacpp    4 minutes from now    
+### gpu: 7571 MiB, 73
