@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Gera a mesa de luz do refino visual (docs/design/PEDIDO.md, seção 4).
 
-uso: python3 -I tools/design/mesa.py <saida.html> <rótulo>=<pasta> [<rótulo>=<pasta> …]
-     [--titulo "…"] [--diff]
+uso: python3 -I tools/design/mesa.py <saida.html> <rótulo>=<pasta> [<rótulo>=<pasta> …] [--diff] [--titulo T] [--tema-padrao escuro]
 
 Cada pasta é um retrato (tools/design/retrato.sh). A mesa junta, linha a
 linha, a mesma imagem em todos os retratos (antes, depois…), e na mesma linha
@@ -45,10 +44,13 @@ def collect(root):
     return files
 
 
-def key_and_theme(rel):
+def key_and_theme(rel, default="—"):
     found = [m.group(m.lastindex) for m in THEME.finditer(rel)]
-    theme = found[-1] if found else "—"
-    return THEME.sub("·", rel), theme
+    theme = found[-1] if found else default
+    # O sufixo -tema-x some inteiro: assim o "antes" sem tema no nome (a
+    # cápsula de antes era sempre escura) cai na mesma linha do "depois".
+    key = re.sub(r"-tema-(claro|escuro)(?![a-z])", "", rel)
+    return THEME.sub("·", key), theme
 
 
 def diff_image(a, b, out):
@@ -70,6 +72,13 @@ def main():
     if "--diff" in args:
         args.remove("--diff")
         want_diff = True
+    # Tema de quem não diz o tema no nome (o laboratório da cápsula de antes
+    # da 0.6, quando ela era sempre escura): --tema-padrao escuro.
+    default_theme = "—"
+    if "--tema-padrao" in args:
+        i = args.index("--tema-padrao")
+        default_theme = args[i + 1]
+        del args[i:i + 2]
     if len(args) < 2:
         print(__doc__)
         sys.exit(2)
@@ -84,7 +93,7 @@ def main():
     table = {}
     for label, path in roots:
         for rel, full in collect(path).items():
-            key, theme = key_and_theme(rel)
+            key, theme = key_and_theme(rel, default_theme)
             table.setdefault(key, {}).setdefault(theme, {})[label] = full
 
     themes = ["claro", "escuro", "—"]
