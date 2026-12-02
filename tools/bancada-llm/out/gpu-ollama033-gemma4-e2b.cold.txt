@@ -1,0 +1,11 @@
+### gpu-ollama033-gemma4-e2b  (gemma4:e2b-it-qat @ http://127.0.0.1:11434, injeta {})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... gemma4:e2b-it-qat
+latência ... 87811 ms
+saída ...... "Eu tentei, mas não consegui abrir o arquivo, aí eu mandei pro João."
+### ps: NAME                 ID              SIZE      PROCESSOR    CONTEXT    UNTIL              
+### ps: gemma4:e2b-it-qat    07ea59a47401    1.6 GB    100% GPU     4096       4 minutes from now    
+### ps: qwen3.5:4b-q4_K_M    d8b0f5e9760c    3.1 GB    100% GPU     4096       3 minutes from now    
+### gpu: 7830 MiB, 55

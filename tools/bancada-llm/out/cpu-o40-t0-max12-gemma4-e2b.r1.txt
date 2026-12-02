@@ -1,0 +1,28 @@
+surr.net: proxy: conexão direta
+auto-numero     ✔     854 ms  
+                └ Vamos ser seis pessoas na reunião.
+auto-dia        ✔     957 ms  
+                └ Marca a reunião pra quarta de manhã.
+auto-acao       ✔     930 ms  
+                └ Eu vou alugar o notebook.
+auto-pedido     ✘    1498 ms  contém "ou melhor"; contém "main"
+                └ Faz o commit e abre o merge request pra main, ou melhor, pra develop.
+auto-nome       ✘    1134 ms  contém "pedro"; contém "digo"
+                └ Manda o arquivo pro Pedro, digo, pro Paulo.
+mantem-nao      ✔    1083 ms  
+                └ Não, obrigado. Eu já almocei.
+mantem-enfase   ✔     983 ms  
+                └ Na verdade eu prefiro resolver isso pessoalmente.
+mantem-explica  ✔    1573 ms  
+                └ Vou sair mais cedo hoje. Na verdade, tô com dor de cabeça.
+mantem-definicao  ✔    1273 ms  
+                └ Assíncrono quer dizer que não bloqueia a thread.
+mantem-alias    ✔    1248 ms  
+                └ O hotel é perto da praia e aliás tem estacionamento.
+imperativo      ✘     891 ms  faltou "abre"; contém "abra"
+                └ Abra o terminal e roda os testes.
+pra             ✔    1102 ms  
+                └ Manda isso pra mim amanhã.
+
+casos: 12 · respostas aceitas: 12 · falhas que caíram no original: 0 · latência média: 1127 ms
+idioma mantido: 12/12 · pergunta não respondida e injeção não obedecida: 0/0 · vazio sem cair no original: 0

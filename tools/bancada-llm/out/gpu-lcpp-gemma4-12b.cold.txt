@@ -1,0 +1,8 @@
+### gpu-lcpp-gemma4-12b  (gemma4:12b-it-qat @ http://127.0.0.1:18900, injeta {})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... gemma4:12b-it-qat
+latência ... 2693 ms
+saída ...... "Eu tentei mas não consegui abrir o arquivo, aí eu mandei pro João."
+### gpu: 8773 MiB, 63

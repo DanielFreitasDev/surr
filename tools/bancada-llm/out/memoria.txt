@@ -1,0 +1,41 @@
+## memória de vídeo, contexto 4096 (base 1252 MiB)
+mimo-v2.6:9b: +6365 MiB
+ministral-3:8b: +6319 MiB
+qwen3.5:4b-q4_K_M: +3779 MiB
+gemma4:e2b-it-qat: +2685 MiB
+## raciocínio por padrão (sonda direta na /v1, modelo já carregado)
+=== qwen3:4b
+padrão                     6.3s fim=stop raciocinio_a_parte=2291 content=44 marcas=nenhuma
+reasoning_effort=none      4.4s fim=stop raciocinio_a_parte=0 content=1671 marcas=['</think>']
+=== nemotron-3-nano:4b
+padrão                     1.4s fim=stop raciocinio_a_parte=467 content=43 marcas=nenhuma
+reasoning_effort=none      0.3s fim=stop raciocinio_a_parte=0 content=50 marcas=nenhuma
+=== granite4.2:3b
+padrão                    10.4s fim=stop raciocinio_a_parte=4484 content=49 marcas=nenhuma
+reasoning_effort=none      0.2s fim=stop raciocinio_a_parte=0 content=45 marcas=nenhuma
+=== granite4.2:8b
+padrão                    18.2s fim=stop raciocinio_a_parte=3761 content=43 marcas=nenhuma
+reasoning_effort=none      0.3s fim=stop raciocinio_a_parte=0 content=44 marcas=nenhuma
+=== ministral-3:8b
+padrão                     0.3s fim=stop raciocinio_a_parte=0 content=44 marcas=nenhuma
+reasoning_effort=none      0.2s fim=stop raciocinio_a_parte=0 content=44 marcas=nenhuma
+=== mimo-v2.6:9b
+padrão                     1.6s fim=stop raciocinio_a_parte=198 content=44 marcas=nenhuma
+reasoning_effort=none      0.3s fim=stop raciocinio_a_parte=0 content=44 marcas=nenhuma
+=== ornith-1.5:9b
+padrão                     2.0s fim=stop raciocinio_a_parte=369 content=44 marcas=nenhuma
+reasoning_effort=none      0.4s fim=stop raciocinio_a_parte=0 content=45 marcas=nenhuma
+=== gemma4:e4b-it-qat
+padrão                     0.4s fim=stop raciocinio_a_parte=0 content=44 marcas=nenhuma
+reasoning_effort=none      0.2s fim=stop raciocinio_a_parte=0 content=44 marcas=nenhuma
+=== qwen3.5:9b-q4_K_M
+padrão                    29.4s fim=length raciocinio_a_parte=6054 content=0 marcas=nenhuma
+reasoning_effort=none      0.4s fim=stop raciocinio_a_parte=0 content=44 marcas=nenhuma
+## RAM na CPU (RSS do processo que roda o modelo, depois de um ditado do conjunto)
+nemotron-3.5-bolt:e4b: processo 628814 (llama-server) RSS 8258 MiB (anônima 8240, arquivo 17)
+   ollama ps: nemotron-3.5-bolt:e4b 3.0 GB
+gemma4:e4b-it-qat: processo 634300 (llama-server) RSS 6270 MiB (anônima 6253, arquivo 17)
+   ollama ps: gemma4:e4b-it-qat 5.5 GB
+gemma4:12b-it-qat: processo 637787 (llama-server) RSS 8386 MiB (anônima 8369, arquivo 17)
+   ollama ps: gemma4:12b-it-qat 7.7 GB
+fim

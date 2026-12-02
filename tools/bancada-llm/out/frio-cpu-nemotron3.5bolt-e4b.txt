@@ -1,0 +1,6 @@
+### frio-cpu-nemotron3.5bolt-e4b (nemotron-3.5-bolt:e4b), prazo de 30 s como no daemon
+ditado 1: 29,6 s  ok ......... não (timeout) saída ...... "" 
+ditado 2: 20,1 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ditado 3: 1,9 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ditado 4: 1,8 s  ok ......... sim saída ...... "Eu acho que a reunião foi boa, mas ainda falta definir o prazo do projeto." 
+ps: nemotron-3.5-bolt:e4b    69f2be39b309    3.0 GB    100% CPU     4096       llamacpp    29 minutes from now    

@@ -1,0 +1,10 @@
+### gpu-o40-lfm3-1.7b  (lfm3:1.7b @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none"})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... lfm3:1.7b
+latência ... 2703 ms
+saída ...... "Eu tentei mais não consegui abrir o arquivo, aí eu mandei pro João."
+### ps: NAME         ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+### ps: lfm3:1.7b    b36a103fe2f8    1.2 GB    100% GPU     4096       llamacpp    4 minutes from now    
+### gpu: 2553 MiB, 68

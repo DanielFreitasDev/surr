@@ -1,0 +1,13 @@
+tools/bancada-llm/llama.sh: linha 29: printf: 2.873855282: número inválido
+llama-server cuda gemma4:12b-it-qat pronto em 2,0 s
+gpu-lcpp-gemma4-12b pronto
+gpu-lcpp-t0-gemma4-12b pronto
+tools/bancada-llm/llama.sh: linha 29: printf: 2.081672506: número inválido
+llama-server cuda qwen3.5:4b-q4_K_M pronto em 2,0 s
+gpu-lcpp-qwen3.5-4b pronto
+gpu-lcpp-t0-qwen3.5-4b pronto
+tools/bancada-llm/llama.sh: linha 29: printf: 2.236843000: número inválido
+llama-server cuda ornith-1.5:9b pronto em 2,0 s
+gpu-lcpp-ornith1.5-9b pronto
+gpu-lcpp-t0-ornith1.5-9b pronto
+FIM

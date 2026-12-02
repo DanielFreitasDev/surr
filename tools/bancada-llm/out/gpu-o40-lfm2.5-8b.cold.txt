@@ -1,0 +1,10 @@
+### gpu-o40-lfm2.5-8b  (lfm2.5:8b @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none"})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... lfm2.5:8b
+latência ... 7112 ms
+saída ...... "Eu tentei mais não consegui abrir o arquivo, aí eu mandei para João."
+### ps: NAME         ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+### ps: lfm2.5:8b    9cf756159fc2    5.3 GB    100% GPU     4096       llamacpp    4 minutes from now    
+### gpu: 6419 MiB, 72

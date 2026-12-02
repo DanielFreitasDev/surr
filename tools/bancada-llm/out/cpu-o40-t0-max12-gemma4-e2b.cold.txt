@@ -1,0 +1,10 @@
+### cpu-o40-t0-max12-gemma4-e2b  (gemma4:e2b-it-qat @ http://127.0.0.1:11435, injeta {"reasoning_effort":"none","temperature":0,"presence_penalty":0})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... gemma4:e2b-it-qat
+latência ... 13067 ms
+saída ...... "Eu tentei mais não consegui abrir o arquivo, aí eu mandei pro João."
+### ps: NAME                 ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               
+### ps: gemma4:e2b-it-qat    07ea59a47401    3.6 GB    100% CPU     4096       llamacpp    29 minutes from now    
+### gpu: 1251 MiB, 56

@@ -1,0 +1,8 @@
+### cpu-lcpp-t0-max12-gemma4-e4b  (gemma4:e4b-it-qat @ http://127.0.0.1:18901, injeta {"temperature":0,"presence_penalty":0})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... gemma4:e4b-it-qat
+latência ... 29490 ms
+saída ...... "Eu tentei, mas não consegui abrir o arquivo, aí eu mandei pro João."
+### gpu: 1251 MiB, 56

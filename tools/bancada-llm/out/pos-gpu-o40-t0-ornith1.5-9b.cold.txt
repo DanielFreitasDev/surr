@@ -1,0 +1,10 @@
+### pos-gpu-o40-t0-ornith1.5-9b  (ornith-1.5:9b @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none","temperature":0,"presence_penalty":0})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... ornith-1.5:9b
+latência ... 4952 ms
+saída ...... "Eu tentei mais não consegui abrir o arquivo, aí eu mandei pro João."
+### ps: NAME             ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+### ps: ornith-1.5:9b    e5df7dcdd8a2    5.6 GB    100% GPU     4096       llamacpp    4 minutes from now    
+### gpu: 7625 MiB, 74

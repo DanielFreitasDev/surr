@@ -1,0 +1,9 @@
+<temporário>/bench/run.sh: linha 51: erro de sintaxe próximo ao token inesperado `done'
+<temporário>/bench/run.sh: linha 51: `done'
+20:27:16 gpu-o40-gemma4-12b 204s
+20:28:16 gpu-o40-nemotron3.5bolt-e4b 59s
+20:29:21 gpu-o40-gemma4-e4b 65s
+20:31:38 gpu-o40-ministral3-8b 137s
+20:35:27 gpu-o40-qwen3.5-9b 229s
+20:37:41 gpu-o40-qwen3.5-4b 134s
+FIM

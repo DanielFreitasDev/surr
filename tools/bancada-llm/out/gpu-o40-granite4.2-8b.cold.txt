@@ -1,0 +1,10 @@
+### gpu-o40-granite4.2-8b  (granite4.2:8b @ http://127.0.0.1:11434, injeta {"reasoning_effort":"none"})
+### fria:
+surr.net: proxy: conexão direta
+ok ......... sim
+modelo ..... granite4.2:8b
+latência ... 4508 ms
+saída ...... "eu tentei mais não consegui abrir o arquivo, aí eu mandei pro João"
+### ps: NAME             ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+### ps: granite4.2:8b    f586c02fdecd    5.9 GB    100% GPU     4096       llamacpp    4 minutes from now    
+### gpu: 7019 MiB, 73
