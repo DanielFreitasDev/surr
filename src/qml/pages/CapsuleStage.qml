@@ -4,6 +4,7 @@ import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import "../components/Brand.js" as Brand
 import "../capsules"
+import "../capsules/Styles.js" as Styles
 
 /*
  * Um pedaço de área de trabalho de mentira, com a cápsula de verdade em cima:
@@ -22,6 +23,9 @@ Item {
     property string colorChoice: ""
     property string sizeId: "medium"
     property string placement: "bottom"
+    /// O tema da cápsula (Capsule/theme) e o da janela, que é o do sistema.
+    property string themeChoice: "auto"
+    property bool systemDark: true
     property bool lightWallpaper: false
     /// O estado da cápsula (o mesmo inteiro que o C++ manda).
     property int capsuleState: 0
@@ -158,19 +162,21 @@ Item {
         systemAccent: Kirigami.Theme.highlightColor
         sizeId: stage.sizeId
         placement: stage.placement
+        themeChoice: stage.themeChoice
+        systemDark: stage.systemDark
         state: stage.capsuleState
         level: stage.level
         seconds: stage.seconds
         message: stage.message
         live: stage.live
 
+        // Do tamanho de verdade, a não ser que o palco seja mais estreito
+        // que a janela da cápsula: aí ela é desenhada menor (em pixels
+        // inteiros), nunca ampliada ou reduzida depois de pronta.
+        unit: sizeScale * Math.min(1, (stage.width - Kirigami.Units.largeSpacing) / Math.ceil(Styles.canvas.width * sizeScale))
         width: canvasWidth
         height: canvasHeight
         anchors.horizontalCenter: parent.horizontalCenter
-        // Do tamanho de verdade, a não ser que o palco seja mais estreito
-        // que a janela da cápsula.
-        scale: Math.min(1, (stage.width - Kirigami.Units.largeSpacing) / canvasWidth)
-        transformOrigin: atTop ? Item.Top : Item.Bottom
         y: atTop ? Kirigami.Units.smallSpacing : stage.height - stage.panelHeight - Kirigami.Units.smallSpacing - height
         Behavior on y {
             NumberAnimation { duration: Kirigami.Units.longDuration * 2; easing.type: Easing.OutCubic }
