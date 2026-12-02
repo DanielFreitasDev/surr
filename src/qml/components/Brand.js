@@ -171,14 +171,17 @@ function toneSoft(name, d) {
 //   floating — barra de ações, menus, dicas, avisos
 //   overlay  — diálogos
 //   window   — a sombra da própria janela, desenhada pelo KWin
-//              (SettingsWindow.cpp lê os mesmos números)
+//              (WindowShadow.h repete os números; o WindowShadowTest
+//              confere). A ambiente vai a 56 px, o alcance da sombra do
+//              Breeze nas outras janelas, medido no KWin aninhado em
+//              2026-12-02: com 30 px a janela parecia colada no fundo.
 // [y, tamanho] da camada de contato e da ambiente; alfa claro e escuro.
 var elevations = {
     flat: null,
     card: { contact: [1, 3], ambient: [4, 14], alpha: [0.07, 0.05], alphaDark: [0.34, 0.22] },
     floating: { contact: [2, 6], ambient: [8, 24], alpha: [0.10, 0.09], alphaDark: [0.40, 0.30] },
     overlay: { contact: [4, 10], ambient: [16, 40], alpha: [0.14, 0.12], alphaDark: [0.48, 0.38] },
-    window: { contact: [2, 8], ambient: [10, 30], alpha: [0.16, 0.12], alphaDark: [0.50, 0.40] }
+    window: { contact: [2, 8], ambient: [10, 56], alpha: [0.16, 0.25], alphaDark: [0.50, 0.34] }
 }
 /// A cor da sombra (com alfa) do degrau, camada "contact" ou "ambient".
 function shadowTint(level, layer, d) {

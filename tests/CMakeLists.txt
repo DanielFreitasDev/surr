@@ -144,6 +144,13 @@ ecm_add_test(OverlayAppearanceTest.cpp
     TEST_NAME overlayappearance
     LINK_LIBRARIES surr_ui Qt6::Test)
 
+# A sombra da janela de Configurações (0.6): os ladrilhos refazem a sombra
+# inteira, nada por baixo da janela, e os números são os do Brand.js.
+ecm_add_test(WindowShadowTest.cpp
+    TEST_NAME windowshadow
+    LINK_LIBRARIES surr_ui Qt6::Qml Qt6::Test)
+target_compile_definitions(windowshadow PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 # Chaves de LLM, uma por provedor, fora do surrrc (F8.4).
 ecm_add_test(LlmKeysTest.cpp
     TEST_NAME llmkeys
