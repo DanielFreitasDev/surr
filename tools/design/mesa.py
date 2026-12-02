@@ -73,7 +73,7 @@ def main():
         args.remove("--diff")
         want_diff = True
     # Tema de quem não diz o tema no nome (o laboratório da cápsula de antes
-    # da 0.6, quando ela era sempre escura): --tema-padrao escuro.
+    # da 0.7, quando ela era sempre escura): --tema-padrao escuro.
     default_theme = "—"
     if "--tema-padrao" in args:
         i = args.index("--tema-padrao")

@@ -142,7 +142,7 @@ CapsuleStyle {
         // transparente: a pílula deixa passar um pouco do que está atrás, e
         // um corpo opaco por baixo trocaria esse fundo pela cor dele. Antes,
         // uma faixa com gradiente só vertical e lados retos, que se lia como
-        // uma laje sob a pílula (revisão "olho fresco" da 0.6). Só existe com
+        // uma laje sob a pílula (revisão "olho fresco" da 0.7). Só existe com
         // GPU; no software, a borda separa a cápsula do papel de parede.
         Kirigami.ShadowedRectangle {
             anchors.fill: parent

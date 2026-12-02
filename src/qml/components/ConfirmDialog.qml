@@ -29,7 +29,7 @@ T.Dialog {
     focus: true
     // Um passo só: o recuo do topo, o dos lados, o vão até os botões e o
     // recuo de baixo dos botões são o mesmo. O rodapé de um T.Dialog fica
-    // colado na borda de baixo, fora do recuo; antes da 0.6 o espaço ia todo
+    // colado na borda de baixo, fora do recuo; antes da 0.7 o espaço ia todo
     // para cima dos botões (36 px) e nenhum para baixo, e o botão vermelho
     // encostava na borda (build-design/f5/dialogo-alternativas.png).
     padding: Math.round(Kirigami.Units.gridUnit * 1.2)

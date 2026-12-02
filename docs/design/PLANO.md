@@ -1,4 +1,4 @@
-# Plano do refino visual 0.6 — cápsula que segue o tema, nitidez e acabamento
+# Plano do refino visual 0.7 — cápsula que segue o tema, nitidez e acabamento
 
 Pedido: [`PEDIDO.md`](PEDIDO.md) (é a especificação; este plano só a executa).
 Sistema visual: [`SISTEMA-VISUAL.md`](SISTEMA-VISUAL.md). Ferramentas e como
@@ -23,7 +23,7 @@ andamento na §5 e o diário (§6) antes de continuar.**
 7. As duas revisões independentes sem nada em aberto.
 8. README, ACEITACAO (linha do pedido + caixinha em "Só eu julgo"),
    `docs/learning`, `debian/changelog` e metainfo atualizados.
-9. Commits, push, ensaio do pacote verde no branch, PR, merge e release 0.6.0
+9. Commits, push, ensaio do pacote verde no branch, PR, merge e release 0.7.0 (a 0.6.0 saiu antes, com os downloads próprios)
    com o `.deb`.
 
 ## 2. Regras desta execução
@@ -161,7 +161,7 @@ bloqueado, com motivo no diário.
 ### F6 — Coerência
 - [x] F6.1 Ícone do aplicativo e da bandeja conferidos nos tamanhos reais.
 - [x] F6.2 Imagens do README refeitas nos dois temas, na escala 2 (gerador
-  pronto e imagens conferidas; a cópia para `docs/assets/` entra com a 0.6.0).
+  pronto e imagens conferidas; a cópia para `docs/assets/` entra com a versão).
 - [x] F6.3 Tópicos em `docs/learning/`.
 
 ### F7 — Revisões independentes
@@ -172,7 +172,7 @@ bloqueado, com motivo no diário.
 ### F8 — Entrega
 - [x] F8.1 README, ACEITACAO, `debian/changelog`, metainfo.
 - [x] F8.2 `verificar.sh` verde; mesa de luz final.
-- [ ] F8.3 Push, ensaio do pacote no branch, PR, merge, release 0.6.0 com `.deb`.
+- [ ] F8.3 Push, ensaio do pacote no branch, PR, merge, release 0.7.0 com `.deb`.
 - [ ] F8.4 Relatório final (§12 do pedido).
 
 ## 6. Diário

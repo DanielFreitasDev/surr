@@ -298,7 +298,7 @@ Item {
 
         // O rodapé de um T.Dialog fica colado na borda de baixo. Os botões têm
         // de ficar com o mesmo recuo da direita e de baixo, e o vão até o
-        // conteúdo também: antes da 0.6, o botão vermelho encostava na borda
+        // conteúdo também: antes da 0.7, o botão vermelho encostava na borda
         // (0 px embaixo, 36 px em cima).
         function test_botoesDoDialogoComRecuoIgual() {
             layoutDialog.open()

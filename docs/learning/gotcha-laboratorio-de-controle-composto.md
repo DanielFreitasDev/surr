@@ -9,7 +9,7 @@ Foto de estado de um controle feito de vários botões (o `Segmented`) simula o
 estado no filho que o recebe, não na raiz.
 
 **Problema/Contexto:** no `tools/design/tst_componentes_lab.qml`, o hover e o
-foco do segmentado saíam iguais ao repouso, e a revisão "olho fresco" da 0.6
+foco do segmentado saíam iguais ao repouso, e a revisão "olho fresco" da 0.7
 apontou como defeito do componente.
 
 **Causa:** o laboratório levava o mouse ao meio do controle, que é a opção já
