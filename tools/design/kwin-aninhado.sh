@@ -20,6 +20,12 @@
 #   qt6/plugins/kwin/plugins/screenshot.so (KWin 6.6.7, conferido em
 #   2026-12-02); a KWIN_WAYLAND_NO_PERMISSION_CHECKS, da libkwin, não libera a
 #   captura (recusa "The process is not authorized to take a screenshot").
+# - o --scale do kwin_wayland --virtual só multiplica o tamanho da saída: o
+#   KWin aplica na partida a configuração de saídas dele, que dá escala 1 à
+#   saída virtual (sem tamanho físico), e os clientes recebiam uma tela de
+#   2800×1800 em escala 1 (Screen.devicePixelRatio 1, medido em 2026-12-02).
+#   Com --escala diferente de 1, a escala é posta por dentro, pelo
+#   kscreen-doctor, antes do roteiro: a tela fica com --tamanho lógico.
 
 set -u -o pipefail
 
@@ -63,6 +69,15 @@ exec timeout 600 dbus-run-session -- bash -c '
     done
     [ -S "$XDG_RUNTIME_DIR/$KN_SOCKET" ] || { echo "o KWin aninhado não abriu o socket"; cat "$XDG_RUNTIME_DIR/kwin.log"; exit 3; }
     export WAYLAND_DISPLAY="$KN_SOCKET" QT_QPA_PLATFORM=wayland
+    if [ "$1" != 1 ]; then
+        timeout 20 kscreen-doctor "output.1.scale.$1" > "$XDG_RUNTIME_DIR/kscreen.log" 2>&1
+        for _ in $(seq 1 50); do
+            timeout 5 kscreen-doctor -o 2>/dev/null | sed "s/\x1b\[[0-9;]*m//g" | grep -qE "Scale: $1( |\$)" && break
+            sleep 0.1
+        done
+        timeout 5 kscreen-doctor -o 2>/dev/null | sed "s/\x1b\[[0-9;]*m//g" | grep -qE "Scale: $1( |\$)" || {
+            echo "o KWin aninhado não aceitou a escala $1"; cat "$XDG_RUNTIME_DIR/kscreen.log"; exit 3; }
+    fi
     shift 1
     "$@"
     rc=$?
