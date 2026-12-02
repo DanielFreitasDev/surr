@@ -157,12 +157,18 @@ componentes() {
 
 # ---- Ícones: o do aplicativo nos tamanhos em que o Plasma o pede -------------
 icones() {
-    local pasta="$SAIDA/icones" t
+    local pasta="$SAIDA/icones" t e
     mkdir -p "$pasta"
     for t in 16 22 24 32 48 64 128 256; do
         magick -background none -density 384 "$FONTE/data/icons/br.com.cepify.Surr.svg" \
             -resize "${t}x${t}" "$pasta/app-$t.png" 2>> "$LOG"
         registra $? "ícone $t" "$LOG"
+    done
+    # Como o Plasma os mostra: pelo tema de plataforma do KDE, com o arquivo de
+    # cada tamanho, sobre a cor do tema, com os ícones da bandeja ao lado.
+    for e in 1 2; do
+        "$RAIZ/tools/design/icones.sh" "$pasta/plasma-x$e" --fonte "$FONTE" --escala "$e" >> "$LOG" 2>&1
+        registra $? "ícones no Plasma x$e" "$LOG"
     done
 }
 
