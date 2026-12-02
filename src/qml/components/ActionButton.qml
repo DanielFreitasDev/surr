@@ -11,6 +11,12 @@ import "Brand.js" as Brand
  *   secondary  superfície com borda (o padrão)
  *   ghost      só texto, fundo aparece no hover
  *   danger     texto vermelho, fundo tingido no hover (apagar)
+ *   dangerQuiet o apagar que se repete em cada item de uma lista: texto
+ *               com o peso dos vizinhos e só a lixeira vermelha; no hover,
+ *               no aperto e no foco, todo vermelho, como o danger. Um
+ *               "Apagar" vermelho em cada cartão do Histórico competia com o
+ *               texto ditado (build-design/f5/apagar/alternativas.png); quem
+ *               protege é o diálogo de confirmação, que segue vermelho.
  *   dangerFill vermelho cheio, para a confirmação de algo irreversível
  * Afunda de leve ao apertar. Desligado: os tons cheios viram uma superfície
  * rebaixada com o texto apagado, sem acento nem brilho (a meia opacidade
@@ -26,12 +32,15 @@ T.Button {
     readonly property bool filled: tone === "primary" || tone === "dangerFill"
     /// Cheio e desligado: superfície rebaixada, sem acento.
     readonly property bool inert: filled && !enabled
+    /// O dangerQuiet acende (todo vermelho) quando a ação está por vir.
+    readonly property bool armed: tone === "dangerQuiet" && (hovered || down || visualFocus)
     readonly property color foreground: {
         if (inert) return Brand.text3(dark)
         if (filled) return Brand.onAccent
-        if (tone === "danger") return Brand.danger(dark)
+        if (tone === "danger" || armed) return Brand.danger(dark)
         return Brand.text(dark)
     }
+    readonly property color iconColor: tone === "dangerQuiet" ? Brand.danger(dark) : foreground
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
@@ -65,7 +74,7 @@ T.Button {
             implicitWidth: control.icon.width
             implicitHeight: control.icon.height
             source: control.icon.name
-            color: control.foreground
+            color: control.iconColor
             isMask: true
         }
         QQC2.Label {
@@ -76,6 +85,10 @@ T.Button {
             color: control.foreground
             elide: Text.ElideRight
             textFormat: Text.PlainText
+            // Acompanha a camada de estado, que entra em shortDuration.
+            Behavior on color {
+                ColorAnimation { duration: Kirigami.Units.shortDuration }
+            }
         }
         Item { Layout.fillWidth: true }
     }
@@ -125,7 +138,7 @@ T.Button {
             radius: Brand.radiusControl
             color: {
                 if (control.filled) return control.down ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.12)
-                if (control.tone === "danger") return Brand.dangerSoft(control.dark)
+                if (control.tone === "danger" || control.tone === "dangerQuiet") return Brand.dangerSoft(control.dark)
                 return control.down ? Brand.pressed(control.dark) : Brand.hover(control.dark)
             }
             opacity: (control.hovered || control.down) && control.enabled ? 1 : 0

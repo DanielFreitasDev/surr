@@ -220,7 +220,7 @@ SurrPage {
                         visible: entry.modelState === "ready" || entry.modelState === "corrupt"
                         text: "Apagar"
                         icon.name: "edit-delete-symbolic"
-                        tone: "danger"
+                        tone: "dangerQuiet"
                         onClicked: {
                             confirmDelete.modelId = entry.modelData.id
                             confirmDelete.modelName = entry.modelData.name

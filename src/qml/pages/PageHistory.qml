@@ -332,7 +332,7 @@ SurrPage {
                     ActionButton {
                         icon.name: "edit-delete-symbolic"
                         text: "Apagar"
-                        tone: "danger"
+                        tone: "dangerQuiet"
                         onClicked: { confirmDelete.entryId = card.entryId; confirmDelete.open() }
                     }
                 }

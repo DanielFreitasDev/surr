@@ -51,6 +51,7 @@ Item {
     Component { id: cSecondary; ActionButton { tone: "secondary"; text: "Testar a conexão"; icon.name: "network-connect-symbolic" } }
     Component { id: cGhost; ActionButton { tone: "ghost"; text: "Copiar"; icon.name: "edit-copy-symbolic" } }
     Component { id: cDanger; ActionButton { tone: "danger"; text: "Apagar"; icon.name: "edit-delete-symbolic" } }
+    Component { id: cDangerQuiet; ActionButton { tone: "dangerQuiet"; text: "Apagar"; icon.name: "edit-delete-symbolic" } }
     Component { id: cIcon; IconButton { icon.name: "weather-clear-symbolic"; tip: "Ver sobre papel de parede claro" } }
     Component { id: cWinClose; WindowButton { kind: "close"; tip: "Fechar" } }
     Component { id: cWinMin; WindowButton { kind: "minimize"; tip: "Minimizar" } }
@@ -160,6 +161,7 @@ Item {
             { id: "botao-secundario", c: cSecondary, st: "rhpfd" },
             { id: "botao-fantasma", c: cGhost, st: "rhpfd" },
             { id: "botao-perigo", c: cDanger, st: "rhpfd" },
+            { id: "botao-perigo-discreto", c: cDangerQuiet, st: "rhpfd" },
             { id: "botao-icone", c: cIcon, st: "rhpfds", sel: "active" },
             { id: "janela-fechar", c: cWinClose, st: "rhpf" },
             { id: "janela-minimizar", c: cWinMin, st: "rhpf" },
