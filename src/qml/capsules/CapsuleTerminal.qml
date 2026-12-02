@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import "Styles.js" as Styles
+import "CapsuleTokens.js" as Tokens
 
 /*
  * Terminal: um pedaço de monitor de fósforo verde. Retângulo preto
@@ -20,27 +21,57 @@ import "Styles.js" as Styles
  * nem layer: o texto continua vetorial e nítido no tamanho Grande) e a
  * entrada de televisão velha, que abre de uma linha para o quadro inteiro.
  *
+ * Escura: o CRT de sempre. Clara: a releitura "LCD", um painel de cristal
+ * líquido refletivo (verde-acinzentado pálido) com a tinta em verde-escuro,
+ * a mesma letra, o mesmo cursor piscando e o mesmo "liga". LCD não emite
+ * luz: no claro não há aura, clarão nem halo do fósforo, só uma sombra
+ * interna sutil no alto do vidro (o painel fica um pouco para dentro da
+ * moldura) e as linhas, agora as fileiras de pixels do cristal. As cores de
+ * estado são as da janela (s.tone), como num terminal ANSI: pronto em
+ * verde-água, erro em vermelho, aviso em âmbar, trabalhando em azul.
+ *
+ * Grade de pixels: toda medida passa por px(); as células do medidor acendem
+ * em alturas inteiras, e as linhas de varredura são fios de 1 px físico.
+ *
  * Tudo funciona no renderizador por software: só Text, Rectangle, Shapes e
  * o ShadowedRectangle.
  */
 CapsuleStyle {
     id: s
 
-    implicitWidth: 360
-    implicitHeight: 56
+    designWidth: 360
+    designHeight: 56
+    scalesItself: true
 
     // ---- Paleta -----------------------------------------------------------
-    readonly property color screen: "#07100a"
-    /// O texto comum: a cor da cápsula clareada, como o fósforo aceso. Pura
-    /// (#33ff66) ela ofusca em blocos grandes de texto.
-    readonly property color phosphor: Styles.mix(s.accent, "#ffffff", 0.32)
-    /// Cores de estado próprias: as do surr (#4caf72, #e05252) somem no preto.
-    readonly property color okColor: "#5af78e"
-    readonly property color errColor: "#ff5f56"
-    readonly property color warnColor: "#ffbd2e"
-    /// A cor que manda em cada fase: borda, brilho, etiqueta e cursor.
-    readonly property color lineColor: s.success ? okColor : (s.error ? errColor : (s.notice ? warnColor : s.accent))
+    /// O fundo da tela: o preto esverdeado do CRT, ou o cristal do LCD
+    /// (#e2e8d8, verde-acinzentado pálido: 1,25:1 contra o branco, por isso
+    /// a moldura e a sombra é que o separam de um papel de parede claro).
+    readonly property color screen: s.dark ? "#07100a" : "#e2e8d8"
+    /// O vidro do CRT deixa 6 % do papel de parede passar; o LCD é opaco.
+    readonly property color glassColor: s.dark ? Qt.rgba(0.027, 0.063, 0.039, 0.94) : s.screen
+    /// O pior fundo do texto: o CRT composto sobre papel branco (#161e19).
+    readonly property color worstScreen: s.dark ? "#161e19" : s.screen
+    /// A cor que manda em cada fase (borda, brilho, etiqueta e cursor): o tom
+    /// do estado, a 4,5:1 sobre a tela (é texto: "REC", "[ OK ]"). O verde
+    /// do catálogo sai igual no escuro e #007726 no LCD.
+    readonly property color lineColor: s.atLeast(s.tone, s.worstScreen, 4.5)
+    /// O texto comum. Escuro: a cor da cápsula clareada, como o fósforo
+    /// aceso (pura, #33ff66, ela ofusca em blocos grandes de texto). Claro: o
+    /// mesmo verde mais fundo que a etiqueta, a 7:1 (#005619), como o
+    /// segmento escuro do cristal.
+    readonly property color phosphor: s.dark ? s.atLeast(Styles.mix(s.accent, "#ffffff", 0.32), s.worstScreen, 4.5)
+                                             : s.atLeast(s.accent, s.screen, 7.0)
+    /// O LCD não emite luz: sem brilho em volta do texto e das células.
+    readonly property bool glows: s.dark
     readonly property string monoFamily: "monospace"
+
+    /// A cor `c` com contraste `target` sobre `bg`: o mesmo matiz, a
+    /// luminosidade movida só o necessário, para cima no escuro e para baixo
+    /// no claro (Tokens.legibleOn).
+    function atLeast(c, bg, target) {
+        return Tokens.legibleOn(c, bg, target, s.dark)
+    }
 
     // ---- Relógio ------------------------------------------------------------
     /// Um tique a cada 90 ms move tudo que anda em passos (como um terminal
@@ -101,9 +132,11 @@ CapsuleStyle {
         property color color
         property string family
         property bool bold: false
+        property int pixelSize: 13
         /// Largura máxima: passou disso, elide.
         property real maxWidth: 10000
-        readonly property real glowAlpha: 0.16
+        /// Alfa das cópias de brilho; 0 no LCD, que não brilha.
+        property real glowAlpha: 0.16
 
         implicitWidth: Math.min(core.implicitWidth, maxWidth)
         implicitHeight: core.implicitHeight
@@ -113,6 +146,7 @@ CapsuleStyle {
             model: [[-1, 0], [1, 0], [0, -1], [0, 1]]
             Text {
                 required property var modelData
+                visible: g.glowAlpha > 0
                 x: modelData[0]
                 y: modelData[1]
                 width: g.width
@@ -128,7 +162,7 @@ CapsuleStyle {
             text: g.text
             color: g.color
             font.family: g.family
-            font.pixelSize: 13
+            font.pixelSize: g.pixelSize
             font.weight: g.bold ? Font.Bold : Font.Medium
             elide: Text.ElideRight
         }
@@ -140,24 +174,28 @@ CapsuleStyle {
         anchors.fill: parent
 
         // Entrada de televisão velha: abre de uma linha fina para o quadro.
+        // É a identidade do estilo (o tubo que liga) e fica, no lugar do
+        // "pop" comum; só os tempos vêm da tabela (a altura abre no "rise",
+        // a largura termina no "pop", sem passar do ponto).
         opacity: s.shown ? 1 : 0
         transform: Scale {
             origin.x: body.width / 2
             origin.y: body.height / 2
             xScale: s.shown ? 1 : 0.86
             yScale: s.shown ? 1 : 0.05
-            Behavior on xScale { NumberAnimation { duration: 230; easing.type: Easing.OutCubic } }
-            Behavior on yScale { NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
+            Behavior on xScale { NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutCubic } }
+            Behavior on yScale { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
         }
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
 
         // Brilho do fósforo vazando em volta do vidro, na cor da fase. Gradiente
         // num quadrado que zera no círculo inscrito, achatado na elipse: numa
         // forma achatada ele acabaria antes de zerar e a borda apareceria reta.
-        // Passa 18 px em cima e embaixo, dentro da folga de 24 px.
+        // Passa 18 px em cima e embaixo, dentro da folga de 24 px. Só no CRT.
         Shape {
             id: aura
-            readonly property real d: 200
+            readonly property real d: s.px(200)
+            visible: s.glows
             anchors.centerIn: parent
             width: d
             height: d
@@ -179,30 +217,70 @@ CapsuleStyle {
             transform: Scale {
                 origin.x: aura.d / 2
                 origin.y: aura.d / 2
-                xScale: (body.width + 56) / aura.d
-                yScale: (body.height + 36) / aura.d
+                xScale: (body.width + s.px(56)) / aura.d
+                yScale: (body.height + s.px(36)) / aura.d
             }
         }
 
-        // O vidro. A borda vem opaca, já misturada ao preto (o ShadowedRectangle
-        // a pinta sobre a sombra, e translúcida ela deixaria o fundo vazar).
+        // Sombra ambiente, em camada própria por baixo, de corpo transparente
+        // (o CRT é translúcido, e um segundo corpo o deixaria opaco). Uma luz
+        // só, de cima, na tinta violeta dos tokens: era preto chapado a 50 %.
+        Kirigami.ShadowedRectangle {
+            anchors.fill: parent
+            radius: glass.radius
+            color: "transparent"
+            shadow.size: s.px(Tokens.shadowSize(s.dark, "ambient"))
+            shadow.yOffset: s.px(Tokens.shadowY(s.dark, "ambient"))
+            shadow.color: Tokens.shadowColor(s.dark, "ambient")
+        }
+        // O vidro, a moldura e a sombra de contato. A borda vem opaca, já
+        // misturada à tela (o ShadowedRectangle a pinta sobre a sombra, e
+        // translúcida ela deixaria o fundo vazar).
         Kirigami.ShadowedRectangle {
             id: glass
             anchors.fill: parent
-            radius: 8
-            color: Qt.rgba(0.027, 0.063, 0.039, 0.94)
+            radius: s.px(8)
+            color: s.glassColor
             border.width: 1
-            border.color: Styles.mix(s.screen, s.lineColor, 0.35)
-            shadow.size: 14
-            shadow.yOffset: 4
-            shadow.color: Qt.rgba(0, 0, 0, 0.5)
-            Behavior on border.color { ColorAnimation { duration: 160 } }
+            border.color: Styles.mix(s.screen, s.lineColor, s.dark ? 0.35 : 0.42)
+            shadow.size: s.px(Tokens.shadowSize(s.dark, "contact"))
+            shadow.yOffset: s.px(Tokens.shadowY(s.dark, "contact"))
+            shadow.color: Tokens.shadowColor(s.dark, "contact")
+            Behavior on border.color { ColorAnimation { duration: Tokens.motion.fade } }
+        }
+
+        // LCD: o cristal fica um pouco para dentro da moldura, e a moldura
+        // faz uma sombra interna curta no alto (luz de cima). A forma é a do
+        // vidro inteira, um pixel para dentro, e quem para é o gradiente.
+        Shape {
+            anchors.fill: parent
+            visible: !s.dark
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: "transparent"
+                fillGradient: LinearGradient {
+                    x1: 0
+                    y1: 1
+                    x2: 0
+                    y2: s.px(7)
+                    GradientStop { position: 0; color: Qt.rgba(0.106, 0.200, 0.122, 0.13) }
+                    GradientStop { position: 1; color: Qt.rgba(0.106, 0.200, 0.122, 0) }
+                }
+                PathRectangle {
+                    x: 1
+                    y: 1
+                    width: body.width - 2
+                    height: body.height - 2
+                    radius: glass.radius - 1
+                }
+            }
         }
 
         // Clarão no centro do tubo: o meio do CRT é mais aceso que os cantos.
         Shape {
             id: bloom
-            readonly property real d: 100
+            readonly property real d: s.px(100)
+            visible: s.glows
             anchors.centerIn: parent
             width: d
             height: d
@@ -223,45 +301,51 @@ CapsuleStyle {
             transform: Scale {
                 origin.x: bloom.d / 2
                 origin.y: bloom.d / 2
-                xScale: (body.width - 4) / bloom.d
-                yScale: (body.height - 4) / bloom.d
+                xScale: (body.width - s.px(4)) / bloom.d
+                yScale: (body.height - s.px(4)) / bloom.d
             }
         }
 
-        // Linhas de varredura: um traço de 1 px a cada 3 px, 6 % de alfa. Perto
-        // dos cantos o traço encolhe para acompanhar o arredondado (um clip
-        // seria retangular e o traço sairia pelo canto).
+        // Linhas de varredura (no LCD, as fileiras de pixels do cristal): um
+        // fio de 1 px físico a cada 3 px, 6 % de alfa (4 % no LCD, onde a
+        // tinta é escura e pesa mais). Perto dos cantos o traço encolhe para
+        // acompanhar o arredondado (um clip seria retangular e o traço
+        // sairia pelo canto); as pontas caem em pixel inteiro.
         Repeater {
+            id: scan
+            readonly property int pitch: Math.max(2, s.px(3))
             // Antes do layout a altura é 0: o modelo não pode ficar negativo.
-            model: Math.max(0, Math.floor((body.height - 4) / 3))
+            model: Math.max(0, Math.floor((body.height - 4) / pitch))
             Rectangle {
                 required property int index
-                readonly property real cy: 2.5 + index * 3
+                readonly property real cy: 2.5 + index * scan.pitch
                 readonly property real edge: Math.min(cy, body.height - cy)
                 readonly property real r: glass.radius
-                readonly property real inset: edge >= r ? 1.5 : 1.5 + r - Math.sqrt(r * r - (r - edge) * (r - edge))
+                readonly property real inset: Math.round(edge >= r ? 1.5 : 1.5 + r - Math.sqrt(r * r - (r - edge) * (r - edge)))
                 x: inset
                 y: cy - 0.5
                 width: body.width - 2 * inset
                 height: 1
-                color: Qt.alpha(s.lineColor, 0.06)
+                color: Qt.alpha(s.lineColor, s.dark ? 0.06 : 0.04)
             }
         }
 
         // ---- A linha do console ---------------------------------------------
         Row {
             id: line
-            x: 16
+            x: s.px(16)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
+            spacing: s.px(8)
 
-            readonly property real room: body.width - 32
+            readonly property real room: body.width - s.px(32)
 
             // Ponto do REC (pisca em passos) ou o caractere que gira.
             Phosphor {
                 id: lead
                 anchors.verticalCenter: parent.verticalCenter
                 family: s.monoFamily
+                pixelSize: s.px(13)
+                glowAlpha: s.glows ? 0.16 : 0
                 bold: true
                 color: s.lineColor
                 opacity: s.recording && !s.blinkOn ? 0.25 : 1
@@ -271,6 +355,8 @@ CapsuleStyle {
                 id: tag
                 anchors.verticalCenter: parent.verticalCenter
                 family: s.monoFamily
+                pixelSize: s.px(13)
+                glowAlpha: s.glows ? 0.16 : 0
                 bold: true
                 color: s.lineColor
                 text: s.preparing ? "INIT" : s.recording ? "REC" : s.success ? "[ OK ]"
@@ -280,14 +366,18 @@ CapsuleStyle {
                 id: msg
                 anchors.verticalCenter: parent.verticalCenter
                 family: s.monoFamily
-                color: s.error ? s.errColor : (s.notice ? Styles.mix(s.warnColor, "#ffffff", 0.4) : s.phosphor)
+                pixelSize: s.px(13)
+                glowAlpha: s.glows ? 0.16 : 0
+                // Erro e aviso nos tons de texto da janela (no escuro, os
+                // claros: #ffb4b4 e #ffe2a6 leem a 10:1 no CRT).
+                color: s.error ? Tokens.inkError(s.dark) : (s.notice ? Tokens.inkNotice(s.dark) : s.phosphor)
                 text: s.preparing ? "mic " + s.spin
                       : s.recording ? s.clock(s.seconds)
                       : s.working ? s.workName + s.dots
                       : s.label
                 // O que sobra da linha depois das outras peças: mensagem
                 // longa elide, nunca estica o terminal.
-                maxWidth: Math.max(40, line.room - (lead.visible ? lead.width + line.spacing : 0)
+                maxWidth: Math.max(s.px(40), line.room - (lead.visible ? lead.width + line.spacing : 0)
                                    - (tag.visible ? tag.width + line.spacing : 0)
                                    - (meter.visible ? meter.width + line.spacing : 0)
                                    - cursor.width - line.spacing)
@@ -299,9 +389,11 @@ CapsuleStyle {
                 id: meter
                 anchors.verticalCenter: parent.verticalCenter
                 visible: s.recording
-                spacing: 2
+                spacing: s.px(2)
                 readonly property int cells: 16
-                readonly property real cellHeight: 18
+                /// Altura par: as células se alinham pela base, e o medidor
+                /// fica centrado na linha do texto.
+                readonly property int cellHeight: s.even(18)
 
                 Repeater {
                     model: meter.cells
@@ -320,26 +412,32 @@ CapsuleStyle {
                         /// medidor nunca some, só baixa).
                         readonly property int steps: Math.max(1, Math.min(8, Math.round(s.shownLevel * 13 * envelope * speech)))
 
-                        width: 6
+                        /// A altura acesa, em pixels inteiros (eram degraus de
+                        /// 2,25 px, que caíam entre pixels).
+                        readonly property int lit: Math.round(cell.steps * meter.cellHeight / 8)
+
+                        width: s.px(6)
                         height: meter.cellHeight
 
+                        // Trilho apagado: no LCD, o segmento que não acendeu.
                         Rectangle {
                             anchors.fill: parent
                             color: Qt.alpha(s.lineColor, 0.10)
                         }
-                        // Halo da célula acesa (fósforo).
+                        // Halo da célula acesa (fósforo; o LCD não brilha).
                         Rectangle {
-                            x: -1
-                            width: parent.width + 2
+                            visible: s.glows
+                            x: -s.px(1)
+                            width: parent.width + 2 * s.px(1)
                             anchors.bottom: parent.bottom
-                            anchors.bottomMargin: -1
-                            height: cell.steps * 2.25 + 2
+                            anchors.bottomMargin: -s.px(1)
+                            height: cell.lit + 2 * s.px(1)
                             color: Qt.alpha(s.lineColor, 0.16)
                         }
                         Rectangle {
                             width: parent.width
                             anchors.bottom: parent.bottom
-                            height: cell.steps * 2.25
+                            height: cell.lit
                             color: s.lineColor
                         }
                     }
@@ -350,14 +448,15 @@ CapsuleStyle {
             Rectangle {
                 id: cursor
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: 1
-                width: 8
-                height: 15
+                anchors.verticalCenterOffset: s.px(1)
+                width: s.px(8)
+                height: s.px(15)
                 color: s.lineColor
                 opacity: s.blinkOn ? 0.9 : 0
                 Rectangle {
+                    visible: s.glows
                     anchors.fill: parent
-                    anchors.margins: -1
+                    anchors.margins: -s.px(1)
                     z: -1
                     color: Qt.alpha(s.lineColor, 0.18)
                 }
