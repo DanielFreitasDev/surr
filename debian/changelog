@@ -1,3 +1,26 @@
+surr (0.6.0-1) resolute; urgency=medium
+
+  * A cápsula segue o tema do Plasma: clara no tema claro, escura no
+    escuro, e troca no ditado seguinte, sem reiniciar. Em Configurações →
+    Cápsula, a nova linha Tema fixa a clara ou a escura. Os dez estilos
+    ganharam a versão que faltava, desenhada, e as cores de estado da
+    cápsula passam a ser as da janela.
+  * Sem pixelamento: nos tamanhos Pequena e Grande e nas miniaturas, cada
+    estilo se desenha no próprio tamanho, em pixels inteiros, em vez de
+    ampliar o desenho médio. Os dez estilos se movem pela mesma tabela,
+    na velocidade de animação do Plasma.
+  * Janela de configurações refinada: todo texto com contraste de leitura
+    e todo controle visível nos dois temas, sombra em duas camadas na cor
+    do tema e uma escala de texto só. Os chips "Fixar uma fase" da página
+    Cápsula voltam a aparecer, o botão do diálogo não encosta mais na
+    borda, e a janela aberta acompanha a troca de tema do Plasma.
+  * Ícone novo: a marca do surr (o microfone branco no quadrado violeta),
+    desenhada para cada tamanho; a barra de tarefas mostra o ícone do
+    surr, não mais o microfone do Breeze.
+  * README com imagens novas, nos dois temas e em alta resolução.
+
+ -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Wed, 02 Dec 2026 15:27:46 -0300
+
 surr (0.5.0-1) resolute; urgency=medium
 
   * Pós-processamento local medido: com o Ollama escolhido, a página

@@ -18,7 +18,7 @@ Pause, falar, soltar, e o texto aparecer onde o cursor já estava.
 
 ## Pronto é isto
 
-Vinte checks (doze desde a 0.1.0, oito novos na 0.2). Cada um é decidido pela
+Vinte e três checks (doze desde a 0.1.0, oito novos na 0.2 e três na 0.6). Cada um é decidido pela
 máquina sozinha, sem rede e sem sessão gráfica. `./verificar.sh` roda todos, imprime ✔/✘ por check e sai 0 só se todos
 passarem. Nada aqui altera o projeto, a instalação em `~/.local` ou o
 `~/.config/surrrc`: a compilação e a instalação de teste vão para um diretório
@@ -46,10 +46,15 @@ temporário, apagado no fim.
 | 18 | `sem-segredos` | O repositório público não carrega chave, chave privada, caminho com nome de usuário, o endereço do servidor do usuário, modelo, gravação nem banco. | Varre o que está versionado e o que entraria no próximo commit; o host do servidor é lido do `surrrc` do usuário, se existir, e nunca é impresso (loopback não conta) | Colar uma chave de exemplo num teste. |
 | 19 | `qml` | Todo QML passa no `qmllint` e toda página e todo estado da cápsula renderizam sem aviso. | `qmllint --unqualified disable -W 0` (as páginas usam propriedades de contexto de propósito) e `surr-snapshot` nos dois temas | Um `import` inexistente numa página. |
 | 20 | `historico` | O banco nasce `0600` (pasta `0700`), migra da versão 0, abre o de versão futura só para leitura e a busca nunca vira SQL. | Casos do teste `historystore`, por nome | Criar o arquivo com a permissão padrão. |
+| 21 | `cores` | Toda cor da janela de configurações sai de um token do `Brand.js`, que tem o par claro e escuro medido; cor fixa só com o motivo escrito ao lado. | Varre `src/qml/*.qml`, `components/` e `pages/` atrás de hexadecimal, `Qt.rgba` ou nome de cor sem um comentário `cor fixa:` | Escrever `"#ff0000"` num componente. |
+| 22 | `nome-do-app` | A janela aberta acompanha a troca de tema do Plasma: o nome e o domínio do app são os definitivos antes de nascer o `QApplication`. | Lê a ordem em `src/main.cpp` | Pôr o `setApplicationName` depois do `QApplication`. |
+| 23 | `icone` | O ícone do app é o desenhado na grade de cada tamanho (16, 22, 24, 32 e o de 48), e não um SVG editado à mão. | `tools/design/icone.py` gera de novo numa pasta temporária e compara com `data/icons/` | Editar à mão o SVG de 22 px. |
 
 Os oito checks novos foram vistos vermelhos com o defeito da última coluna
 plantado numa árvore de trabalho temporária (`tools/plano/vermelhos.sh`; tabela
-em `docs/plano/EVIDENCIAS.md`, F11.1).
+em `docs/plano/EVIDENCIAS.md`, F11.1). Os três da 0.6 também, pelo mesmo
+roteiro, e o `instala` passou a exigir os ícones por tamanho (diário em
+`docs/design/PLANO.md`).
 
 ---
 
@@ -125,6 +130,31 @@ O Wayland não deixa simular a tecla Pause, então nenhum script vai testar isto
       (`docs/plano/EVIDENCIAS.md`, F8.7). Falta usar com uma chave de verdade e
       julgar o texto.
 
+### Da versão 0.6 (refino visual)
+
+- [ ] **A cápsula nos dois temas, na minha tela.** Trocar o tema do Plasma e
+      ditar: a cápsula acompanha no ditado seguinte, sem reiniciar; em
+      Configurações → Cápsula → Tema, fixar Claro ou Escuro. Provado por teste
+      (`themeFollowsTheSystemOnEachRecording`), no laboratório nos dez estilos
+      e pela medida de contraste de cada estilo × tema × fundo × fase
+      (`tools/capsulas/tst_contraste.qml`); falta o meu olho, com o KWin de
+      verdade, nos três tamanhos e nas duas posições. Em particular, o "Vidro
+      claro" no tema escuro virou vidro fumê, o material reinterpretado como
+      pedi; quem quiser o de antes fixa Claro.
+- [ ] **O ícone novo do app** (a marca: o microfone branco no quadrado
+      violeta) no menu, na barra de tarefas e no Alt+Tab, nos dois temas. A
+      revisão independente apontou a troca como possível conflito com "não
+      trocar os ícones"; ficou por ser o mesmo microfone, na identidade do
+      banner, e porque o antigo saía preto nos dois temas. Se eu preferir o
+      microfone de antes na cor do tema, é a alternativa A da F6.1 do
+      `docs/design/PLANO.md`. O Plasma pode mostrar o ícone antigo até um novo
+      login.
+- [ ] **A janela refinada na minha tela,** com a minha fonte e a escala do
+      meu monitor, nos dois temas: sombra, contraste, ritmo e estados. As onze
+      páginas estão provadas por imagem, no KWin aninhado e por software, e as
+      medidas estão no `docs/design/SISTEMA-VISUAL.md`.
+- [ ] **As imagens do README** no GitHub, no tema claro e no escuro.
+
 ---
 
 ## Distribuição
@@ -133,7 +163,7 @@ A release oferece um `.deb` para Kubuntu 26.04 LTS, arquitetura amd64.
 A validação do pacote instala o arquivo com APT em um Ubuntu 26.04 limpo,
 confere o lançador e a versão, renderiza as configurações e a cápsula e roda
 o motor com o detector de fala e o clipe instalados. Depois remove o pacote.
-Esse teste complementa os 20 checks do aplicativo. [Procedimento](docs/EMPACOTAMENTO.md)
+Esse teste complementa os 23 checks do aplicativo. [Procedimento](docs/EMPACOTAMENTO.md)
 
 ## NÃO faz parte
 
@@ -240,6 +270,15 @@ locais medidos com o surr, na GPU e na CPU. Os perfis Ollama e llama.cpp
 passaram a pedir resposta sem raciocínio e com temperatura 0, e a página
 Pós-processamento sugere os modelos medidos, sem tirar nenhuma opção. O
 congelamento continua valendo.
+
+Atualizado para a 0.6.0 em 2026-12-02, por pedido explícito do Daniel ("porém
+eu quero refinar, eu quero um design mais bonito"; "a cor da cápsula, o design
+deve acompanhar o tema, claro ou escuro"; `docs/design/PEDIDO.md`): a cápsula
+segue o tema do Plasma, com a escolha fixa na página Cápsula, e os dez estilos
+ganharam a versão que faltava; cápsula e janela foram refinadas em nitidez,
+sombra, cor, ritmo e estados, com as regras no `docs/design/SISTEMA-VISUAL.md`;
+o ícone do app passou a ser a marca. Nenhuma opção saiu. O congelamento
+continua valendo.
 
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).
