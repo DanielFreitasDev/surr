@@ -31,9 +31,9 @@ Baixados de `huggingface.co`, numa revisão fixa, e conferidos pelo SHA-256
 
 | Modelo | Licença | Atribuição |
 |---|---|---|
-| Whisper Large v3 Turbo (Q8_0 e Q5_K_M) | Apache 2.0 | OpenAI (Whisper); quantização de `handy-computer/whisper-large-v3-turbo-gguf` |
+| Whisper Large v3 Turbo (Q8_0 e Q5_K_M) | [MIT](https://huggingface.co/openai/whisper-large-v3-turbo) (até a 0.5 o surr dizia Apache 2.0, como a origem dizia na revisão copiada; corrigido na 0.6) | OpenAI (Whisper); quantização de `handy-computer/whisper-large-v3-turbo-gguf` |
 | Whisper Large v3 (Q8_0) | Apache 2.0 | OpenAI (Whisper); quantização de `handy-computer/whisper-large-v3-gguf` |
-| Parakeet Ultra (Q8_0) | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | NVIDIA (Parakeet TDT 0.6B v3); ajuste e quantização de `handy-computer/parakeet-ultra-gguf` |
+| Parakeet Ultra (Q8_0) | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | NVIDIA (Parakeet TDT 0.6B v3); ajuste da Moondream (`moondream/parakeet-ultra`); quantização de `handy-computer/parakeet-ultra-gguf` |
 | Parakeet TDT 0.6B v3 (Q8_0) | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | NVIDIA; quantização de `handy-computer/parakeet-tdt-0.6b-v3-gguf` |
 | Qwen3-ASR 1.7B (Q8_0) | Apache 2.0 | Alibaba (Qwen); quantização de `handy-computer/Qwen3-ASR-1.7B-gguf` |
 

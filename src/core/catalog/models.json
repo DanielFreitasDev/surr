@@ -17,8 +17,8 @@
       "file": "whisper-large-v3-turbo-Q8_0.gguf",
       "bytes": 886381760,
       "sha256": "b2e30cc286bc9f3aba4db9099fc7403543497c05ce7100d0d83091ddfd25a183",
-      "license": "Apache 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "license": "MIT",
+      "licenseUrl": "https://opensource.org/license/mit",
       "attribution": "OpenAI (Whisper), quantização de handy-computer",
       "languages": [
         "af",
@@ -144,8 +144,8 @@
       "file": "whisper-large-v3-turbo-Q5_K_M.gguf",
       "bytes": 619628128,
       "sha256": "977b5db4e004349dffd1ab9caa10ba5aaba3fc3edd3ba72cadb84328a3203e36",
-      "license": "Apache 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "license": "MIT",
+      "licenseUrl": "https://opensource.org/license/mit",
       "attribution": "OpenAI (Whisper), quantização de handy-computer",
       "languages": [
         "af",
@@ -273,7 +273,7 @@
       "sha256": "007a59761e9258779f189df396b50d12b83bb5b79e66df4b955c230d2f2a0a59",
       "license": "CC-BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "attribution": "NVIDIA (Parakeet TDT v3), ajuste e quantização de handy-computer",
+      "attribution": "NVIDIA (Parakeet TDT v3), ajuste da Moondream, quantização de handy-computer",
       "languages": [
         "en",
         "de",

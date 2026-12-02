@@ -55,6 +55,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [LoRA mesclado num modelo QAT perde o ajuste em Q4_0](docs/learning/gotcha-lora-mesclado-em-modelo-qat.md) — o arredondamento devolve os pesos à grade; o `mescla_q4_0.py` grava o ajuste no Q4_0 oficial com arredondamento estocástico; o Ollama 0.40 recusa ADAPTER.
 - [Os dados de treino precisam do tamanho e do equilíbrio do uso real](docs/learning/gotcha-equilibrio-dos-dados-de-treino.md) — fala de 36 palavras contra 9 nos casos, sinal mais assunto que comando; a validação não acusa. Rode o `equilibrio.py`.
 - [O moc perde a classe com aspa ímpar numa string crua](docs/learning/gotcha-moc-perde-a-classe-com-aspa-impar.md) — `.moc` vazio sem erro, "undefined reference to vtable" no linker; corpos fora da classe.
+- [A licença se confere no modelo original](docs/learning/gotcha-licenca-se-confere-no-modelo-original.md) — o Whisper Turbo é MIT; a conversão dizia apache-2.0 e o surr copiou até a 0.5.
 
 ## Decisões de arquitetura
 
