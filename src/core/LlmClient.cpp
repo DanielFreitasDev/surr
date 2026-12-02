@@ -49,6 +49,21 @@ void mergeInto(QJsonObject &target, const QByteArray &json)
         target.insert(it.key(), it.value());
     }
 }
+
+/// O Ollama de 0.11.5 a 0.12.3 (agosto e setembro de 2025) já lê o
+/// `reasoning_effort`, mas repassa o "none" como texto, e a validação só
+/// aceita "high", "medium" e "low": HTTP 400 com `invalid think value:
+/// "none" (must be "high", "medium", "low", true, or false)`, em qualquer
+/// modelo. Da 0.12.4 em diante, "none" vira `false` e desliga o raciocínio.
+/// Fonte do Ollama (`openai/openai.go` e `api/types.go` nas tags v0.11.4,
+/// v0.11.5, v0.12.3 e v0.12.4) e o binário da 0.12.3, em 2026-12-01
+/// (ACHADOS §19). Quem ficou numa dessas versões recebe o mesmo pedido sem o
+/// campo, como até a 0.4: o pós-processamento continua igual ao de antes.
+bool refusedReasoningField(int status, const QByteArray &reply, const QJsonObject &body)
+{
+    return status == 400 && body.contains(QStringLiteral("reasoning_effort"))
+        && (reply.contains("think value") || reply.contains("reasoning_effort"));
+}
 } // namespace
 
 namespace LlmProfiles {
@@ -88,10 +103,34 @@ const QList<LlmProfile> &all()
 
         LlmProfile ollama = local("ollama", "Ollama (local)", "http://localhost:11434/v1");
         ollama.sendDummyKey = true;
+        // Raciocínio desligado e temperatura 0, medidos com o surr em
+        // 2026-12-01 (53 casos do Ditado natural, RTX 3060; ACHADOS §19):
+        //  - Boa parte dos modelos pequenos de 2026 pensa por padrão
+        //    (qwen3.5, gemma4:12b, granite4.2, nemotron-3-nano, mimo-v2.6,
+        //    ornith-1.5): de 1,4 a 60 s a cada ditado, ou o raciocínio
+        //    gastava o limite e a resposta vinha vazia. Com "none", de 0,2 a
+        //    0,9 s, no Ollama 0.33.2 e no 0.40.19. Nos que não pensam
+        //    (gemma4:e4b, nemotron-3.5-bolt, ministral-3), nada muda.
+        //    "think": false é ignorado pela API compatível. O qwen3 de 2025
+        //    segue pensando, mas fecha o raciocínio com </think> no texto,
+        //    que o stripReasoning remove: tão lento quanto antes, nunca pior.
+        //    O Ollama de 0.11.5 a 0.12.3 recusa o "none" (ver
+        //    refusedReasoningField).
+        //  - Sem temperatura no pedido, o Ollama usa 1,0 (até a 0.40.13) ou
+        //    a de fábrica do modelo: no qwen3.5, 1,0 com penalidade de
+        //    presença 1,5, que empurra o modelo a trocar palavras. Com 0 e
+        //    sem penalidade, o qwen3.5:4b foi de 43 a 48 casos certos e o
+        //    qwen3.5:9b de 46 a 48; nenhum modelo piorou além da variação
+        //    entre repetições.
+        ollama.extraBodyJson = R"({"reasoning_effort":"none","temperature":0,"presence_penalty":0})";
         l << ollama;
         l << local("lmstudio", "LM Studio (local)", "http://localhost:1234/v1");
         LlmProfile llamacpp = local("llamacpp", "llama.cpp (local)", "http://localhost:8080/v1");
-        llamacpp.extraBodyJson = R"({"chat_template_kwargs":{"enable_thinking":false}})";
+        // Temperatura 0 pelo mesmo motivo do Ollama: no llama-server b12909,
+        // com os mesmos arquivos, o qwen3.5:4b foi de 44 a 48 casos certos e
+        // o ornith-1.5:9b de 50 a 51; o gemma4:12b ficou em 52 (ACHADOS §19).
+        // O enable_thinking=false desligou o raciocínio dos três.
+        llamacpp.extraBodyJson = R"({"chat_template_kwargs":{"enable_thinking":false},"temperature":0,"presence_penalty":0})";
         l << llamacpp;
         l << local("vllm", "vLLM (local)", "http://localhost:8000/v1");
         LlmProfile jan = local("jan", "Jan (local)", "http://127.0.0.1:1337/v1");
@@ -296,17 +335,23 @@ void LlmClient::complete(const LlmRequest &request, std::function<void(const Llm
     d->done = std::move(done);
     d->abortCode.clear();
     d->clock.start();
-    QNetworkAccessManager *nam = isLoopback(url) ? d->direct : d->nam;
+    post(req, body, anthropic, request.timeoutMs);
+}
+
+void LlmClient::post(const QNetworkRequest &req, const QJsonObject &body, bool anthropic, int budgetMs)
+{
+    QNetworkAccessManager *nam = isLoopback(req.url()) ? d->direct : d->nam;
     QNetworkReply *reply = nam->post(req, QJsonDocument(body).toJson(QJsonDocument::Compact));
     d->reply = reply;
     d->connect->start(d->connectTimeoutMs);
-    d->total->start(qMax(1000, request.timeoutMs));
+    // O prazo é do ditado inteiro: uma repetição só tem o que sobrou dele.
+    d->total->start(qMax(1000, budgetMs - int(d->clock.elapsed())));
     // O prazo de conexão vale até o pedido sair inteiro. Até os cabeçalhos
     // da resposta seria errado: modelo que pensa antes de responder (qwen3 no
     // Ollama) só manda cabeçalho no fim, e estourava os 10 s (medido).
     QObject::connect(reply, &QNetworkReply::requestSent, this, [this] { d->connect->stop(); });
     QObject::connect(reply, &QNetworkReply::metaDataChanged, this, [this] { d->connect->stop(); });
-    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, anthropic] {
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, anthropic, req, body, budgetMs] {
         reply->deleteLater();
         if (d->reply != reply) {
             return;
@@ -338,6 +383,14 @@ void LlmClient::complete(const LlmRequest &request, std::function<void(const Llm
             r.code = QStringLiteral("network");
             r.detail = reply->errorString();
             finish(r);
+            return;
+        }
+        // Uma vez só: o corpo da repetição já não tem o campo.
+        if (refusedReasoningField(status, data, body)) {
+            qCInfo(SURR_NET) << "o servidor recusou o reasoning_effort (HTTP 400); o pedido sai de novo sem ele";
+            QJsonObject plain = body;
+            plain.remove(QStringLiteral("reasoning_effort"));
+            post(req, plain, anthropic, budgetMs);
             return;
         }
         if (status == 401 || status == 403) {

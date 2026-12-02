@@ -7,7 +7,9 @@
 
 #include <functional>
 
+class QJsonObject;
 class QNetworkAccessManager;
+class QNetworkRequest;
 
 namespace surr {
 
@@ -80,7 +82,10 @@ struct LlmResult {
  *  - Anthropic: `x-api-key`, `anthropic-version: 2026-10-21`, `system`,
  *    `messages`, `output_config.effort` baixo; nunca `temperature`, `top_p`,
  *    `top_k`, `thinking` nem *prefill*; só os blocos de texto são lidos;
- *    `stop_reason` de recusa ou de limite vira falha controlada.
+ *    `stop_reason` de recusa ou de limite vira falha controlada;
+ *  - servidor que recusa o `reasoning_effort` com HTTP 400 (Ollama de 0.11.5
+ *    a 0.12.3) recebe o mesmo pedido mais uma vez, sem o campo, dentro do
+ *    mesmo prazo.
  */
 class LlmClient : public QObject
 {
@@ -111,6 +116,10 @@ public:
     static int maxOutputTokens(const QString &transcript);
 
 private:
+    /// Manda o corpo pronto e lê a resposta; `budgetMs` é o prazo do pedido
+    /// inteiro, contado desde o `complete`.
+    void post(const QNetworkRequest &req, const QJsonObject &body, bool anthropic, int budgetMs);
+
     struct Private;
     Private *d;
 };
