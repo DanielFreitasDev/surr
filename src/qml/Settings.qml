@@ -484,6 +484,31 @@ Item {
                 opacity: 1 - Math.min(1, scrolled / (Kirigami.Units.gridUnit * 14)) * 0.8
             }
 
+            // O brilho atrás do ícone do cabeçalho da página. Dentro dela, o
+            // círculo era cortado pela borda de cima (logo abaixo da faixa de
+            // título) e pela da esquerda: uma reta no meio do fundo, que
+            // continua por trás das duas (revisão "olho fresco" da 0.6; degrau
+            // de 13 níveis no escuro). Aqui, atrás da página e fora do recorte
+            // dela, ele se apaga inteiro. Acompanha a entrada da página e a
+            // rolagem, e some logo que o cabeçalho começa a subir, para não
+            // sobrar sobre a faixa de título; à esquerda, para na barra lateral.
+            Item {
+                anchors.fill: parent
+                clip: true
+                Glow {
+                    readonly property SurrPage page: pageLoader.item as SurrPage
+                    visible: page !== null && page.glowSize > 0
+                    width: page ? page.glowSize : 0
+                    height: width
+                    x: pageLoader.x + (page ? page.glowCenter.x : 0) - width / 2
+                    y: pageLoader.y + pageShift.y + (page ? page.glowCenter.y : 0) - height / 2
+                    opacity: pageLoader.opacity
+                             * (1 - Math.min(1, (page ? page.scrollY : 0) / (Kirigami.Units.gridUnit * 2)))
+                    tint: root.currentHue[1]
+                    strength: root.dark ? 0.5 : 0.32
+                }
+            }
+
             // Faixa de título: arrasta a janela, clique duplo maximiza, e os
             // botões de janela ficam no canto. A página começa embaixo dela,
             // então nada rola por trás dos botões.

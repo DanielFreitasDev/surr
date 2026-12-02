@@ -29,6 +29,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import QtTest
+import org.kde.kirigami as Kirigami
 import "../../src/qml/components"
 import "../../src/qml/components/Brand.js" as Brand
 import "../../src/qml/capsules/CapsuleTokens.js" as CapsuleTokens
@@ -207,6 +208,26 @@ Item {
             compare(stepper.value, 50, "a roda não mexeu no número")
             compare(stepper.modified, 0)
             verify(flick.contentY > 0, "a página rolou: " + flick.contentY)
+        }
+
+        function test_brilhoDoCabecalhoSegueOIcone() {
+            // O Settings.qml desenha o brilho atrás da página, fora do recorte
+            // dela, no centro do ícone do cabeçalho: a página diz onde ele
+            // está, já com a rolagem, e o diâmetro (zero sem ícone).
+            compare(longPage.glowSize, 0, "sem ícone, sem brilho")
+            longPage.iconName = "input-keyboard-symbolic"
+            longPage.flickable.contentY = 0
+            waitForRendering(longPage)
+            const icone = Math.round(Kirigami.Units.gridUnit * 3)
+            fuzzyCompare(longPage.glowSize, icone * 2.4, 0.01)
+            fuzzyCompare(longPage.glowCenter.x, Math.round(Kirigami.Units.gridUnit * 1.6) + icone / 2, 1)
+            fuzzyCompare(longPage.glowCenter.y, Math.round(Kirigami.Units.gridUnit * 0.5) + icone / 2, 1)
+            const parado = longPage.glowCenter.y
+            longPage.flickable.contentY = 40
+            fuzzyCompare(longPage.glowCenter.y, parado - 40, 0.01)
+            longPage.flickable.contentY = 0
+            longPage.iconName = ""
+            compare(longPage.glowSize, 0)
         }
 
         function test_numeroSoAvisaMudancaDoUsuario() {

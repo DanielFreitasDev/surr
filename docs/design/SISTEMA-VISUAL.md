@@ -92,6 +92,16 @@ o quadrado do cabeçalho é enfeite (o título ao lado diz a página), o glifo �
 uma forma cheia que lê pela silhueta, e as duas alternativas que subiam o
 contraste puxavam o âmbar para o marrom (`build-design/f5/pares/`).
 
+O **brilho atrás do quadrado** (o `Glow`, 2,4 vezes o lado do quadrado) mora
+na janela, atrás da página e fora do recorte dela, com a aurora: dentro da
+página, a borda de cima (logo abaixo da faixa de título) cortava o círculo
+numa reta, num fundo que continua por trás das duas (degrau de 10,6 níveis
+no escuro e 14,7 no claro; agora 1,6 e 2,0). A página informa o centro e o
+diâmetro; o brilho acompanha a entrada e a rolagem e some nos primeiros
+36 px de rolagem. As alternativas que cabiam dentro da página mudavam o
+desenho: menor, ele vira um contorno fino; descido, uma sombra colorida
+(`build-design/f7/brilho/`).
+
 **Ícone de linha** (`RowText`, o ícone pequeno num quadradinho tingido): a
 cor é a da página com a luminosidade movida até o piso
 `Brand.rowIconContrast`, **3:1 no claro e 4,5:1 no escuro**, no mesmo matiz
