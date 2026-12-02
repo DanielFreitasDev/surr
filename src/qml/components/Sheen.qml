@@ -9,6 +9,9 @@ import "Brand.js" as Brand
  * (a mesma regra da cápsula Clássica). No claro ele não existe: a sombra já
  * conta a altura.
  *
+ * A borda de luz dos quadrados de cor (marca, ícone de página) é o mesmo
+ * desenho, nos dois temas: `light: Brand.markSheen` e `visible: true`.
+ *
  * Desenhado com Shape, e não com borda de Rectangle, para acompanhar a curva
  * do canto e sair igual por software.
  */
@@ -22,6 +25,8 @@ Shape {
     property real inset: 1
     /// Até onde a luz desce, em px.
     property real fade: 24
+    /// A cor da luz no topo.
+    property color light: Brand.sheen(true)
 
     anchors.fill: parent
     visible: dark
@@ -35,7 +40,7 @@ Shape {
             y1: sheen.inset
             x2: 0
             y2: sheen.inset + sheen.fade
-            GradientStop { position: 0; color: Brand.sheen(true) }
+            GradientStop { position: 0; color: sheen.light }
             GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
         }
         PathRectangle {

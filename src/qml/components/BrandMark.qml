@@ -6,7 +6,7 @@ import "Brand.js" as Brand
 /*
  * A marca: o microfone do ícone do app (data/icons/br.com.cepify.Surr.svg)
  * em branco, num quadrado arredondado com o gradiente violeta do banner, borda
- * de luz e um brilho atrás. Desenhado com Shapes a partir do mesmo SVG, para
+ * de luz (de cima, por dentro: Sheen) e um brilho atrás. Desenhado com Shapes a partir do mesmo SVG, para
  * não depender do ícone instalado no tema.
  */
 Item {
@@ -28,14 +28,19 @@ Item {
     }
 
     Rectangle {
+        id: square
         anchors.fill: parent
         radius: Math.round(mark.size * 0.28)
         gradient: Gradient {
             GradientStop { position: 0; color: Brand.violetSoft }
             GradientStop { position: 1; color: Brand.violetDeep }
         }
-        border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.25)
+        Sheen {
+            visible: true
+            radius: square.radius
+            fade: square.height / 2
+            light: Brand.markSheen
+        }
     }
 
     // O microfone, nas coordenadas 48×48 do SVG do ícone, escalado.

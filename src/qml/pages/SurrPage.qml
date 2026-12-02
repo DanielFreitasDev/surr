@@ -140,14 +140,21 @@ QQC2.ScrollView {
                         strength: page.dark ? 0.5 : 0.32
                     }
                     Rectangle {
+                        id: iconSquare
                         anchors.fill: parent
                         radius: Math.round(width * 0.3)
                         gradient: Gradient {
                             GradientStop { position: 0; color: page.hue[0] }
                             GradientStop { position: 1; color: page.hue[1] }
                         }
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.28)
+                        // Borda de luz de cima, por dentro (a de fora, branca
+                        // translúcida, virava um anel acinzentado no escuro).
+                        Sheen {
+                            visible: true
+                            radius: iconSquare.radius
+                            fade: iconSquare.height / 2
+                            light: Brand.markSheen
+                        }
                         PageGlyph {
                             anchors.centerIn: parent
                             implicitWidth: Kirigami.Units.iconSizes.smallMedium
