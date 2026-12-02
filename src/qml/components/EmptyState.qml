@@ -54,7 +54,7 @@ ColumnLayout {
                 implicitWidth: Kirigami.Units.iconSizes.medium
                 implicitHeight: Kirigami.Units.iconSizes.medium
                 source: empty.iconName
-                color: "#ffffff"
+                color: Brand.onAccent
                 isMask: true
             }
         }

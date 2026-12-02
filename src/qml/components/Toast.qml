@@ -84,7 +84,7 @@ Item {
                 implicitWidth: Math.round(Kirigami.Units.iconSizes.small * 0.8)
                 implicitHeight: implicitWidth
                 source: "data-information"
-                color: "#ffffff"
+                color: Brand.onAccent
                 isMask: true
             }
         }

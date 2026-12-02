@@ -94,7 +94,7 @@ SurrPage {
                     implicitWidth: Kirigami.Units.iconSizes.smallMedium
                     implicitHeight: Kirigami.Units.iconSizes.smallMedium
                     source: page.chosenUrl !== "" ? "document-open-symbolic" : "cloud-upload-symbolic"
-                    color: "#ffffff"
+                    color: Brand.onAccent
                     isMask: true
                 }
                 transform: Translate {

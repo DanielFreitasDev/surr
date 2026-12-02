@@ -197,6 +197,52 @@ function shadowShape(level, layer) {
 /// A linha de luz no topo de uma superfície elevada, no escuro (no claro,
 /// a sombra já conta a altura).
 function sheen(d) { return d ? alpha("#ffffff", 0.07) : alpha("#ffffff", 0) }
+// ---- Peças de controle -------------------------------------------------------
+/// O trilho vazio da barra de progresso e do deslizante.
+function track(d) { return d ? "#2e2c44" : "#e2dfee" }
+/// A bolinha do interruptor e do deslizante, e a sombra curta dela.
+var knob = "#ffffff"
+var knobShadow = alpha("#140a33", 0.35)
+/// O brilho que corre na barra de progresso.
+var shimmer = alpha("#ffffff", 0.5)
+/// A camada de estado do botão cheio (o hover clareia, o aperto escurece) e
+/// o fio de luz no topo dele.
+var fillHover = alpha("#ffffff", 0.12)
+var fillPressed = alpha("#000000", 0.14)
+var fillSheen = alpha("#ffffff", 0.28)
+/// O botão de fechar a janela, sob o mouse e apertado.
+function closeFill(down) { return down ? "#c42b3c" : "#e0455a" }
+/// O quadrado de ícone apagado (modelo ainda não baixado): o par do gradiente.
+function mutedHue(d) { return d ? ["#3a3852", "#2a2840"] : ["#e4e1ef", "#d2cee3"] }
+/// A tecla desenhada do atalho: a base (a espessura), a face (de cima para
+/// baixo) e a borda.
+function keycapBase(d) { return d ? "#07060f" : "#c4bfda" }
+function keycapFace(d) { return d ? ["#38355a", "#29273f"] : ["#ffffff", "#f0eef8"] }
+function keycapBorder(d) { return d ? alpha("#ffffff", 0.16) : alpha("#1b1640", 0.14) }
+/// O contorno da amostra de cor, que aparece sobre qualquer cor de amostra.
+function swatchRing(d) { return alpha(d ? "#ffffff" : "#1b1640", 0.16) }
+/// O reflexo da amostra "Automática".
+var swatchGleam = alpha("#ffffff", 0.55)
+/// O arco-íris da amostra "Personalizada" (qualquer cor), em volta do disco.
+var rainbow = ["#ff5f6d", "#ffc857", "#4cd964", "#1fd1c1", "#4f8cff", "#b57cff", "#ff5f6d"]
+/// O pegador do seletor de cor: anel branco e um fio escuro por fora, que
+/// aparecem sobre qualquer cor do plano.
+var handleRing = "#ffffff"
+var handleRingOuter = alpha("#000000", 0.35)
+
+// ---- A cena da prévia da cápsula ----------------------------------------------
+/// O papel de parede do palco e das miniaturas da galeria: o mesmo do
+/// laboratório (tools/capsulas), para a prévia e a prova verem a mesma cena.
+function wallpaper(light) {
+    return light ? { from: "#dfe6f3", to: "#f6efe7", blobA: "#9b8cff", blobB: "#5fe0cf", strength: 0.38 }
+                 : { from: "#241b3a", to: "#0f1d33", blobA: "#7c5cff", blobB: "#1fd1c1", strength: 0.42 }
+}
+/// O painel de mentira embaixo do palco: o vidro, os "aplicativos" (cores
+/// do Breeze) e o relógio.
+function stagePanel(light) { return light ? alpha("#ffffff", 0.62) : alpha("#0a0a17", 0.62) }
+var stageApps = ["#7c5cff", "#3daee9", "#f67400", "#27ae60", "#da4453"]
+function stageInk(light) { return light ? "#3a3650" : "#d9d5ea" }
+
 /// A borda de luz de um quadrado de cor (a marca, o ícone de cada página, o
 /// estado vazio), nos dois temas: luz de cima, 1 px por dentro da borda, que
 /// se apaga até a metade. Mais forte que o sheen porque fica sobre cor

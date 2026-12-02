@@ -34,7 +34,7 @@ T.Slider {
         Rectangle {
             anchors.fill: parent
             radius: height / 2
-            color: control.dark ? "#2e2c44" : "#e2dfee"
+            color: Brand.track(control.dark)
         }
         Rectangle {
             width: control.visualPosition * parent.width
@@ -58,7 +58,7 @@ T.Slider {
         width: knobSize
         height: knobSize
         radius: knobSize / 2
-        color: "#ffffff"
+        color: Brand.knob
         border.width: 2
         border.color: Brand.accentFill(control.dark)
         shadow.size: 8

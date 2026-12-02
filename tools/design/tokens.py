@@ -7,9 +7,10 @@ uso: python3 -I tools/design/tokens.py [--brand src/qml/components/Brand.js]
 
 O Brand.js define cada cor com tema como `function nome(d) { return d ? A : B }`,
 em que A é a do escuro e B a do claro, e A/B são "#rrggbb" ou
-alpha("#rrggbb", opacidade). Este script entende só essa forma (é a do
-arquivo) e sai 1 se aparecer outra que ele não saiba ler, para nada passar
-sem ser medido.
+alpha("#rrggbb", opacidade). Um par de gradiente vem como lista dos dois
+lados (`d ? ["#a", "#b"] : ["#c", "#d"]`) e vira os tokens `nome[0]` e
+`nome[1]`. Este script entende só essas formas (são as do arquivo) e sai 1
+se aparecer outra que ele não saiba ler, para nada passar sem ser medido.
 
 Sem opção, imprime a matriz de contraste com o veredito de cada par:
   texto comum ≥ 4,5:1 · texto grande e componentes ≥ 3:1 (WCAG 2.2, 1.4.3 e 1.4.11).
@@ -28,6 +29,8 @@ FUNC = re.compile(r"function\s+(\w+)\s*\(\s*d\s*\)\s*\{\s*return\s+d\s*\?\s*(.+?
 ALPHA = re.compile(r'alpha\(\s*"(#[0-9a-fA-F]{6})"\s*,\s*([0-9.]+)\s*\)')
 HEX = re.compile(r'"(#[0-9a-fA-F]{6})"')
 VAR = re.compile(r'^var\s+(\w+)\s*=\s*"(#[0-9a-fA-F]{6})"', re.M)
+LIST = re.compile(r"\[(.*)\]")
+ITEM = re.compile(r'alpha\([^)]*\)|"#[0-9a-fA-F]{6}"')
 
 
 def value(expr):
@@ -41,10 +44,27 @@ def value(expr):
     return None
 
 
+def items(expr):
+    """Os valores de uma lista `[A, B]`, ou None se não for lista legível."""
+    m = LIST.fullmatch(expr)
+    if not m:
+        return None
+    found = ITEM.findall(m.group(1))
+    if ITEM.sub("", m.group(1)).replace(",", "").strip():
+        return None
+    out = [value(f) for f in found]
+    return None if not out or None in out else out
+
+
 def load(path):
     text = open(path, encoding="utf-8").read()
     tokens, unknown = {}, []
     for m in FUNC.finditer(text):
+        dark_list, light_list = items(m.group(2)), items(m.group(3))
+        if dark_list is not None and light_list is not None and len(dark_list) == len(light_list):
+            for i, (dk, lt) in enumerate(zip(dark_list, light_list)):
+                tokens[f"{m.group(1)}[{i}]"] = {"escuro": dk, "claro": lt}
+            continue
         dark, light = value(m.group(2)), value(m.group(3))
         if dark is None or light is None:
             unknown.append(m.group(0))
@@ -80,6 +100,10 @@ PARES = [
     ("fieldBorderHover", "inset", 4.0, "borda de campo sob o mouse: um degrau acima do repouso"),
     ("accentFill", "card", 3.0, "botão principal (componente)"),
     ("borderStrong", "card", 1.0, "borda decorativa (sem mínimo)"),
+    ("text", "keycapFace[0]", 4.5, "rótulo da tecla do atalho"),
+    ("text", "keycapFace[1]", 4.5, "rótulo da tecla do atalho"),
+    ("text2", "mutedHue[0]", 3.0, "ícone do modelo não baixado (componente)"),
+    ("text2", "mutedHue[1]", 3.0, "ícone do modelo não baixado (componente)"),
 ]
 
 

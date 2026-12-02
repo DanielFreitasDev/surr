@@ -20,7 +20,7 @@ T.ProgressBar {
 
     background: Rectangle {
         radius: height / 2
-        color: control.dark ? "#2e2c44" : "#e2dfee"
+        color: Brand.track(control.dark)
     }
 
     contentItem: Item {
@@ -45,9 +45,9 @@ T.ProgressBar {
                 height: parent.height
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0) }
-                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.5) }
-                    GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+                    GradientStop { position: 0; color: Qt.alpha(Brand.shimmer, 0) }
+                    GradientStop { position: 0.5; color: Brand.shimmer }
+                    GradientStop { position: 1; color: Qt.alpha(Brand.shimmer, 0) }
                 }
                 XAnimator on x {
                     running: control.visible && fill.width > shine.width && Kirigami.Units.longDuration > 1

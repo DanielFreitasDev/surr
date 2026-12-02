@@ -90,18 +90,18 @@ Item {
     }
 
     Wallpaper {
-        from: "#241b3a"
-        to: "#0f1d33"
-        blobA: "#7c5cff"
-        blobB: "#1fd1c1"
-        strength: 0.42
+        from: Brand.wallpaper(false).from
+        to: Brand.wallpaper(false).to
+        blobA: Brand.wallpaper(false).blobA
+        blobB: Brand.wallpaper(false).blobB
+        strength: Brand.wallpaper(false).strength
     }
     Wallpaper {
-        from: "#dfe6f3"
-        to: "#f6efe7"
-        blobA: "#9b8cff"
-        blobB: "#5fe0cf"
-        strength: 0.38
+        from: Brand.wallpaper(true).from
+        to: Brand.wallpaper(true).to
+        blobA: Brand.wallpaper(true).blobA
+        blobB: Brand.wallpaper(true).blobB
+        strength: Brand.wallpaper(true).strength
         opacity: stage.lightWallpaper ? 1 : 0
         visible: opacity > 0
         Behavior on opacity {
@@ -119,7 +119,7 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeColor: "transparent"
-            fillColor: stage.lightWallpaper ? Qt.rgba(1, 1, 1, 0.62) : Qt.rgba(0.04, 0.04, 0.09, 0.62)
+            fillColor: Brand.stagePanel(stage.lightWallpaper)
             PathRectangle {
                 width: panel.width
                 height: panel.height
@@ -133,7 +133,7 @@ Item {
             anchors.leftMargin: Kirigami.Units.largeSpacing
             spacing: Math.round(Kirigami.Units.smallSpacing * 1.5)
             Repeater {
-                model: ["#7c5cff", "#3daee9", "#f67400", "#27ae60", "#da4453"]
+                model: Brand.stageApps
                 delegate: Rectangle {
                     required property string modelData
                     width: Math.round(stage.panelHeight * 0.55)
@@ -148,7 +148,7 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: Kirigami.Units.largeSpacing
             text: "16:59"
-            color: stage.lightWallpaper ? "#3a3650" : "#d9d5ea"
+            color: Brand.stageInk(stage.lightWallpaper)
             font.pixelSize: Math.round(stage.panelHeight * 0.42)
             font.features: { "tnum": 1 }
         }

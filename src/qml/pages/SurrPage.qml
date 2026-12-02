@@ -160,7 +160,7 @@ QQC2.ScrollView {
                             implicitWidth: Kirigami.Units.iconSizes.smallMedium
                             implicitHeight: Kirigami.Units.iconSizes.smallMedium
                             name: page.iconName
-                            color: "#ffffff"
+                            color: Brand.onAccent
                         }
                     }
                 }

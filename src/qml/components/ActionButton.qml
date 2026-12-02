@@ -137,7 +137,7 @@ T.Button {
             anchors.fill: parent
             radius: Brand.radiusControl
             color: {
-                if (control.filled) return control.down ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.12)
+                if (control.filled) return control.down ? Brand.fillPressed : Brand.fillHover
                 if (control.tone === "danger" || control.tone === "dangerQuiet") return Brand.dangerSoft(control.dark)
                 return control.down ? Brand.pressed(control.dark) : Brand.hover(control.dark)
             }
@@ -152,7 +152,7 @@ T.Button {
             x: Brand.radiusControl
             width: parent.width - Brand.radiusControl * 2
             height: 1
-            color: Qt.rgba(1, 1, 1, 0.28)
+            color: Brand.fillSheen
         }
         FocusRing {
             visible: control.visualFocus

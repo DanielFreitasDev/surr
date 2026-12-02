@@ -38,7 +38,7 @@ SurrPage {
     /// A última cor montada no seletor: voltar a "Outra cor…" depois de
     /// experimentar uma pronta devolve a que o usuário montou. Só o seletor e
     /// uma cor livre vinda de fora (Cancelar) mudam isto — nunca as prontas.
-    property string lastCustom: "#7c5cff"
+    property string lastCustom: Brand.violet
     /// O seletor livre está aberto. É estado da página, não conta feita sobre
     /// a cor: arrastando, a cor pode coincidir com uma pronta, e o seletor não
     /// pode sumir debaixo do mouse.

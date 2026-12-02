@@ -44,7 +44,7 @@ T.AbstractButton {
                     implicitWidth: Kirigami.Units.iconSizes.small
                     implicitHeight: Kirigami.Units.iconSizes.small
                     source: control.iconName
-                    color: "#ffffff"
+                    color: Brand.onAccent
                     isMask: true
                 }
             }
@@ -66,7 +66,7 @@ T.AbstractButton {
                     implicitWidth: Math.round(parent.width * 0.7)
                     implicitHeight: implicitWidth
                     source: "object-select-symbolic"
-                    color: "#ffffff"
+                    color: Brand.onAccent
                     isMask: true
                 }
                 scale: control.selected ? 1 : 0.9

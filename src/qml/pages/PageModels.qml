@@ -113,15 +113,15 @@ SurrPage {
                         implicitHeight: implicitWidth
                         radius: Brand.radiusControl
                         gradient: Gradient {
-                            GradientStop { position: 0; color: entry.modelState === "ready" ? Brand.hue(1)[0] : page.dark ? "#3a3852" : "#e4e1ef" }
-                            GradientStop { position: 1; color: entry.modelState === "ready" ? Brand.hue(1)[1] : page.dark ? "#2a2840" : "#d2cee3" }
+                            GradientStop { position: 0; color: entry.modelState === "ready" ? Brand.hue(1)[0] : Brand.mutedHue(page.dark)[0] }
+                            GradientStop { position: 1; color: entry.modelState === "ready" ? Brand.hue(1)[1] : Brand.mutedHue(page.dark)[1] }
                         }
                         Kirigami.Icon {
                             anchors.centerIn: parent
                             implicitWidth: Kirigami.Units.iconSizes.small
                             implicitHeight: Kirigami.Units.iconSizes.small
                             source: "drive-harddisk-symbolic"
-                            color: entry.modelState === "ready" ? "#ffffff" : Brand.text2(page.dark)
+                            color: entry.modelState === "ready" ? Brand.onAccent : Brand.text2(page.dark)
                             isMask: true
                         }
                     }
