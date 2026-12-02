@@ -12,8 +12,11 @@
  * não resolveria) — e escopo dinâmico quebraria o componente fora da janela,
  * como no teste do GrowingTextArea.
  *
- * Contrastes (WCAG 2.2) medidos contra o cartão: texto ≥ 14:1, texto
- * secundário ≥ 6,5:1, acento ≥ 5,8:1 nos dois temas.
+ * Contrastes (WCAG 2.2) medidos por tools/design/tokens.py em toda superfície
+ * onde o par aparece: texto ≥ 4,5:1 (inclusive o terciário), componentes e
+ * bordas de campo ≥ 3:1, texto sobre preenchimento ≥ 4,5:1. Valores
+ * derivados em OKLCH (mesmo matiz, só a luminosidade ajustada) e gravados em
+ * hex; o porquê de cada escolha está em docs/design/SISTEMA-VISUAL.md.
  */
 
 // ---- Marca ---------------------------------------------------------------
@@ -23,19 +26,24 @@ var violetDeep = "#5a3df0"
 var orchid = "#b57cff"
 var teal = "#1fd1c1"
 
-// Um par de cores (claro → escuro do gradiente) por página, na ordem da lista
-// lateral. Todas saem do espectro do banner; nenhuma página repete a vizinha.
+// Um par de cores (claro → escuro do gradiente) por página, pelo índice na
+// lista lateral (Settings.qml). Todas saem do espectro do banner; nenhuma
+// página repete a vizinha. Desde a 0.4 a Cápsula ocupa o índice 3, e a
+// lista tem 11 páginas para 10 pares: o Aplicativo (10) volta ao violeta da
+// marca, que é a cor do próprio surr (decisão registrada no plano do refino
+// visual). Alguns lugares usam um par fixo, pelo índice: o Ditado usa o 4 e
+// o 2; a Transcrição, o 0, o 5 e o 1; o erro do Histórico, o 2; Modelos, o 1.
 var hues = [
-    ["#a48bff", "#5a3df0"], // Transcrição — violeta
-    ["#3fd8c8", "#0e8f9e"], // Modelos locais — turquesa
-    ["#ff8a96", "#e0405a"], // Ditado — coral
-    ["#ffc56b", "#e8840c"], // Vocabulário — âmbar
-    ["#e08bff", "#9437e6"], // Pós-processamento — orquídea
-    ["#7cc4ff", "#2f6ff0"], // Histórico — azul
-    ["#5eead4", "#7c5cff"], // Arquivo — turquesa → violeta
-    ["#ff9ec4", "#d6407e"], // Áudio — rosa
-    ["#8ee6a8", "#1f9e74"], // Colagem — verde
-    ["#c4b5fd", "#6d5bd0"]  // Aplicativo — lavanda
+    ["#a48bff", "#5a3df0"], // 0 Transcrição — violeta
+    ["#3fd8c8", "#0e8f9e"], // 1 Modelos locais — turquesa
+    ["#ff8a96", "#e0405a"], // 2 Ditado — coral
+    ["#ffc56b", "#e8840c"], // 3 Cápsula — âmbar
+    ["#e08bff", "#9437e6"], // 4 Vocabulário — orquídea
+    ["#7cc4ff", "#2f6ff0"], // 5 Pós-processamento — azul
+    ["#5eead4", "#7c5cff"], // 6 Histórico — turquesa → violeta
+    ["#ff9ec4", "#d6407e"], // 7 Arquivo — rosa
+    ["#8ee6a8", "#1f9e74"], // 8 Áudio — verde
+    ["#c4b5fd", "#6d5bd0"]  // 9 Colagem — lavanda (10 Aplicativo volta ao 0)
 ]
 
 function hue(index) {
@@ -80,8 +88,10 @@ function inset(d) { return d ? "#131222" : "#f3f2f9" }
 function raised(d) { return d ? "#2a2840" : "#ffffff" }
 function border(d) { return d ? alpha("#ffffff", 0.09) : alpha("#1b1640", 0.09) }
 function borderStrong(d) { return d ? alpha("#ffffff", 0.18) : alpha("#1b1640", 0.20) }
-/// Borda de campo: precisa de 3:1 contra o fundo (WCAG 1.4.11).
-function fieldBorder(d) { return d ? alpha("#ffffff", 0.22) : alpha("#1b1640", 0.28) }
+/// Borda de campo e contorno de componente (campo, rádio, interruptor
+/// desligado): 3:1 contra o cartão e contra o inset (WCAG 1.4.11). Medido:
+/// escuro 3,16:1 e 3,15:1; claro 3,35:1 e 3,27:1 (antes 2,0:1 e 1,8:1).
+function fieldBorder(d) { return d ? alpha("#ffffff", 0.35) : alpha("#1b1640", 0.50) }
 function divider(d) { return d ? alpha("#ffffff", 0.07) : alpha("#1b1640", 0.07) }
 function hover(d) { return d ? alpha("#ffffff", 0.06) : alpha("#1b1640", 0.05) }
 function pressed(d) { return d ? alpha("#ffffff", 0.10) : alpha("#1b1640", 0.09) }
@@ -92,12 +102,17 @@ function scrim(d) { return d ? alpha("#05040c", 0.62) : alpha("#1b1640", 0.30) }
 // ---- Texto ----------------------------------------------------------------
 function text(d) { return d ? "#f1effa" : "#1b1830" }
 function text2(d) { return d ? "#aaa5c3" : "#5c5873" }
-/// Só para texto que não precisa ser lido: dica de campo vazio, desabilitado.
-function text3(d) { return d ? "#7a7592" : "#8b879f" }
+/// O terceiro degrau: títulos de seção da barra lateral, dica de campo vazio,
+/// ícones de apoio. É texto que se lê, então também tem 4,5:1 em toda
+/// superfície (pior caso: escuro 4,9:1 no cartão; claro 4,55:1 na barra
+/// lateral). Antes ficava entre 2,96:1 e 4,42:1.
+function text3(d) { return d ? "#8a85a0" : "#6b697e" }
 
 // ---- Acento e estados -------------------------------------------------------
 function accent(d) { return d ? "#a48bff" : "#5b3df0" }
-function accentFill(d) { return d ? "#7c5cff" : "#6246ea" }
+/// Preenchimento do botão principal: o texto branco por cima pede 4,5:1
+/// (escuro 4,71:1; antes #7c5cff, 4,35:1).
+function accentFill(d) { return d ? "#7656f8" : "#6246ea" }
 function accentSoft(d) { return d ? alpha("#7c5cff", 0.20) : alpha("#6246ea", 0.10) }
 function accentGlow(d) { return d ? alpha("#7c5cff", 0.45) : alpha("#6246ea", 0.30) }
 var onAccent = "#ffffff"
@@ -107,8 +122,14 @@ function successSoft(d) { return d ? alpha("#3fd8c8", 0.14) : alpha("#0b7a6f", 0
 function warning(d) { return d ? "#ffc857" : "#8a5a00" }
 function warningSoft(d) { return d ? alpha("#ffc857", 0.14) : alpha("#c98a00", 0.12) }
 function danger(d) { return d ? "#ff7a88" : "#c0283c" }
-function dangerFill(d) { return d ? "#e5485c" : "#d4364a" }
+/// Preenchimento do botão de perigo: branco por cima a 4,74:1 no escuro
+/// (antes #e5485c, 3,88:1).
+function dangerFill(d) { return d ? "#d4364d" : "#d4364a" }
 function dangerSoft(d) { return d ? alpha("#ff6b7a", 0.14) : alpha("#d4364a", 0.09) }
+
+/// Trabalhando (a cápsula transcrevendo ou carregando): o azul da família do
+/// Histórico. 7,0:1 no cartão escuro, 5,7:1 no claro.
+function info(d) { return d ? "#60aaf3" : "#2663c9" }
 
 /// Cor e fundo de um tom nomeado (chips, avisos, botões).
 function tone(name, d) {
@@ -117,6 +138,7 @@ function tone(name, d) {
     case "warning": return warning(d)
     case "danger": return danger(d)
     case "accent": return accent(d)
+    case "info": return info(d)
     default: return text2(d)
     }
 }
@@ -129,6 +151,56 @@ function toneSoft(name, d) {
     default: return hover(d)
     }
 }
+
+// ---- Elevação ---------------------------------------------------------------
+// Uma luz só, de cima: toda sombra cai para baixo, nunca para o lado. Cada
+// degrau tem duas camadas, a de contato (curta, colada, mais escura) e a
+// ambiente (larga, suave), na cor do texto (violeta quase preto), nunca
+// cinza. No escuro a sombra quase não se vê: o degrau sobe também pela cor da
+// superfície e por uma linha de luz no topo (sheen). Desenho: Elevation.qml.
+//   flat     — nada; separa-se pela borda (linhas, campos, chips)
+//   card     — cartões das páginas
+//   floating — barra de ações, menus, dicas, avisos
+//   overlay  — diálogos
+//   window   — a sombra da própria janela, desenhada pelo KWin
+//              (SettingsWindow.cpp lê os mesmos números)
+// [y, tamanho] da camada de contato e da ambiente; alfa claro e escuro.
+var elevations = {
+    flat: null,
+    card: { contact: [1, 3], ambient: [4, 14], alpha: [0.07, 0.05], alphaDark: [0.34, 0.22] },
+    floating: { contact: [2, 6], ambient: [8, 24], alpha: [0.10, 0.09], alphaDark: [0.40, 0.30] },
+    overlay: { contact: [4, 10], ambient: [16, 40], alpha: [0.14, 0.12], alphaDark: [0.48, 0.38] },
+    window: { contact: [2, 8], ambient: [10, 30], alpha: [0.16, 0.12], alphaDark: [0.50, 0.40] }
+}
+/// A cor da sombra (com alfa) do degrau, camada "contact" ou "ambient".
+function shadowTint(level, layer, d) {
+    var e = elevations[level]
+    if (!e) {
+        return "transparent"
+    }
+    var a = (d ? e.alphaDark : e.alpha)[layer === "contact" ? 0 : 1]
+    return d ? alpha("#05040c", a) : alpha("#2a2060", a)
+}
+/// [y, tamanho] da camada do degrau.
+function shadowShape(level, layer) {
+    var e = elevations[level]
+    return e ? (layer === "contact" ? e.contact : e.ambient) : [0, 0]
+}
+/// A linha de luz no topo de uma superfície elevada, no escuro (no claro,
+/// a sombra já conta a altura).
+function sheen(d) { return d ? alpha("#ffffff", 0.07) : alpha("#ffffff", 0) }
+
+// ---- Movimento ----------------------------------------------------------------
+// Uma tabela só, em múltiplos das unidades do Kirigami (que seguem a
+// velocidade de animação escolhida no Plasma; zero desliga tudo):
+//   micro    — hover, pressionado, foco: Kirigami.Units.shortDuration
+//   state    — trocas de estado, cor, borda: Kirigami.Units.longDuration
+//   move     — algo que se desloca ou muda de tamanho: longDuration × 1,5
+//   ambient  — troca de papel de parede, mudança de página: longDuration × 2
+// Saída de tela e entrada usam Easing.OutCubic; só o que "pousa" (selo,
+// marcação) usa Easing.OutBack.
+var motionMove = 1.5
+var motionAmbient = 2
 
 // ---- Medidas ---------------------------------------------------------------
 // Em múltiplos do gridUnit do Kirigami (que segue a fonte do sistema), para
