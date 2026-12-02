@@ -70,6 +70,8 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - Medir um LLM do pós-processamento pelo caminho do surr (53 casos do Ditado
   natural, o método da tabela do README; verificado em 2026-12-01):
   `build-dev/bin/surr-probe-llm --provider ollama --model <modelo> --eval tools/eval/ditado.json --mostrar --esfriar --timeout 30`.
+  A campanha inteira (proxy, rodadas, ditado longo, nuvem), com scripts e
+  dados brutos: `tools/bancada-llm/README.md`; a máquina, na ACHADOS §20.
   Trocou a sugestão? `modelHint` do perfil, README e
   `docs/learning/performance-llm-local-no-pos-processamento.md` mudam juntos.
 - Nunca use `pgrep -f`/`pkill -f`: casam o próprio shell e o matam. Use

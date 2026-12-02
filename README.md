@@ -518,7 +518,12 @@ modelo e use **Testar**. A página mostra a mesma sugestão.
   sem pós-processamento. Deixe o modelo carregado. E evite o `qwen3.5` pelo
   Ollama no processador: ele relê parte da instrução a cada ditado (10 s).
 - **llama.cpp** direto (`llama-server`, provedor **llama.cpp (local)**): a
-  mesma qualidade e, no processador, ~20% menos tempo.
+  mesma qualidade e, no processador, ~20% menos tempo. Com placa de vídeo, o
+  Ollama empata no gemma4:12b e cuida dos modelos sozinho: fique nele.
+- **Contra a nuvem** (02/12/2026): o Claude Haiku 5.5 acertou 53 de 53, em
+  0,6 s, e refinou 5 minutos de fala em 6 s. O `gemma4:12b-it-qat` fica a um
+  caso e ~0,2 s dele, sem custo por uso e sem o texto sair do computador. Só
+  o ditado longo pesa: ~28 s.
 - Numa placa de 12 GB, o `gemma4:12b-it-qat` e a transcrição local (Whisper
   Turbo) cabem juntos: pico de 10 GB.
 
@@ -536,6 +541,9 @@ sudo systemctl restart ollama
 
 Os 21 modelos, a CPU, o llama.cpp e o método:
 [`docs/learning/performance-llm-local-no-pos-processamento.md`](docs/learning/performance-llm-local-no-pos-processamento.md).
+Os scripts e os dados brutos de cada caso estão em
+[`tools/bancada-llm/`](tools/bancada-llm/README.md). A máquina usada, peça
+por peça, está na [§20 dos achados](docs/ACHADOS-DO-AMBIENTE.md).
 
 ---
 
