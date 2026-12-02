@@ -217,6 +217,10 @@ var typeTitle = 1.9
 var tabular = { "tnum": 1 }
 
 // ---- Peças de controle -------------------------------------------------------
+/// O contraste mínimo do ícone de linha sobre o quadradinho tingido dele
+/// (RowText): o de componente no claro, mais alto no escuro, em que a razão
+/// do WCAG 2 superestima a cor escura sobre fundo escuro.
+var rowIconContrast = { light: 3.0, dark: 4.5 }
 /// O trilho vazio da barra de progresso e do deslizante.
 function track(d) { return d ? "#2e2c44" : "#e2dfee" }
 /// A bolinha do interruptor e do deslizante, e a sombra curta dela.
