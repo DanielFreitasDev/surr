@@ -331,7 +331,13 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationName(QStringLiteral("Surr"));
     QApplication app(argc, argv);
     QApplication::setDesktopFileName(QStringLiteral(SURR_APP_ID));
-    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("audio-input-microphone")));
+    // O ícone das janelas é o do aplicativo, o mesmo do menu: o Qt o manda ao
+    // KWin (xdg-toplevel-icon), que o mostra na barra de tarefas e no Alt+Tab.
+    // Era o audio-input-microphone do Breeze, que a 32 px é um microfone de
+    // estúdio colorido, outro desenho (medido no KWin aninhado em 2026-12-02).
+    // Sem o ícone instalado (build de desenvolvimento), fica o do Breeze.
+    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral(SURR_APP_ID),
+                                                 QIcon::fromTheme(QStringLiteral("audio-input-microphone"))));
     // Fechar a janela de configurações não pode encerrar o processo daemon.
     QApplication::setQuitOnLastWindowClosed(false);
 
