@@ -69,7 +69,7 @@ RowLayout {
         QQC2.Label {
             Layout.fillWidth: true
             visible: text !== ""
-            text: rowText.description
+            text: Brand.typeset(rowText.description)
             color: Brand.text2(rowText.dark)
             font.pointSize: Kirigami.Theme.smallFont.pointSize
             wrapMode: Text.Wrap

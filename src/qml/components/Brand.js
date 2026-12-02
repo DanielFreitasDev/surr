@@ -219,6 +219,28 @@ var typeTitle = 1.9
 /// tela (progresso, volume, passo, relógio) não fazer o texto dançar.
 var tabular = { "tnum": 1 }
 
+/*
+ * Quebra de linha à moda da tipografia, para frase que quebra (subtítulo da
+ * página, descrição de linha e de cartão): a última palavra nunca fica
+ * sozinha na última linha, e a palavra de uma letra (o, a, e, é) não termina
+ * a linha, vai junto da seguinte. Só troca espaços por espaços inseparáveis
+ * (U+00A0); o texto e a largura são os mesmos. Na 0.6, "lugar." ficava
+ * sozinho no subtítulo da Cápsula a 980×700, "coloridas." na galeria, e
+ * "Escolha o" terminava a linha a 760×520 (revisão "olho fresco").
+ */
+function typeset(text) {
+    var words = String(text).split(" ")
+    if (words.length < 2) {
+        return text
+    }
+    var out = words[0]
+    for (var i = 1; i < words.length; ++i) {
+        var keep = i === words.length - 1 || words[i - 1].length === 1
+        out += (keep ? "\u00a0" : " ") + words[i]
+    }
+    return out
+}
+
 // ---- Peças de controle -------------------------------------------------------
 /// O contraste mínimo do ícone de linha sobre o quadradinho tingido dele
 /// (RowText): o de componente no claro, mais alto no escuro, em que a razão

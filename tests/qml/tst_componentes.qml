@@ -210,6 +210,18 @@ Item {
             verify(flick.contentY > 0, "a página rolou: " + flick.contentY)
         }
 
+        function test_quebraSemPalavraSozinha() {
+            // A última palavra vai junto da penúltima, e a palavra de uma
+            // letra junto da seguinte: só espaços viram inseparáveis.
+            const nb = " "
+            compare(Brand.typeset("Escolha o estilo, a cor, o tema, o tamanho e o lugar."),
+                    "Escolha o" + nb + "estilo, a" + nb + "cor, o" + nb + "tema, o" + nb + "tamanho e" + nb + "o" + nb + "lugar.")
+            compare(Brand.typeset("Partida"), "Partida")
+            compare(Brand.typeset(""), "")
+            const frase = "O aviso que aparece na tela enquanto você dita."
+            compare(Brand.typeset(frase).replace(/ /g, " "), frase)
+        }
+
         function test_brilhoDoCabecalhoSegueOIcone() {
             // O Settings.qml desenha o brilho atrás da página, fora do recorte
             // dela, no centro do ícone do cabeçalho: a página diz onde ele
