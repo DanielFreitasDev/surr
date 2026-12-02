@@ -665,7 +665,12 @@ Item {
                 anchors.bottomMargin: Kirigami.Units.largeSpacing * 1.5
                 implicitHeight: barRow.implicitHeight + Kirigami.Units.largeSpacing * 2
                 radius: Brand.radiusCard + 2
-                color: Qt.alpha(Brand.raised(root.dark), root.softwareRendering ? 0.95 : (root.dark ? 0.72 : 0.68))
+                // Vidro quase opaco no claro: a 0,68, o palco escuro da galeria
+                // passava por baixo e a barra ficava cinza e manchada (fundo de
+                // 183 a 242 de luminância, 60 níveis de variação, na página
+                // Cápsula a 980×700; revisão "olho fresco" da 0.6). A 0,92, de
+                // 237 a 252. No escuro, o que passa por baixo é escuro também.
+                color: Qt.alpha(Brand.raised(root.dark), root.softwareRendering ? 0.95 : (root.dark ? 0.72 : 0.92))
                 border.width: 1
                 border.color: backend.dirty ? Qt.alpha(Brand.accent(root.dark), 0.45) : Brand.border(root.dark)
                 // Degrau "floating" da escala de elevação: a barra flutua sobre
