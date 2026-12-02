@@ -159,6 +159,26 @@ sleep 2.4; $KN_CAPTURA saida/aurora.png      # a tela inteira, em PNG
   (`kdeglobals` com o esquema de cor e `QT_QPA_PLATFORMTHEME=kde`, como faz o
   `surr-snapshot`); sem isso, sai sem ícones e com fontes desencontradas.
 
+## janela-kwin.sh — a janela de Configurações no compositor
+
+Roteiro para o `kwin-aninhado.sh`: abre a janela de um build num tema, sobre um
+papel de parede, e salva a tela. É a foto que mostra a sombra da janela
+(KWindowShadow) e o desfoque da barra lateral.
+
+```sh
+tools/design/kwin-aninhado.sh --tamanho 1400x900 -- tools/design/janela-kwin.sh \
+    saida/claro.png claro [--binario build-dev/bin/surr] [--pagina historico] \
+    [--papel escuro] [--trocar-tema saida/trocado.png]
+```
+
+- A janela fala com um barramento D-Bus só dela, sem ativação de serviços:
+  KWallet, portal e daemon falham na hora (o aviso do KWallet aparece na foto).
+- `--trocar-tema` troca o esquema de cores ao vivo como o painel do Plasma
+  (`kdeglobals` + `KGlobalSettings.notifyChange(0, 0)`) e tira a segunda foto.
+- Com 1400 × 900 a janela (980 × 700) fica em (210, 100). Para medir a sombra,
+  capture também o papel sem janela e compare pixel a pixel (queda de L em
+  OKLab); a referência de peso é uma janela comum do Breeze no mesmo KWin.
+
 ## O que medir em cada captura (seção 4 do pedido)
 
 1. O que salta primeiro é o que mais importa? (lente de 25 %)
