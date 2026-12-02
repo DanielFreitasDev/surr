@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
@@ -193,12 +192,16 @@ SurrPage {
                 padding: Kirigami.Units.smallSpacing
                 leftPadding: Math.round(Kirigami.Units.gridUnit * 0.7)
                 rightPadding: leftPadding
-                contentItem: QQC2.Label {
+                // O T.AbstractButton não tira tamanho do conteúdo (isso é do
+                // estilo): sem estas duas linhas, cada chip tinha 0 × 0 e a
+                // fileira inteira sumia entre o palco e "Estilo".
+                implicitWidth: implicitContentWidth + leftPadding + rightPadding
+                implicitHeight: implicitContentHeight + topPadding + bottomPadding
+                contentItem: ToggleLabel {
                     text: chip.text
                     color: chip.on ? Brand.accent(page.dark) : Brand.text2(page.dark)
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    font.bold: chip.on
-                    horizontalAlignment: Text.AlignHCenter
+                    pointSize: Kirigami.Theme.smallFont.pointSize
+                    strong: chip.on
                 }
                 background: Rectangle {
                     radius: height / 2
