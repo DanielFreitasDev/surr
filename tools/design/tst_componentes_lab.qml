@@ -113,6 +113,14 @@ Item {
             confirmTone: "danger"
         }
     }
+    Component {
+        id: cDialogFill
+        // O de verdade do Histórico: o tom padrão, o vermelho cheio.
+        ConfirmDialog {
+            title: "Apagar este registro?"
+            message: "O texto e a gravação saem do disco. Não dá para desfazer."
+        }
+    }
     Component { id: cPicker; ColorPicker { value: "#7c5cff" } }
     Component { id: cKeys; KeyCombo { shortcut: "Ctrl+Alt+Space" } }
     Component { id: cKeycap; Keycap { text: "Pause" } }
@@ -188,6 +196,7 @@ Item {
             { id: "faixa-neutra", c: cBannerGhost, st: "r" },
             { id: "aviso", c: cToast, st: "a" },
             { id: "dialogo", c: cDialog, st: "a" },
+            { id: "dialogo-apagar", c: cDialogFill, st: "a" },
             { id: "seletor-de-cor", c: cPicker, st: "r" },
             { id: "atalho", c: cKeys, st: "r" },
             { id: "tecla", c: cKeycap, st: "r" },
@@ -259,7 +268,16 @@ Item {
                     place(obj)
                     wait(50)
                     enterState(obj, spec, code)
-                    // Os Behaviors de cor e de sombra levam até ~250 ms.
+                    // Diálogo e lista: a foto só depois de a entrada terminar
+                    // (opened). No Xvfb, os 400 ms fixos às vezes pegavam o
+                    // diálogo ainda crescendo e meio transparente, e duas fotos
+                    // da mesma versão diferiam em 67 % dos pixels.
+                    const popup = code === "a" ? (spec.id === "lista" ? obj.popup : (obj.opened !== undefined ? obj : null)) : null
+                    if (popup) {
+                        tryCompare(popup, "opened", true, 5000)
+                    }
+                    // Os Behaviors de cor e de sombra (e o escurecido do fundo)
+                    // levam até ~250 ms.
                     wait(400)
                     const target = lab.Window.contentItem ? lab.Window.contentItem : lab
                     grabImage(target).save(spec.id + "-" + names[code] + "-tema-" + (dark ? "escuro" : "claro") + ".png")
