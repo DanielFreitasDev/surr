@@ -75,9 +75,9 @@ uma medida. Coluna **F** = fase que resolve.
 | A04 | Palco da Cápsula | `scale: min(1, …)` fracionário quando o palco estreita | idem A03 | 3 |
 | A05 | Texto da miniatura e dos tamanhos P/G | texto com subpixel **escalado** depois de desenhado (`transform: Scale`, `Loader.scale`): o subpixel só é certo em 1:1, escalado vira halo colorido e borrão | "3.2 s" da miniatura |R−B| até 136 | 3 |
 | A06 | Texto da janela | subpixel do sistema (rgb) em 1:1: é o mesmo de todo app do KDE nesta tela; só incomoda nas imagens do README, vistas em outras telas | `historico.png` |R−B| até 151, 78 % dos pixels | 6 |
-| A07 | Mínima (transcrevendo, erro) | a pílula fica do tamanho de um círculo e o texto sai dela, solto no papel de parede | `aud/caps-suspeitas.png` | 4 |
-| A08 | Ilha (erro) | o texto passa da borda direita do corpo e o selo fica fora pela esquerda | `aud/caps-suspeitas.png` | 4 |
-| A09 | Onda e Espectro (transcrevendo, erro, aviso) | a linha corre até encostar no texto; no erro, o texto cola no selo | `aud/caps-suspeitas.png` | 4 |
+| ~~A07~~ | Mínima (transcrevendo, erro) | **descartado:** a pílula menor que o texto era o instantâneo capturando 350 ms depois da troca, no meio da animação de largura; no laboratório (650 ms) cabe certo | `aud/caps-suspeitas.png` × `aud/lab-minima-ilha.png` | 3 (espera maior no `surr-snapshot`) |
+| ~~A08~~ | Ilha (erro) | **descartado:** idem (mola da largura) | idem | 3 |
+| ~~A09~~ | Onda e Espectro | **descartado:** idem; assentados, linha e selo têm folga | `aud/lab-onda-espectro.png` | 3 |
 | A10 | Cores de estado da cápsula | conjunto próprio (#e05252, #4caf72, #c9a227, #9b7fd4, #5a9fd4) sem parentesco com os da janela | `CapsuleView.qml` | 3 |
 | A11 | `text3` (títulos da barra lateral, placeholders) | abaixo de 4,5:1 nos dois temas | 2,96–4,42:1 (`tokens.py`) | 3 |
 | A12 | Botão principal e de perigo (escuro) | branco sobre o preenchimento abaixo de 4,5:1 | 4,35:1 e 3,88:1 | 3 |
@@ -87,6 +87,8 @@ uma medida. Coluna **F** = fase que resolve.
 | A16 | Sombras | seis receitas soltas; a da janela (KWin) é preto puro; nenhuma em duas camadas | `SettingsWindow.cpp`, `grep shadow.` | 3/5 |
 | A17 | Chips "Fixar uma fase" (Ciclo, Gravando…) | não aparecem: `T.AbstractButton` sem `implicitWidth` dá 0×0 | `antes/janela/*/04-capsula-*`: faixa vazia entre o palco e "Estilo" | 5 |
 | A18 | Arquivo, "Transcrever" desligado | apagado no claro, quase ativo no escuro: o mesmo estado com pesos diferentes | `aud/paginas-*.png` | 5 |
+| A20 | Marca e ícone do cabeçalho de cada página | borda branca translúcida em volta do quadrado colorido: na borda, o branco se mistura ao fundo e forma um anel acinzentado ("anel sujo" da §6) | `aud/marca-x1-x2.png` | 5 |
+| A21 | Histórico | "Apagar" em vermelho em todo cartão compete com o texto ditado na lente de 25 % | `aud/lentes.png` | 5 |
 | A19 | Valores soltos | 69 cores literais fora do `Brand.js` (componentes e páginas); `ToggleTrack` com cores próprias | `grep` | 3/5 |
 
 (Os achados continuam a ser acrescentados conforme a matriz é olhada; cada um
@@ -114,8 +116,8 @@ bloqueado, com motivo no diário.
   (`build-design/aud/mesa-antes-classica.png`).
 
 ### F2 — Auditoria
-- [ ] F2.1 Achados da §4 completos, cada um com imagem e medida.
-- [ ] F2.2 Nota curta ao Daniel (achados e plano), sem esperar resposta.
+- [x] F2.1 Achados da §4 completos, cada um com imagem e medida.
+- [x] F2.2 Nota curta ao Daniel (achados e plano), sem esperar resposta.
 
 ### F3 — Fundação
 - [ ] F3.1 Tokens no `Brand.js` (contraste ≥ 4,5:1 texto, ≥ 3:1 componentes,
