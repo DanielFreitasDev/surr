@@ -383,7 +383,10 @@ c_binario_sobe() {
 # 13. catalogo — todo modelo do catálogo embutido tem endereço HTTPS num host
 #     permitido, revisão fixa (commit de 40 hex), tamanho e SHA-256 de 64 hex.
 #     É o que impede o surr de baixar algo que muda por baixo ou de um host
-#     qualquer. Lido do JSON do repositório, sem rede.
+#     qualquer. Lido do JSON do repositório, sem rede. Desde a 0.6 vale também
+#     para os modelos de pós-processamento, que ainda precisam de um nome que
+#     o Ollama aceite e de uma receita só com palavras simples (ela vai
+#     inteira para o /api/create).
 # ---------------------------------------------------------------------------
 c_catalogo() {
     command -v python3 >/dev/null || { echo "python3 não encontrado"; return 1; }
@@ -401,7 +404,18 @@ if len(set(ids)) != len(ids):
     erros.append("id repetido")
 if sum(1 for m in modelos if m.get("default")) != 1:
     erros.append("precisa de exatamente um modelo padrão")
-for m in modelos:
+pos = doc.get("postProcessModels", [])
+pids = [m.get("id") for m in pos]
+if len(set(pids)) != len(pids):
+    erros.append("id repetido nos modelos de pós-processamento")
+for m in pos:
+    q = m.get("id", "?")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*(:[a-z0-9][a-z0-9._-]*)?", m.get("ollamaName", "")):
+        erros.append("%s: nome no Ollama inválido" % q)
+    receita = m.get("ollama", {})
+    if not all(re.fullmatch(r"[a-z0-9._-]*", receita.get(k, "")) for k in ("renderer", "parser")):
+        erros.append("%s: renderer ou parser inválido" % q)
+for m in modelos + pos:
     q = m.get("id", "?")
     url = "https://huggingface.co/%s/resolve/%s/%s" % (m.get("repository"), m.get("revision"), m.get("file"))
     u = urlparse(url)

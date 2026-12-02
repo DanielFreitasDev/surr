@@ -106,6 +106,11 @@ ecm_add_test(LlmClientTest.cpp
     TEST_NAME llmclient
     LINK_LIBRARIES surr_core Qt6::Test)
 
+# 0.6: o botão que baixa o modelo do surr e o instala no Ollama.
+ecm_add_test(LlmModelInstallerTest.cpp
+    TEST_NAME llmmodelinstaller
+    LINK_LIBRARIES surr_core Qt6::Test)
+
 # 0.2: transcrição de arquivo — o núcleo (sem áudio) e o rótulo "media"
 # (arquivos de verdade em cada formato, gerados pelo ffmpeg).
 ecm_add_test(FileChunksTest.cpp

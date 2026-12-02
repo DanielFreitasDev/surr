@@ -548,5 +548,29 @@
         "motor": "whisper.cpp (sem quantizar)"
       }
     }
+  ],
+  "postProcessModels": [
+    {
+      "id": "surr-ditado-e2b",
+      "name": "surr-ditado (Gemma 4 E2B ajustado para o surr)",
+      "description": "Treinado para o pós-processamento do surr, com os prompts de fábrica (o Ditado natural e os outros). Acerta 52 de 53 casos, como o gemma4:12b, e ocupa 1,6 GiB da placa de vídeo, ou 3,5 GiB de RAM só no processador (cerca de 1 s por ditado).",
+      "ollamaName": "surr-ditado:e2b",
+      "repository": "Daniel178452/surr-ditado-e2b",
+      "revision": "b56f36e80e36a4cdfdb58fffad32274ecb6a26d7",
+      "file": "surr-ditado-e2b-Q4_0.gguf",
+      "bytes": 3349516256,
+      "sha256": "134fe5657b4c749bb9c5084bf4af46535c970de82ea8339145a8e3d6f5efaf92",
+      "license": "Apache 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "attribution": "Google (Gemma 4 E2B), ajuste fino para o surr",
+      "ollama": {
+        "renderer": "gemma4",
+        "parser": "gemma4",
+        "parameters": {
+          "temperature": 0,
+          "num_ctx": 8192
+        }
+      }
+    }
   ]
 }

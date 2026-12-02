@@ -7,6 +7,7 @@
 #include "DictationStateMachine.h"
 #include "EisInjector.h"
 #include "EnginePaths.h"
+#include "LlmModelInstaller.h"
 #include "LocalProvider.h"
 #include "ModelCatalog.h"
 #include "ModelDownloader.h"
@@ -44,6 +45,7 @@
 #include <QNetworkAccessManager>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QTimer>
 
 namespace surr {
@@ -84,6 +86,7 @@ struct ApplicationController::Private {
     VadAnalyzer *vad = nullptr;
     ModelStore *models = nullptr;
     ModelDownloader *downloader = nullptr;
+    LlmModelInstaller *llmInstaller = nullptr;
     /// Do ciclo em curso: a fala medida pelo VAD (−1 = não medida) e o
     /// recorte gerado, que é apagado no fim do ciclo.
     qint64 speechMs = -1;
@@ -195,6 +198,13 @@ bool ApplicationController::start()
     d->downloader = new ModelDownloader(d->nam, this);
     d->downloader->setAllowedHosts(d->models->catalog().allowedHosts());
     d->models->refresh();
+    // 0.6: o modelo de pós-processamento do surr vai para o Ollama. Um
+    // downloader próprio, para ele nunca entrar no ModelStore dos modelos de
+    // voz; o arquivo fica no cache só até o Ollama guardar a cópia dele.
+    d->llmInstaller = new LlmModelInstaller(d->nam, this);
+    d->llmInstaller->setAllowedHosts(d->models->catalog().allowedHosts());
+    d->llmInstaller->setCacheDirectory(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
+                                       + QStringLiteral("/surr/llm"));
 
     // Histórico: um erro aqui nunca derruba o ditado — sem banco, o ciclo
     // segue igual ao da 0.1.0 (áudio apagado depois do envio).
@@ -752,6 +762,27 @@ void ApplicationController::wireModels()
                                     true);
                 }
             });
+
+    connect(d->llmInstaller, &LlmModelInstaller::progress, this,
+            [this](const QString &id, qint64 done, qint64 total) { Q_EMIT postProcessModelProgress(id, done, total); });
+    connect(d->llmInstaller, &LlmModelInstaller::failed, this, [](const QString &id, const QString &code) {
+        qCWarning(SURR_APP) << "a instalação do modelo de pós-processamento" << id << "falhou:" << code;
+    });
+    connect(d->llmInstaller, &LlmModelInstaller::stateChanged, this,
+            [this](const QString &id, const QString &state, const QString &message) {
+                Q_EMIT postProcessModelStateChanged(id, state, message);
+                // São minutos de download, e a janela pode ter sido fechada:
+                // o aviso diz o fim, como o do download de um modelo de voz.
+                if (state == QLatin1String("done")) {
+                    qCInfo(SURR_APP) << "modelo de pós-processamento" << id << "instalado no Ollama";
+                    d->tray->notify(QStringLiteral("Surr"),
+                                    QStringLiteral("O modelo do surr foi instalado no Ollama. Escolha-o em "
+                                                   "Configurações → Pós-processamento."),
+                                    false);
+                } else if (state == QLatin1String("failed")) {
+                    d->tray->notify(QStringLiteral("Surr"), message, true);
+                }
+            });
 }
 
 PostProcessConfig ApplicationController::postProcessConfig() const
@@ -1060,6 +1091,28 @@ QString ApplicationController::modelStates() const
     }
     for (const QString &c : d->models->customModels()) {
         o.insert(c, QStringLiteral("ready"));
+    }
+    return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact));
+}
+
+void ApplicationController::installPostProcessModel(const QString &id, const QString &ollamaUrl)
+{
+    const PostProcessModelEntry *e = d->models->catalog().findPostProcessModel(id);
+    if (!e) {
+        return;
+    }
+    qCInfo(SURR_APP) << "instalando o modelo de pós-processamento" << id;
+    d->llmInstaller->start(*e, ollamaUrl);
+}
+
+void ApplicationController::cancelPostProcessModel(const QString &id) { d->llmInstaller->cancel(id); }
+
+QString ApplicationController::postProcessModelStates() const
+{
+    QJsonObject o;
+    for (const PostProcessModelEntry &e : d->models->catalog().postProcessModels()) {
+        o.insert(e.id, QJsonObject{{QStringLiteral("state"), d->llmInstaller->state(e.id)},
+                                   {QStringLiteral("message"), d->llmInstaller->message(e.id)}});
     }
     return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact));
 }

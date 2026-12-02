@@ -34,6 +34,36 @@ struct ModelEntry {
 };
 
 /**
+ * Um modelo de pós-processamento que o surr instala no Ollama (0.6).
+ *
+ * O arquivo segue as regras dos modelos de voz (repositório, revisão fixa,
+ * tamanho e SHA-256); a receita vai para o `/api/create` do Ollama. A receita
+ * é parte do modelo: o ajuste fino do surr-ditado foi medido com o formato de
+ * chat do Gemma 4 (`renderer`/`parser` gemma4), temperatura 0 e contexto de
+ * 8192, e o `ollama pull hf.co/…` entrega outro formato
+ * (docs/plano/0.6-DOWNLOADS.md, D2).
+ */
+struct PostProcessModelEntry {
+    QString id;          ///< identificador estável (`surr-ditado-e2b`)
+    QString name;
+    QString description;
+    QString ollamaName;  ///< o nome criado no Ollama (`surr-ditado:e2b`)
+    QString repository;
+    QString revision;
+    QString file;
+    qint64 bytes = 0;
+    QString sha256;
+    QString license;
+    QString licenseUrl;
+    QString attribution;
+    QString renderer;       ///< formato de chat do Ollama; vazio = o do arquivo
+    QString parser;
+    QJsonObject parameters; ///< `temperature`, `num_ctx`…
+
+    QUrl url() const;
+};
+
+/**
  * Catálogo de modelos, embutido como recurso do aplicativo.
  *
  * Nenhum endereço vem de fora em tempo de execução: o catálogo é revisado no
@@ -52,6 +82,8 @@ public:
     const QList<ModelEntry> &models() const { return m_models; }
     const ModelEntry *find(const QString &id) const;
     const ModelEntry *defaultModel() const;
+    const QList<PostProcessModelEntry> &postProcessModels() const { return m_postProcess; }
+    const PostProcessModelEntry *findPostProcessModel(const QString &id) const;
     QStringList allowedHosts() const { return m_hosts; }
     QString benchNote() const { return m_benchNote; }
 
@@ -65,6 +97,7 @@ public:
 
 private:
     QList<ModelEntry> m_models;
+    QList<PostProcessModelEntry> m_postProcess;
     QStringList m_hosts;
     QString m_benchNote;
 };

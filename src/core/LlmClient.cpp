@@ -126,11 +126,20 @@ const QList<LlmProfile> &all()
         // Os melhores de 21 modelos locais medidos com o surr em 2026-12-01
         // (ACHADOS §19): na RTX 3060, o gemma4:12b acertou 52 de 53 casos
         // em 0,9 s (7,6 GiB de vídeo); no Ryzen 5 4600G, o nemotron-3.5-bolt
-        // acertou 49 em 2,4 s por ditado (8,1 GiB de RAM). Só texto na tela:
-        // nunca vira padrão, porque modelos mudam.
+        // acertou 49 em 2,4 s por ditado (8,1 GiB de RAM). Em 2026-12-02
+        // (ACHADOS §21), o Gemma 4 E2B ajustado para o surr acertou 52 em
+        // 0,17 s na placa (1,6 GiB de vídeo) e em 1,0 s só no processador
+        // (3,5 GiB de RAM), e 45 de 50 no teste cego, como o gemma4:12b;
+        // nos outros prompts de fábrica, 26 de 26, também como ele. Melhor
+        // que o nemotron em acerto, tempo e memória. Com um prompt escrito
+        // pelo usuário, não foi medido: os dois gerais seguem na sugestão.
+        // Desde a 0.6 o E2B se instala pelo botão da página. Só texto na
+        // tela: nunca vira padrão, porque modelos mudam.
         ollama.modelHint = QStringLiteral(
-            "Sugestão medida com o surr: gemma4:12b-it-qat com placa de vídeo de 10 GB ou mais; "
-            "nemotron-3.5-bolt:e4b com placa menor ou só o processador. Baixe com ollama pull.");
+            "Sugestão medida com o surr: o surr-ditado:e2b, treinado com os prompts de fábrica do surr, na "
+            "placa de vídeo ou só no processador (instale no botão abaixo). Modelos gerais, também medidos: "
+            "gemma4:12b-it-qat com placa de vídeo de 10 GB ou mais; nemotron-3.5-bolt:e4b com placa menor ou "
+            "só o processador (baixe com ollama pull).");
         l << ollama;
         l << local("lmstudio", "LM Studio (local)", "http://localhost:1234/v1");
         LlmProfile llamacpp = local("llamacpp", "llama.cpp (local)", "http://localhost:8080/v1");

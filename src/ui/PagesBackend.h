@@ -178,6 +178,9 @@ class PostProcessBackend : public QObject
     Q_PROPERTY(QVariantMap testResult READ testResult NOTIFY testChanged)
     Q_PROPERTY(bool testing READ testing NOTIFY testChanged)
     Q_PROPERTY(int keysRevision READ keysRevision NOTIFY keysChanged)
+    /// 0.6: os modelos treinados para o surr (catálogo), com o estado da
+    /// instalação no Ollama, que acontece no daemon.
+    Q_PROPERTY(QVariantList surrModels READ surrModels NOTIFY surrModelsChanged)
 public:
     PostProcessBackend(SettingsBackend *settings, Settings *store, SecretStore *secrets, QNetworkAccessManager *nam,
                        QObject *parent = nullptr);
@@ -203,12 +206,26 @@ public:
     Q_INVOKABLE void resetPrompt(const QString &id);
     Q_INVOKABLE void test(const QString &text);
 
+    QVariantList surrModels() const;
+    /// Pede ao daemon que baixe o modelo e o instale no Ollama do rascunho.
+    Q_INVOKABLE void installSurrModel(const QString &id);
+    Q_INVOKABLE void cancelSurrModel(const QString &id);
+    /// Pergunta ao Ollama do rascunho quais modelos ele já tem.
+    Q_INVOKABLE void refreshSurrModels();
+
 Q_SIGNALS:
+    void surrModelsChanged();
+    /// A instalação pedida terminou: a página escolhe o modelo no campo.
+    void surrModelInstalled(const QString &ollamaName);
     void promptsChanged();
     void modelsChanged();
     void testChanged();
     void keysChanged();
     void notice(const QString &message);
+
+private Q_SLOTS:
+    void onSurrModelState(const QString &id, const QString &state, const QString &message);
+    void onSurrModelProgress(const QString &id, qlonglong done, qlonglong total);
 
 private:
     struct Private;
