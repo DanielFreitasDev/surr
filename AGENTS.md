@@ -27,7 +27,7 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   binários e publicação estão em [docs/EMPACOTAMENTO.md](docs/EMPACOTAMENTO.md).
 - Juiz do "pronto": `./verificar.sh > "$XDG_RUNTIME_DIR/verificar.txt" 2>&1; rc=$?`.
   **Nunca canalize** o script: no zsh o `PIPESTATUS` não existe e o veredito some.
-  São 20 checks, ~5 min do zero (verificado em 2026-12-01). Check novo se prova
+  São 23 checks, ~7 min do zero (verificado em 2026-12-02). Check novo se prova
   vermelho com `tools/plano/vermelhos.sh` (árvore de trabalho temporária).
 - Instantâneos da janela e da cápsula, sem tela, em XDG isolado e sem D-Bus:
   `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--paginas a,b] [--exemplos] [--capsula] [--tema-capsula claro] [--estilos a,b] [--sem-aviso] [--atalho Pause] [--segurar MS]`

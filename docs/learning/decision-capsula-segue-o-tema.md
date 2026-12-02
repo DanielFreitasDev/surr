@@ -4,6 +4,7 @@ description: chave Capsule/theme (auto, light, dark; padrão auto), relida a cad
 type: project
 category: decision
 date: 2026-12-02
+updated: 2026-12-02
 ---
 Desde a 0.6 a cápsula segue o tema do Plasma (ou fica fixa no claro ou no
 escuro, na página Cápsula). Cada estilo tem as duas versões desenhadas; a escura
@@ -27,6 +28,17 @@ conversa com a janela; escura sobre um Plasma claro, ela destoava do resto.
   transcrevendo e carregando = `info`). A cor escolhida é adaptada em OKLCH
   (mesmo matiz, só a luminosidade, até 3,2:1 sobre o corpo; o Branco vira
   grafite na clara);
+- duas exceções aos tons da janela, achadas na revisão "olho fresco": o
+  pronto numa cápsula da família do turquesa (cor a menos de 30° do
+  `success` no OKLCH, como o ciano do Neon) vai para o verde irmão, senão
+  teria a cor de gravando; e o aviso no claro usa um âmbar de forma
+  (`Tokens.notice`, `#be8104`, 3,2:1), porque o `warning` da janela é tom de
+  texto (5,7:1) e numa forma grande virava bronze;
+- o sinal pintado sobre o tom (✓, !, i) é a tinta que mais lê sobre ele
+  (`Tokens.onTone(dark, tone)`): a escura nos tons do escuro e no âmbar do
+  claro, o branco nos outros tons do claro. Estilo de corpo translúcido leva
+  o tom ao piso contra o pior fundo onde ele é desenhado (no Vidro, o selo
+  tingido no papel preto, que só a GPU mostra);
 - estilo novo segue o contrato do `CapsuleStyle.qml` (as duas versões,
   contraste ≥ 4,5:1 no texto e ≥ 3:1 nas formas de estado, nos dois fundos) e
   se prova no laboratório e no `tools/capsulas/tst_contraste.qml`.
@@ -34,4 +46,5 @@ conversa com a janela; escura sobre um Plasma claro, ela destoava do resto.
 **Evidência:** `0e08cb8` (contrato com `dark` e tokens), `56d22b7` (a chave e a
 releitura, teste vermelho sem ela), `2d3e8ce` (a escolha na página), as
 versões claras de `ed0cbed` a `8864b01`; tabela de contraste no
-`docs/design/SISTEMA-VISUAL.md`.
+`docs/design/SISTEMA-VISUAL.md`. As exceções: `51f3507` (pronto) e `a67129c`
+(aviso e sinal), com testes vermelhos sem elas.

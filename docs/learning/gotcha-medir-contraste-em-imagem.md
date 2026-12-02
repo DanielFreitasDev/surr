@@ -4,6 +4,7 @@ description: borda suavizada e franja de subpixel parecem fundo, cópias de bril
 type: project
 category: gotcha
 date: 2026-12-02
+updated: 2026-12-02
 ---
 Contraste de texto medido em imagem compara a cor declarada do texto com o que
 está desenhado atrás dele, fileira por fileira; o fundo de cada fileira é a
@@ -25,7 +26,10 @@ errados. Com isso, achou um defeito real: no Terminal claro, a linha do cristal
 escurecia a fileira e as etiquetas ficavam a 4,3–4,4:1.
 
 **Como aplicar:** medida de contraste a partir de imagem usa a ferramenta ou o
-mesmo método. A tabela medida está no `docs/design/SISTEMA-VISUAL.md`.
+mesmo método. A tabela medida está no `docs/design/SISTEMA-VISUAL.md`. Meça
+na GPU e por software: o vidro translúcido sai mais escuro na GPU sobre papel
+escuro (o sinal do aviso no Vidro claro deu 3,08:1 por software e 2,69:1 na
+GPU, sobre o papel preto).
 
 **Evidência:** `ca0e397` (a ferramenta), `0eaf392` (o Terminal corrigido,
-provado vermelho com ela).
+provado vermelho com ela), `a67129c` (o Vidro, achado só na GPU).

@@ -18,7 +18,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - ["GETRAN" saía G-Tran/GTRAN](docs/learning/bug-vocabulario-nao-chegava-a-groq.md) — o Vocabulário não ia à Groq; vai como `prompt` com ponto final, e o `TextReplacer` garante.
 - [Modelo avulso sem "progress" fazia o QML avisar](docs/learning/bug-modelo-avulso-sem-progresso.md) — barra escondida também avalia a ligação; o avulso sai com os campos do catálogo.
 - [A barra de rolagem que aparece e some travava a janela](docs/learning/bug-barra-de-rolagem-travava-a-janela.md) — o ScrollView do KDE tirava a largura dela do texto; laço de layout sem fim. Barra é sobreposição.
-- [O brilho que segue o mouse aparecia cortado num quadrado](docs/learning/bug-brilho-cortado-em-quadrado.md) — `clip` ou forma que acaba antes do gradiente zerar deixa borda reta; desenhe com a forma exata.
+- [O brilho que segue o mouse aparecia cortado num quadrado](docs/learning/bug-brilho-cortado-em-quadrado.md) — `clip` ou forma que acaba antes do gradiente zerar deixa borda reta; desenhe com a forma exata. O do cabeçalho mora na janela, fora do recorte da página.
 - [A janela não seguia a troca de tema do Plasma](docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md) — o nome do app mudava depois do `QApplication`; o Kirigami lia cores que ninguém relia. Nome definitivo antes dele.
 
 ## Pegadinhas de ambiente, dependências e bibliotecas
@@ -59,6 +59,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O rodapé do T.Dialog encosta na borda](docs/learning/gotcha-dialogo-rodape-e-foto-de-popup.md) — o `footer` fica fora do `padding`; foto de popup espera o `opened`, não um tempo fixo.
 - [Ícone do app no Plasma](docs/learning/gotcha-icone-do-app-no-plasma.md) — `currentColor` sem `current-color-scheme` sai preto; a janela manda o ícone dela ao KWin; teste isola o `XDG_DATA_HOME`.
 - [No zsh, `$var` não vira várias palavras](docs/learning/gotcha-zsh-nao-separa-palavras.md) — `set -- $spec` e `$CMD args` passam uma string só; use `${=var}` ou um array.
+- [No laboratório, o estado de um controle composto se simula no filho](docs/learning/gotcha-laboratorio-de-controle-composto.md) — hover no meio do segmentado pega a opção marcada; foco na raiz não acende anel.
 
 ## Decisões de arquitetura
 
@@ -77,7 +78,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [A janela de configurações não tem a moldura do sistema](docs/learning/decision-janela-sem-moldura.md) — o QML arrasta e redimensiona pelo compositor; sombra do KWindowShadow; cantos por máscara só com GPU.
 - [A cápsula tem estilos, e o daemon e a janela desenham a mesma](docs/learning/decision-capsula-com-estilos.md) — CapsuleView traduz, o estilo só desenha; janela com folga de 24 px e margem descontada.
 - [LLM local sem raciocínio, com temperatura 0 e modelo sugerido](docs/learning/decision-modelo-local-do-pos-processamento.md) — perfis Ollama e llama.cpp; a página sugere gemma4:12b (GPU) e nemotron-3.5-bolt (CPU), sem virar padrão.
-- [A cápsula segue o tema do Plasma](docs/learning/decision-capsula-segue-o-tema.md) — `Capsule/theme` (auto, light, dark) relida a cada gravação; versões clara e escura desenhadas; tons de estado da janela.
+- [A cápsula segue o tema do Plasma](docs/learning/decision-capsula-segue-o-tema.md) — `Capsule/theme` (auto, light, dark) relida a cada gravação; versões clara e escura desenhadas; tons de estado da janela, menos o pronto na cápsula turquesa e o âmbar de forma do aviso no claro.
 - [A cápsula desenha em cada tamanho](docs/learning/decision-capsula-desenha-em-cada-tamanho.md) — `unit` e `px()`, nunca `scale`: no Grande, barras 3, 4, 4, 4 e passos 7, 7, 7, 8 → 4 e 8.
 - [O ícone do app é a marca, na grade de cada tamanho](docs/learning/decision-icone-do-app-e-a-marca.md) — quadrado violeta com o microfone branco, um SVG por tamanho pelo `icone.py`; o check `icone` compara.
 
