@@ -3,6 +3,7 @@
  *
  *   surr-snapshot <pasta-de-saída> [--tema claro|escuro] [--tamanho LxA]
  *                 [--paginas a,b,c] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso]
+ *                 [--tema-capsula auto|claro|escuro] [--tamanho-capsula small|medium|large]
  *
  * Roda com QT_QPA_PLATFORM=offscreen (posto aqui, se ninguém pôs) e XDG
  * isolados por quem chama; nada do usuário é lido nem gravado. Sai com
@@ -11,6 +12,10 @@
  *
  * Com --capsula, renderiza a cápsula em cada estado (Hidden fica de fora),
  * em cada estilo do catálogo (ou só nos de --estilos), como o daemon a cria.
+ * O tema dela é o automático (segue o --tema) ou o de --tema-capsula; o
+ * tamanho, o de --tamanho-capsula. Cada estado assenta 650 ms, o tempo do
+ * laboratório: com 350 ms, a captura pegava a largura ainda animando (a
+ * Mínima parecia estourar a pílula).
  * Com --exemplos, o histórico isolado ganha registros inventados, o
  * Vocabulário ganha listas compridas e o pós-processamento, o Ollama.
  * Com --sem-aviso, a barra de status fica vazia (capturas para o README).
@@ -114,7 +119,7 @@ int main(int argc, char **argv)
 
     const QStringList args = app.arguments().mid(1);
     if (args.isEmpty()) {
-        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso] [--atalho TECLA]\n");
+        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso] [--atalho TECLA] [--tema-capsula auto|claro|escuro] [--tamanho-capsula small|medium|large]\n");
         return 2;
     }
     const QString outDir = args.first();
@@ -126,6 +131,8 @@ int main(int argc, char **argv)
     bool samples = false;
     bool clean = false;
     QString shortcut;
+    QString capsuleTheme = QStringLiteral("auto");
+    QString capsuleSize = QStringLiteral("medium");
     for (int i = 1; i < args.size(); ++i) {
         if (args[i] == QLatin1String("--tema") && i + 1 < args.size()) {
             ++i; // já lido antes do QApplication
@@ -144,6 +151,12 @@ int main(int argc, char **argv)
             clean = true;
         } else if (args[i] == QLatin1String("--atalho") && i + 1 < args.size()) {
             shortcut = args[++i];
+        } else if (args[i] == QLatin1String("--tema-capsula") && i + 1 < args.size()) {
+            const QString t = args[++i];
+            capsuleTheme = t == QLatin1String("claro") ? QStringLiteral("light")
+                : t == QLatin1String("escuro") ? QStringLiteral("dark") : QStringLiteral("auto");
+        } else if (args[i] == QLatin1String("--tamanho-capsula") && i + 1 < args.size()) {
+            capsuleSize = args[++i];
         }
     }
 
@@ -266,10 +279,12 @@ int main(int argc, char **argv)
         for (const QString &style : std::as_const(styles)) {
             surr::CapsuleAppearance look;
             look.style = style;
+            look.theme = capsuleTheme;
+            look.size = capsuleSize;
             overlay.setAppearance(look);
             for (const auto &[name, enter] : states) {
                 enter();
-                settle(350);
+                settle(650);
                 QQuickWindow *w = nullptr;
                 for (QWindow *win : QGuiApplication::allWindows()) {
                     if (auto *qw = qobject_cast<QQuickWindow *>(win)) {
