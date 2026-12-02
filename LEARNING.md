@@ -31,7 +31,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O separador de dígitos do C++ quebra varredores](docs/learning/gotcha-separador-de-digitos-quebra-varredor.md) — `90'000` engana um varredor ingênuo; teste todo check nos dois sentidos.
 - [`PIPESTATUS` é do bash; no zsh o veredito some](docs/learning/gotcha-pipestatus-no-zsh.md) — nunca canalize o `verificar.sh`; redirecione e leia o `$?`.
 - [Mover a pasta do projeto inutiliza o `build/`](docs/learning/gotcha-mover-pasta-inutiliza-build.md) — o `CMakeCache` guarda caminhos absolutos; apague e reconfigure.
-- [Capturas para o README](docs/learning/gotcha-capturas-para-o-readme.md) — cápsula pelo `--preview` recortado, janela pelo `spectacle -a`, SVG conferido no inkscape.
+- [Capturas para o README](docs/learning/gotcha-capturas-para-o-readme.md) — `tools/design/readme.sh`: KWin aninhado, escala 2, os dois temas; cápsula com fundo transparente, janela num cartão com o palco.
 - [O FormCard pinta por cima do rodapé](docs/learning/gotcha-formcard-pinta-fora-do-recorte.md) — o ShadowedRectangle ignora o clip; `layer.enabled` na página corta.
 - [Papel "model" deixa tudo indefinido no delegate](docs/learning/gotcha-qml-papel-model-colide-com-delegate.md) — nunca use `model`, `index` ou `modelData` como papel.
 - [i18n no QML exige o KLocalizedContext](docs/learning/gotcha-klocalizedcontext-no-qml.md) — o Kirigami Addons chama `i18ndc`.
@@ -42,7 +42,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [AppStream: traduza o item, não a lista](docs/learning/gotcha-appstream-traduz-item-nao-lista.md) — `<li xml:lang>`, nunca `<ul xml:lang>`.
 - [O surr-snapshot desenha por software](docs/learning/gotcha-instantaneo-sem-gpu.md) — MultiEffect e shader somem sem aviso; efeito de GPU se confere no Xvfb com llvmpipe.
 - [Behavior em propriedade readonly derruba o componente](docs/learning/gotcha-behavior-em-propriedade-readonly.md) — erro só ao carregar ("Type … unavailable" na página); o qmllint não acusa.
-- [Desfoque do KWin atrás da janela](docs/learning/gotcha-desfoque-do-kwin-na-janela.md) — alfa antes de a janela existir; KWin aninhado prova o "ligado", o spectacle não captura.
+- [Desfoque do KWin atrás da janela](docs/learning/gotcha-desfoque-do-kwin-na-janela.md) — alfa antes de a janela existir; o KWin aninhado fotografa (variável no ambiente dele) e só fica na escala 2 pelo `kscreen-doctor`.
 - [O teste do pacote roda sem o tema do KDE e com outra fonte](docs/learning/gotcha-teste-do-pacote-sem-tema-do-kde.md) — teclas padrão e medidas de texto mudam; reproduza com Docker igual ao CI.
 - [Redimensionar uma janela viva e destruí-la em seguida perde o tamanho](docs/learning/gotcha-resize-antes-de-destroy.md) — o resize espera a plataforma confirmar; destrua antes, redimensione depois.
 - [Pegadinhas ao desenhar um estilo da cápsula](docs/learning/gotcha-pegadinhas-ao-desenhar-estilo-da-capsula.md) — medidas inteiras por software, borda do ShadowedRectangle, `left` FINAL, ondas sem contorno.
@@ -52,6 +52,13 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Link para título com emoji no GitHub](docs/learning/gotcha-link-para-titulo-com-emoji.md) — ⚙️ e 🎛️ deixam um U+FE0F invisível no id; `#-como-funciona` não tinha destino. Confira no HTML do `gh api`.
 - [Migrar do `~/.local` para o .deb pelo terminal](docs/learning/gotcha-migrar-do-local-para-o-pacote.md) — parar a unidade, apt, renomear dois arquivos e recopiar o autostart; nada pede permissão. Depois, atualize só pelo .deb.
 - [A sombra do KWin aparece através da barra translúcida](docs/learning/gotcha-sombra-do-kwin-atraves-da-barra-translucida.md) — zero por dentro da forma da janela; a lateral sai de uma linha fora do arco da camada deslocada.
+- [T.AbstractButton não tira tamanho do conteúdo](docs/learning/gotcha-abstractbutton-sem-tamanho.md) — sem `implicitWidth`/`implicitHeight` nasce 0 × 0, sem aviso; os chips da Cápsula sumiram da 0.4 à 0.6.
+- [Negrito de estado alarga o rótulo](docs/learning/gotcha-negrito-de-estado-alarga.md) — a pílula marcada crescia 3–4 px e empurrava as vizinhas; o `ToggleLabel` reserva a largura do negrito.
+- [O `media-record-symbolic` do Breeze é colorido](docs/learning/gotcha-icone-media-record-colorido.md) — só o shader o tinge, e por software saía vermelho; o `PageGlyph` desenha o disco.
+- [Medir contraste de texto numa imagem](docs/learning/gotcha-medir-contraste-em-imagem.md) — borda suavizada, franja de subpixel, cópias de brilho e piscar enganam; o `tst_contraste.qml` contorna os quatro.
+- [O rodapé do T.Dialog encosta na borda](docs/learning/gotcha-dialogo-rodape-e-foto-de-popup.md) — o `footer` fica fora do `padding`; foto de popup espera o `opened`, não um tempo fixo.
+- [Ícone do app no Plasma](docs/learning/gotcha-icone-do-app-no-plasma.md) — `currentColor` sem `current-color-scheme` sai preto; a janela manda o ícone dela ao KWin; teste isola o `XDG_DATA_HOME`.
+- [No zsh, `$var` não vira várias palavras](docs/learning/gotcha-zsh-nao-separa-palavras.md) — `set -- $spec` e `$CMD args` passam uma string só; use `${=var}` ou um array.
 
 ## Decisões de arquitetura
 
@@ -70,6 +77,9 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [A janela de configurações não tem a moldura do sistema](docs/learning/decision-janela-sem-moldura.md) — o QML arrasta e redimensiona pelo compositor; sombra do KWindowShadow; cantos por máscara só com GPU.
 - [A cápsula tem estilos, e o daemon e a janela desenham a mesma](docs/learning/decision-capsula-com-estilos.md) — CapsuleView traduz, o estilo só desenha; janela com folga de 24 px e margem descontada.
 - [LLM local sem raciocínio, com temperatura 0 e modelo sugerido](docs/learning/decision-modelo-local-do-pos-processamento.md) — perfis Ollama e llama.cpp; a página sugere gemma4:12b (GPU) e nemotron-3.5-bolt (CPU), sem virar padrão.
+- [A cápsula segue o tema do Plasma](docs/learning/decision-capsula-segue-o-tema.md) — `Capsule/theme` (auto, light, dark) relida a cada gravação; versões clara e escura desenhadas; tons de estado da janela.
+- [A cápsula desenha em cada tamanho](docs/learning/decision-capsula-desenha-em-cada-tamanho.md) — `unit` e `px()`, nunca `scale`: no Grande, barras 3, 4, 4, 4 e passos 7, 7, 7, 8 → 4 e 8.
+- [O ícone do app é a marca, na grade de cada tamanho](docs/learning/decision-icone-do-app-e-a-marca.md) — quadrado violeta com o microfone branco, um SVG por tamanho pelo `icone.py`; o check `icone` compara.
 
 ## Abordagens que NÃO funcionaram
 
