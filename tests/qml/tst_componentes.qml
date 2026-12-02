@@ -20,6 +20,9 @@
  *     (antes, marcar um chip de fase o alargava e empurrava os vizinhos).
  *   - o apagar de cada item de uma lista (dangerQuiet) tem o texto dos
  *     vizinhos e a lixeira vermelha, e fica todo vermelho com o foco.
+ *   - o ícone de linha lê sobre o quadradinho tingido, com a cor de toda
+ *     página e de todo estado, nos dois temas (3:1 no claro, 4,5:1 no
+ *     escuro; antes, o violeta ficava a 2,46:1 no escuro).
  * Cada caso fica vermelho se o comportamento correspondente sumir.
  */
 import QtQuick
@@ -28,6 +31,7 @@ import QtQuick.Layouts
 import QtTest
 import "../../src/qml/components"
 import "../../src/qml/components/Brand.js" as Brand
+import "../../src/qml/capsules/CapsuleTokens.js" as CapsuleTokens
 import "../../src/qml/pages"
 
 Item {
@@ -77,6 +81,7 @@ Item {
             ToggleLabel { id: pillLabel; text: "Transcrevendo" }
             QQC2.Label { id: pillRegular; text: "Transcrevendo" }
             ActionButton { id: quietDelete; tone: "dangerQuiet"; text: "Apagar"; icon.name: "edit-delete-symbolic" }
+            RowText { id: rowIcon; title: "Linha"; iconName: "configure-symbolic" }
             Item { Layout.preferredHeight: 1600 }
         }
     }
@@ -293,6 +298,27 @@ Item {
                    "com o foco, todo vermelho: " + quietDelete.foreground)
             quietDelete.focus = false
             verify(Qt.colorEqual(quietDelete.foreground, Brand.text(dark)), "sem o foco, volta")
+        }
+
+        function test_iconeDeLinhaLeSobreOQuadradinho() {
+            const tints = Brand.hues.map(pair => pair[1]).concat(Brand.hues.map(pair => pair[0]))
+                .concat([Brand.teal, Brand.violet])
+            const ratio = c => CapsuleTokens.contrast(CapsuleTokens.luminance(CapsuleTokens.toRgb(c)),
+                                                      CapsuleTokens.luminance(CapsuleTokens.toRgb(rowIcon.tile)))
+            const failures = []
+            for (const dark of [false, true]) {
+                rowIcon.dark = dark
+                const need = dark ? 4.5 : 3.0
+                const states = [Brand.success(dark), Brand.warning(dark), Brand.danger(dark), Brand.accent(dark)]
+                for (const tint of tints.concat(states)) {
+                    rowIcon.tint = tint
+                    const r = ratio(rowIcon.glyph)
+                    if (r < need - 0.005) {
+                        failures.push((dark ? "escuro " : "claro ") + tint + ": " + r.toFixed(2))
+                    }
+                }
+            }
+            verify(failures.length === 0, failures.join("; "))
         }
 
         // O brilho é desenhado com a forma do cartão. Antes, um recorte reto
