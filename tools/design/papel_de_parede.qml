@@ -11,6 +11,7 @@
  *    laboratório da cápsula em tela cheia, com as manchas em gradiente radial,
  *    sem borda; é o fundo das imagens do README, tools/design/readme.sh)
  */
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Window
@@ -43,6 +44,7 @@ Item {
             Repeater {
                 model: [{ x: 0.22, y: 0.35, r: 520, c: "#7c5cff" }, { x: 0.78, y: 0.8, r: 620, c: "#1fd1c1" }]
                 delegate: Rectangle {
+                    id: spot
                     required property var modelData
                     x: wall.width * modelData.x - modelData.r
                     y: wall.height * modelData.y - modelData.r
@@ -51,9 +53,9 @@ Item {
                     radius: width / 2
                     gradient: Gradient {
                         orientation: Gradient.Vertical
-                        GradientStop { position: 0; color: Qt.alpha(modelData.c, 0) }
-                        GradientStop { position: 0.5; color: Qt.alpha(modelData.c, root.light ? 0.22 : 0.30) }
-                        GradientStop { position: 1; color: Qt.alpha(modelData.c, 0) }
+                        GradientStop { position: 0; color: Qt.alpha(spot.modelData.c, 0) }
+                        GradientStop { position: 0.5; color: Qt.alpha(spot.modelData.c, root.light ? 0.22 : 0.30) }
+                        GradientStop { position: 1; color: Qt.alpha(spot.modelData.c, 0) }
                     }
                 }
             }
