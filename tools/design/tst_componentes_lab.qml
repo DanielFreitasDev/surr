@@ -225,8 +225,25 @@ Item {
             obj.y = Math.round((slot.height - obj.height) / 2)
         }
 
+        // A opção marcada do Segmented (o botão que recebe o Tab).
+        function markedOption(seg) {
+            for (const child of seg.children) {
+                for (const option of child.children) {
+                    if (option.selected === true) {
+                        return option
+                    }
+                }
+            }
+            return null
+        }
+
         function enterState(obj, spec, code) {
-            const cx = obj.width / 2
+            // No segmentado, o meio é a opção marcada, que não ganha fundo de
+            // hover (de propósito); o hover vai na primeira, que não está
+            // marcada. E o foco do Tab é do botão da opção marcada, não da
+            // raiz: forçar o foco na raiz não acende o anel de nada.
+            const segmented = spec.id === "segmentado"
+            const cx = segmented && code === "h" ? obj.width / 6 : obj.width / 2
             const cy = obj.height / 2
             if (code === "h") {
                 mouseMove(obj, cx, cy)
@@ -234,7 +251,7 @@ Item {
                 mouseMove(obj, cx, cy)
                 mousePress(obj, cx, cy)
             } else if (code === "f") {
-                obj.forceActiveFocus(Qt.TabFocusReason)
+                (segmented ? markedOption(obj) : obj).forceActiveFocus(Qt.TabFocusReason)
             } else if (code === "d") {
                 obj.enabled = false
             } else if (code === "s") {
