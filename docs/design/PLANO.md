@@ -165,7 +165,7 @@ bloqueado, com motivo no diário.
 - [x] F6.3 Tópicos em `docs/learning/`.
 
 ### F7 — Revisões independentes
-- [ ] F7.1 "Nada sumiu" (opção a opção, chave a chave, comando a comando,
+- [x] F7.1 "Nada sumiu" (opção a opção, chave a chave, comando a comando,
   contra o `main`).
 - [ ] F7.2 "Olho fresco" (só a §1 do pedido e as folhas de contato).
 
@@ -537,3 +537,42 @@ bloqueado, com motivo no diário.
   linhas, nenhum link quebrado. O `SISTEMA-VISUAL.md` fecha com o ícone do
   app e as imagens do README.
 - **F6 concluída.**
+- **F7.1 ("Nada sumiu").** Plano declarado: N1 por verificação independente
+  (R3), dois revisores em série, só leitura; git e correções no fio
+  principal. Desvio: a tabela do plano saiu depois de lançado o primeiro.
+  Revisor 1 em sonnet/high, de contexto limpo, com o diff `main...HEAD` e as
+  oito categorias do que não pode sumir (27 chamadas, ~2 min). Nenhuma opção,
+  chave, comando, estilo, teste ou check sumiu; a cadeia de entrega, a
+  bandeja, o `Styles.js` e o `debian/` estão fora do diff. Triagem do que ele
+  levantou, cada item conferido no repositório:
+  - **Ícone do app trocado ("violação provável", §7 "não trocar os
+    ícones").** Mantido. O §3 põe o ícone do aplicativo entre as superfícies
+    a refinar, "que precisa conversar com as duas"; o desenho novo é o mesmo
+    microfone do ícone antigo (os mesmos caminhos, conferidos no
+    `docs/assets/banner.svg`, cujo comentário diz "o mesmo microfone do
+    app") sobre o quadrado da identidade aprovada do banner. O antigo saía
+    preto nos dois temas (1,33:1 no painel escuro). Vai em destaque no "Só eu
+    julgo", com a alternativa A (o microfone de antes, na cor do tema) como
+    volta de um commit.
+  - **Ícone da janela na barra de tarefas** (era o `audio-input-microphone` do
+    Breeze, que o próprio surr mandava): consequência do item acima; o da
+    bandeja não mudou.
+  - **Padrão "auto" muda a cápsula de quem usa o Plasma claro:** é a decisão
+    do §5 ("automática, que é o padrão"); quem quiser a escura de sempre fixa
+    "Escuro".
+  - **"Vidro claro" vira fumê no tema escuro:** pedido no §5 ("…ou o claro
+    (Vidro claro), reinterprete o material no outro tema"). Vai no "Só eu
+    julgo", com a saída "Tema: Claro" para quem quiser o de antes.
+  - **"Pronto" de verde para turquesa, erro de `#e05252` para o `danger`:**
+    no `main`, o `success` da janela já era `#3fd8c8`/`#0b7a6f` e o `danger`
+    já era `#ff7a88`/`#c0283c` (conferido com `git show main:…/Brand.js`): a
+    cápsula passou a usar os tons que a janela já tinha, como pede o §5
+    ("viram parentes das da janela"). Nenhuma cor nova na paleta.
+  - **Subtítulo da página Cápsula ganhou "o tema"** (`2d3e8ce`): acréscimo que
+    acompanha a opção nova; nenhuma palavra saiu. Fica no relatório.
+  - **"Apagar" do Histórico e dos Modelos em `dangerQuiet`, botão cheio
+    desligado sem os 45 %, rodapé do diálogo:** refinos de estado e cor
+    (`fb5b957`, `e70b2e2`, `26b190e`); a função não mudou.
+  - **Lacuna do `contrato-preservado`:** não cobre texto visível, ordem de
+    páginas e controles, catálogo de estilos nem ícones. Fora do escopo do
+    refino; vai como sugestão no relatório final.
