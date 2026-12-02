@@ -600,6 +600,30 @@ c_historico() {
 }
 
 # ---------------------------------------------------------------------------
+# 21. cores — nenhuma cor solta na janela: toda cor de página e de componente
+#     é um token do Brand.js, onde o contraste é medido (tools/design/
+#     tokens.py) e o par claro/escuro mora junto. A exceção é a cor que não é
+#     escolha de desenho (o plano HSV do seletor, a máscara da janela): ela
+#     leva um comentário "cor fixa:" com o motivo, na linha ou na de cima.
+#     Os estilos da cápsula têm o próprio arquivo de tokens e ficam de fora.
+# ---------------------------------------------------------------------------
+c_cores() {
+    local achados
+    achados="$(awk '
+        FNR == 1 { prev = "" }
+        /"#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]*"|Qt\.rgba\(|"(white|black|red|green|blue|gray|grey|yellow|orange|purple|pink|cyan|magenta)"/ {
+            if ($0 !~ /cor fixa:/ && prev !~ /cor fixa:/) printf "%s:%d:%s\n", FILENAME, FNR, $0
+        }
+        { prev = $0 }
+    ' src/qml/*.qml src/qml/components/*.qml src/qml/pages/*.qml)"
+    [ -z "$achados" ] || {
+        echo "cor fora do Brand.js (use um token, ou explique com // cor fixa: …):"
+        printf '%s\n' "$achados" | head -20
+        return 1
+    }
+}
+
+# ---------------------------------------------------------------------------
 
 echo "verificar.sh — surr"
 echo "raiz:  $RAIZ"
@@ -626,6 +650,7 @@ check atalhos-padrao   "com os opcionais desligados, a lista do portal é a da 0
 check sem-segredos     "nada de chave, caminho pessoal, modelo, gravação ou banco"    c_sem_segredos
 check qml              "qmllint limpo; páginas e cápsula renderizam sem aviso"        c_qml
 check historico        "banco nasce 0600, migra, abre o futuro só para leitura"       c_historico
+check cores            "toda cor da janela é token do Brand.js (ou fixa, com motivo)" c_cores
 
 echo
 if [ ${#FALHOU_LISTA[@]} -eq 0 ]; then

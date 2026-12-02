@@ -108,6 +108,12 @@ qualquer camadas && prova camadas-store c_camadas "surr_store usando QGuiApplica
 qualquer log-limpo && prova log-limpo c_log_limpo "texto final do histórico num log" \
     'printf "\nvoid plantado(const surr::HistoryEntry &e) { qCInfo(SURR_STORE) << e.finalText; }\n" >> src/store/HistoryStore.cpp' \
     'git checkout -- src/store/HistoryStore.cpp'
+qualquer cores && prova cores c_cores "cor hexadecimal solta num componente" \
+    'sed -i "0,/^    id: card$/s//    id: card\n    property color plantada: \"#123456\"/" src/qml/components/Card.qml' \
+    'git checkout -- src/qml/components/Card.qml'
+qualquer cores && prova cores-rgba c_cores "Qt.rgba solto numa página" \
+    'sed -i "0,/^    id: page$/s//    id: page\n    property color plantada: Qt.rgba(1, 0, 0, 1)/" src/qml/pages/PageApp.qml' \
+    'git checkout -- src/qml/pages/PageApp.qml'
 
 echo
 echo "| Check | Defeito plantado | rc no real | rc com o defeito | rc desfeito | sabe ficar vermelho |"
