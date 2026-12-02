@@ -86,7 +86,7 @@ T.AbstractButton {
         }
         QQC2.Label {
             Layout.fillWidth: true
-            text: control.description
+            text: Brand.typeset(control.description)
             color: Brand.text2(control.dark)
             font.pointSize: Kirigami.Theme.smallFont.pointSize
             wrapMode: Text.Wrap

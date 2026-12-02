@@ -189,7 +189,7 @@ QQC2.ScrollView {
                     QQC2.Label {
                         Layout.fillWidth: true
                         visible: text !== ""
-                        text: page.subtitle
+                        text: Brand.typeset(page.subtitle)
                         color: Brand.text2(page.dark)
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText

@@ -178,6 +178,14 @@ o rótulo de grupo; acima, terça maior (×1,25 por degrau):
 Antes eram cinco multiplicadores soltos, e o mesmo papel saía em dois
 tamanhos (`build-design/f5/tipos/`).
 
+**Quebra de linha à moda da tipografia** (`Brand.typeset`), na frase que
+quebra (subtítulo da página, descrição de linha, de cartão e de estilo): a
+última palavra nunca fica sozinha na última linha, e palavra de uma letra
+(o, a, e, é) não termina linha. Só troca espaços por espaços inseparáveis; o
+texto é o mesmo. Na 0.6, "lugar." ficava sozinho no subtítulo da Cápsula a
+980×700, "coloridas." na galeria, e "Escolha o" terminava a linha a 760×520
+(`build-design/f7/tipografia/`).
+
 ## Ritmo
 
 Espaçamento pelas unidades do Kirigami: `smallSpacing` 4, `mediumSpacing` 6,
