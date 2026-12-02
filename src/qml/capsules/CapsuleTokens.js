@@ -112,10 +112,44 @@ function tone(state, d, accent) {
     }
 }
 
+/// A cor de um sinal (✓, !, i) desenhado sobre um selo pintado com o tom do
+/// estado. No escuro os tons são claros e o branco por cima não lê (1,8:1 no
+/// turquesa de pronto, 1,5:1 no âmbar de aviso): o sinal vai na tinta escura
+/// (de 6,6:1 a 11,8:1). No claro os tons são escuros e o branco lê (≥ 5,0:1).
+function onTone(d) { return d ? "#16141f" : "#ffffff" }
+
 // ---- A cor escolhida, no tema ------------------------------------------------
 /// Contraste mínimo da cor da cápsula sobre o corpo (ponto e barras são
 /// formas: 3:1, com folga).
 var accentContrast = 3.2
+
+/*
+ * A cor com o mesmo matiz e croma (OKLCH), com a luminosidade movida só o
+ * necessário para ter `ratio` sobre `background`: clareando (`lighten`) ou
+ * escurecendo. Já passando, sai igual. Serve para corpo translúcido, em que
+ * o fundo é o vidro já composto sobre o papel de parede mais desfavorável
+ * (Mínima, Vidro), e para painel com cor própria (Terminal).
+ */
+function legibleOn(color, background, ratio, lighten) {
+    var rgb = toRgb(color)
+    var bgLum = luminance(toRgb(background))
+    if (contrast(luminance(rgb), bgLum) >= ratio) {
+        return hex(rgb)
+    }
+    var lch = rgbToOklch(rgb)
+    var L = lch[0]
+    for (var i = 0; i < 100; ++i) {
+        L += lighten ? 0.01 : -0.01
+        if (L <= 0.02 || L >= 0.99) {
+            break
+        }
+        var out = oklchToRgb(L, lch[1], lch[2])
+        if (contrast(luminance(out), bgLum) >= ratio) {
+            return hex(out)
+        }
+    }
+    return lighten ? "#ffffff" : "#000000"
+}
 
 /*
  * A cor da cápsula no tema: o mesmo matiz, com a luminosidade (OKLCH) movida
@@ -130,26 +164,13 @@ var accentContrast = 3.2
  */
 function adapt(color, d) {
     var rgb = toRgb(color)
-    var bodyLum = luminance(toRgb(body(d)))
-    if (contrast(luminance(rgb), bodyLum) >= accentContrast) {
+    if (contrast(luminance(rgb), luminance(toRgb(body(d)))) >= accentContrast) {
         return hex(rgb)
     }
-    var lch = rgbToOklch(rgb)
-    if (lch[1] < 0.03) {
+    if (rgbToOklch(rgb)[1] < 0.03) {
         return d ? "#c9c8d2" : "#3d3a4f"
     }
-    var L = lch[0]
-    for (var i = 0; i < 100; ++i) {
-        L += d ? 0.01 : -0.01
-        if (L <= 0.05 || L >= 0.98) {
-            break
-        }
-        var out = oklchToRgb(L, lch[1], lch[2])
-        if (contrast(luminance(out), bodyLum) >= accentContrast) {
-            return hex(out)
-        }
-    }
-    return d ? "#ffffff" : "#000000"
+    return legibleOn(color, body(d), accentContrast, d)
 }
 
 // ---- Cor: conversões (sRGB ↔ OKLab, WCAG) ------------------------------------

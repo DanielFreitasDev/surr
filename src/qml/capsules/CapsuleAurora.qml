@@ -300,7 +300,9 @@ CapsuleStyle {
                     anchors.verticalCenterOffset: -0.5 * s.unit
                     visible: s.success || s.error || s.notice
                     text: s.success ? "✓" : (s.error ? "!" : "i")
-                    color: "#ffffff"
+                    // No escuro o tom é claro e o branco não lê (1,8:1 no
+                    // turquesa de pronto): o sinal vai na tinta escura.
+                    color: Tokens.onTone(s.dark)
                     font.pixelSize: s.px(9)
                     font.bold: true
                 }
