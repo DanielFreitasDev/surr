@@ -15,7 +15,7 @@
 Nativo em C++20 · Qt 6 · KDE Frameworks 6.<br>
 Sem Electron, sem Python, sem `xdotool`, sem root.
 
-[Instalar](#-instalação) · [Primeiro uso](#-primeiro-uso) · [Serviços](#-serviços-de-transcrição) · [Modelos locais](#-modelos-locais) · [Histórico e privacidade](#-histórico-e-privacidade) · [Arquivos](#-transcrever-arquivos) · [Pós-processamento](#-pós-processamento-por-llm) · [Como funciona](#-como-funciona) · [Problemas comuns](#-problemas-comuns)
+[Instalar](#-instalação) · [Primeiro uso](#-primeiro-uso) · [Serviços](#-serviços-de-transcrição) · [Modelos locais](#-modelos-locais) · [Histórico e privacidade](#-histórico-e-privacidade) · [Arquivos](#-transcrever-arquivos) · [Pós-processamento](#-pós-processamento-por-llm) · [Como funciona](#%EF%B8%8F-como-funciona) · [Problemas comuns](#-problemas-comuns)
 
 </div>
 
