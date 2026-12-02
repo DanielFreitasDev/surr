@@ -233,5 +233,13 @@ cápsula"; e o brilho dos cartões que aparecia num quadrado): a cápsula ganhou
 dez estilos, cor, tamanho e posição, com a Clássica de sempre como padrão, e
 nenhuma opção saiu. O congelamento continua valendo.
 
+Atualizado para a 0.5.0 em 2026-12-01, por pedido explícito do Daniel ("não
+temos uma referencia de melhor modelo pequeno llm que rode local para o pos
+processamento… qual o melhor em gpu e qual o melhor em cpu"): 21 modelos
+locais medidos com o surr, na GPU e na CPU. Os perfis Ollama e llama.cpp
+passaram a pedir resposta sem raciocínio e com temperatura 0, e a página
+Pós-processamento sugere os modelos medidos, sem tirar nenhuma opção. O
+congelamento continua valendo.
+
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).

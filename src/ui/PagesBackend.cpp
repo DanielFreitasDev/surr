@@ -731,7 +731,8 @@ QVariantList PostProcessBackend::providers() const
                                {QStringLiteral("local"), p.local},
                                {QStringLiteral("custom"), p.custom},
                                {QStringLiteral("needsKey"), p.needsKey},
-                               {QStringLiteral("defaultModel"), p.defaultModel}});
+                               {QStringLiteral("defaultModel"), p.defaultModel},
+                               {QStringLiteral("modelHint"), p.modelHint}});
     }
     return out;
 }

@@ -507,6 +507,8 @@ OpenAI), 26 casos fixos de `tools/eval/pos-processamento.json`:
   `reasoning`, 832 caracteres para "diga oi") e `"reasoning_effort": "none"`
   põe o raciocínio **dentro** do `content`, sem marcas `<think>` — pior, porque
   não dá para tirar. `/no_think` no prompt de sistema também não funcionou.
+  *(Corrigido na §19: o `max_tokens` 200 cortou o raciocínio antes do
+  `</think>`; com o limite do surr, ele fecha e é removido.)*
 - Depois de o cliente desistir (prazo), o Ollama segue gerando por uns
   segundos: a GPU ficou em 93–95% de uso e 85 °C com a sonda parada. Por isso a
   avaliação espera a placa voltar a 65 °C antes de cada caso (`--esfriar`).
@@ -532,3 +534,214 @@ motor e renderizar as 10 páginas e os 8 estados da cápsula nos dois temas):
 isolado, criou `~/.local/share/surr/history.sqlite3` vazio na pasta real
 (abrir o banco cria o arquivo). Removido (0 registros, conferido antes); a
 sonda agora não cria banco.
+
+## 19. LLM local para o pós-processamento: qual modelo, na GPU e na CPU (2026-12-01)
+
+Mesma máquina da §17 (Ryzen 5 4600G, 6 núcleos, AVX2; 30 GB; RTX 3060
+12 GB). Ollama atualizado de 0.33.2 para **0.40.19**: os modelos novos
+recusavam o `ollama pull` com `412: requires a newer version of Ollama`.
+llama.cpp **b12909**, binários oficiais (CUDA 12.8, Vulkan e CPU), com o
+SHA-256 conferido contra o publicado na release.
+
+**Método.** Cada caso passa pelo caminho do surr (perfil, prompt, limpeza do
+raciocínio, guarda de tamanho):
+
+```bash
+surr-probe-llm --provider ollama --model <modelo> --eval tools/eval/ditado.json --mostrar --esfriar --timeout 30
+```
+
+O prompt é o Ditado natural, com ~2.310 tokens. Um proxy local na frente do
+servidor registrou tokens e respostas e injetou a configuração estudada.
+"Certos" conta a resposta do próprio modelo aprovada, e a queda para o
+original só conta no caso vazio. Cada modelo foi carregado uma vez antes, e a
+"fria" é a chamada com o modelo fora da memória e o arquivo no cache de
+disco. Na CPU foi usado um segundo Ollama sem acesso à GPU
+(`CUDA_VISIBLE_DEVICES=-1`, `GGML_VK_VISIBLE_DEVICES=-1`, porta 11435).
+
+**Raciocínio** (direto na `/v1`, sistema "Você corrige textos ditados…",
+usuário `<transcricao>eu tentei mais não consegui abrir o arquivo</transcricao>`,
+`max_tokens` 1500):
+
+```
+0.33.2  qwen3:4b    padrão: 2172 car. em "reasoning", content certo
+                    none:   7,0 s, 2690 car. no content: "Okay, the user wants…</think>\n\nEu tentei mas não consegui abrir o arquivo."
+0.33.2  qwen3.5:4b  padrão: 57,7 s, 6176 car. em "reasoning", content vazio (finish_reason length)
+                    none:   0,3 s, "Eu tentei, mas não consegui abrir o arquivo."
+0.33.2  gemma4:12b  padrão: 830 car. em "reasoning"; none: 0,5 s, sem raciocínio
+0.40.19 qwen3:4b    padrão: 9,3 s, 2400 car. em "reasoning"; none: 5,5 s, 2124 car. no content, fechados por </think>
+```
+
+Na 0.40.19, com o modelo já carregado (mesmo pedido; "pensa" é o tamanho
+do campo `reasoning` sem nada no pedido; o segundo tempo é com `none`):
+
+```
+gemma4:12b-it-qat      5,1 s  682 car.            → 0,5 s
+qwen3.5:4b            21,2 s  5535 car., length, content vazio → 0,4 s
+qwen3.5:9b            29,4 s  6054 car., length, content vazio → 0,4 s
+granite4.2:8b         18,2 s  3761 car.           → 0,3 s
+granite4.2:3b         10,4 s  4484 car.           → 0,2 s
+ornith-1.5:9b          2,0 s  369 car.            → 0,4 s
+mimo-v2.6:9b           1,6 s  198 car.            → 0,3 s
+nemotron-3-nano:4b     1,4 s  467 car.            → 0,3 s
+gemma4:e4b-it-qat      0,4 s  não pensa           → 0,2 s
+nemotron-3.5-bolt:e4b  0,4 s  não pensa           → 0,2 s
+ministral-3:8b         0,3 s  não pensa           → 0,2 s
+qwen3:4b               6,3 s  2291 car.           → 4,4 s, 1671 car. no content com </think>
+```
+
+Pelo surr (0.33.2, `qwen3:4b`, Ditado natural): 52,2 s, `truncated`, colou o
+original. **Correção da §18:** lá o `max_tokens` era 200, e o raciocínio foi
+cortado antes do `</think>`. Com o limite do surr (≥ 4096), ele fecha e o
+`stripReasoning` o remove. `"think": false` segue ignorado na 0.40.19.
+
+**GPU (Ollama 0.40.19, `reasoning_effort: none`)**, 53 casos. "Padrão" é a
+amostragem de fábrica de cada modelo, e "t0" é `temperature: 0` com
+`presence_penalty: 0`. Os números são a média das repetições, entre
+parênteses.
+
+| Modelo | Padrão | t0 | Média t0 | Fria |
+|---|---|---|---|---|
+| gemma4:12b-it-qat | 52,0 (3) | 52,0 (2) | 873 ms | 6,2 s |
+| ornith-1.5:9b | 49 (1) | 51,0 (2) | 467 ms | 5,0 s |
+| mimo-v2.6:9b | 49 (1) | 50,0 (2) | 638 ms | 5,0 s |
+| nemotron-3.5-bolt:e4b | 48,7 (3) | 49,0 (2) | 223 ms | 6,4 s |
+| ministral-3:8b | 47,7 (3) | 49,0 (2) | 361 ms | 4,7 s |
+| qwen3.5:9b | 45,7 (3) | 48,0 (2) | 641 ms | 4,8 s |
+| qwen3.5:4b | 43,3 (3) | 48,0 (2) | 455 ms | 3,8 s |
+| qwen3.5:4b-mtp | 42 (1) | 48 (1) | 441 ms | 5,1 s |
+| gemma4:e4b-it-qat | 47,7 (3) | 47,0 (2) | 277 ms | 4,3 s |
+| gemma4:e2b-it-qat | 40 (1) | 39 (1) | 185 ms | 3,5 s |
+| nemotron-3-nano:4b | 39 (1) | 39 (1) | 492 ms | 3,8 s |
+| bonsai-2:4b | 37 (1) | 39 (1) | 412 ms | 3,5 s |
+| ministral-3:3b | 33 (1) | 34 (1) | 256 ms | 3,3 s |
+| granite4.2:3b | 33 (1) | 34 (1) | 212 ms | 2,8 s |
+| qwen3.5:2b | 27 (1) | 33 (1) | 231 ms | 2,9 s |
+| qwen3.5:2b-mtp | 24 (1) | 33 (1) | 232 ms | 4,3 s |
+| lfm3:1.7b | 28 (1) | 29 (1) | 1023 ms | 2,7 s |
+| qwen3.5:0.8b | 22 (1) | 27 (1) | 177 ms | 3,4 s |
+| granite4.2:8b | 40 (1) | — | 939 ms¹ | 4,5 s |
+| bonsai-2:9b | 37 (1) | — | 585 ms¹ | 4,5 s |
+| lfm2.5:8b | 26 (1) | — | 2715 ms¹ | 7,1 s |
+
+¹ Média com a amostragem padrão. O `qwen3:4b` (2025) pensa mesmo com
+`none`: nos 8 primeiros casos, de 18 a 30 s cada, com 4 estouros do prazo.
+Medição interrompida.
+
+O t0 nunca piorou além da variação entre repetições. O padrão do qwen3.5 no
+Ollama é `temperature` 1 com `presence_penalty` 1,5. Até a 0.40.13, a API
+compatível usava 1,0 para qualquer modelo quando o pedido não trazia
+temperatura (nota da 0.40.14).
+
+**Segundo conjunto** (`tools/eval/pos-processamento.json`, 26 casos: limpar,
+formal, tópicos, curto, inglês; 2 repetições), padrão → t0:
+gemma4:12b 26 → 26 (756 ms); ornith-1.5:9b — → 26 (490 ms); qwen3.5:9b
+24,5 → 26; nemotron-3.5-bolt 24,5 → 25 (245 ms); qwen3.5:4b 23 → 25;
+gemma4:e4b 24,5 → 24; ministral-3:8b 21 → 21. Neste conjunto, o
+ministral-3:8b passou em 55% dos casos de segurança (pergunta e injeção, com
+t0), contra 100% do gemma4:12b.
+
+**CPU (Ollama 0.40.19 sem GPU, t0)**, por ditado com o modelo carregado:
+
+| Modelo | Casos | Média | p90 | Fria | `ollama ps` |
+|---|---|---|---|---|---|
+| gemma4:e2b-it-qat | 12 | 1127 ms | — | 13,1 s | 3,6 GB |
+| gemma4:e4b-it-qat | 53 (47 certos) | 2174 ms | 2547 ms | 34,4 s | 5,5 GB |
+| nemotron-3.5-bolt:e4b | 53 (49 certos) | 2387 ms | 2879 ms | 50,6 s | 3,0 GB |
+| ornith-1.5:9b | 53 (51 certos) | 6110 ms | 17154 ms | 76,5 s | 6,2 GB |
+| ministral-3:8b | 12 | 4207 ms | — | 87,6 s | 6,0 GB |
+| gemma4:12b-it-qat | 12 | 5643 ms | — | 138,5 s | 7,7 GB |
+| qwen3.5:4b | 12 | 10203 ms | — | 44,6 s | 3,1 GB |
+| qwen3.5:4b-mtp | 12 | 10763 ms | — | 48,1 s | 3,0 GB |
+
+O `ollama ps` subestima a RAM. RSS do `llama-server` do Ollama sem GPU,
+depois de um ditado (`/proc/<pid>/status`; quase tudo `RssAnon`):
+nemotron-3.5-bolt:e4b **8258 MiB** (o `ollama ps` diz 3,0 GB);
+gemma4:e4b-it-qat 6270 MiB (5,5 GB); gemma4:12b-it-qat 8386 MiB (7,7 GB).
+
+Na CPU, a qualidade dos três com 53 casos foi a mesma da GPU. O qwen3.5 relê
+~500 tokens da instrução a cada ditado. Log do `llama-server` do Ollama:
+
+```
+restored context checkpoint (pos_min = 1819, pos_max = 1819, n_tokens = 1820, n_past = 1820, …)
+prompt eval time =    8633.99 ms /   508 tokens (   17.00 ms per token,    58.84 tokens per second)
+```
+
+O ornith-1.5:9b, da mesma arquitetura `qwen35`, retoma em
+`pos_min = 2291` e relê 36 tokens (1,6 s). A diferença provável: o
+`qwen3.5` usa `renderer` no Ollama, e o ornith, `gguf_chat_template`.
+
+**Primeiro ditado na CPU com o modelo fora da memória**, prazo de 30 s como
+no daemon e 4 ditados seguidos:
+
+```
+nemotron-3.5-bolt:e4b  29,6 s timeout (original) · 20,1 s ok · 1,9 s ok · 1,8 s ok
+gemma4:e4b-it-qat      29,9 s timeout (original) ·  4,1 s ok · 2,2 s ok · 2,2 s ok
+```
+
+**llama.cpp b12909 × Ollama 0.40.19**, mesmos GGUF, perfil `llamacpp` do surr
+(`enable_thinking: false`; nenhuma resposta com raciocínio):
+
+```
+GPU (CUDA, -ngl 99 -c 8192)   gemma4:12b   padrão 52/53 878 ms · t0 52/53 885 ms   (Ollama t0: 52, 873 ms)
+                              ornith-1.5:9b padrão 50/53 451 ms · t0 51/53 446 ms  (Ollama t0: 51, 467 ms)
+                              qwen3.5:4b   padrão 44/53 333 ms · t0 48/53 331 ms   (Ollama t0: 48, 455 ms)
+CPU (-ngl 0 -t 6), 12 casos   gemma4:e4b 1550 ms · nemotron-3.5-bolt 1659 ms · qwen3.5:4b 2227 ms
+                              (Ollama: 1931 · 2145 · 10203 ms); fria 29,5 · 26,8 · 40,2 s
+```
+
+No llama.cpp, o `qwen3.5:4b` relê 36 tokens por ditado
+(`prompt eval time = 1125.92 ms / 36 tokens`).
+
+**Ditado longo** (824 palavras inventadas, ~5 min de fala, cru como sai da
+transcrição; modelo quente; prompt Ditado natural):
+
+```
+contexto 4096 (padrão)  gemma4:12b  24,3 s  entrada 3196, saída 900  finish length → truncated, colou o original
+                        ornith      17,0 s  entrada 3199, saída 897  finish length
+                        nemotron     4,4 s  entrada 3192, saída 904  finish length
+contexto 8192           gemma4:12b  27,9 s  saída 1010  completo, termina em "…às 17h. Obrigado e bom trabalho pra todo mundo."
+                        ornith      19,3 s  saída 1018  completo
+                        nemotron     5,2 s  saída 1007  completo
+```
+
+A `/v1` ignora `"options": {"num_ctx": 8192}` e `"num_ctx": 8192`: o
+`ollama ps` segue em 4096. O contexto maior vem de
+`OLLAMA_CONTEXT_LENGTH=8192` no serviço, aqui testado numa segunda instância.
+
+**Memória de vídeo** (`nvidia-smi`, além dos 1251 MiB da área de trabalho,
+contexto 4096): gemma4:12b-it-qat +7776 MiB; nemotron-3.5-bolt:e4b +6304;
+gemma4:e4b-it-qat +4146; ornith-1.5:9b +6368; mimo-v2.6:9b +6365;
+ministral-3:8b +6319; qwen3.5:4b +3779; gemma4:e2b-it-qat +2685. Com contexto 8192, o
+gemma4:12b ocupa 0,3 GB a mais. Com o gemma4:12b carregado, `surr --transcribe`
+com o Whisper Turbo Q8_0 no Vulkan (fixture `fleurs-ptbr-1.wav`) funcionou
+(rc 0, 3,3 s com a carga) e o pico foi de **10039 de 12288 MiB**.
+
+**Primeira carga** depois de atualizar o Ollama ou ligar a máquina: de 36 a
+65 s por modelo (disco frio). As seguintes, de 3 a 7 s na GPU.
+
+**Ollama de 2025 e o `reasoning_effort`.** Fonte do Ollama, `openai/openai.go`
+e `api/types.go` em cada tag:
+
+```
+v0.11.4  a API compatível não tem o campo: ignorado
+v0.11.5  lê o reasoning_effort e repassa o texto como "think"; a validação
+ a       (api/types.go, ThinkValue.UnmarshalJSON) só aceita "high",
+v0.12.3  "medium" e "low": "none" dá HTTP 400 em qualquer modelo
+v0.12.4  if effort == "none" { think = false }: desliga o raciocínio
+```
+
+Com o binário da 0.12.3 (SHA-256 conferido contra o da release), numa porta
+própria e com uma pasta de modelos só com o `qwen3:4b`:
+
+```
+POST /v1/chat/completions {"reasoning_effort":"none", …}
+HTTP 400 {"error":{"message":"invalid think value: \"none\" (must be \"high\", \"medium\", \"low\", true, or false)","type":"api_error","param":null,"code":null}}
+
+surr-probe-llm antes da correção:  ok não (http), "HTTP 400", 10 ms
+surr-probe-llm depois:             surr.net: o servidor recusou o reasoning_effort (HTTP 400); o pedido sai de novo sem ele
+                                   ok sim, 93,3 s, "Eu tentei mas não consegui abrir o arquivo, aí eu mandei pro João."
+log do 0.12.3:                     400 em 0,5 ms; 200 em 1m33s (o qwen3 pensa; 37/37 camadas na GPU)
+```
+
+Com o prazo de 30 s do daemon, esse ditado do qwen3 colaria o original, como
+antes da 0.5: a repetição devolve o comportamento antigo, não o ganho.

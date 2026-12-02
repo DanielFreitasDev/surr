@@ -1,0 +1,64 @@
+---
+name: Qual LLM local usar no pós-processamento, na GPU e na CPU
+description: 21 modelos medidos com o surr; gemma4:12b vence na GPU (52/53, 0,9 s), nemotron-3.5-bolt:e4b na CPU (49/53, 2,4 s); qwen3.5 na CPU só pelo llama.cpp.
+type: project
+category: performance
+date: 2026-12-01
+---
+Na GPU, o `gemma4:12b-it-qat` é o melhor. Na CPU, o `nemotron-3.5-bolt:e4b`
+dá a melhor qualidade abaixo de 3 s por ditado, com ~8 GiB de RAM livres.
+Com menos, use o `gemma4:e4b-it-qat` (~6 GiB).
+
+**Método:** `surr-probe-llm --eval tools/eval/ditado.json` (53 casos, prompt
+Ditado natural, prazo de 30 s), Ollama 0.40.19 com o que o surr passou a
+mandar (raciocínio desligado, temperatura 0). Um caso conta como certo quando
+a resposta do próprio modelo passa; queda para o original só conta no caso
+vazio. RTX 3060 12 GB e Ryzen 5 4600G (6 núcleos, AVX2), 2026-12-01.
+
+| Modelo | Certos | GPU | Vídeo | CPU, quente | CPU, fria | RAM na CPU |
+|---|---|---|---|---|---|---|
+| gemma4:12b-it-qat | 52/53 · 26/26 | 0,87 s | 7,6 GiB | 5,6 s¹ | 138 s | 8,2 GiB |
+| ornith-1.5:9b² | 51/53 · 26/26 | 0,47 s | 6,2 GiB | 6,1 s (p90 17 s) | 76 s | — |
+| mimo-v2.6:9b | 50/53 | 0,64 s | 6,2 GiB | — | — | — |
+| nemotron-3.5-bolt:e4b | 49/53 · 25/26 | 0,22 s | 6,2 GiB | **2,4 s** | 51 s | 8,1 GiB |
+| ministral-3:8b | 49/53 · 21/26 | 0,36 s | 6,2 GiB | 4,2 s¹ | 88 s | — |
+| qwen3.5:4b | 48/53 · 25/26 | 0,46 s | 3,7 GiB | 10,2 s¹ ³ | 45 s | — |
+| gemma4:e4b-it-qat | 47/53 · 24/26 | 0,28 s | 4,0 GiB | 2,2 s | 34 s | 6,1 GiB |
+| gemma4:e2b-it-qat | 39/53 | 0,19 s | 2,6 GiB | 1,1 s¹ | 13 s | — |
+
+O segundo número de "Certos" é o conjunto `pos-processamento.json` (26 casos
+com os outros prompts). "Vídeo" é o que o `nvidia-smi` mostra além da área de
+trabalho, com o contexto de 4096. "RAM na CPU" é o RSS do `llama-server` do
+Ollama sem GPU, depois de um ditado. O `ollama ps` informa bem menos (3,0 GB
+no nemotron), e não serve para dimensionar. ¹ Só os 12 primeiros casos.
+² Licença não declarada no Ollama. ³ Ver o item 6 da
+[pegadinha](gotcha-ollama-no-pos-processamento.md): pelo llama.cpp, 2,2 s.
+
+- **Os menores ficaram para trás:** de 27 a 39 casos certos (qwen3.5 0.8b e
+  2b, gemma4:e2b, granite4.2:3b, ministral-3:3b, lfm3:1.7b,
+  nemotron-3-nano:4b, bonsai-2:4b). Outros que perderam, medidos só com a
+  amostragem padrão: granite4.2:8b (40), bonsai-2:9b (37) e lfm2.5:8b
+  (26, 2,7 s).
+- **O qwen3:4b de 2025**, antes citado no README, pensa sempre: de 18 a 30 s
+  por ditado, e metade estourou o prazo.
+- **Quem pensa por padrão** (sonda direta na `/v1`, modelo carregado): o
+  qwen3.5 (4b e 9b), o gemma4:12b, os granite4.2, o nemotron-3-nano, o mimo e
+  o ornith; de 1,4 a 29 s numa frase curta. O gemma4:e4b, o nemotron-3.5-bolt
+  e o ministral-3, não. Com o `reasoning_effort` "none" do surr, todos
+  respondem em 0,2 a 0,5 s.
+- **llama.cpp b12909 × Ollama**, mesmos arquivos: mesma qualidade. Na GPU,
+  mesma velocidade no gemma4:12b (0,88 s) e no ornith; 27% mais rápido no
+  qwen3.5:4b. Na CPU, ~20% mais rápido no gemma4:e4b (1,55 s) e no nemotron
+  (1,66 s), e 4,6 vezes no qwen3.5:4b (12 casos).
+- **Primeiro ditado na CPU, com o modelo fora da memória:** estoura os 30 s e
+  cola o original. O seguinte leva 20 s (nemotron) ou 4 s (gemma4:e4b), e daí
+  em diante ~2 s. Na CPU, mantenha o modelo carregado
+  (`OLLAMA_KEEP_ALIVE=-1`).
+- **Junto da transcrição local:** gemma4:12b carregado e Whisper Turbo na
+  mesma RTX 3060 chegaram a 10,0 de 12 GB, e a transcrição funcionou.
+
+**Como aplicar:** a sugestão da página Pós-processamento e a tabela do README
+saem daqui. Ao medir de novo, repita o método e atualize os três juntos.
+
+**Evidência:** ACHADOS §19 (tabelas completas, comandos, logs); dados brutos
+de cada caso guardados fora do repositório.
