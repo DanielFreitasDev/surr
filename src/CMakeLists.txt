@@ -237,6 +237,7 @@ qt_add_qml_module(surr_ui
         qml/components/IconButton.qml
         qml/components/KeyCombo.qml
         qml/components/Keycap.qml
+        qml/components/PageGlyph.qml
         qml/components/PasswordField.qml
         qml/components/ProgressLine.qml
         qml/components/RowDivider.qml

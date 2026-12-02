@@ -148,13 +148,12 @@ QQC2.ScrollView {
                         }
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.28)
-                        Kirigami.Icon {
+                        PageGlyph {
                             anchors.centerIn: parent
                             implicitWidth: Kirigami.Units.iconSizes.smallMedium
                             implicitHeight: Kirigami.Units.iconSizes.smallMedium
-                            source: page.iconName
+                            name: page.iconName
                             color: "#ffffff"
-                            isMask: true
                         }
                     }
                 }
