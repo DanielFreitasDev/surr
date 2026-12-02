@@ -57,7 +57,9 @@ T.AbstractButton {
                 radius: width / 2
                 color: control.selected ? Brand.accentFill(control.dark) : "transparent"
                 border.width: control.selected ? 0 : 1.5
-                border.color: Brand.borderStrong(control.dark)
+                // Contorno de componente a 3:1 (WCAG 1.4.11), um degrau acima
+                // sob o mouse, como os campos.
+                border.color: control.hovered ? Brand.fieldBorderHover(control.dark) : Brand.fieldBorder(control.dark)
                 Kirigami.Icon {
                     anchors.centerIn: parent
                     visible: control.selected

@@ -76,6 +76,8 @@ PARES = [
     ("danger", "dangerSoft@card", 4.5, "chip"), ("accent", "accentSoft@card", 4.5, "chip"),
     ("fieldBorder", "card", 3.0, "borda de campo (componente)"),
     ("fieldBorder", "inset", 3.0, "borda de campo (componente)"),
+    ("fieldBorderHover", "card", 4.0, "borda de campo sob o mouse: um degrau acima do repouso"),
+    ("fieldBorderHover", "inset", 4.0, "borda de campo sob o mouse: um degrau acima do repouso"),
     ("accentFill", "card", 3.0, "botão principal (componente)"),
     ("borderStrong", "card", 1.0, "borda decorativa (sem mínimo)"),
 ]
