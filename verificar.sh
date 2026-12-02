@@ -86,6 +86,10 @@ c_instala() {
         "$PREFIXO/share/applications/br.com.cepify.Surr.desktop"
         "$PREFIXO/share/metainfo/br.com.cepify.Surr.metainfo.xml"
         "$PREFIXO/share/icons/hicolor/scalable/apps/br.com.cepify.Surr.svg"
+        "$PREFIXO/share/icons/hicolor/16x16/apps/br.com.cepify.Surr.svg"
+        "$PREFIXO/share/icons/hicolor/22x22/apps/br.com.cepify.Surr.svg"
+        "$PREFIXO/share/icons/hicolor/24x24/apps/br.com.cepify.Surr.svg"
+        "$PREFIXO/share/icons/hicolor/32x32/apps/br.com.cepify.Surr.svg"
         "$PREFIXO/share/knotifications6/surr.notifyrc"
     )
     local f
@@ -650,6 +654,22 @@ c_nome_do_app() {
 }
 
 # ---------------------------------------------------------------------------
+# 23. icone — o ícone do aplicativo é o que o tools/design/icone.py gera: um
+#     desenho por tamanho em que o Plasma o pede, com cada borda reta em pixel
+#     inteiro (o gerador confere), e o escalável de 48. Um SVG editado à mão
+#     sai da grade, e o microfone volta a borrar nos tamanhos pequenos.
+# ---------------------------------------------------------------------------
+c_icone() {
+    local gerado
+    gerado="$(mktemp -d "$TMP/icone.XXXXXX")" || return 1
+    python3 -I tools/design/icone.py "$gerado" || return 1
+    diff -r "$gerado" data/icons || {
+        echo "data/icons difere do gerador: python3 -I tools/design/icone.py data/icons"
+        return 1
+    }
+}
+
+# ---------------------------------------------------------------------------
 
 echo "verificar.sh — surr"
 echo "raiz:  $RAIZ"
@@ -657,7 +677,7 @@ echo "build: $TMP (temporário, apagado no fim)"
 echo
 
 check build            "compila do zero, em Release, com Ninja"                      c_build
-check instala          "instala binário, .desktop, metainfo, ícone e notifyrc"       c_instala
+check instala          "instala binário, .desktop, metainfo, ícones e notifyrc"      c_instala
 check testes           "ctest: 100% dos testes passam (offscreen)"                   c_testes
 check camadas          "surr_core e surr_store sem DBus, GUI, Quick, Multimedia…"    c_camadas
 check sem-x11          "nenhum xdotool, XTest, uinput ou ydotool no código"          c_sem_x11
@@ -678,6 +698,7 @@ check qml              "qmllint limpo; páginas e cápsula renderizam sem aviso"
 check historico        "banco nasce 0600, migra, abre o futuro só para leitura"       c_historico
 check cores            "toda cor da janela é token do Brand.js (ou fixa, com motivo)" c_cores
 check nome-do-app      "nome do app definido antes do QApplication (tema ao vivo)"  c_nome_do_app
+check icone            "ícone do app é o do icone.py, na grade de cada tamanho"      c_icone
 
 echo
 if [ ${#FALHOU_LISTA[@]} -eq 0 ]; then

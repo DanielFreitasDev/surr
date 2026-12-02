@@ -4,10 +4,12 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * A marca: o microfone do ícone do app (data/icons/br.com.cepify.Surr.svg)
- * em branco, num quadrado arredondado com o gradiente violeta do banner, borda
- * de luz (de cima, por dentro: Sheen) e um brilho atrás. Desenhado com Shapes a partir do mesmo SVG, para
- * não depender do ícone instalado no tema.
+ * A marca: o microfone em branco, num quadrado arredondado com o gradiente
+ * violeta do banner, borda de luz (de cima, por dentro: Sheen) e um brilho
+ * atrás. Desde a 0.6 é também o ícone do aplicativo (data/icons/, gerado por
+ * tools/design/icone.py, que redesenha o microfone na grade de cada tamanho).
+ * Aqui ele vem da geometria original, na grade de 48, desenhado com Shapes
+ * para não depender do ícone instalado no tema.
  */
 Item {
     id: mark
