@@ -1,5 +1,6 @@
 import QtQuick
 import "Styles.js" as Styles
+import "CapsuleTokens.js" as Tokens
 
 /*
  * A cápsula inteira, pronta para qualquer lugar: a janela do daemon
@@ -32,17 +33,31 @@ Item {
     property string placement: "bottom"
     /// Animações contínuas (a galeria desliga nas miniaturas paradas).
     property bool live: true
+    /// "auto" | "light" | "dark": a chave Capsule/theme.
+    property string themeChoice: "auto"
+    /// O tema do sistema é escuro? O C++ relê a cada gravação (como a cor de
+    /// destaque); a página Cápsula informa o da janela, que é o mesmo.
+    property bool systemDark: true
 
     readonly property var styleInfo: Styles.find(styleId)
     readonly property real sizeScale: Styles.sizeScale(sizeId)
+    /// A escala do desenho: a do tamanho. A galeria e o palco passam a
+    /// deles, e o estilo desenha nela em pixels inteiros (nada de `scale`).
+    property real unit: sizeScale
     readonly property bool atTop: placement === "top"
+    /// O tema da cápsula, resolvido.
+    readonly property bool dark: Tokens.isDark(themeChoice, systemDark)
     /// O tamanho da janela da cápsula; o C++ lê daqui.
-    readonly property int canvasWidth: Math.ceil(Styles.canvas.width * sizeScale)
-    readonly property int canvasHeight: Math.ceil(Styles.canvas.height * sizeScale)
+    readonly property int canvasWidth: Math.ceil(Styles.canvas.width * unit)
+    readonly property int canvasHeight: Math.ceil(Styles.canvas.height * unit)
     /// Da cápsula até a borda da janela do lado da tela; o C++ desconta isto
     /// da margem para a cápsula ficar sempre à mesma distância da borda.
-    readonly property int edgeInset: Math.round(Styles.canvas.pad * sizeScale)
+    readonly property int edgeInset: Math.round(Styles.canvas.pad * unit)
+    /// A cor escolhida (a do estilo, a do Plasma ou "#rrggbb"), crua.
     readonly property color accent: Styles.accentFor(styleId, colorChoice, systemAccent)
+    /// A mesma cor no tema da cápsula (mesmo matiz, luminosidade que lê
+    /// sobre o corpo): é com esta que o estilo desenha.
+    readonly property color styleAccent: Tokens.adapt(accent, dark)
     /// O item do estilo carregado (os testes e a galeria leem o tamanho dele).
     readonly property Item styleItem: loader.item as Item
 
@@ -75,26 +90,21 @@ Item {
         if (state === 8) return message
         return ""
     }
-    // As cores de estado de sempre; gravando, a cor da cápsula.
-    readonly property color tone: {
-        if (state === 5) return "#e05252"
-        if (state === 4) return "#4caf72"
-        if (state === 8) return "#c9a227"
-        if (state === 7) return "#9b7fd4"
-        if (state === 3 || state === 6) return "#5a9fd4"
-        return accent
-    }
+    // Os tons de estado da janela, no tema da cápsula; gravando, a cor dela.
+    readonly property color tone: Tokens.tone(state, dark, styleAccent)
 
     implicitWidth: canvasWidth
     implicitHeight: canvasHeight
 
     Loader {
         id: loader
+        /// O estilo desenha na escala certa sozinho (todo estilo convertido).
+        readonly property bool scalesItself: item ? (item as CapsuleStyle).scalesItself : true
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.atTop ? root.edgeInset : root.height - height - root.edgeInset
-        // Ampliar pela transformação mantém texto e formas nítidos; a borda
-        // de referência é a da tela (embaixo ou em cima).
-        scale: root.sizeScale
+        // Estilo ainda não convertido: ampliado como antes, a partir da
+        // borda de referência (a da tela, embaixo ou em cima).
+        scale: scalesItself ? 1 : root.unit
         transformOrigin: root.atTop ? Item.Top : Item.Bottom
         source: Qt.resolvedUrl(root.styleInfo.file)
 
@@ -109,9 +119,11 @@ Item {
             s.label = Qt.binding(() => root.label)
             s.level = Qt.binding(() => root.level)
             s.seconds = Qt.binding(() => root.seconds)
-            s.accent = Qt.binding(() => root.accent)
+            s.accent = Qt.binding(() => root.styleAccent)
             s.tone = Qt.binding(() => root.tone)
             s.live = Qt.binding(() => root.live)
+            s.dark = Qt.binding(() => root.dark)
+            s.unit = Qt.binding(() => root.unit)
         }
     }
 }
