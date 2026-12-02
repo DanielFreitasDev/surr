@@ -27,9 +27,14 @@ T.Dialog {
     width: Math.min(parent ? parent.width - Kirigami.Units.gridUnit * 2 : 0, Kirigami.Units.gridUnit * 25)
     modal: true
     focus: true
+    // Um passo só: o recuo do topo, o dos lados, o vão até os botões e o
+    // recuo de baixo dos botões são o mesmo. O rodapé de um T.Dialog fica
+    // colado na borda de baixo, fora do recuo; antes da 0.6 o espaço ia todo
+    // para cima dos botões (36 px) e nenhum para baixo, e o botão vermelho
+    // encostava na borda (build-design/f5/dialogo-alternativas.png).
     padding: Math.round(Kirigami.Units.gridUnit * 1.2)
     topPadding: padding
-    bottomPadding: Kirigami.Units.gridUnit
+    bottomPadding: padding
 
     implicitHeight: implicitContentHeight + implicitFooterHeight + topPadding + bottomPadding
 
@@ -125,12 +130,12 @@ T.Dialog {
     }
 
     footer: Item {
-        implicitHeight: buttons.implicitHeight + Kirigami.Units.gridUnit
+        implicitHeight: buttons.implicitHeight + dialog.padding
         RowLayout {
             id: buttons
             anchors.right: parent.right
             anchors.rightMargin: dialog.padding
-            anchors.bottom: parent.bottom
+            anchors.top: parent.top
             spacing: Kirigami.Units.smallSpacing
             ActionButton {
                 id: cancelButton

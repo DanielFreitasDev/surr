@@ -123,6 +123,12 @@ Item {
         onAccepted: accepts++
         onRejected: rejects++
     }
+    // Só para medir: o teste dos recuos não mexe nos contadores dos outros.
+    ConfirmDialog {
+        id: layoutDialog
+        title: "Apagar este registro?"
+        message: "O texto e a gravação saem do disco. Não dá para desfazer."
+    }
 
     // O brilho que segue o mouse, sobre um fundo preto opaco, dentro da
     // janela do teste (o instantâneo recorta a janela).
@@ -255,6 +261,30 @@ Item {
             tryCompare(dangerDialog, "visible", false)
             compare(dangerDialog.accepts, 0, "Enter nunca apaga")
             compare(dangerDialog.rejects, 1)
+        }
+
+        // O rodapé de um T.Dialog fica colado na borda de baixo. Os botões têm
+        // de ficar com o mesmo recuo da direita e de baixo, e o vão até o
+        // conteúdo também: antes da 0.6, o botão vermelho encostava na borda
+        // (0 px embaixo, 36 px em cima).
+        function test_botoesDoDialogoComRecuoIgual() {
+            layoutDialog.open()
+            tryCompare(layoutDialog, "opened", true)
+            const row = layoutDialog.footer.children[0]
+            const surface = layoutDialog.background
+            const p = row.mapToItem(surface, 0, 0)
+            const below = surface.height - (p.y + row.height)
+            const right = surface.width - (p.x + row.width)
+            const content = layoutDialog.contentItem.mapToItem(surface, 0, 0)
+            const gap = p.y - (content.y + layoutDialog.contentItem.height)
+            const step = layoutDialog.padding
+            // Fecha antes de conferir: aberto, o fundo escurecido estragaria
+            // os testes seguintes se este falhasse.
+            layoutDialog.close()
+            tryCompare(layoutDialog, "visible", false)
+            verify(Math.abs(below - step) <= 1, "recuo de baixo " + below + ", o passo é " + step)
+            verify(Math.abs(right - step) <= 1, "recuo da direita " + right + ", o passo é " + step)
+            verify(Math.abs(gap - step) <= 1, "vão até o conteúdo " + gap + ", o passo é " + step)
         }
 
         function test_barraDeRolagemNaoRoubaLargura() {
