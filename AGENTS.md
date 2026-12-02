@@ -51,6 +51,11 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   `-DCMAKE_INSTALL_PREFIX="$HOME/.local"`, daemon parado durante o
   `cmake --install`. **Instalar é requisito**: o `Registry.Register` do portal só
   resolve o app-id com o `.desktop` instalado e `Exec` absoluto.
+  Desde 2026-12-02, o daemon desta máquina vem do `.deb` (`/usr/bin/surr`):
+  atualize com `sudo apt install ./surr_<versão>-1_amd64.deb` e reinicie a
+  unidade. Um `cmake --install` em `~/.local` passaria a valer no terminal e
+  no menu, mas o autostart seguiria no pacote
+  (`docs/learning/gotcha-migrar-do-local-para-o-pacote.md`).
 - Reiniciar o daemon: `systemctl --user restart app-br.com.cepify.Surr@autostart.service`;
   log: `journalctl --user -u 'app-br.com.cepify.Surr@autostart.service' -n 50 -o cat`.
   Partida saudável: `atalho registrado`, `sessão RemoteDesktop iniciada`, `EIS conectado`.
