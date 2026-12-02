@@ -60,6 +60,10 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Ícone do app no Plasma](docs/learning/gotcha-icone-do-app-no-plasma.md) — `currentColor` sem `current-color-scheme` sai preto; a janela manda o ícone dela ao KWin; teste isola o `XDG_DATA_HOME`.
 - [No zsh, `$var` não vira várias palavras](docs/learning/gotcha-zsh-nao-separa-palavras.md) — `set -- $spec` e `$CMD args` passam uma string só; use `${=var}` ou um array.
 - [No laboratório, o estado de um controle composto se simula no filho](docs/learning/gotcha-laboratorio-de-controle-composto.md) — hover no meio do segmentado pega a opção marcada; foco na raiz não acende anel.
+- [O LLM que gera dados de treino copia os exemplos das regras](docs/learning/gotcha-gerador-de-dados-copia-o-prompt.md) — telefone e data dos exemplos repetidos, "09h15", "17h00"; sorteie de novo o que foi copiado e recuse o que o rótulo não decide.
+- [Treinar o Gemma 4 E2B numa RTX 3060 de 12 GB](docs/learning/gotcha-treinar-gemma4-e2b-numa-3060.md) — PLE na CPU, várias falas por sequência com o prompt uma vez, K/V compartilhado só na resposta; pico de 8 GiB.
+- [LoRA mesclado num modelo QAT perde o ajuste em Q4_0](docs/learning/gotcha-lora-mesclado-em-modelo-qat.md) — o arredondamento devolve os pesos à grade; o `mescla_q4_0.py` grava o ajuste no Q4_0 oficial com arredondamento estocástico; o Ollama 0.40 recusa ADAPTER.
+- [Os dados de treino precisam do tamanho e do equilíbrio do uso real](docs/learning/gotcha-equilibrio-dos-dados-de-treino.md) — fala de 36 palavras contra 9 nos casos, sinal mais assunto que comando; a validação não acusa. Rode o `equilibrio.py`.
 
 ## Decisões de arquitetura
 
@@ -81,16 +85,19 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [A cápsula segue o tema do Plasma](docs/learning/decision-capsula-segue-o-tema.md) — `Capsule/theme` (auto, light, dark) relida a cada gravação; versões clara e escura desenhadas; tons de estado da janela, menos o pronto na cápsula turquesa e o âmbar de forma do aviso no claro.
 - [A cápsula desenha em cada tamanho](docs/learning/decision-capsula-desenha-em-cada-tamanho.md) — `unit` e `px()`, nunca `scale`: no Grande, barras 3, 4, 4, 4 e passos 7, 7, 7, 8 → 4 e 8.
 - [O ícone do app é a marca, na grade de cada tamanho](docs/learning/decision-icone-do-app-e-a-marca.md) — quadrado violeta com o microfone branco, um SVG por tamanho pelo `icone.py`; o check `icone` compara.
+- [O ajuste fino não usa nenhum texto do Claude](docs/learning/decision-ajuste-fino-sem-dados-do-claude.md) — a Política de Uso proíbe destilar o Claude; dados do gemma4:12b e de um programa que desfaz a escrita; a chave só mede o Haiku.
+- [O modelo ajustado se escolhe por regra escrita antes](docs/learning/decision-escolha-do-modelo-ajustado.md) — 1 ou 2 casos vão e voltam entre pontos; regra no diário antes de medir, teste cego uma vez, só no escolhido.
 
 ## Abordagens que NÃO funcionaram
 
 - [O `prompt` do Whisper sozinho não fixa a grafia de uma sigla](docs/learning/failed-prompt-do-whisper-nao-fixa-sigla.md) — imita estilo, não obedece lista; a garantia fica depois da transcrição.
 - [Desligar o raciocínio do qwen3 pelo Ollama](docs/learning/failed-desligar-raciocinio-do-qwen3-no-ollama.md) — o qwen3 de 2025 pensa sempre pela `/v1`; `reasoning_effort` none o põe no texto, fechado por `</think>`, que o surr remove.
+- [Especulação por n-gramas no ditado longo, na CPU](docs/learning/failed-especulacao-por-ngramas-na-cpu.md) — 72 s viraram 112 e 155 s; a pontuação da resposta quebra as sequências que repetem a fala.
 
 ## Notas de performance
 
 - [Quanto o modo Local leva](docs/learning/performance-transcricao-local-e-arquivos.md) — clipe de 10 s e arquivo de 5 min, por modelo, na GPU e na CPU.
-- [Qual LLM local usar no pós-processamento](docs/learning/performance-llm-local-no-pos-processamento.md) — 21 modelos: gemma4:12b 52/53 em 0,9 s na GPU; nemotron-3.5-bolt 49/53 em 2,4 s na CPU; Haiku 5.5 (nuvem) 53/53 em 0,6 s. Dados em `tools/bancada-llm/`.
+- [Qual LLM local usar no pós-processamento](docs/learning/performance-llm-local-no-pos-processamento.md) — 21 modelos: gemma4:12b 52/53 em 0,9 s na GPU; nemotron-3.5-bolt 49/53 em 2,4 s na CPU; Haiku 5.5 (nuvem) 53/53 em 0,6 s; E2B ajustado 52/53 em 1 s na CPU. Dados em `tools/bancada-llm/`.
 
 ## Referências externas
 
