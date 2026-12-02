@@ -23,6 +23,7 @@ add_library(surr_core STATIC
     core/ModelCatalog.cpp
     core/ModelStore.cpp
     core/ModelDownloader.cpp
+    core/LlmModelInstaller.cpp
     core/LocalProvider.cpp
     core/VadAnalyzer.cpp
     core/EnginePaths.cpp
@@ -46,6 +47,7 @@ add_library(surr_core STATIC
     core/EngineClient.h
     core/ModelStore.h
     core/ModelDownloader.h
+    core/LlmModelInstaller.h
     core/LocalProvider.h
     core/VadAnalyzer.h
     core/UserHook.h

@@ -1,4 +1,4 @@
-surr (0.6.0-1) resolute; urgency=medium
+surr (0.7.0-1) resolute; urgency=medium
 
   * A cápsula segue o tema do Plasma: clara no tema claro, escura no
     escuro, e troca no ditado seguinte, sem reiniciar. Em Configurações →
@@ -19,7 +19,26 @@ surr (0.6.0-1) resolute; urgency=medium
     surr, não mais o microfone do Breeze.
   * README com imagens novas, nos dois temas e em alta resolução.
 
- -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Wed, 02 Dec 2026 15:27:46 -0300
+ -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Wed, 02 Dec 2026 18:38:26 -0300
+
+surr (0.6.0-1) resolute; urgency=medium
+
+  * Modelo treinado para o surr: um Gemma 4 E2B ajustado para os prompts
+    do surr acerta como o gemma4:12b com um quinto da memória, na placa
+    de vídeo ou só no processador. A página Pós-processamento o baixa e o
+    instala no Ollama com um botão, já com a receita medida.
+  * Downloads próprios: os modelos de voz vêm de cópias na conta do
+    projeto no Hugging Face, com os mesmos arquivos e o mesmo SHA-256 da
+    origem. Se a origem sair do ar, o download continua.
+  * A sugestão da página começa pelo modelo do surr; o gemma4:12b e o
+    nemotron-3.5-bolt seguem como modelos gerais.
+  * O crédito do Parakeet Ultra cita a Moondream, autora do ajuste, e a
+    licença do Whisper Large v3 Turbo passa a dizer MIT, a da OpenAI (o
+    surr dizia Apache 2.0, como a conversão dizia na revisão copiada).
+  * Cada modelo tem página completa em português no Hugging Face, com a
+    licença, a origem e, no modelo do surr, a receita do Ollama.
+
+ -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Wed, 02 Dec 2026 17:53:38 -0300
 
 surr (0.5.0-1) resolute; urgency=medium
 

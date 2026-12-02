@@ -29,7 +29,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O teste `settings` não roda sem display](docs/learning/gotcha-teste-settings-exige-display.md) — linkar `Qt6::Gui` muda o `QTEST_MAIN`; sem sessão, `QT_QPA_PLATFORM=offscreen`.
 - [`appstreamtest` valida o metainfo INSTALADO](docs/learning/gotcha-appstreamtest-valida-o-instalado.md) — sem instalar, passa sem validar; valide o fonte com `appstreamcli`.
 - [O separador de dígitos do C++ quebra varredores](docs/learning/gotcha-separador-de-digitos-quebra-varredor.md) — `90'000` engana um varredor ingênuo; teste todo check nos dois sentidos.
-- [`PIPESTATUS` é do bash; no zsh o veredito some](docs/learning/gotcha-pipestatus-no-zsh.md) — nunca canalize o `verificar.sh`; redirecione e leia o `$?`.
+- [`PIPESTATUS` é do bash; no zsh o veredito some](docs/learning/gotcha-pipestatus-no-zsh.md) — nunca canalize o `verificar.sh`; redirecione para um arquivo só seu (`mktemp`) e leia o `$?`.
 - [Mover a pasta do projeto inutiliza o `build/`](docs/learning/gotcha-mover-pasta-inutiliza-build.md) — o `CMakeCache` guarda caminhos absolutos; apague e reconfigure.
 - [Capturas para o README](docs/learning/gotcha-capturas-para-o-readme.md) — `tools/design/readme.sh`: KWin aninhado, escala 2, os dois temas; cápsula com fundo transparente, janela num cartão com o palco.
 - [O FormCard pinta por cima do rodapé](docs/learning/gotcha-formcard-pinta-fora-do-recorte.md) — o ShadowedRectangle ignora o clip; `layer.enabled` na página corta.
@@ -48,7 +48,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Pegadinhas ao desenhar um estilo da cápsula](docs/learning/gotcha-pegadinhas-ao-desenhar-estilo-da-capsula.md) — medidas inteiras por software, borda do ShadowedRectangle, `left` FINAL, ondas sem contorno.
 - [A cápsula só aparece depois de o KWin responder](docs/learning/gotcha-capsula-espera-o-kwin.md) — sem barramento de sessão ela nunca aparece; instantâneo usa `grabWindow`.
 - [O `disconnect` nulo no fim do `--preview` é o Qt saindo](docs/learning/gotcha-aviso-do-qt-na-saida-da-previa.md) — `~QQuickWindow` depois de o app se desmontar; inofensivo. Origem de aviso do Qt: `%{backtrace}`.
-- [O Ollama no pós-processamento](docs/learning/gotcha-ollama-no-pos-processamento.md) — modelo novo pede Ollama novo; 4096 de contexto corta ditado de ~5 min; qwen3.5 relê 500 tokens na CPU; `ollama ps` subestima a RAM; 0.11.5 a 0.12.3 recusam o "none".
+- [O Ollama no pós-processamento](docs/learning/gotcha-ollama-no-pos-processamento.md) — modelo novo pede Ollama novo; 4096 de contexto corta ditado de ~5 min; qwen3.5 relê 500 tokens na CPU; `ollama ps` subestima a RAM; 0.11.5 a 0.12.3 recusam o "none"; `ollama pull hf.co/` sem `template`/`params`/`system` vem sem a receita; `ollama rm` de teste descarrega o modelo em uso.
 - [Link para título com emoji no GitHub](docs/learning/gotcha-link-para-titulo-com-emoji.md) — ⚙️ e 🎛️ deixam um U+FE0F invisível no id; `#-como-funciona` não tinha destino. Confira no HTML do `gh api`.
 - [Migrar do `~/.local` para o .deb pelo terminal](docs/learning/gotcha-migrar-do-local-para-o-pacote.md) — parar a unidade, apt, renomear dois arquivos e recopiar o autostart; nada pede permissão. Depois, atualize só pelo .deb.
 - [A sombra do KWin aparece através da barra translúcida](docs/learning/gotcha-sombra-do-kwin-atraves-da-barra-translucida.md) — zero por dentro da forma da janela; a lateral sai de uma linha fora do arco da camada deslocada.
@@ -65,6 +65,9 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Treinar o Gemma 4 E2B numa RTX 3060 de 12 GB](docs/learning/gotcha-treinar-gemma4-e2b-numa-3060.md) — PLE na CPU, várias falas por sequência com o prompt uma vez, K/V compartilhado só na resposta; pico de 8 GiB.
 - [LoRA mesclado num modelo QAT perde o ajuste em Q4_0](docs/learning/gotcha-lora-mesclado-em-modelo-qat.md) — o arredondamento devolve os pesos à grade; o `mescla_q4_0.py` grava o ajuste no Q4_0 oficial com arredondamento estocástico; o Ollama 0.40 recusa ADAPTER.
 - [Os dados de treino precisam do tamanho e do equilíbrio do uso real](docs/learning/gotcha-equilibrio-dos-dados-de-treino.md) — fala de 36 palavras contra 9 nos casos, sinal mais assunto que comando; a validação não acusa. Rode o `equilibrio.py`.
+- [O moc perde a classe com aspa ímpar numa string crua](docs/learning/gotcha-moc-perde-a-classe-com-aspa-impar.md) — `.moc` vazio sem erro, "undefined reference to vtable" no linker; corpos fora da classe.
+- [Páginas de modelo no Hugging Face](docs/learning/gotcha-paginas-do-hugging-face.md) — selo sem link empilha; SHA-256 em tabela estoura; `> [!NOTE]` vira destaque; `no` vira `false` no PyYAML; capture a página publicada.
+- [A licença se confere no modelo original](docs/learning/gotcha-licenca-se-confere-no-modelo-original.md) — o Whisper Turbo é MIT; a conversão dizia apache-2.0 e o surr copiou até a 0.5.
 
 ## Decisões de arquitetura
 
@@ -82,12 +85,13 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [A janela de configurações tem visual próprio](docs/learning/decision-janela-com-visual-proprio.md) — paleta em Brand.js e controles sobre QtQuick.Templates; sem FormCard; a roda rola a página.
 - [A janela de configurações não tem a moldura do sistema](docs/learning/decision-janela-sem-moldura.md) — o QML arrasta e redimensiona pelo compositor; sombra do KWindowShadow; cantos por máscara só com GPU.
 - [A cápsula tem estilos, e o daemon e a janela desenham a mesma](docs/learning/decision-capsula-com-estilos.md) — CapsuleView traduz, o estilo só desenha; janela com folga de 24 px e margem descontada.
-- [LLM local sem raciocínio, com temperatura 0 e modelo sugerido](docs/learning/decision-modelo-local-do-pos-processamento.md) — perfis Ollama e llama.cpp; a página sugere gemma4:12b (GPU) e nemotron-3.5-bolt (CPU), sem virar padrão.
+- [LLM local sem raciocínio, com temperatura 0 e modelo sugerido](docs/learning/decision-modelo-local-do-pos-processamento.md) — perfis Ollama e llama.cpp; a página sugere surr-ditado:e2b, gemma4:12b (GPU) e nemotron-3.5-bolt (CPU), sem virar padrão.
 - [A cápsula segue o tema do Plasma](docs/learning/decision-capsula-segue-o-tema.md) — `Capsule/theme` (auto, light, dark) relida a cada gravação; versões clara e escura desenhadas; tons de estado da janela, menos o pronto na cápsula turquesa e o âmbar de forma do aviso no claro.
 - [A cápsula desenha em cada tamanho](docs/learning/decision-capsula-desenha-em-cada-tamanho.md) — `unit` e `px()`, nunca `scale`: no Grande, barras 3, 4, 4, 4 e passos 7, 7, 7, 8 → 4 e 8.
 - [O ícone do app é a marca, na grade de cada tamanho](docs/learning/decision-icone-do-app-e-a-marca.md) — quadrado violeta com o microfone branco, um SVG por tamanho pelo `icone.py`; o check `icone` compara.
 - [O ajuste fino não usa nenhum texto do Claude](docs/learning/decision-ajuste-fino-sem-dados-do-claude.md) — a Política de Uso proíbe destilar o Claude; dados do gemma4:12b e de um programa que desfaz a escrita; a chave só mede o Haiku.
 - [O modelo ajustado se escolhe por regra escrita antes](docs/learning/decision-escolha-do-modelo-ajustado.md) — 1 ou 2 casos vão e voltam entre pontos; regra no diário antes de medir, teste cego uma vez, só no escolhido.
+- [Os modelos vêm de cópias na conta do projeto no Hugging Face](docs/learning/decision-copias-dos-modelos-no-hugging-face.md) — mesmo arquivo e mesmo SHA-256, origem em `origin`; página completa em português em cada uma; o modelo do surr se instala por um botão.
 
 ## Abordagens que NÃO funcionaram
 

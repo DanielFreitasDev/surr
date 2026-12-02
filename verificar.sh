@@ -387,7 +387,11 @@ c_binario_sobe() {
 # 13. catalogo — todo modelo do catálogo embutido tem endereço HTTPS num host
 #     permitido, revisão fixa (commit de 40 hex), tamanho e SHA-256 de 64 hex.
 #     É o que impede o surr de baixar algo que muda por baixo ou de um host
-#     qualquer. Lido do JSON do repositório, sem rede.
+#     qualquer. Lido do JSON do repositório, sem rede. Desde a 0.6 vale também
+#     para os modelos de pós-processamento, que ainda precisam de um nome que
+#     o Ollama aceite e de uma receita só com palavras simples (ela vai
+#     inteira para o /api/create).
+#     A cópia na conta do projeto guarda a origem (`origin`) com revisão fixa.
 # ---------------------------------------------------------------------------
 c_catalogo() {
     command -v python3 >/dev/null || { echo "python3 não encontrado"; return 1; }
@@ -405,7 +409,18 @@ if len(set(ids)) != len(ids):
     erros.append("id repetido")
 if sum(1 for m in modelos if m.get("default")) != 1:
     erros.append("precisa de exatamente um modelo padrão")
-for m in modelos:
+pos = doc.get("postProcessModels", [])
+pids = [m.get("id") for m in pos]
+if len(set(pids)) != len(pids):
+    erros.append("id repetido nos modelos de pós-processamento")
+for m in pos:
+    q = m.get("id", "?")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*(:[a-z0-9][a-z0-9._-]*)?", m.get("ollamaName", "")):
+        erros.append("%s: nome no Ollama inválido" % q)
+    receita = m.get("ollama", {})
+    if not all(re.fullmatch(r"[a-z0-9._-]*", receita.get(k, "")) for k in ("renderer", "parser")):
+        erros.append("%s: renderer ou parser inválido" % q)
+for m in modelos + pos:
     q = m.get("id", "?")
     url = "https://huggingface.co/%s/resolve/%s/%s" % (m.get("repository"), m.get("revision"), m.get("file"))
     u = urlparse(url)
@@ -422,6 +437,12 @@ for m in modelos:
         erros.append("%s: nome de arquivo inseguro" % q)
     if not m.get("license"):
         erros.append("%s: licença ausente" % q)
+    # 0.6: a cópia guarda de onde veio (repositório e revisão fixa), para a
+    # atribuição e para refazer a cópia (tools/espelho-hf/espelha.py).
+    o = m.get("origin")
+    if o is not None and (not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", o.get("repository", ""))
+                          or not re.fullmatch(r"[0-9a-f]{40}", o.get("revision", ""))):
+        erros.append("%s: origem sem repositório ou sem revisão fixa" % q)
 for h in hosts:
     if "/" in h or ":" in h:
         erros.append("host malformado: %s" % h)
