@@ -56,6 +56,14 @@ no nemotron), e não serve para dimensionar. ¹ Só os 12 primeiros casos.
   (`OLLAMA_KEEP_ALIVE=-1`).
 - **Junto da transcrição local:** gemma4:12b carregado e Whisper Turbo na
   mesma RTX 3060 chegaram a 10,0 de 12 GB, e a transcrição funcionou.
+- **Primeiro pedido depois de carregar, na GPU:** 2,45 s, contra 0,64 s nos
+  seguintes (gemma4:12b, RTX 3060, ditado curto, contexto de 8192). O Ollama
+  lê a instrução inteira só no primeiro pedido e reaproveita esse começo nos
+  seguintes. Carregar o modelo com `/api/generate` sem prompt não adianta
+  essa leitura. Com o modelo fora da placa, o refinamento levou 6,4 s
+  (2026-12-01, contexto de 4096). Medido em 2026-12-02 com o surr 0.5.0
+  instalado (`tools/e2e/ditado.sh --bin /usr/bin/surr`) e o Parakeet Ultra
+  no Vulkan.
 
 **Como aplicar:** a sugestão da página Pós-processamento e a tabela do README
 saem daqui. Ao medir de novo, repita o método e atualize os três juntos.
