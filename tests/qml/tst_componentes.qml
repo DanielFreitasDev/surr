@@ -18,6 +18,8 @@
  *     canto arredondado (antes, um recorte reto aparecia como um quadrado).
  *   - a pílula que liga e desliga engrossa o texto sem mudar de largura
  *     (antes, marcar um chip de fase o alargava e empurrava os vizinhos).
+ *   - o apagar de cada item de uma lista (dangerQuiet) tem o texto dos
+ *     vizinhos e a lixeira vermelha, e fica todo vermelho com o foco.
  * Cada caso fica vermelho se o comportamento correspondente sumir.
  */
 import QtQuick
@@ -25,6 +27,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import QtTest
 import "../../src/qml/components"
+import "../../src/qml/components/Brand.js" as Brand
 import "../../src/qml/pages"
 
 Item {
@@ -73,6 +76,7 @@ Item {
             KeyCombo { id: keys }
             ToggleLabel { id: pillLabel; text: "Transcrevendo" }
             QQC2.Label { id: pillRegular; text: "Transcrevendo" }
+            ActionButton { id: quietDelete; tone: "dangerQuiet"; text: "Apagar"; icon.name: "edit-delete-symbolic" }
             Item { Layout.preferredHeight: 1600 }
         }
     }
@@ -272,6 +276,23 @@ Item {
             // A reserva é necessária: o negrito é mais largo que o regular.
             verify(pillRegular.implicitWidth < off, "regular " + pillRegular.implicitWidth + " × reservado " + off)
             pillLabel.strong = false
+        }
+
+        // Um "Apagar" vermelho em cada cartão do Histórico competia com o
+        // texto ditado: em repouso ele tem o texto dos vizinhos, e o
+        // vermelho fica na lixeira; acende todo quando a ação está por vir.
+        function test_apagarDiscretoAcendeComOFoco() {
+            const dark = quietDelete.dark
+            verify(Qt.colorEqual(quietDelete.foreground, Brand.text(dark)),
+                   "em repouso, o texto dos vizinhos: " + quietDelete.foreground)
+            verify(Qt.colorEqual(quietDelete.iconColor, Brand.danger(dark)),
+                   "a lixeira segue vermelha: " + quietDelete.iconColor)
+            quietDelete.forceActiveFocus(Qt.TabFocusReason)
+            verify(quietDelete.visualFocus, "foco pelo teclado")
+            verify(Qt.colorEqual(quietDelete.foreground, Brand.danger(dark)),
+                   "com o foco, todo vermelho: " + quietDelete.foreground)
+            quietDelete.focus = false
+            verify(Qt.colorEqual(quietDelete.foreground, Brand.text(dark)), "sem o foco, volta")
         }
 
         // O brilho é desenhado com a forma do cartão. Antes, um recorte reto
