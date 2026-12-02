@@ -680,3 +680,34 @@ bloqueado, com motivo no diário.
       nome em `8caf1c7` (40 de cada lado: antes só no fundo escuro, agora
       por tema), 48 componentes novos (o botão de perigo discreto e o
       diálogo de apagar, A21) e 4 folhas de ícone no Plasma.
+- **F8.3 (entrega), até o PR.**
+  - O `main` publicou a 0.6.0 às 18:21 (PR #15: cópias dos modelos no
+    Hugging Face e o modelo do surr instalado no Ollama por um botão)
+    enquanto este branch estava em revisão. Pela regra do pedido (§10.9, a
+    próxima versão menor), o refino sai como **0.7.0**. O `main` veio em
+    `f211aaf`: nos conflitos (changelog, metainfo, ACEITACAO e LEARNING), a
+    0.6.0 publicada ficou intacta e o refino entrou como 0.7.0 por cima. Em
+    `26a4540`, a versão passa a 0.7.0, e o que o refino chamava de "0.6"
+    passa a "0.7"; o que fala da 0.6.0 publicada fica.
+  - A seção nova do Pós-processamento ("Modelo treinado para o surr") usa só
+    componentes do sistema (cartão, linha, chip, barra de progresso, faixa,
+    texto de apoio e botões) e sai no visual do refino, nos dois temas, por
+    software e na GPU, sem aviso (`surr-snapshot --exemplos`). `ctest`: 31
+    de 31, com o teste novo do instalador.
+  - `verificar.sh`: 23 de 23, rc 0, em 7 min 5 s, sobre `26a4540`, num
+    arquivo próprio, como pede a regra nova do AGENTS.
+  - Ensaio do pacote sobre `26a4540`: verde (46977934238), como os dois
+    anteriores, sobre `ebd0fba` e `92cc859`.
+  - Imagens do README de novo, com a 0.7.0 (`7afe9e5`): mudam só a versão na
+    barra lateral, o quadro das animações e os horários dos exemplos; a
+    galeria e a faixa de estados saem idênticas. No README do branch
+    renderizado pelo GitHub, os 33 links internos têm destino, e o download
+    aponta para a v0.7.0.
+  - Retrato da janela refeito sobre a 0.7.0 (`7afe9e5`): 28 partes, nenhuma
+    falha, em 6 min 16 s; o log da rodada anterior fica em
+    `build-design/depois/retrato-a971fa4.log`. Mesa refeita, 2112 linhas, com
+    o mesmo resumo; na janela, além do refino, aparecem a versão 0.7.0 e o
+    que veio do `main` no Pós-processamento (o texto do modelo e a seção
+    nova).
+  - O `main` andou mais uma vez (PR #16, só `docs/plano/0.6-DOWNLOADS.md`),
+    sem conflito; entra no merge do PR #17.
