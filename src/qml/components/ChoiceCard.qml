@@ -96,20 +96,42 @@ T.AbstractButton {
 
     background: Item {
         Kirigami.ShadowedRectangle {
+            id: surface
             anchors.fill: parent
             radius: Brand.radiusCard
             color: control.selected ? Qt.tint(Brand.card(control.dark), Brand.accentSoft(control.dark))
                  : control.hovered ? Brand.cardHover(control.dark) : Brand.card(control.dark)
             border.width: control.selected ? 2 : 1
             border.color: control.selected ? Brand.accent(control.dark) : Brand.border(control.dark)
-            shadow.size: control.hovered || control.selected ? 22 : 12
-            shadow.yOffset: control.hovered ? 6 : 3
-            shadow.color: control.selected ? Brand.accentGlow(control.dark) : Brand.shadow(control.dark)
-            Behavior on shadow.size {
-                NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
-            }
+            // Degrau "card" da escala; sob o mouse, a camada ambiente sobe ao
+            // "floating" (o cartão levanta). Selecionado, a ambiente vira o
+            // brilho do acento: luz emitida em volta, quase sem deslocamento.
+            // (A miniatura de estilo da página Cápsula faz o mesmo.)
+            shadow.size: Brand.shadowShape("card", "contact")[1]
+            shadow.yOffset: Brand.shadowShape("card", "contact")[0]
+            shadow.color: Brand.shadowTint("card", "contact", control.dark)
             Behavior on color {
                 ColorAnimation { duration: Kirigami.Units.longDuration }
+            }
+
+            ShadowLayer {
+                level: control.hovered ? "floating" : "card"
+                dark: control.dark
+                surfaceRadius: surface.radius
+                shadow.size: control.selected ? 22 : Math.round(shape[1])
+                shadow.yOffset: control.selected && !control.hovered ? 3 : Math.round(shape[0])
+                shadow.color: control.selected ? Brand.accentGlow(control.dark) : Brand.shadowTint(level, "ambient", control.dark)
+                Behavior on shadow.size {
+                    NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
+                }
+                Behavior on shadow.yOffset {
+                    NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
+                }
+            }
+            Sheen {
+                dark: control.dark
+                radius: surface.radius
+                inset: surface.border.width
             }
         }
         // Luz que segue o mouse, com a forma do cartão: chega até a borda e

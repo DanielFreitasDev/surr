@@ -95,8 +95,10 @@ function fieldBorder(d) { return d ? alpha("#ffffff", 0.35) : alpha("#1b1640", 0
 function divider(d) { return d ? alpha("#ffffff", 0.07) : alpha("#1b1640", 0.07) }
 function hover(d) { return d ? alpha("#ffffff", 0.06) : alpha("#1b1640", 0.05) }
 function pressed(d) { return d ? alpha("#ffffff", 0.10) : alpha("#1b1640", 0.09) }
-function shadow(d) { return d ? alpha("#000000", 0.42) : alpha("#2a2060", 0.10) }
-function shadowStrong(d) { return d ? alpha("#000000", 0.60) : alpha("#2a2060", 0.20) }
+/// Sombra de controle pequeno (alça do deslizante, item do segmentado): uma
+/// camada só, na mesma tinta da escala de elevação (nunca preto puro).
+function shadow(d) { return d ? alpha("#05040c", 0.42) : alpha("#2a2060", 0.10) }
+function shadowStrong(d) { return d ? alpha("#05040c", 0.60) : alpha("#2a2060", 0.20) }
 function scrim(d) { return d ? alpha("#05040c", 0.62) : alpha("#1b1640", 0.30) }
 
 // ---- Texto ----------------------------------------------------------------
