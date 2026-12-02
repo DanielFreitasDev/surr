@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import org.kde.kirigami as Kirigami
 import "CapsuleTokens.js" as Tokens
 
 /*
@@ -277,29 +278,29 @@ CapsuleStyle {
             }
         }
 
-        // Sombra curta, para descolar do papel de parede: uma luz só, de
-        // cima. Violeta quase preto no escuro, a cor da sombra da janela no
-        // claro (CapsuleTokens.shadowColor); antes, preto chapado.
-        Shape {
+        // Sombra em duas camadas, uma luz só, de cima, como a da Clássica e
+        // a da Ilha: a ambiente (larga e leve) e a de contato (curta e
+        // firme), com os valores e a cor de CapsuleTokens. Corpo
+        // transparente: a pílula deixa passar um pouco do que está atrás, e
+        // um corpo opaco por baixo trocaria esse fundo pela cor dele. Antes,
+        // uma faixa com gradiente só vertical e lados retos, que se lia como
+        // uma laje sob a pílula (revisão "olho fresco" da 0.6). Só existe com
+        // GPU; no software, a borda separa a cápsula do papel de parede.
+        Kirigami.ShadowedRectangle {
             anchors.fill: parent
-            anchors.topMargin: s.px(6)
-            anchors.bottomMargin: -s.px(9)
-            anchors.leftMargin: s.px(14)
-            anchors.rightMargin: s.px(14)
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeColor: "transparent"
-                fillGradient: LinearGradient {
-                    x1: 0
-                    y1: 0
-                    x2: 0
-                    y2: body.height + s.px(3)
-                    GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0) }
-                    GradientStop { position: 0.8; color: s.dark ? Qt.rgba(0.02, 0.016, 0.047, 0.34) : Qt.rgba(0.165, 0.125, 0.376, 0.16) }
-                    GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0) }
-                }
-                PathRectangle { width: body.width - s.px(28); height: body.height + s.px(3); radius: (body.height + s.px(3)) / 2 }
-            }
+            radius: height / 2
+            color: "transparent"
+            shadow.size: s.px(Tokens.shadowSize(s.dark, "ambient"))
+            shadow.yOffset: s.px(Tokens.shadowY(s.dark, "ambient"))
+            shadow.color: Tokens.shadowColor(s.dark, "ambient")
+        }
+        Kirigami.ShadowedRectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: "transparent"
+            shadow.size: s.px(Tokens.shadowSize(s.dark, "contact"))
+            shadow.yOffset: s.px(Tokens.shadowY(s.dark, "contact"))
+            shadow.color: Tokens.shadowColor(s.dark, "contact")
         }
 
         // Pílula quase preta no escuro: o arco-íris precisa de fundo escuro
