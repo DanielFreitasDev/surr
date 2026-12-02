@@ -46,6 +46,7 @@ private:
         s.setCapsuleColor(QString());
         s.setCapsuleSize(QStringLiteral("medium"));
         s.setCapsulePosition(QStringLiteral("bottom"));
+        s.setCapsuleTheme(QStringLiteral("auto"));
         s.save();
     }
 };
@@ -75,6 +76,8 @@ void SettingsTest::defaultsAreUsable()
     QVERIFY(s.capsuleColor().isEmpty());
     QCOMPARE(s.capsuleSize(), QStringLiteral("medium"));
     QCOMPARE(s.capsulePosition(), QStringLiteral("bottom"));
+    // O tema da cápsula (0.6) segue o do Plasma: no escuro, a de sempre.
+    QCOMPARE(s.capsuleTheme(), QStringLiteral("auto"));
 }
 
 void SettingsTest::roundTripsValues()
@@ -91,6 +94,7 @@ void SettingsTest::roundTripsValues()
     s.setCapsuleColor(QStringLiteral("#1fd1c1"));
     s.setCapsuleSize(QStringLiteral("large"));
     s.setCapsulePosition(QStringLiteral("top"));
+    s.setCapsuleTheme(QStringLiteral("light"));
 
     QCOMPARE(s.provider(), QStringLiteral("cepify"));
     QCOMPARE(s.groqModel(), QStringLiteral("whisper-large-v3"));
@@ -103,6 +107,7 @@ void SettingsTest::roundTripsValues()
     QCOMPARE(s.capsuleColor(), QStringLiteral("#1fd1c1"));
     QCOMPARE(s.capsuleSize(), QStringLiteral("large"));
     QCOMPARE(s.capsulePosition(), QStringLiteral("top"));
+    QCOMPARE(s.capsuleTheme(), QStringLiteral("light"));
     wipe();
 }
 
