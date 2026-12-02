@@ -771,6 +771,18 @@ todo mundo."), com 803 (Haiku) e 800 (gemma) das 824 palavras. O tempo do
 Haiku inclui a ida e a volta pela internet desta máquina. Em 2026-12-01, o
 mesmo prompt no Haiku deu ~0,8 s de média.
 
+A sonda mede só a resposta do modelo. No daemon, as Substituições rodam
+antes e depois do LLM (`TextPipeline::process` e `afterPostProcess`), sem
+diferença de maiúsculas. Com a regra do caso (`MagiRequest, MedRequest,
+mais requeste = merge request`), o erro do gemma4:12b não chega ao texto
+colado. O caso passado pelo `surr_core` de 2026-12-02, com a resposta crua
+do gemma ("…aprovar o MedRequest…"):
+
+```
+antes do LLM:  depois que o chefe aprovar o merge request eu faço o merge na main
+depois do LLM: Depois que o chefe aprovar o merge request eu faço o merge na main.
+```
+
 ```bash
 tools/bancada-llm/nuvem.sh nuvem-haiku-5-5 anthropic claude-haiku-5-5 3 2   # chave em SURR_BANCADA_CHAVE
 surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/ditado.json --mostrar --esfriar --timeout 30

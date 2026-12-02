@@ -69,9 +69,12 @@ no nemotron), e não serve para dimensionar. ¹ Só os 12 primeiros casos.
   0,61 s de média, e 26/26 em 0,68 s. O gemma4:12b, na mesma manhã: 52/53 em
   0,84 s e 26/26 em 0,72 s. A diferença é um caso só, o `regras-variantes`
   ("medrequest" no lugar de "merge request"), que o gemma4:12b erra em toda
-  rodada, no Ollama e no llama.cpp. No ditado longo (~5 min de fala), 5,7 s
-  contra 27,7 s, os dois completos. O local fica ~0,2 s atrás no ditado
-  curto, sem custo por uso, sem internet e sem o texto sair da máquina.
+  rodada, no Ollama e no llama.cpp. No daemon, esse erro não chega ao texto
+  colado: as Substituições rodam antes e depois do LLM (`TextPipeline`), sem
+  diferença de maiúsculas, e trocam "medrequest" e "MedRequest" por "merge
+  request". A sonda mede só a resposta do modelo. No ditado longo (~5 min de
+  fala), 5,7 s contra 27,7 s, os dois completos. O local fica ~0,2 s atrás no
+  ditado curto, sem custo por uso, sem internet e sem o texto sair da máquina.
 - **Ollama ou llama.cpp:** com placa de vídeo, o Ollama. No gemma4:12b dá
   a mesma qualidade e a mesma velocidade, e o Ollama baixa, carrega e
   descarrega os modelos sozinho. No llama.cpp, o arquivo do modelo e as

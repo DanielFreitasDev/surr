@@ -4,7 +4,10 @@ Scripts e dados brutos da campanha que escolheu os modelos sugeridos na página
 Pós-processamento: 21 modelos locais, na GPU e na CPU, pelo Ollama e pelo
 llama.cpp (2026-12-01), mais o Claude Haiku 5.5 na nuvem para comparar
 (2026-12-02). Tudo passa pelo caminho do surr (`surr-probe-llm`: perfil,
-prompt Ditado natural, limpeza do raciocínio, guarda de tamanho).
+prompt Ditado natural, limpeza do raciocínio, guarda de tamanho). Como o
+daemon, a sonda manda ao modelo a grafia fixa e as Substituições de cada
+caso, e avalia a resposta dele. Fica de fora só a troca direta, que o daemon
+faz antes e depois do LLM (ACHADOS §19).
 
 - **Conclusões e tabelas:** [ACHADOS §19](../../docs/ACHADOS-DO-AMBIENTE.md)
   e [o tópico de desempenho](../../docs/learning/performance-llm-local-no-pos-processamento.md).
