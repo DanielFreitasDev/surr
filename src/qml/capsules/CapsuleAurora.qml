@@ -302,8 +302,9 @@ CapsuleStyle {
                     visible: s.success || s.error || s.notice
                     text: s.success ? "✓" : (s.error ? "!" : "i")
                     // No escuro o tom é claro e o branco não lê (1,8:1 no
-                    // turquesa de pronto): o sinal vai na tinta escura.
-                    color: Tokens.onTone(s.dark)
+                    // turquesa de pronto): o sinal vai na tinta que lê sobre
+                    // o tom (no claro, branco, menos no âmbar do aviso).
+                    color: Tokens.onTone(s.dark, s.tone)
                     font.pixelSize: s.px(9)
                     font.bold: true
                 }

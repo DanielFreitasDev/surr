@@ -60,6 +60,16 @@ CapsuleStyle {
     /// menos saturada (para não virar néon), mas ainda a 3:1 sobre o pior
     /// corpo. A mistura de antes (48 % de branco) dava 2,2:1 no claro.
     readonly property color accentLight: s.atLeast(Styles.mix(s.mark, "#ffffff", 0.48), s.worstBody, 3.0)
+    /// O tom do estado como forma sobre o corpo (os pontos de trabalhando):
+    /// a 3:1 sobre o pior corpo, como a cor escolhida.
+    readonly property color toneMark: s.atLeast(s.tone, s.worstBody, 3.0)
+    /// O fundo do selo (o vidro com o tom por cima, 14 % no claro e 16 % no
+    /// escuro) no pior papel, e o tom a 3:1 sobre ele: o visto e o sinal do
+    /// erro e do aviso. O âmbar do aviso no claro (3,2:1 sobre o corpo
+    /// sólido) caía a 2,69:1 sobre o selo no papel preto, na GPU
+    /// (tst_contraste.qml); os outros tons já passam e saem iguais.
+    readonly property color sealWorst: Styles.mix(s.worstBody, s.tone, s.dark ? 0.16 : 0.14)
+    readonly property color toneOnSeal: s.atLeast(s.tone, s.sealWorst, 3.0)
     /// Legenda por fase: erro e aviso nos tons de texto da janela.
     readonly property color captionColor: s.error ? Tokens.inkError(s.dark)
                                                   : (s.notice ? Tokens.inkNotice(s.dark) : Tokens.ink(s.dark))
@@ -304,7 +314,7 @@ CapsuleStyle {
                         width: s.px(6)
                         height: width
                         radius: width / 2
-                        color: s.tone
+                        color: s.toneMark
                         // Cada ponto quica meio-seno, defasado do vizinho.
                         readonly property real phaseT: s.shownTime * 5.2 - index * 0.9
                         readonly property real lift: Math.max(0, Math.sin(phaseT))
@@ -338,7 +348,7 @@ CapsuleStyle {
                 }
                 // Visto desenhado (o glifo ✓ muda de fonte para fonte).
                 ShapePath {
-                    strokeColor: s.success ? s.tone : "transparent"
+                    strokeColor: s.success ? s.toneOnSeal : "transparent"
                     strokeWidth: 2.2 * s.unit
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
@@ -352,7 +362,7 @@ CapsuleStyle {
                     anchors.centerIn: parent
                     visible: s.error || s.notice
                     text: s.error ? "!" : "i"
-                    color: s.tone
+                    color: s.toneOnSeal
                     font.pixelSize: s.px(14)
                     font.weight: Font.Black
                 }
