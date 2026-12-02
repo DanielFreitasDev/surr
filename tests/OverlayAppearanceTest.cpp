@@ -5,7 +5,9 @@
 //  - "em cima" ancora a janela na outra borda;
 //  - estilo e cor valem na hora, mas tamanho e posição esperam a cápsula
 //    sumir (recriar a superfície no meio do ditado a faria piscar);
-//  - estilo desconhecido vira a Clássica, e "system" usa a cor de destaque.
+//  - estilo desconhecido vira a Clássica, e "system" usa a cor de destaque;
+//  - o tema da cápsula chega ao QML, e o automático relê o tema do sistema
+//    a cada gravação (trocar o tema do Plasma não pede reiniciar o daemon).
 // Sem barramento de sessão: a cápsula não pergunta nada ao KWin aqui.
 #include "OverlayController.h"
 
@@ -189,6 +191,47 @@ private Q_SLOTS:
         const QJSValue info = root->property("styleInfo").value<QJSValue>();
         QCOMPARE(info.property(QStringLiteral("id")).toString(), QStringLiteral("classica"));
         QCOMPARE(root->property("accent").value<QColor>(), QColor(QStringLiteral("#e05252")));
+    }
+
+    void themeFollowsTheSystemOnEachRecording()
+    {
+        const QPalette original = QGuiApplication::palette();
+        QPalette darkPalette = original;
+        darkPalette.setColor(QPalette::Window, QColor(QStringLiteral("#202124")));
+        QPalette lightPalette = original;
+        lightPalette.setColor(QPalette::Window, QColor(QStringLiteral("#eff0f1")));
+
+        QGuiApplication::setPalette(darkPalette);
+        OverlayController overlay;
+        QVERIFY(overlay.initialize());
+        QObject *root = capsuleView()->rootObject();
+        QCOMPARE(root->property("themeChoice").toString(), QStringLiteral("auto"));
+        QVERIFY(root->property("dark").toBool());
+
+        // O Plasma passou para o claro com o daemon de pé: vale na próxima
+        // gravação, sem reiniciar nada.
+        QGuiApplication::setPalette(lightPalette);
+        overlay.beginRecording();
+        QVERIFY(!root->property("systemDark").toBool());
+        QVERIFY(!root->property("dark").toBool());
+        auto *styleItem = root->property("styleItem").value<QQuickItem *>();
+        QVERIFY(styleItem);
+        QVERIFY(!styleItem->property("dark").toBool());
+        overlay.dismiss();
+
+        // Fixada, a cápsula ignora o tema do sistema.
+        CapsuleAppearance a;
+        a.theme = QStringLiteral("dark");
+        overlay.setAppearance(a);
+        QCOMPARE(root->property("themeChoice").toString(), QStringLiteral("dark"));
+        QVERIFY(root->property("dark").toBool());
+        a.theme = QStringLiteral("light");
+        QGuiApplication::setPalette(darkPalette);
+        overlay.setAppearance(a);
+        overlay.beginRecording();
+        QVERIFY(!root->property("dark").toBool());
+        overlay.dismiss();
+        QGuiApplication::setPalette(original);
     }
 };
 

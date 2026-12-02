@@ -116,13 +116,17 @@ struct CliOptions {
     QCommandLineOption capsulePosition{QStringLiteral("capsule-position"),
                                        i18n("Com --preview: posição da cápsula (bottom ou top)."),
                                        QStringLiteral("posição")};
+    QCommandLineOption capsuleTheme{QStringLiteral("capsule-theme"),
+                                    i18n("Com --preview: tema da cápsula (auto, light ou dark)."),
+                                    QStringLiteral("tema")};
 
     void addTo(QCommandLineParser &p)
     {
         for (QCommandLineOption *o : {&start, &stop, &toggle, &cancel, &status,
                                       &postProcess, &history, &transcribe, &output, &format, &provider,
                                       &model, &language, &instance, &noPortal, &page,
-                                      &capsuleStyle, &capsuleColor, &capsuleSize, &capsulePosition}) {
+                                      &capsuleStyle, &capsuleColor, &capsuleSize, &capsulePosition,
+                                      &capsuleTheme}) {
             p.addOption(*o);
         }
     }
@@ -370,6 +374,7 @@ int main(int argc, char **argv)
             look.color = settings.capsuleColor();
             look.size = settings.capsuleSize();
             look.position = settings.capsulePosition();
+            look.theme = settings.capsuleTheme();
             if (parser.isSet(cli.capsuleStyle)) {
                 look.style = parser.value(cli.capsuleStyle);
             }
@@ -381,6 +386,9 @@ int main(int argc, char **argv)
             }
             if (parser.isSet(cli.capsulePosition)) {
                 look.position = parser.value(cli.capsulePosition);
+            }
+            if (parser.isSet(cli.capsuleTheme)) {
+                look.theme = parser.value(cli.capsuleTheme);
             }
             overlay->setAppearance(look);
         }

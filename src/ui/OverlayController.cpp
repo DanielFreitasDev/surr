@@ -42,6 +42,14 @@ QColor systemAccent()
     // nas Configurações do Sistema.
     return QGuiApplication::palette().color(QPalette::Highlight);
 }
+
+bool systemDark()
+{
+    // A mesma regra da janela de Configurações (Brand.isDark sobre o fundo
+    // do tema): a cápsula automática e a janela nunca discordam.
+    const QColor c = QGuiApplication::palette().color(QPalette::Window);
+    return 0.2126 * c.redF() + 0.7152 * c.greenF() + 0.0722 * c.blueF() < 0.5;
+}
 } // namespace
 
 struct OverlayController::Private {
@@ -137,6 +145,7 @@ void OverlayController::setAppearance(const CapsuleAppearance &appearance)
         if (auto *root = d->view->rootObject()) {
             root->setProperty("styleId", d->appearance.style);
             root->setProperty("colorChoice", d->appearance.color);
+            root->setProperty("themeChoice", d->appearance.theme);
         }
         return;
     }
@@ -159,7 +168,9 @@ void OverlayController::pushAppearance()
     root->setProperty("colorChoice", d->appearance.color);
     root->setProperty("sizeId", d->appearance.size);
     root->setProperty("placement", d->appearance.position);
+    root->setProperty("themeChoice", d->appearance.theme);
     root->setProperty("systemAccent", systemAccent());
+    root->setProperty("systemDark", systemDark());
 }
 
 void OverlayController::applyGeometry()
@@ -345,8 +356,11 @@ void OverlayController::beginRecording()
         root->setProperty("message", QString());
         root->setProperty("seconds", 0.0);
         root->setProperty("level", 0.0);
-        // A cor de destaque do Plasma pode ter mudado desde a última vez.
+        // A cor de destaque e o tema do Plasma podem ter mudado desde a
+        // última vez: a cápsula automática acompanha a troca de tema sem
+        // reiniciar o daemon.
         root->setProperty("systemAccent", systemAccent());
+        root->setProperty("systemDark", systemDark());
     }
     setState(State::Preparing);
     // O show() acontece quando o KWin responder qual é a tela ativa.

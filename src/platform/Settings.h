@@ -199,6 +199,10 @@ public:
     /// `Capsule/position`: "bottom" ou "top": perto de que borda da tela.
     QString capsulePosition() const;
     void setCapsulePosition(const QString &v);
+    /// `Capsule/theme` (0.6): "auto" (segue o tema do Plasma), "light" ou
+    /// "dark". Desconhecido vira "auto" no QML.
+    QString capsuleTheme() const;
+    void setCapsuleTheme(const QString &v);
 
     /// Grupo `PostProcess.<provedor>`: endereço e modelo escolhidos para cada
     /// provedor. Vazio = o do perfil.
