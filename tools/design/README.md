@@ -141,7 +141,7 @@ com um compositor. O `kwin-aninhado.sh` sobe um KWin no framebuffer virtual
 (nada aparece na tela), com D-Bus e XDG próprios, e roda um roteiro lá dentro:
 
 ```sh
-tools/design/kwin-aninhado.sh [--escala 2] -- ./meu-roteiro.sh saida/
+tools/design/kwin-aninhado.sh [--escala 2] [--tamanho 1400x900] -- ./meu-roteiro.sh saida/
 # dentro do roteiro:
 ( /usr/lib/qt6/bin/qmltestrunner -input tools/design/papel_de_parede.qml Papel::test_claro ) &
 build-dev/bin/surr --preview --capsule-style aurora &
@@ -153,6 +153,11 @@ sleep 2.4; $KN_CAPTURA saida/aurora.png      # a tela inteira, em PNG
   aninhado (o script cuida disso; nunca ponha isso na sessão do usuário).
 - O `papel_de_parede.qml` põe um fundo claro, escuro ou movimentado em tela
   cheia por 45 s, para a cápsula ter o que cobrir.
+- `--escala 2` dá escala 2 de verdade aos clientes: o `--scale` do
+  `kwin_wayland --virtual` só aumentava a saída (2800×1800 em escala 1,
+  `Screen.devicePixelRatio` 1, medido em 2026-12-02), e o script aplica a
+  escala por dentro, com o `kscreen-doctor`, antes do roteiro. O `--tamanho` é
+  o da tela lógica.
 - A saída virtual do KWin não informa subpixel: o texto sai em tons de cinza,
   o que serve às imagens do README (ficam limpas em qualquer tela). A franja
   RGB da tela do Daniel não se reproduz aqui (medido em 2026-12-02).
