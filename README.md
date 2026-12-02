@@ -522,8 +522,9 @@ modelo e use **Testar**. A página mostra a mesma sugestão.
   Ollama empata no gemma4:12b e cuida dos modelos sozinho: fique nele.
 - **Contra a nuvem** (02/12/2026): o Claude Haiku 5.5 acertou 53 de 53, em
   0,6 s, e refinou 5 minutos de fala em 6 s. O `gemma4:12b-it-qat` fica a um
-  caso e ~0,2 s dele, sem custo por uso e sem o texto sair do computador. Só
-  o ditado longo pesa: ~28 s.
+  caso e ~0,2 s dele, sem custo por uso e sem o texto sair do computador. O
+  caso é uma regra das Substituições, que o surr aplica de novo antes e
+  depois do LLM: no ditado, o texto sai certo. Só o ditado longo pesa: ~28 s.
 - Numa placa de 12 GB, o `gemma4:12b-it-qat` e a transcrição local (Whisper
   Turbo) cabem juntos: pico de 10 GB.
 
