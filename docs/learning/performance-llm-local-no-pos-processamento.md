@@ -1,6 +1,6 @@
 ---
 name: Qual LLM local usar no pós-processamento, na GPU e na CPU
-description: 21 modelos medidos com o surr; gemma4:12b vence na GPU (52/53, 0,9 s), nemotron-3.5-bolt:e4b na CPU (49/53, 2,4 s); qwen3.5 na CPU só pelo llama.cpp; o Claude Haiku 5.5, na nuvem, fica um caso e ~0,2 s à frente.
+description: 21 modelos medidos com o surr; gemma4:12b vence na GPU (52/53, 0,9 s), nemotron-3.5-bolt:e4b na CPU (49/53, 2,4 s); qwen3.5 na CPU só pelo llama.cpp; o Claude Haiku 5.5, na nuvem, fica um caso e ~0,2 s à frente; um E2B ajustado para o surr faz 52/53 em 1 s na CPU com 3,5 GiB (tools/ajuste-fino).
 type: project
 category: performance
 date: 2026-12-01
@@ -81,6 +81,14 @@ no nemotron), e não serve para dimensionar. ¹ Só os 12 primeiros casos.
   opções do `llama-server` (camadas na GPU, contexto, porta) ficam por conta
   de quem usa. Ele só compensa no processador (~20% menos tempo) ou com o
   qwen3.5.
+- **Um E2B ajustado para o surr (2026-12-02):** o Gemma 4 E2B com ajuste
+  fino para o Ditado natural (`tools/ajuste-fino/`, `surr-ditado:e2b`) fez
+  52/53 nas 2 rodadas e 26/26 pelo mesmo método: 0,17 s na GPU, com
+  +1,6 GiB de vídeo, e 1,0 s na CPU, com 3,5 GiB de RAM e carga a frio de
+  13 s. No teste cego de 50 casos, 45, como o gemma4:12b (o Haiku 5.5, 46).
+  O ditado longo leva 7,7 s na GPU e 67 s na CPU. Não entrou na sugestão
+  nem na tabela: o arquivo tem 3,3 GB e só existe na máquina do treino.
+  Como recriar, o processo e os números: [`tools/ajuste-fino/`](../../tools/ajuste-fino/README.md).
 
 **Como aplicar:** a sugestão da página Pós-processamento e a tabela do README
 saem daqui. Ao medir de novo, repita o método e atualize os três juntos.
