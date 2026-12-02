@@ -4,7 +4,7 @@ description: regras permanentes ditadas pelo Daniel no pedido da 0.2 — acresce
 type: feedback
 category: decision
 date: 2026-11-30
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 O surr é ferramenta de uso diário do Daniel e funciona bem: toda evolução
 **acrescenta**, nunca remove, e só termina quando está testada, em commit,
@@ -51,3 +51,11 @@ alto. Efeito novo se confere ampliando os pixels da borda, nos dois fundos e
 por software, antes de dar por pronto. No mesmo pedido, sobre a cápsula: "Pode
 abstrair, pode aloprar… Estado da arte", com estilos, cor e tamanho à escolha
 e a padrão mantida.
+
+*Confirmação (2026-12-02):* medição fica no projeto. Depois da campanha dos
+LLMs, cujos dados tinham ficado numa pasta fora do repositório, ele pediu:
+"toda informação de medição dos modelos e tudo deveria estar no projeto
+documentado, pois é útil; pode dizer a stack da minha máquina usada". Medição
+nova entra com os scripts e os dados brutos em `tools/` (sem segredo nem
+caminho pessoal; ver `tools/bancada-llm/`), a conclusão na ACHADOS e no
+tópico de desempenho, e a máquina e as versões na ACHADOS §20.

@@ -4,6 +4,7 @@ description: prompt de fábrica novo (autocorreção, listas, números, comandos
 type: project
 category: decision
 date: 2026-12-01
+updated: 2026-12-02
 ---
 Desde a 0.2.1 o prompt padrão (`PostProcess/prompt`) é o `ditado`, "Ditado
 natural". O "Limpar ditado" (`clean`) continua lá. No fim de qualquer prompt
@@ -54,3 +55,5 @@ vazia, devolva vazio").
 **Evidência:** `src/core/PromptLibrary.cpp` (`kNaturalDictation`),
 `tools/eval/ditado.json`, testes `llmclient`, `textpipeline` e `settings`;
 rodadas do `surr-probe-llm` com `claude-haiku-5-5` em 2026-12-01.
+Reconferido em 2026-12-02: 53/53 nas 3 rodadas, 0,61 s de média (ACHADOS §19,
+`tools/bancada-llm/out/nuvem-haiku-5-5.r*.txt`).
