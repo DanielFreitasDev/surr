@@ -20,6 +20,7 @@ import QtTest
 import org.kde.kirigami as Kirigami
 import "../../src/qml/components"
 import "../../src/qml/components/Brand.js" as Brand
+import "captura.js" as Captura
 
 Item {
     id: lab
@@ -297,7 +298,7 @@ Item {
                     // levam até ~250 ms.
                     wait(400)
                     const target = lab.Window.contentItem ? lab.Window.contentItem : lab
-                    grabImage(target).save(spec.id + "-" + names[code] + "-tema-" + (dark ? "escuro" : "claro") + ".png")
+                    Captura.whole(test, target, pixelFrame, Screen.devicePixelRatio).save(spec.id + "-" + names[code] + "-tema-" + (dark ? "escuro" : "claro") + ".png")
                     leaveState(obj, code)
                     obj.destroy()
                     wait(30)
@@ -306,4 +307,7 @@ Item {
             lab.dark = false
         }
     }
+
+    // A moldura da foto inteira (captura.js): vazia, não desenha nada.
+    Item { id: pixelFrame }
 }
