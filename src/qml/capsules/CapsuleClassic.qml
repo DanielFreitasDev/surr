@@ -30,11 +30,6 @@ CapsuleStyle {
     designHeight: 60
     scalesItself: true
 
-    /// Altura par, em pixels: a barra fica simétrica em volta do meio.
-    function even(v) {
-        return Math.max(2, 2 * Math.round(v * s.unit / 2))
-    }
-
     Item {
         id: capsule
         anchors.fill: parent
