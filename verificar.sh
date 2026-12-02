@@ -387,6 +387,7 @@ c_binario_sobe() {
 #     para os modelos de pós-processamento, que ainda precisam de um nome que
 #     o Ollama aceite e de uma receita só com palavras simples (ela vai
 #     inteira para o /api/create).
+#     A cópia na conta do projeto guarda a origem (`origin`) com revisão fixa.
 # ---------------------------------------------------------------------------
 c_catalogo() {
     command -v python3 >/dev/null || { echo "python3 não encontrado"; return 1; }
@@ -432,6 +433,12 @@ for m in modelos + pos:
         erros.append("%s: nome de arquivo inseguro" % q)
     if not m.get("license"):
         erros.append("%s: licença ausente" % q)
+    # 0.6: a cópia guarda de onde veio (repositório e revisão fixa), para a
+    # atribuição e para refazer a cópia (tools/espelho-hf/espelha.py).
+    o = m.get("origin")
+    if o is not None and (not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", o.get("repository", ""))
+                          or not re.fullmatch(r"[0-9a-f]{40}", o.get("revision", ""))):
+        erros.append("%s: origem sem repositório ou sem revisão fixa" % q)
 for h in hosts:
     if "/" in h or ":" in h:
         erros.append("host malformado: %s" % h)
