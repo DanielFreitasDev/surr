@@ -1,4 +1,6 @@
 import QtQuick
+import org.kde.kirigami as Kirigami
+import "CapsuleTokens.js" as Tokens
 
 /*
  * O contrato de um estilo da cápsula. Cada estilo (Capsule*.qml) herda daqui
@@ -8,12 +10,14 @@ import QtQuick
  * Regras de todo estilo:
  *  - Lê `phase` (e os atalhos abaixo), nunca o inteiro do estado: só o
  *    CapsuleView conhece os números (check qml-enum).
- *  - Define implicitWidth/implicitHeight: o tamanho da cápsula na escala 1.
- *    Cabe em 512 × 96: a janela (560 × 144) menos a folga de 24 px de cada
- *    lado. Sombra e brilho podem passar da cápsula, mas têm de se apagar
+ *  - Declara designWidth/designHeight: o tamanho da cápsula na escala 1 (o
+ *    implicitWidth/Height sai daí, em `unit`). Cabe em 512 × 96: a janela
+ *    (560 × 144) menos a folga de 24 px de cada lado. Sombra e brilho podem passar da cápsula, mas têm de se apagar
  *    dentro da folga: o que chega à borda da janela vira um corte reto.
  *  - Anima a entrada e a saída por `shown` (a janela some logo depois do
- *    "hidden" no daemon, mas a prévia das Configurações mostra a saída).
+ *    "hidden" no daemon, mas a prévia das Configurações mostra a saída),
+ *    com as durações de `motion`: a mesma língua de movimento nos dez
+ *    estilos, na velocidade de animação do Plasma.
  *  - Animação contínua só com `animating` (`live` e visível): as miniaturas
  *    da galeria ficam paradas, e a cápsula escondida não gasta nada.
  *  - Texto nunca passa por MultiEffect nem por `layer`: com a cápsula
@@ -49,10 +53,13 @@ Item {
     property real level: 0
     /// Segundos desde o começo da gravação.
     property real seconds: 0
-    /// A cor da cápsula: a escolhida pelo usuário, ou a do estilo.
+    /// A cor da cápsula: a escolhida pelo usuário, ou a do estilo, já no tema
+    /// (mesmo matiz, luminosidade que lê sobre o corpo: Tokens.adapt).
     property color accent: "#e05252"
-    /// A cor do estado: gravando é `accent`; trabalhando, azul (refinando,
-    /// violeta); pronto, verde; erro, vermelho; aviso, âmbar.
+    /// A cor do estado, com o tom da janela no tema (CapsuleTokens.tone):
+    /// gravando e preparando são `accent`; transcrevendo e carregando, o azul
+    /// `info`; refinando, o violeta do acento; pronto, turquesa; erro,
+    /// vermelho; aviso, âmbar.
     property color tone: accent
     /// Animações contínuas permitidas (a galeria desliga nas miniaturas).
     property bool live: true
@@ -65,9 +72,10 @@ Item {
     /// O tamanho da cápsula na escala 1 (cabe em 512 × 96).
     property int designWidth: 0
     property int designHeight: 0
-    /// O estilo desenha em `unit` (px em tudo). Um estilo ainda não
-    /// convertido deixa false, e o CapsuleView o amplia como antes.
-    property bool scalesItself: false
+    /// As durações da tabela de movimento (CapsuleTokens.motion) na
+    /// velocidade de animação do Plasma: s.motion.fade, .rise, .pop, .morph,
+    /// .level.
+    readonly property var motion: Tokens.motionAt(Kirigami.Units.longDuration)
 
     implicitWidth: px(designWidth)
     implicitHeight: px(designHeight)

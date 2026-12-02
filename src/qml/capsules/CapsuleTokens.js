@@ -94,8 +94,21 @@ function shadowSize(d, layer) {
 // Exceções que são a identidade do estilo, e por isso ficam: a mola da Ilha
 // (estica e encolhe), o tubo que liga do Terminal e o piscar do Neon; os
 // tempos delas também saem daqui.
+// Os valores são os da velocidade padrão do Plasma; o estilo usa
+// `s.motion`, que é motionAt(Kirigami.Units.longDuration).
 var motion = { fade: 170, rise: 240, pop: 260, morph: 300, level: 90 }
 var popOvershoot = 1.3
+
+/// A tabela na velocidade de animação do Plasma: o longDuration do Kirigami
+/// vale 200 ms na padrão, cresce no lento e é zero com as animações
+/// desligadas (aí a cápsula troca de fase sem transição).
+function motionAt(longDuration) {
+    var out = {}
+    for (var key in motion) {
+        out[key] = Math.round(motion[key] * longDuration / 200)
+    }
+    return out
+}
 
 // ---- Estados ----------------------------------------------------------------
 /// A cor do estado (o inteiro do OverlayController::State): gravando e

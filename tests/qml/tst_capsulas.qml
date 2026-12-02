@@ -18,6 +18,7 @@
  */
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 import "../../src/qml/capsules"
 import "../../src/qml/capsules/Styles.js" as Styles
 import "../../src/qml/capsules/CapsuleTokens.js" as Tokens
@@ -190,9 +191,10 @@ Item {
             capsule.styleId = row.id
             capsule.state = 2
             const item = capsule.styleItem
-            if (!item.scalesItself) {
-                skip("estilo ainda não convertido")
-            }
+            // Todo estilo desenha no próprio tamanho: sem designWidth e
+            // designHeight, o único jeito de ter tamanho seria ampliar o
+            // desenho pronto, que tira tudo da grade de pixels.
+            verify(item.designWidth > 0 && item.designHeight > 0, "tamanho de desenho declarado")
             for (const u of [0.62, 0.85, 1, 1.2]) {
                 capsule.unit = u
                 compare(item.unit, u)
@@ -204,6 +206,23 @@ Item {
             }
             capsule.unit = Qt.binding(() => capsule.sizeScale)
             capsule.state = 0
+        }
+
+        // A velocidade das animações do Plasma (Kirigami.Units) vale para a
+        // cápsula: as durações da tabela de movimento acompanham a do
+        // longDuration (200 ms na velocidade padrão; zero desliga).
+        function test_movimentoSegueOPlasma() {
+            // A tabela na velocidade do Plasma: o dobro com o longDuration em
+            // 400 ms (lento), zero com ele em 0 (animações desligadas).
+            compare(Tokens.motionAt(400).fade, Tokens.motion.fade * 2, "Plasma lento")
+            compare(Tokens.motionAt(400).morph, Tokens.motion.morph * 2, "Plasma lento")
+            compare(Tokens.motionAt(200).rise, Tokens.motion.rise, "velocidade padrão")
+            compare(Tokens.motionAt(0).pop, 0, "animação desligada")
+            // E o estilo usa a do Kirigami de agora (só leitura no QML).
+            const now = Tokens.motionAt(Kirigami.Units.longDuration)
+            for (const key in Tokens.motion) {
+                compare(capsule.styleItem.motion[key], now[key], key)
+            }
         }
 
         function test_tonsDeEstadoSaoOsDaJanela() {

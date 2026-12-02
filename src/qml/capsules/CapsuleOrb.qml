@@ -38,14 +38,13 @@ CapsuleStyle {
 
     designWidth: 300
     designHeight: 76
-    scalesItself: true
 
     // ---- Paleta -----------------------------------------------------------
     /// Fora da gravação, a esfera toma a cor do estado. Gravando, `tone` já é
     /// a cor da cápsula; a transição entre as duas é suave. As duas chegam
     /// adaptadas ao tema.
     property color c: s.working || s.success || s.error || s.notice ? s.tone : s.accent
-    Behavior on c { ColorAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
+    Behavior on c { ColorAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
     readonly property color cLight: Styles.mix(s.c, "#ffffff", s.dark ? 0.42 : 0.3)
     readonly property color cCore: Styles.mix(s.c, "#ffffff", 0.82)
     readonly property color cDeep: Styles.mix(s.c, "#0b0618", 0.58)
@@ -82,7 +81,7 @@ CapsuleStyle {
 
     /// Brilho de base do halo por fase; o nível da voz soma por cima.
     property real stateGlow: s.listening ? 0.22 : (s.working ? 0.5 : (s.marked ? 0.75 : 0))
-    Behavior on stateGlow { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
+    Behavior on stateGlow { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
     readonly property real glow: Math.min(1, s.stateGlow + 0.85 * s.shownLevel
                                           + (s.working ? 0.12 * Math.sin(s.shownTime * 5) : 0))
 
@@ -100,7 +99,7 @@ CapsuleStyle {
         anchors.fill: parent
 
         opacity: s.shown ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
         transform: Translate { id: shake }
 
         // Erro: um "não" curtinho, de lado.
@@ -130,7 +129,7 @@ CapsuleStyle {
         Item {
             id: pill
             property real shift: s.shown ? 0 : -34 * s.unit
-            Behavior on shift { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+            Behavior on shift { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
             x: s.cx + shift
             y: s.cy - height / 2
             width: s.width - s.cx
@@ -139,7 +138,7 @@ CapsuleStyle {
             /// Escura: o vidro escuro de sempre (93 %); clara: o corpo dos tokens.
             readonly property color fill: s.dark ? Qt.rgba(0.075, 0.063, 0.118, 0.93) : Tokens.body(false)
             opacity: s.shown ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
 
             Kirigami.ShadowedRectangle {
                 anchors.fill: parent
@@ -289,7 +288,7 @@ CapsuleStyle {
                 height: d
                 scale: front ? 1 : 0.7
                 opacity: s.recording ? (front ? 1 : 0.45) : 0
-                Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade } }
+                Behavior on opacity { NumberAnimation { duration: s.motion.fade } }
                 visible: opacity > 0
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
@@ -326,7 +325,7 @@ CapsuleStyle {
             /// Entrada: nasce pequena e estoura de leve (o "pop" da tabela).
             property real pop: s.shown ? 1 : 0.35
             Behavior on pop {
-                NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+                NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
             }
             /// Preparando: respira devagar, à espera da primeira amostra.
             readonly property real breath: s.preparing ? 0.5 + 0.5 * Math.sin(s.shownTime * 4.2) : 0
@@ -366,7 +365,7 @@ CapsuleStyle {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 opacity: (s.marked ? 0.25 : (s.working ? 0.95 : 0.6)) * (s.dark ? 1 : 0.7)
-                Behavior on opacity { NumberAnimation { duration: Tokens.motion.morph } }
+                Behavior on opacity { NumberAnimation { duration: s.motion.morph } }
                 ShapePath {
                     strokeColor: "transparent"
                     fillGradient: ConicalGradient {
@@ -534,9 +533,9 @@ CapsuleStyle {
                 readonly property real k: sphere.d / 52
                 opacity: s.marked ? 1 : 0
                 scale: s.marked ? 1 : 0.4
-                Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade } }
+                Behavior on opacity { NumberAnimation { duration: s.motion.fade } }
                 Behavior on scale {
-                    NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+                    NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
                 }
                 visible: opacity > 0
 
@@ -627,7 +626,7 @@ CapsuleStyle {
             width: pill.x + pill.width - x - s.px(18)
             height: s.even(30)
             opacity: s.recording ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade } }
+            Behavior on opacity { NumberAnimation { duration: s.motion.fade } }
             visible: opacity > 0
             preferredRendererType: Shape.CurveRenderer
 

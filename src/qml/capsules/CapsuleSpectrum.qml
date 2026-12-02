@@ -42,7 +42,6 @@ CapsuleStyle {
 
     designWidth: 480
     designHeight: 60
-    scalesItself: true
 
     readonly property int count: 56
 
@@ -86,14 +85,14 @@ CapsuleStyle {
     }
     /// 0 = arco-íris, 1 = a cor do estado.
     property real toneMix: s.listening ? 0 : 1
-    Behavior on toneMix { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
+    Behavior on toneMix { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
     readonly property bool settled: s.success || s.error || s.notice
     /// Pronto, erro e aviso: as barras assentam na linha.
     property real calm: s.settled ? 1 : 0
-    Behavior on calm { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
+    Behavior on calm { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
     /// O brilho que varre, aceso só enquanto trabalha.
     property real sweepOn: s.working ? 1 : 0
-    Behavior on sweepOn { NumberAnimation { duration: Tokens.motion.morph } }
+    Behavior on sweepOn { NumberAnimation { duration: s.motion.morph } }
 
     function barColor(u) {
         const base = s.blend(s.hueAt(u), s.tone, s.toneMix * 0.88)
@@ -219,11 +218,11 @@ CapsuleStyle {
         transform: Translate {
             id: shake
             y: s.shown ? 0 : 6 * s.unit
-            Behavior on y { NumberAnimation { duration: Tokens.motion.rise; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
         }
-        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
         Behavior on scale {
-            NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+            NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
         }
 
         // Erro: um "não" curtinho, de lado.
@@ -455,7 +454,7 @@ CapsuleStyle {
             y: s.px(6)
             height: body.height - s.px(12)
             width: body.width - x - s.px(14) - info.width - s.px(22)
-            Behavior on width { NumberAnimation { duration: Tokens.motion.morph; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
 
             readonly property real mid: height / 2
             /// O horizonte: a fileira de pixel inteira entre a barra e o
@@ -519,7 +518,7 @@ CapsuleStyle {
                         y: field.horizon - bar.peakTop - s.snap(3.5 * s.unit)
                         color: s.dark ? Qt.lighter(bar.hueColor, 1.35) : Qt.darker(bar.hueColor, 1.2)
                         opacity: s.recording && bar.peak > 0.06 ? 0.95 : 0
-                        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade } }
+                        Behavior on opacity { NumberAnimation { duration: s.motion.fade } }
                     }
                     Rectangle {
                         width: parent.width
@@ -528,7 +527,7 @@ CapsuleStyle {
                         y: field.horizon + 1 + s.snap(bar.peakTop * 0.8 + 2.5 * s.unit)
                         color: bar.hueColor
                         opacity: s.recording && bar.peak > 0.06 ? (s.dark ? 0.32 : 0.28) : 0
-                        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade } }
+                        Behavior on opacity { NumberAnimation { duration: s.motion.fade } }
                     }
                 }
             }
@@ -617,7 +616,7 @@ CapsuleStyle {
                 visible: s.settled
                 scale: s.settled ? 1 : 0.4
                 Behavior on scale {
-                    NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+                    NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
                 }
                 Shape {
                     anchors.fill: parent

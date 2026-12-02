@@ -98,14 +98,10 @@ Item {
 
     Loader {
         id: loader
-        /// O estilo desenha na escala certa sozinho (todo estilo convertido).
-        readonly property bool scalesItself: item ? (item as CapsuleStyle).scalesItself : true
+        // Sem `scale`: o estilo desenha no tamanho escolhido (`unit`), em
+        // pixels inteiros. Ampliar o desenho pronto tirava tudo da grade.
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.atTop ? root.edgeInset : root.height - height - root.edgeInset
-        // Estilo ainda não convertido: ampliado como antes, a partir da
-        // borda de referência (a da tela, embaixo ou em cima).
-        scale: scalesItself ? 1 : root.unit
-        transformOrigin: root.atTop ? Item.Top : Item.Bottom
         source: Qt.resolvedUrl(root.styleInfo.file)
 
         onLoaded: {

@@ -28,7 +28,6 @@ CapsuleStyle {
 
     designWidth: 324
     designHeight: 60
-    scalesItself: true
 
     Item {
         id: capsule
@@ -36,9 +35,9 @@ CapsuleStyle {
 
         opacity: s.shown ? 1 : 0
         scale: s.shown ? 1 : 0.92
-        Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
         Behavior on scale {
-            NumberAnimation { duration: Tokens.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
+            NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
         }
 
         // Sombra ambiente: larga e suave, desenhada por um corpo igual por
@@ -167,7 +166,7 @@ CapsuleStyle {
                         height: s.even(s.animating ? noisy : still)
 
                         Behavior on height {
-                            NumberAnimation { duration: Tokens.motion.level; easing.type: Easing.OutQuad }
+                            NumberAnimation { duration: s.motion.level; easing.type: Easing.OutQuad }
                         }
 
                         // Cada barra tem seu próprio relógio, deslocado no
