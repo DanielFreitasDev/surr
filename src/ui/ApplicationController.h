@@ -75,6 +75,14 @@ public Q_SLOTS:
     /// JSON: `{"<id>": "<absent|downloading|verifying|ready|corrupt>", ...}`.
     Q_SCRIPTABLE QString modelStates() const;
 
+    // --- 0.6: o modelo de pós-processamento do surr (o daemon baixa e o
+    // instala no Ollama em @p ollamaUrl, o endereço do rascunho da janela) ---
+    Q_SCRIPTABLE void installPostProcessModel(const QString &id, const QString &ollamaUrl);
+    Q_SCRIPTABLE void cancelPostProcessModel(const QString &id);
+    /// JSON: `{"<id>": {"state": "<idle|checking|downloading|sending|creating|done|failed>",
+    /// "message": "..."}}`.
+    Q_SCRIPTABLE QString postProcessModelStates() const;
+
     // --- 0.2: histórico ---
     Q_SCRIPTABLE void setHistoryPaused(bool paused);
     Q_SCRIPTABLE void copyLastTranscription();
@@ -88,6 +96,9 @@ Q_SIGNALS:
     Q_SCRIPTABLE void cycleFinished(qulonglong runId, const QString &result);
     Q_SCRIPTABLE void modelDownloadProgress(const QString &id, qlonglong received, qlonglong total);
     Q_SCRIPTABLE void modelStateChanged(const QString &id, const QString &state);
+    /// Bytes da etapa em curso: o download e, depois, o envio ao Ollama.
+    Q_SCRIPTABLE void postProcessModelProgress(const QString &id, qlonglong done, qlonglong total);
+    Q_SCRIPTABLE void postProcessModelStateChanged(const QString &id, const QString &state, const QString &message);
     Q_SCRIPTABLE void historyChanged();
 
 private:

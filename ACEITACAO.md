@@ -130,7 +130,7 @@ O Wayland não deixa simular a tecla Pause, então nenhum script vai testar isto
       (`docs/plano/EVIDENCIAS.md`, F8.7). Falta usar com uma chave de verdade e
       julgar o texto.
 
-### Da versão 0.6 (refino visual)
+### Da versão 0.7 (refino visual)
 
 - [ ] **A cápsula nos dois temas, na minha tela.** Trocar o tema do Plasma e
       ditar: a cápsula acompanha no ditado seguinte, sem reiniciar; em
@@ -275,7 +275,15 @@ passaram a pedir resposta sem raciocínio e com temperatura 0, e a página
 Pós-processamento sugere os modelos medidos, sem tirar nenhuma opção. O
 congelamento continua valendo.
 
-Atualizado para a 0.6.0 em 2026-12-02, por pedido explícito do Daniel ("porém
+Atualizado para a 0.6.0 em 2026-12-02, por pedido explícito do Daniel ("um
+repositório meu, um link de download para cada um, sendo meu, em vez de
+depender de terceiros"; e o modelo do ajuste fino disponível para outros
+usarem): os modelos de voz vêm de cópias na conta do projeto no Hugging
+Face, e o modelo treinado para o surr se instala no Ollama por um botão da
+página Pós-processamento. Nenhuma opção saiu. O congelamento continua
+valendo.
+
+Atualizado para a 0.7.0 em 2026-12-02, por pedido explícito do Daniel ("porém
 eu quero refinar, eu quero um design mais bonito"; "a cor da cápsula, o design
 deve acompanhar o tema, claro ou escuro"; `docs/design/PEDIDO.md`): a cápsula
 segue o tema do Plasma, com a escolha fixa na página Cápsula, e os dez estilos

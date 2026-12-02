@@ -1,6 +1,6 @@
 ---
 name: Qual LLM local usar no pós-processamento, na GPU e na CPU
-description: 21 modelos medidos com o surr; gemma4:12b vence na GPU (52/53, 0,9 s), nemotron-3.5-bolt:e4b na CPU (49/53, 2,4 s); qwen3.5 na CPU só pelo llama.cpp; o Claude Haiku 5.5, na nuvem, fica um caso e ~0,2 s à frente; um E2B ajustado para o surr faz 52/53 em 1 s na CPU com 3,5 GiB (tools/ajuste-fino).
+description: 21 modelos medidos com o surr; gemma4:12b vence na GPU (52/53, 0,9 s), nemotron-3.5-bolt:e4b na CPU (49/53, 2,4 s); qwen3.5 na CPU só pelo llama.cpp; o Claude Haiku 5.5, na nuvem, fica um caso e ~0,2 s à frente; um E2B ajustado para o surr faz 52/53 em 1 s na CPU com 3,5 GiB (tools/ajuste-fino) e, desde a 0.6, abre a sugestão.
 type: project
 category: performance
 date: 2026-12-01
@@ -8,7 +8,9 @@ updated: 2026-12-02
 ---
 Na GPU, o `gemma4:12b-it-qat` é o melhor. Na CPU, o `nemotron-3.5-bolt:e4b`
 dá a melhor qualidade abaixo de 3 s por ditado, com ~8 GiB de RAM livres.
-Com menos, use o `gemma4:e4b-it-qat` (~6 GiB).
+Com menos, use o `gemma4:e4b-it-qat` (~6 GiB). Com os prompts de fábrica,
+o E2B ajustado para o surr (`surr-ditado:e2b`) empata com o gemma4:12b
+usando um quinto da memória, na GPU ou na CPU (último item).
 
 **Método:** `surr-probe-llm --eval tools/eval/ditado.json` (53 casos, prompt
 Ditado natural, prazo de 30 s), Ollama 0.40.19 com o que o surr passou a
@@ -86,9 +88,15 @@ no nemotron), e não serve para dimensionar. ¹ Só os 12 primeiros casos.
   52/53 nas 2 rodadas e 26/26 pelo mesmo método: 0,17 s na GPU, com
   +1,6 GiB de vídeo, e 1,0 s na CPU, com 3,5 GiB de RAM e carga a frio de
   13 s. No teste cego de 50 casos, 45, como o gemma4:12b (o Haiku 5.5, 46).
-  O ditado longo leva 7,7 s na GPU e 67 s na CPU. Não entrou na sugestão
-  nem na tabela: o arquivo tem 3,3 GB e só existe na máquina do treino.
-  Como recriar, o processo e os números: [`tools/ajuste-fino/`](../../tools/ajuste-fino/README.md).
+  O ditado longo leva 7,7 s na GPU e 67 s na CPU. Até a 0.5 ficou fora da
+  sugestão e da tabela, porque o arquivo de 3,3 GB só existia na máquina do
+  treino. Desde a 0.6 (2026-12-02) ele está no Hugging Face, a página o
+  instala no Ollama por um botão, e a sugestão começa por ele. O treino
+  usou os prompts de fábrica (26/26 nos outros prompts, como o gemma4:12b);
+  com um prompt escrito pelo usuário, não foi medido, então os modelos
+  gerais seguem na sugestão. A tabela segue com os 21 gerais; o E2B tem a
+  seção dele no README. Como recriar, o processo e os números:
+  [`tools/ajuste-fino/`](../../tools/ajuste-fino/README.md).
 
 **Como aplicar:** a sugestão da página Pós-processamento e a tabela do README
 saem daqui. Ao medir de novo, repita o método e atualize os três juntos.
