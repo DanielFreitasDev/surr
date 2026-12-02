@@ -126,7 +126,7 @@ bloqueado, com motivo no diário.
 - [x] F3.2 `src/qml/capsules/CapsuleTokens.js`: paletas clara e escura, cores de
   estado em pares aparentados com a janela, a cor escolhida adaptada em OKLCH
   (matiz fixo, luminosidade por tema; Branco na clara é o caso-limite).
-- [ ] F3.3 `docs/design/SISTEMA-VISUAL.md`.
+- [x] F3.3 `docs/design/SISTEMA-VISUAL.md` (cresce com a F4 e a F5).
 - [x] F3.4 Tema da cápsula: chave `Capsule/theme` (auto, light, dark; padrão
   auto), `--capsule-theme`, `previewCapsule`, `OverlayController` (relê o tema
   do sistema a cada `beginRecording()`), `CapsuleView`/`CapsuleStyle.dark`;
