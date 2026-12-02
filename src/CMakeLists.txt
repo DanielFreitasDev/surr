@@ -247,6 +247,8 @@ qt_add_qml_module(surr_ui
         qml/components/Segmented.qml
         qml/components/Select.qml
         qml/components/SettingRow.qml
+        qml/components/ShadowLayer.qml
+        qml/components/Sheen.qml
         qml/components/SliderControl.qml
         qml/components/Spinner.qml
         qml/components/Spotlight.qml

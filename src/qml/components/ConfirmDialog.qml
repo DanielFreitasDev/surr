@@ -51,14 +51,26 @@ T.Dialog {
         NumberAnimation { property: "scale"; to: 0.97; duration: Kirigami.Units.shortDuration }
     }
 
+    // Degrau "overlay" da escala de elevação: o mais alto dentro da janela.
     background: Kirigami.ShadowedRectangle {
+        id: dialogSurface
         radius: Brand.radiusCard + 4
         color: Brand.raised(dialog.dark)
         border.width: 1
         border.color: Brand.border(dialog.dark)
-        shadow.size: 40
-        shadow.yOffset: 14
-        shadow.color: Brand.shadowStrong(dialog.dark)
+        shadow.size: Brand.shadowShape("overlay", "contact")[1]
+        shadow.yOffset: Brand.shadowShape("overlay", "contact")[0]
+        shadow.color: Brand.shadowTint("overlay", "contact", dialog.dark)
+
+        ShadowLayer {
+            level: "overlay"
+            dark: dialog.dark
+            surfaceRadius: dialogSurface.radius
+        }
+        Sheen {
+            dark: dialog.dark
+            radius: dialogSurface.radius
+        }
     }
 
     contentItem: ColumnLayout {

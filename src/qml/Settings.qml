@@ -389,6 +389,7 @@ Item {
                 // O atalho de verdade, como o sistema registrou, no espírito da
                 // tecla "Pause" do banner. Só aparece quando o daemon responde.
                 Kirigami.ShadowedRectangle {
+                    id: shortcutCard
                     Layout.fillWidth: true
                     Layout.margins: Kirigami.Units.largeSpacing
                     // Em janela baixa, a lista de páginas tem prioridade: o
@@ -407,9 +408,20 @@ Item {
                     color: Brand.card(root.dark)
                     border.width: 1
                     border.color: Brand.border(root.dark)
-                    shadow.size: root.dark ? 0 : 10
-                    shadow.yOffset: 2
-                    shadow.color: Brand.shadow(root.dark)
+                    // Degrau "card" da escala de elevação, como os cartões das páginas.
+                    shadow.size: Brand.shadowShape("card", "contact")[1]
+                    shadow.yOffset: Brand.shadowShape("card", "contact")[0]
+                    shadow.color: Brand.shadowTint("card", "contact", root.dark)
+
+                    ShadowLayer {
+                        level: "card"
+                        dark: root.dark
+                        surfaceRadius: shortcutCard.radius
+                    }
+                    Sheen {
+                        dark: root.dark
+                        radius: shortcutCard.radius
+                    }
 
                     ColumnLayout {
                         id: shortcutColumn
@@ -632,9 +644,21 @@ Item {
                 color: Qt.alpha(Brand.raised(root.dark), root.softwareRendering ? 0.95 : (root.dark ? 0.72 : 0.68))
                 border.width: 1
                 border.color: backend.dirty ? Qt.alpha(Brand.accent(root.dark), 0.45) : Brand.border(root.dark)
-                shadow.size: 28
-                shadow.yOffset: 8
-                shadow.color: Brand.shadowStrong(root.dark)
+                // Degrau "floating" da escala de elevação: a barra flutua sobre
+                // a página que rola por baixo dela.
+                shadow.size: Brand.shadowShape("floating", "contact")[1]
+                shadow.yOffset: Brand.shadowShape("floating", "contact")[0]
+                shadow.color: Brand.shadowTint("floating", "contact", root.dark)
+
+                ShadowLayer {
+                    level: "floating"
+                    dark: root.dark
+                    surfaceRadius: actionBar.radius
+                }
+                Sheen {
+                    dark: root.dark
+                    radius: actionBar.radius
+                }
 
                 Behavior on border.color {
                     ColorAnimation { duration: Kirigami.Units.longDuration }
