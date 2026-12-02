@@ -116,13 +116,35 @@ function motionAt(longDuration) {
 function tone(state, d, accent) {
     switch (state) {
     case 5: return Brand.danger(d)
-    case 4: return Brand.success(d)
+    case 4: return success(d, accent)
     case 8: return Brand.warning(d)
     case 7: return Brand.accent(d)
     case 3:
     case 6: return Brand.info(d)
     default: return accent
     }
+}
+
+/*
+ * O "pronto" é o turquesa da janela (`Brand.success`, matiz 184° no OKLCH).
+ * Numa cápsula da mesma família de cor, pronto e gravando sairiam iguais: o
+ * ciano do Neon está a 25° dele, a Turquesa da paleta a 0°, e de canto de
+ * olho só o ícone separaria os dois (revisão "olho fresco" da 0.6). Aí o
+ * pronto vai para o verde irmão do turquesa: a mesma luminosidade e o mesmo
+ * croma do `success` de cada tema, no matiz do verde de antes (#4caf72,
+ * 154°); 9,0:1 sobre o corpo escuro e 5,0:1 sobre o claro. Cor sem croma
+ * (o Branco) não se confunde com nada.
+ */
+var successNear = 30
+function successGreen(d) { return d ? "#76d698" : "#3b7951" }
+function success(d, accent) {
+    var a = rgbToOklch(toRgb(accent))
+    if (a[1] < 0.05) {
+        return Brand.success(d)
+    }
+    var t = rgbToOklch(toRgb(Brand.success(d)))
+    var gap = Math.abs(t[2] - a[2]) * 180 / Math.PI % 360
+    return Math.min(gap, 360 - gap) < successNear ? successGreen(d) : Brand.success(d)
 }
 
 /// A cor de um sinal (✓, !, i) desenhado sobre um selo pintado com o tom do

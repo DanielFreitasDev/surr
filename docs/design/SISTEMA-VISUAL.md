@@ -256,7 +256,11 @@ cinza e por isso fica bom em qualquer tela.
 - **Os tons de estado são os da janela.** Erro, pronto, aviso e refinando
   usam o mesmo par dos chips e avisos; trabalhando usa o `info`; gravando usa
   a cor da cápsula. O estado nunca depende só da cor, porque cada fase tem
-  texto e forma próprios.
+  texto e forma próprios. A exceção é o pronto numa cápsula da família do
+  turquesa (cor a menos de 30° do `success` no OKLCH: o ciano do Neon a 25°,
+  a Turquesa da paleta a 0°): ali ele teria a cor de gravando, e vai para o
+  verde irmão do `success`, com a mesma luminosidade e o mesmo croma no matiz
+  do verde de antes (`#76d698` no escuro, `#3b7951` no claro).
 - **A cor escolhida, no tema.** Ela passa por `Tokens.adapt`: mantém o matiz
   OKLCH e move a luminosidade só até 3,2:1 sobre o corpo. No escuro, as cores
   do catálogo já passam e saem iguais. No claro, as luminosas escurecem (âmbar,
