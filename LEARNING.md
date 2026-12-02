@@ -47,6 +47,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Pegadinhas ao desenhar um estilo da cápsula](docs/learning/gotcha-pegadinhas-ao-desenhar-estilo-da-capsula.md) — medidas inteiras por software, borda do ShadowedRectangle, `left` FINAL, ondas sem contorno.
 - [A cápsula só aparece depois de o KWin responder](docs/learning/gotcha-capsula-espera-o-kwin.md) — sem barramento de sessão ela nunca aparece; instantâneo usa `grabWindow`.
 - [O `disconnect` nulo no fim do `--preview` é o Qt saindo](docs/learning/gotcha-aviso-do-qt-na-saida-da-previa.md) — `~QQuickWindow` depois de o app se desmontar; inofensivo. Origem de aviso do Qt: `%{backtrace}`.
+- [O Ollama no pós-processamento](docs/learning/gotcha-ollama-no-pos-processamento.md) — modelo novo pede Ollama novo; 4096 de contexto corta ditado de ~5 min; qwen3.5 relê 500 tokens na CPU; `ollama ps` subestima a RAM; 0.11.5 a 0.12.3 recusam o "none".
 
 ## Decisões de arquitetura
 
@@ -64,15 +65,17 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [A janela de configurações tem visual próprio](docs/learning/decision-janela-com-visual-proprio.md) — paleta em Brand.js e controles sobre QtQuick.Templates; sem FormCard; a roda rola a página.
 - [A janela de configurações não tem a moldura do sistema](docs/learning/decision-janela-sem-moldura.md) — o QML arrasta e redimensiona pelo compositor; sombra do KWindowShadow; cantos por máscara só com GPU.
 - [A cápsula tem estilos, e o daemon e a janela desenham a mesma](docs/learning/decision-capsula-com-estilos.md) — CapsuleView traduz, o estilo só desenha; janela com folga de 24 px e margem descontada.
+- [LLM local sem raciocínio, com temperatura 0 e modelo sugerido](docs/learning/decision-modelo-local-do-pos-processamento.md) — perfis Ollama e llama.cpp; a página sugere gemma4:12b (GPU) e nemotron-3.5-bolt (CPU), sem virar padrão.
 
 ## Abordagens que NÃO funcionaram
 
 - [O `prompt` do Whisper sozinho não fixa a grafia de uma sigla](docs/learning/failed-prompt-do-whisper-nao-fixa-sigla.md) — imita estilo, não obedece lista; a garantia fica depois da transcrição.
-- [Desligar o raciocínio do qwen3 pelo Ollama](docs/learning/failed-desligar-raciocinio-do-qwen3-no-ollama.md) — `think:false`, `reasoning_effort` e `/no_think` não funcionam na API compatível.
+- [Desligar o raciocínio do qwen3 pelo Ollama](docs/learning/failed-desligar-raciocinio-do-qwen3-no-ollama.md) — o qwen3 de 2025 pensa sempre pela `/v1`; `reasoning_effort` none o põe no texto, fechado por `</think>`, que o surr remove.
 
 ## Notas de performance
 
 - [Quanto o modo Local leva](docs/learning/performance-transcricao-local-e-arquivos.md) — clipe de 10 s e arquivo de 5 min, por modelo, na GPU e na CPU.
+- [Qual LLM local usar no pós-processamento](docs/learning/performance-llm-local-no-pos-processamento.md) — 21 modelos: gemma4:12b 52/53 em 0,9 s na GPU; nemotron-3.5-bolt 49/53 em 2,4 s na CPU.
 
 ## Referências externas
 

@@ -11,7 +11,8 @@
  *
  * Com --capsula, renderiza a cápsula em cada estado (Hidden fica de fora),
  * em cada estilo do catálogo (ou só nos de --estilos), como o daemon a cria.
- * Com --exemplos, o histórico isolado ganha registros inventados.
+ * Com --exemplos, o histórico isolado ganha registros inventados, o
+ * Vocabulário ganha listas compridas e o pós-processamento, o Ollama.
  * Com --sem-aviso, a barra de status fica vazia (capturas para o README).
  * Com --atalho <texto>, a janela desenha esse atalho (ex.: Pause) como se o
  * daemon o tivesse informado.
@@ -222,6 +223,11 @@ int main(int argc, char **argv)
         }
         rules << QStringLiteral("ÚltimoErro = ÚltimaRegra");
         settings.setReplacements(rules.join(QLatin1Char('\n')));
+        // Pós-processamento com o Ollama: sem provedor, a página esconde
+        // endereço, chave e modelo, e a sugestão de modelo medida ficaria
+        // fora da foto e da conferência de avisos do QML.
+        settings.setPostProcessEnabled(true);
+        settings.setPostProcessProvider(QStringLiteral("ollama"));
         settings.save();
     }
 

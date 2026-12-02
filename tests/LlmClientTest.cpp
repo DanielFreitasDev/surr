@@ -40,6 +40,7 @@ private Q_SLOTS:
     void loopbackIgnoresApplicationProxy();
     void totalTimeoutAndCancel();
     void httpErrorsAreClassified();
+    void ollamaThatRefusesReasoningEffort();
     void listsModelsInEveryShape();
     void promptsAndValidation();
     void everyProfileLoads();
@@ -199,16 +200,25 @@ void LlmClientTest::providerQuirks()
     // Z.ai: raciocínio desligado no corpo.
     run(req("zai"));
     QCOMPARE(lastBody().value(QStringLiteral("thinking")).toObject().value(QStringLiteral("type")).toString(), QStringLiteral("disabled"));
-    // llama.cpp: chat_template_kwargs.
+    // llama.cpp: chat_template_kwargs e temperatura 0.
     LlmRequest l = req("llamacpp");
     l.apiKey.clear();
     run(l);
     QCOMPARE(lastBody().value(QStringLiteral("chat_template_kwargs")).toObject().value(QStringLiteral("enable_thinking")).toBool(), false);
-    // Ollama: sem chave, manda um valor qualquer.
+    QVERIFY(lastBody().contains(QStringLiteral("temperature")));
+    QCOMPARE(lastBody().value(QStringLiteral("temperature")).toDouble(), 0.0);
+    // Ollama: sem chave, manda um valor qualquer; raciocínio desligado pelo
+    // único campo que a API compatível obedece, e amostragem fixa (sem ela,
+    // vale a de fábrica do modelo, que no qwen3.5 troca palavras).
     LlmRequest o = req("ollama");
     o.apiKey.clear();
     QVERIFY(run(o).ok);
     QCOMPARE(server->requests.last().headers.value("authorization"), QByteArray("Bearer surr"));
+    const QJsonObject ob = lastBody();
+    QCOMPARE(ob.value(QStringLiteral("reasoning_effort")).toString(), QStringLiteral("none"));
+    QVERIFY(ob.contains(QStringLiteral("temperature")));
+    QCOMPARE(ob.value(QStringLiteral("temperature")).toDouble(), 0.0);
+    QCOMPARE(ob.value(QStringLiteral("presence_penalty")).toDouble(), 0.0);
     // Jan: sem chave, sem cabeçalho.
     LlmRequest j = req("jan");
     j.apiKey.clear();
@@ -276,6 +286,54 @@ void LlmClientTest::httpErrorsAreClassified()
     QCOMPARE(run(req("openai")).code, QStringLiteral("http"));
     server->routes["/v1/chat/completions"] = {{200, chat(QStringLiteral("cortado"), "length")}};
     QCOMPARE(run(req("openai")).code, QStringLiteral("truncated"));
+}
+
+void LlmClientTest::ollamaThatRefusesReasoningEffort()
+{
+    // Ollama de 0.11.5 a 0.12.3: o "none" é recusado com 400 em qualquer
+    // modelo (resposta copiada do binário da 0.12.3). O mesmo pedido sai de
+    // novo, sem o campo, e o ditado é refinado como antes.
+    const QByteArray refused =
+        R"json({"error":{"message":"invalid think value: \"none\" (must be \"high\", \"medium\", \"low\", true, or false)","type":"api_error","param":null,"code":null}})json";
+    server->routes["/v1/chat/completions"] = {{400, refused}, {200, chat(QStringLiteral("Texto refinado."))}};
+    LlmRequest o = req("ollama");
+    o.apiKey.clear();
+    const LlmResult r = run(o);
+    QVERIFY(r.ok);
+    QCOMPARE(r.text, QStringLiteral("Texto refinado."));
+    QCOMPARE(server->requests.size(), 2);
+    QJsonObject first = QJsonDocument::fromJson(server->requests.first().body).object();
+    QCOMPARE(first.value(QStringLiteral("reasoning_effort")).toString(), QStringLiteral("none"));
+    // O resto do pedido não muda: temperatura, limite, mensagens, chave.
+    first.remove(QStringLiteral("reasoning_effort"));
+    QCOMPARE(QJsonDocument(lastBody()).toJson(QJsonDocument::Compact), QJsonDocument(first).toJson(QJsonDocument::Compact));
+    QCOMPARE(server->requests.last().headers.value("authorization"), QByteArray("Bearer surr"));
+
+    // Se a repetição também falhar, vale o erro dela, sem terceira tentativa.
+    server->requests.clear();
+    server->routes["/v1/chat/completions"] = {{400, refused}, {500, "{}"}};
+    QCOMPARE(run(o).code, QStringLiteral("http"));
+    QCOMPARE(server->requests.size(), 2);
+
+    // Outro 400 é erro comum: um pedido só.
+    server->requests.clear();
+    server->routes["/v1/chat/completions"] = {{400, R"({"error":{"message":"model is required"}})"}};
+    QCOMPARE(run(o).code, QStringLiteral("http"));
+    QCOMPARE(server->requests.size(), 1);
+
+    // Perfil que não manda o campo nunca repete, nem com a mesma mensagem.
+    server->requests.clear();
+    server->routes["/v1/chat/completions"] = {{400, refused}, {200, chat(QStringLiteral("não deveria"))}};
+    QCOMPARE(run(req("openai")).code, QStringLiteral("http"));
+    QCOMPARE(server->requests.size(), 1);
+
+    // A repetição só tem o que sobrou do prazo do ditado: com um prazo novo,
+    // a resposta de 1,5 s chegaria a tempo.
+    server->requests.clear();
+    server->routes["/v1/chat/completions"] = {{400, refused, 1200}, {200, chat(QStringLiteral("tarde demais")), 1500}};
+    o.timeoutMs = 2000;
+    QCOMPARE(run(o).code, QStringLiteral("timeout"));
+    QCOMPARE(server->requests.size(), 2);
 }
 
 void LlmClientTest::listsModelsInEveryShape()
@@ -362,12 +420,16 @@ void LlmClientTest::everyProfileLoads()
         }
         // Fora o inicial da Anthropic, nenhum modelo fixo: eles mudam.
         QVERIFY2(p.defaultModel.isEmpty() || p.id == QLatin1String("anthropic"), qPrintable(p.id));
+        // Sugestão só onde foi medida com o surr: nos locais.
+        QVERIFY2(p.modelHint.isEmpty() || p.local, qPrintable(p.id));
     }
     for (const char *must : {"openai", "anthropic", "openrouter", "groq", "moonshot", "zai", "deepseek", "gemini", "mistral",
                              "xai", "cerebras", "together", "ollama", "lmstudio", "llamacpp", "vllm", "jan",
                              "custom-openai", "custom-anthropic"}) {
         QVERIFY2(ids.contains(QString::fromLatin1(must)), must);
     }
+    // A sugestão medida aparece na página quando o Ollama é escolhido.
+    QVERIFY(LlmProfiles::find(QStringLiteral("ollama"))->modelHint.contains(QLatin1String("gemma4:12b-it-qat")));
 }
 
 void LlmClientTest::postProcessorFailuresNeverDeliverGarbage()
