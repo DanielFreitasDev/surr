@@ -27,6 +27,16 @@ QQC2.ScrollView {
     readonly property Flickable flickable: contentItem as Flickable
     /// Quanto a página já rolou; o Settings.qml apaga a aurora conforme ela sobe.
     readonly property real scrollY: flickable ? flickable.contentY : 0
+    /// O brilho atrás do ícone do cabeçalho: o centro, nas coordenadas da
+    /// página e já com a rolagem, e o diâmetro (zero sem ícone). Quem o
+    /// desenha é o Settings.qml, atrás da página e fora do recorte dela (o
+    /// porquê está lá).
+    readonly property point glowCenter: Qt.point(
+        (flickable ? flickable.x - flickable.contentX : 0) + column.x + body.x + header.x
+            + iconHolder.x + iconHolder.width / 2,
+        (flickable ? flickable.y : 0) - scrollY + column.y + body.y + header.y
+            + iconHolder.y + iconHolder.height / 2)
+    readonly property real glowSize: iconName !== "" ? iconHolder.width * 2.4 : 0
     /// O item com o foco na janela (o anexo Window o acompanha).
     readonly property Item focusedItem: Window.activeFocusItem
     /// Animação contínua permitida: janela ativa, Plasma animando e alguém
@@ -104,6 +114,7 @@ QQC2.ScrollView {
     }
 
     ColumnLayout {
+        id: column
         width: page.availableWidth
         spacing: 0
 
@@ -122,23 +133,18 @@ QQC2.ScrollView {
             spacing: Kirigami.Units.smallSpacing
 
             RowLayout {
+                id: header
                 Layout.fillWidth: true
                 Layout.bottomMargin: Kirigami.Units.smallSpacing
                 spacing: Math.round(Kirigami.Units.gridUnit * 0.9)
 
                 Item {
+                    id: iconHolder
                     Layout.alignment: Qt.AlignTop
                     visible: page.iconName !== ""
                     implicitWidth: Math.round(Kirigami.Units.gridUnit * 3)
                     implicitHeight: implicitWidth
 
-                    Glow {
-                        anchors.centerIn: parent
-                        width: parent.width * 2.4
-                        height: width
-                        tint: page.hue[1]
-                        strength: page.dark ? 0.5 : 0.32
-                    }
                     Rectangle {
                         id: iconSquare
                         anchors.fill: parent
