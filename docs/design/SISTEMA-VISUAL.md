@@ -127,7 +127,12 @@ janela a sombra é zero: a barra lateral é translúcida e a mostraria.
 
 A cápsula tem a sua (`CapsuleTokens.shadowContact` e `shadowAmbient`), menor,
 porque mora numa janela com só 24 px de folga em volta: claro 1, 3 e 6, 16;
-escuro 2, 4 e 5, 16.
+escuro 2, 4 e 5, 16. Todo estilo com corpo em pílula usa as duas camadas;
+Aurora, Onda e Espectro tinham uma faixa com gradiente só vertical, de lados
+retos, que se lia como uma laje sob a pílula (degrau de 11,6 níveis entre
+vizinhos logo abaixo da Aurora clara; com as duas camadas, 3,2). Por baixo
+de um corpo translúcido, o `ShadowedRectangle` da sombra é transparente: um
+corpo opaco trocaria o fundo que o vidro deixa passar.
 
 ## Forma
 
