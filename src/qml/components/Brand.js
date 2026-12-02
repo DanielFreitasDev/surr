@@ -96,6 +96,8 @@ function fieldBorder(d) { return d ? alpha("#ffffff", 0.35) : alpha("#1b1640", 0
 /// usava o borderStrong, mais fraco que o fieldBorder: a borda enfraquecia
 /// quando o mouse chegava.) 5,5:1 no cartão, nos dois temas.
 function fieldBorderHover(d) { return d ? alpha("#ffffff", 0.52) : alpha("#1b1640", 0.66) }
+/// O trilho do interruptor desligado (o contorno a 3:1 vem do fieldBorder).
+function trackOff(d) { return d ? "#3a3852" : "#d6d3e4" }
 function divider(d) { return d ? alpha("#ffffff", 0.07) : alpha("#1b1640", 0.07) }
 function hover(d) { return d ? alpha("#ffffff", 0.06) : alpha("#1b1640", 0.05) }
 function pressed(d) { return d ? alpha("#ffffff", 0.10) : alpha("#1b1640", 0.09) }
