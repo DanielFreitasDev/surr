@@ -87,8 +87,8 @@
         <p>Visual refinement: the capsule follows the light or dark Plasma theme, and the capsule and the settings window are sharp at every size.</p>
         <p xml:lang="pt_BR">Refino visual: a cápsula segue o tema claro ou escuro do Plasma, e a cápsula e a janela de configurações ficam nítidas em todo tamanho.</p>
         <ul>
-          <li>The capsule follows the Plasma theme and switches on the next dictation; the new Theme row on the Capsule page pins it to light or dark. All ten styles have a designed light and dark version, and the capsule state colors are the window's</li>
-          <li xml:lang="pt_BR">A cápsula segue o tema do Plasma e troca no ditado seguinte; a nova linha Tema da página Cápsula fixa a clara ou a escura. Os dez estilos têm versão clara e escura desenhadas, e as cores de estado da cápsula são as da janela</li>
+          <li>The capsule follows the Plasma theme and switches on the next dictation; the new Theme row on the Capsule page pins it to light or dark. All ten styles have a designed light and dark version, and the capsule state colors are kin to the window's</li>
+          <li xml:lang="pt_BR">A cápsula segue o tema do Plasma e troca no ditado seguinte; a nova linha Tema da página Cápsula fixa a clara ou a escura. Os dez estilos têm versão clara e escura desenhadas, e as cores de estado da cápsula são parentes das da janela</li>
           <li>No more blurry scaling: every capsule style draws itself at the Small and Large sizes and in the thumbnails, on whole pixels</li>
           <li xml:lang="pt_BR">Sem pixelamento: cada estilo da cápsula se desenha nos tamanhos Pequena e Grande e nas miniaturas, em pixels inteiros</li>
           <li>Settings window: readable contrast for every text and control in both themes, a two-layer shadow in the theme color, one type scale, and the open window follows a Plasma theme change</li>

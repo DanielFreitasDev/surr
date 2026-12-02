@@ -140,7 +140,11 @@ O Wayland não deixa simular a tecla Pause, então nenhum script vai testar isto
       (`tools/capsulas/tst_contraste.qml`); falta o meu olho, com o KWin de
       verdade, nos três tamanhos e nas duas posições. Em particular, o "Vidro
       claro" no tema escuro virou vidro fumê, o material reinterpretado como
-      pedi; quem quiser o de antes fixa Claro.
+      pedi; quem quiser o de antes fixa Claro. E as cores de estado são as da
+      janela com duas exceções da revisão: o "Pronto" fica verde (não
+      turquesa) numa cápsula ciano ou turquesa, como o Neon, para não ter a
+      cor de gravando; e o aviso no claro é âmbar dourado com o sinal escuro,
+      porque o âmbar da janela virava bronze nas formas grandes.
 - [ ] **O ícone novo do app** (a marca: o microfone branco no quadrado
       violeta) no menu, na barra de tarefas e no Alt+Tab, nos dois temas. A
       revisão independente apontou a troca como possível conflito com "não

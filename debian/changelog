@@ -4,7 +4,7 @@ surr (0.6.0-1) resolute; urgency=medium
     escuro, e troca no ditado seguinte, sem reiniciar. Em Configurações →
     Cápsula, a nova linha Tema fixa a clara ou a escura. Os dez estilos
     ganharam a versão que faltava, desenhada, e as cores de estado da
-    cápsula passam a ser as da janela.
+    cápsula passam a ser parentes das da janela.
   * Sem pixelamento: nos tamanhos Pequena e Grande e nas miniaturas, cada
     estilo se desenha no próprio tamanho, em pixels inteiros, em vez de
     ampliar o desenho médio. Os dez estilos se movem pela mesma tabela,
