@@ -169,11 +169,13 @@ qt_add_library(surr_ui STATIC
     ui/OverlayController.cpp
     ui/TrayIcon.cpp
     ui/SettingsWindow.cpp
+    ui/WindowShadow.cpp
     ui/ApplicationController.cpp
 
     ui/OverlayController.h
     ui/TrayIcon.h
     ui/SettingsWindow.h
+    ui/WindowShadow.h
     ui/ApplicationController.h
 )
 

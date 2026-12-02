@@ -186,12 +186,16 @@ public:
 private Q_SLOTS:
     /// Liga (ou desliga) o desfoque do compositor atrás da barra lateral.
     void updateBlur();
-    /// Sombra da janela sem moldura (some quando maximizada).
+    /// Sombra da janela sem moldura: some quando maximizada e se refaz
+    /// quando o tema ou a escala da tela mudam.
     void updateShadow();
 
 private:
     QQuickView *m_view = nullptr;
     KWindowShadow *m_shadow = nullptr;
+    /// Tema e escala com que os ladrilhos da sombra foram feitos.
+    bool m_shadowDark = false;
+    qreal m_shadowDpr = 0;
     SettingsBackend *m_backend = nullptr;
     ModelsBackend *m_models = nullptr;
     HistoryModel *m_history = nullptr;

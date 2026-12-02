@@ -91,7 +91,17 @@ branco a 7 %).
 | `card` | cartões das páginas | 1, 3 | 4, 14 | 0,07 / 0,05 | 0,34 / 0,22 |
 | `floating` | barra de ações, menu, dica, aviso | 2, 6 | 8, 24 | 0,10 / 0,09 | 0,40 / 0,30 |
 | `overlay` | diálogos | 4, 10 | 16, 40 | 0,14 / 0,12 | 0,48 / 0,38 |
-| `window` | a própria janela (KWin) | 2, 8 | 10, 30 | 0,16 / 0,12 | 0,50 / 0,40 |
+| `window` | a própria janela (KWin) | 2, 8 | 10, 56 | 0,16 / 0,25 | 0,50 / 0,34 |
+
+A sombra da janela é a única que o KWin desenha, com os ladrilhos do
+`WindowShadow.cpp`. A ambiente dela vai a 56 px: é o alcance da sombra do
+Breeze nas outras janelas do Plasma, medido no KWin aninhado contra o papel de
+parede sem janela (queda de L em OKLab). Com 30 px, a do primeiro desenho
+deste sistema, a janela do surr parecia colada no fundo ao lado das outras: a
+10 px da borda escurecia 2 a 6 pontos, contra 9 a 14 do Breeze. No escuro, o
+Breeze separa a janela com um contorno claro; o surr não tem contorno, então a
+camada de contato fica firme (0,50) e faz esse papel. Por dentro da forma da
+janela a sombra é zero: a barra lateral é translúcida e a mostraria.
 
 A cápsula tem a sua (`CapsuleTokens.shadowContact` e `shadowAmbient`), menor,
 porque mora numa janela com só 24 px de folga em volta: claro 1, 3 e 6, 16;

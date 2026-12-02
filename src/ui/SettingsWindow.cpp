@@ -7,6 +7,7 @@
 #include "SecretStore.h"
 #include "Settings.h"
 #include "SurrDebug.h"
+#include "WindowShadow.h"
 #include "surr_config.h"
 
 #include <QCoreApplication>
@@ -34,7 +35,6 @@
 #include <QSurfaceFormat>
 #include <QTemporaryFile>
 
-#include <cmath>
 #include <functional>
 
 #include "WavWriter.h"
@@ -125,63 +125,25 @@ QRegion roundedRegion(const QRect &rect, int radius, bool left, bool right)
     return region;
 }
 
-/// A sombra como o KWin a espera: oito ladrilhos em volta da janela, tirados
-/// de uma imagem com um retângulo arredondado "desfocado" à mão (a opacidade
-/// cai com a distância até a borda). Os cantos entram `radius` pixels por
-/// baixo da janela: é o que aparece no canto transparente arredondado.
-void attachShadowTiles(KWindowShadow *shadow, qreal dpr)
+/// A sombra como o KWin a espera: os oito ladrilhos do WindowShadow, na cor
+/// do tema. Antes da 0.6 eram uma camada só, preta, com números próprios.
+void attachShadowTiles(KWindowShadow *shadow, qreal dpr, bool dark)
 {
-    const int size = 28;    // quanto a sombra passa da janela
-    const int offsetY = 6;  // luz de cima: mais sombra embaixo
-    const qreal maxAlpha = 0.34;
-    const int r = kWindowRadius;
-    const int inner = 2 * r + 1;
-    const QMargins pad(size, size - offsetY, size, size + offsetY);
-    const int w = pad.left() + inner + pad.right();
-    const int h = pad.top() + inner + pad.bottom();
-
-    QImage image(qRound(w * dpr), qRound(h * dpr), QImage::Format_ARGB32_Premultiplied);
-    image.fill(Qt::transparent);
-    // O retângulo que faz sombra: a janela, deslocada offsetY para baixo.
-    const QRectF caster(pad.left(), pad.top() + offsetY, inner, inner);
-    const QPointF center = caster.center();
-    const qreal hx = caster.width() / 2 - r;
-    const qreal hy = caster.height() / 2 - r;
-    for (int py = 0; py < image.height(); ++py) {
-        auto *line = reinterpret_cast<QRgb *>(image.scanLine(py));
-        for (int px = 0; px < image.width(); ++px) {
-            const qreal x = (px + 0.5) / dpr;
-            const qreal y = (py + 0.5) / dpr;
-            // Distância até o retângulo arredondado (negativa por dentro).
-            const qreal qx = std::abs(x - center.x()) - hx;
-            const qreal qy = std::abs(y - center.y()) - hy;
-            const qreal outside = std::hypot(std::max(qx, 0.0), std::max(qy, 0.0));
-            const qreal d = outside + std::min(std::max(qx, qy), 0.0) - r;
-            const qreal t = std::clamp(1.0 - d / size, 0.0, 1.0);
-            const int a = qRound(255 * maxAlpha * (d <= 0 ? 1.0 : std::pow(t, 2.4)));
-            line[px] = qPremultiply(qRgba(0, 0, 0, a));
-        }
-    }
-    image.setDevicePixelRatio(dpr);
-
-    auto tile = [&](int x, int y, int tw, int th) {
+    const WindowShadowTiles tiles = windowShadowTiles(kWindowRadius, dpr, dark);
+    auto tile = [](const QImage &image) {
         auto t = KWindowShadowTile::Ptr::create();
-        QImage part = image.copy(qRound(x * dpr), qRound(y * dpr), qRound(tw * dpr), qRound(th * dpr));
-        part.setDevicePixelRatio(dpr);
-        t->setImage(part);
+        t->setImage(image);
         return t;
     };
-    const int cx = pad.left() + r; // coluna do meio
-    const int cy = pad.top() + r;  // linha do meio
-    shadow->setTopLeftTile(tile(0, 0, cx, cy));
-    shadow->setTopTile(tile(cx, 0, 1, pad.top()));
-    shadow->setTopRightTile(tile(cx + 1, 0, w - cx - 1, cy));
-    shadow->setRightTile(tile(pad.left() + inner, cy, pad.right(), 1));
-    shadow->setBottomRightTile(tile(cx + 1, cy + 1, w - cx - 1, h - cy - 1));
-    shadow->setBottomTile(tile(cx, pad.top() + inner, 1, pad.bottom()));
-    shadow->setBottomLeftTile(tile(0, cy + 1, cx, h - cy - 1));
-    shadow->setLeftTile(tile(0, cy, pad.left(), 1));
-    shadow->setPadding(pad);
+    shadow->setTopLeftTile(tile(tiles.topLeft));
+    shadow->setTopTile(tile(tiles.top));
+    shadow->setTopRightTile(tile(tiles.topRight));
+    shadow->setRightTile(tile(tiles.right));
+    shadow->setBottomRightTile(tile(tiles.bottomRight));
+    shadow->setBottomTile(tile(tiles.bottom));
+    shadow->setBottomLeftTile(tile(tiles.bottomLeft));
+    shadow->setLeftTile(tile(tiles.left));
+    shadow->setPadding(windowShadowPadding());
 }
 
 const GenericField *findField(const QString &key)
@@ -806,7 +768,11 @@ SettingsWindow::SettingsWindow(QObject *parent, const QString &initialPage) : QO
     // com a janela aberta muda a largura, e a região desfocada vai junto.
     if (QQuickItem *root = m_view->rootObject()) {
         QQmlProperty(root, QStringLiteral("sidebarWidth")).connectNotifySignal(this, SLOT(updateBlur()));
+        // Trocar o tema do Plasma com a janela aberta troca a cor da sombra.
+        QQmlProperty(root, QStringLiteral("dark")).connectNotifySignal(this, SLOT(updateShadow()));
     }
+    // Levada para uma tela de outra escala, a sombra é refeita na resolução dela.
+    connect(m_view, &QWindow::screenChanged, this, &SettingsWindow::updateShadow);
 }
 
 SettingsWindow::~SettingsWindow() { delete m_view; }
@@ -828,14 +794,24 @@ void SettingsWindow::updateShadow()
         }
         return;
     }
-    if (m_shadow && m_shadow->isCreated()) {
+    // A cor da sombra segue o tema (o `dark` do Settings.qml, que acompanha a
+    // paleta do sistema ao vivo), e a resolução dos ladrilhos segue a escala
+    // da tela: ladrilho de escala 1 numa tela de escala 2 sai borrado.
+    QQuickItem *root = m_view->rootObject();
+    const bool dark = root && root->property("dark").toBool();
+    const qreal dpr = m_view->devicePixelRatio();
+    if (m_shadow && m_shadow->isCreated() && dark == m_shadowDark && qFuzzyCompare(dpr, m_shadowDpr)) {
         return;
     }
     if (!m_shadow) {
         m_shadow = new KWindowShadow(this);
-        attachShadowTiles(m_shadow, m_view->devicePixelRatio());
         m_shadow->setWindow(m_view);
     }
+    // Criada, a sombra não aceita ladrilho novo: desfaz, troca e refaz.
+    m_shadow->destroy();
+    attachShadowTiles(m_shadow, dpr, dark);
+    m_shadowDark = dark;
+    m_shadowDpr = dpr;
     // Sem compositor que desenhe sombras de cliente, a janela só fica sem
     // sombra; nada além disso muda.
     if (!m_shadow->create()) {
