@@ -4,6 +4,7 @@
  *   surr-snapshot <pasta-de-saída> [--tema claro|escuro] [--tamanho LxA]
  *                 [--paginas a,b,c] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso]
  *                 [--tema-capsula auto|claro|escuro] [--tamanho-capsula small|medium|large]
+ *                 [--segurar MS]
  *
  * Roda com QT_QPA_PLATFORM=offscreen (posto aqui, se ninguém pôs) e XDG
  * isolados por quem chama; nada do usuário é lido nem gravado. Sai com
@@ -21,6 +22,10 @@
  * Com --sem-aviso, a barra de status fica vazia (capturas para o README).
  * Com --atalho <texto>, a janela desenha esse atalho (ex.: Pause) como se o
  * daemon o tivesse informado.
+ * Com --segurar <ms>, cada página fica na tela esse tempo depois da foto:
+ * rodando como janela de verdade num KWin aninhado (QT_QPA_PLATFORM=wayland),
+ * dá tempo de o compositor fotografar a janela com a sombra e o desfoque dele
+ * (tools/design/readme.sh, imagens do README).
  */
 #include "OverlayController.h"
 #include "HistoryStore.h"
@@ -119,7 +124,7 @@ int main(int argc, char **argv)
 
     const QStringList args = app.arguments().mid(1);
     if (args.isEmpty()) {
-        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso] [--atalho TECLA] [--tema-capsula auto|claro|escuro] [--tamanho-capsula small|medium|large]\n");
+        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso] [--atalho TECLA] [--tema-capsula auto|claro|escuro] [--tamanho-capsula small|medium|large] [--segurar MS]\n");
         return 2;
     }
     const QString outDir = args.first();
@@ -133,6 +138,7 @@ int main(int argc, char **argv)
     QString shortcut;
     QString capsuleTheme = QStringLiteral("auto");
     QString capsuleSize = QStringLiteral("medium");
+    int hold = 0;
     for (int i = 1; i < args.size(); ++i) {
         if (args[i] == QLatin1String("--tema") && i + 1 < args.size()) {
             ++i; // já lido antes do QApplication
@@ -157,6 +163,8 @@ int main(int argc, char **argv)
                 : t == QLatin1String("escuro") ? QStringLiteral("dark") : QStringLiteral("auto");
         } else if (args[i] == QLatin1String("--tamanho-capsula") && i + 1 < args.size()) {
             capsuleSize = args[++i];
+        } else if (args[i] == QLatin1String("--segurar") && i + 1 < args.size()) {
+            hold = args[++i].toInt();
         }
     }
 
@@ -374,6 +382,9 @@ int main(int argc, char **argv)
                 g_problems << QStringLiteral("não foi possível salvar %1").arg(file);
             } else {
                 ++written;
+            }
+            if (hold > 0) {
+                settle(hold);
             }
         }
     }
