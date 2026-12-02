@@ -24,7 +24,8 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - Gerar o `.deb` no Kubuntu 26.04: `dpkg-buildpackage -b -us -uc` com as
   dependências de `debian/control`. Validação em instalação limpa, origem dos
   binários e publicação estão em [docs/EMPACOTAMENTO.md](docs/EMPACOTAMENTO.md).
-- Juiz do "pronto": `./verificar.sh > "$XDG_RUNTIME_DIR/verificar.txt" 2>&1; rc=$?`.
+- Juiz do "pronto": `out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX"); ./verificar.sh > "$out" 2>&1; rc=$?`
+  (arquivo só seu: outra sessão pode rodar o juiz em outro checkout ao mesmo tempo).
   **Nunca canalize** o script: no zsh o `PIPESTATUS` não existe e o veredito some.
   São 20 checks, ~5 min do zero (verificado em 2026-12-01). Check novo se prova
   vermelho com `tools/plano/vermelhos.sh` (árvore de trabalho temporária).
