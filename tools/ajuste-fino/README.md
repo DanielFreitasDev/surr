@@ -204,6 +204,62 @@ o pedido isolado. Como tudo cabe numa placa de 12 GB está na seção
    próprio modelo (a `/v1` ignora o `num_ctx` do pedido). O Ollama 0.40.19
    recusa adaptador separado (`ADAPTER`), por isso o passo 2.
 
+### 8. Publicação no Hugging Face
+
+Desde a 0.6, o modelo está em
+[`Daniel178452/surr-ditado-e2b`](https://huggingface.co/Daniel178452/surr-ditado-e2b),
+e o botão da página Pós-processamento baixa dali (`postProcessModels` no
+catálogo, com a revisão, o tamanho e o SHA-256). A pasta publicada fica fora
+do git, em `~/surr-modelos/surr-ditado-e2b/`:
+
+| arquivo | de onde |
+|---|---|
+| `surr-ditado-e2b-Q4_0.gguf` | o `gguf/r2/modelo-Q4_0-qat.gguf`, por hard link (o mesmo arquivo) |
+| `README.md` e `Modelfile` | [`publicacao/`](publicacao/), versionados aqui: a página do modelo e a receita do Ollama |
+| `template`, `params`, `system` | `publicacao/`: a mesma receita para o `ollama run hf.co/…` e o botão "Use this model" do Hub |
+| `NOTICE` | `publicacao/`: o aviso de modificação do Gemma 4 que a Apache 2.0 pede |
+| `assets/` | `publicacao/assets/`: as imagens da página |
+| `LICENSE` | o texto da Apache 2.0 |
+| `SHA256SUMS` | `sha256sum surr-ditado-e2b-Q4_0.gguf` |
+
+**As imagens** saem do `publicacao/desenha.py` (faixa, gráfico de resultados
+e diagrama, em SVG, com o exemplo real de `publicacao/exemplo.json`) e de uma
+captura do surr: `surr-snapshot --tema escuro --exemplos --sem-aviso
+--atalho Pause --paginas pos --tamanho 1000x1500`, dentro de `unshare -rn`
+(sem rede, a seção mostra o botão "Baixar e instalar", não "Instalado") e de
+`xvfb-run` com `QT_QPA_PLATFORM=xcb`, recortada nos 1000×1075 de cima, com
+cantos e sombra pelo ImageMagick. A coluna da página do Hub tem ~600 px: o
+gráfico e o diagrama são desenhados com 880 de largura, em pé.
+
+**A receita do Hub** (`template`, `params`, `system`) é o formato do Gemma 4
+em Go, a temperatura 0, o contexto de 8192 e o prompt Ditado natural. O
+`template` reproduz o que o `RENDERER gemma4` do Ollama 0.40.19 monta para
+mensagens de texto (`model/renderers/gemma4.go`: sem pensamento, o
+`emptyBlockOnNothink` só vale para o `gemma4-large`), e o executor do
+llama-server tira o `<bos>` inicial, porque o tokenizador do Gemma 4 já o
+põe. O `system` é o `kNaturalDictation` do `PromptLibrary.cpp`, sem quebra de
+linha no fim. A prova é o `publicacao/confere-ollama.sh`: num Ollama isolado,
+só no processador, cria o modelo pelo `Modelfile` e pelos três arquivos
+(ou pelo `ollama pull hf.co/…`, com `--hf`), roda os 129 casos de ditado,
+dev e outros prompts em cada um e compara as respostas e os tokens de cada
+pedido. Em 2026-12-02: iguais nos 129, e a receita rodada duas vezes também
+(controle).
+
+Para publicar de novo (um commit com o que mudou na pasta):
+
+```sh
+P=~/.local/share/surr-ajuste-fino/venv/bin/python
+$P -I -c 'import sys; from huggingface_hub import HfApi; a = HfApi(); a.create_repo(sys.argv[1], exist_ok=True); print(a.upload_folder(repo_id=sys.argv[1], folder_path=sys.argv[2], commit_message=sys.argv[3]))' \
+  Daniel178452/surr-ditado-e2b ~/surr-modelos/surr-ditado-e2b "Atualiza a página do modelo"
+```
+
+Antes de publicar uma página nova, valide os metadados no Hub
+(`ModelCard(texto).validate()`) e, depois, olhe a página publicada numa
+captura ([pegadinha](../../docs/learning/gotcha-paginas-do-hugging-face.md)).
+A revisão nova vai para o catálogo (o `revision` da entrada
+`surr-ditado-e2b`), e a etiqueta `surr-<versão>` do repositório marca a que
+cada versão do surr baixa.
+
 ## Como se testa
 
 ### Os conjuntos
@@ -325,9 +381,14 @@ O escolhido é o **r2 gravado no Q4_0** (`gguf/r2/modelo-Q4_0-qat.gguf`,
 
 ## Como usar no surr
 
-O modelo não é distribuído: o arquivo tem 3,3 GB e só existe na máquina onde
-foi treinado. Para recriar, siga [Como reproduzir](#como-reproduzir). Com o
-GGUF em mãos:
+Desde a 0.6, o surr instala o modelo sozinho: **Configurações →
+Pós-processamento → Ollama (local) → Modelo treinado para o surr → Baixar e
+instalar no Ollama** ([passo 8](#8-publicação-no-hugging-face)). Para baixar
+à mão, a [página do modelo](https://huggingface.co/Daniel178452/surr-ditado-e2b)
+tem o GGUF e o `Modelfile`. Até a 0.5 o modelo não era distribuído: o arquivo
+tem 3,3 GB e só existia na máquina onde foi treinado.
+
+Para recriar, siga [Como reproduzir](#como-reproduzir). Com o GGUF em mãos:
 
 ```sh
 tools/ajuste-fino/ollama_cria.sh ~/.local/share/surr-ajuste-fino/gguf/r2/modelo-Q4_0-qat.gguf surr-ditado:e2b
