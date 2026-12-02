@@ -819,3 +819,219 @@ O serviço do Ollama tem `OLLAMA_CONTEXT_LENGTH=8192` e
 `OLLAMA_KEEP_ALIVE=-1` desde 2026-12-02. As medições de 2026-12-01 usaram o
 contexto padrão, de 4096, salvo onde a §19 diz outro valor. A versão do Plasma no topo deste arquivo é a das
 primeiras medições.
+
+## 21. Ajuste fino de um LLM pequeno para o pós-processamento (2026-12-02)
+
+O pedido: um modelo pequeno, rápido e que rode na CPU, com o pós-processamento
+do nível do Claude Haiku 5.5. Programas, plano, diário e saídas brutas em
+`tools/ajuste-fino/` (README e PLANO.md); a máquina é a da §20.
+
+**Como se mede.** `surr-probe-llm` pelo caminho do surr (prompt Ditado
+natural, Vocabulário e Substituições de cada caso, limpeza, guarda de
+tamanho), um pedido por vez, prazo de 120 s. Na CPU, o `llama-server` b12923
+(binário oficial para CPU, `-t 6 -c 8192 -np 1 --jinja`, `mede_gguf.sh`); o
+Ollama 0.40.19 onde indicado. Contagem da bancada (`compara.py`, a mesma regra
+do `analyze.py`): quando o modelo falha e o surr entrega o original, só conta
+como acerto no caso vazio. Mediana sem o primeiro pedido. Conjuntos:
+`ditado.json` (53), `ditado-dev.json` (50, guia os ajustes),
+`ditado-teste.json` (50, só a medição final) e `pos-processamento.json` (26).
+As latências da CPU até 11h foram medidas com a placa treinando ou gerando
+dados ao lado; servem para comparar as linhas entre si.
+
+**Bases, sem ajuste, na CPU:**
+
+```
+                                          ditado   dev     pos     mediana ditado / dev
+gemma-4-E2B_q4_0-it.gguf (Google, QAT)    38/53    29/50   -       0,87 s / 1,09 s
+o mesmo checkpoint pelo nosso conversor   39/53    29/50   23/26   0,90 s / 1,14 s
+S5-nano (Qwen3.5-4B em pt-BR), Q4_K_M     45/53    41/50   -       2,76 s / 3,16 s
+```
+
+O Microsoft Aion 2.3B não entrou: o GGUF dele declara a arquitetura "aion",
+que nem o llama.cpp b12923 nem o Ollama 0.40.19 carregam.
+
+**Referências no dev e no teste** (os 53 e os 26 estão na §19):
+
+```
+                                     dev     teste   mediana dev / teste
+claude-haiku-5-5 (nuvem)             47/50   46/50   0,61 s / 0,61 s
+gemma4:12b-it-qat (Ollama, GPU)      45/50   45/50   1,30 s / 1,16 s   gerador de dados ao lado
+```
+
+O Haiku erra `dev-auto-lugar` (deixa "Recife, na verdade, Fortaleza"),
+`dev-auto-trecho` ("dezesseis" em vez de 16), `dev-auto-acao` e
+`tst-num-protocolo` (comenta o pedido), `tst-num-pequenos` ("8 cabos"),
+`tst-lista-ordinal` (lista com "-") e `tst-longo` (deixa "gateway, ou melhor,
+proxy"). O gemma4:12b erra cinco casos de cada conjunto: nenhum em comum com
+o Haiku no dev; no teste, `tst-num-pequenos` e `tst-longo` também.
+
+**O ajuste e o formato do arquivo** (adaptador curto, 1.213 exemplos, 13
+passos; tabela e explicação em
+`docs/learning/gotcha-lora-mesclado-em-modelo-qat.md`):
+
+```
+                                                    ditado   dev     mediana ditado / dev
+mesclado e requantizado em Q4_0 (llama-quantize)    39/53    34/50   0,86 s / 1,09 s
+Q4_0 oficial + ajuste arredondado (mescla_q4_0)     38/53    30/50   0,82 s / 1,10 s
+Q4_0 oficial + ajuste estocástico (mescla_q4_0)     46/53    44/50   0,86 s / 1,02 s
+mesclado em Q4_K_M / Q5_K_M / Q6_K / Q8_0           46 / 46 / 47 / 47    42 / 43 / 44 / 44
+adaptador em tempo de execução (--lora)             47/53    45/50   0,96 s / 1,22 s
+```
+
+O Ollama 0.40.19 recusa `ADAPTER` ("Error: LoRA adapters are no longer
+supported"): pelo Ollama, só o GGUF mesclado.
+
+**Rodada r1** (1.429 textos × 4 falas, 5.314 depois das recusas e da
+validação, + 287 rótulos dos outros prompts = 5.601 exemplos; 2 épocas, 112 passos, 55 min; validação 0,2020 → 0,0186 no
+passo 40 → 0,0116 no 80 → 0,0093 no fim):
+
+```
+                                ditado   dev     pos     mediana ditado / dev   pico de RAM
+passo 40, adaptador             51/53    48/50   26/26   0,92 s / 1,13 s        4602 MiB
+passo 40, Q4_0 estocástico      51/53    48/50   25/26*  0,91 s / 1,09 s        4498 MiB
+passo 80, adaptador             50/53    48/50   -       0,98 s / 1,21 s
+final, adaptador                50/53    47/50   26/26   1,01 s / 1,21 s        4633 MiB
+final, Q4_0 estocástico         51/53    47/50   26/26   1,00 s / 1,38 s        4280 MiB
+final, Q4_0 estocástico, Ollama 51/53    47/50   26/26   0,92 s / 1,17 s        3,6 GB no ollama ps
+  só CPU (num_gpu 0, num_ctx 8192)
+```
+
+\* o `longo-1` passou do prazo de 120 s com a CPU disputada; nas outras
+medições, ele leva ~7,5 s. Pico de RAM: `VmHWM` do `llama-server`.
+
+Falhas do r1 final (adaptador) e a causa encontrada nos dados:
+
+```
+cmd-linha               "Oi equipe, segue o relatório."   "nova linha" em 1 dos 5.601 exemplos
+termos-getran           "o GTAN 160"                       só a 1ª ocorrência do termo saía errada
+homofono-mas            "Eu tentei mais não consegui."     65 exemplos de "mas" ouvido como "mais"
+dev-auto-acao           "Cancela o pedido, quer dizer…"    52% das autocorreções eram de número
+dev-cmd-assunto         "…demais nesse texto?"             nenhum texto falava de "ponto de interrogação"
+dev-termos-vocabulario  "da Orbita" (Vocabulário: Orbitta) marca que soa como palavra comum: 0,8%
+```
+
+O passo 40 acertou `homofono-mas` e `dev-auto-acao`; os pontos seguintes, não.
+São casos de fronteira que vão e voltam entre pontos do mesmo treino.
+
+**Ditado longo na CPU** (824 palavras, ~5 min de fala, quente,
+`longo_gguf.sh`; o gemma4:12b na GPU leva 27,9 s, §19):
+
+```
+E2B sem ajuste (Q4_0 oficial)       68,6 s   824 → 833 palavras, chega ao fim
+r1 final, Q4_0 estocástico          72,2 s   824 → 818, chega ao fim, mas "às 17h00"
+r1 final, adaptador                 78,4 s   824 → 818, chega ao fim
+```
+
+O "17h00" veio dos dados: ~1,5% dos textos do gerador têm hora cheia com
+zeros, e a regra 7 pede "17h" (`docs/learning/gotcha-gerador-de-dados-copia-o-prompt.md`).
+Na CPU, ~11 palavras por segundo de resposta: com o prazo padrão de 30 s do
+daemon, cabem ditados de até ~2 min de fala; acima disso, o surr entrega o
+original. Decodificação especulativa por n-gramas no mesmo ditado: sem ela
+72,8 s; `ngram-simple` n=4 m=24 155,0 s; n=2 m=16 111,5 s; `ngram-mod`
+72,7 s; texto idêntico nos quatro
+(`docs/learning/failed-especulacao-por-ngramas-na-cpu.md`).
+
+**Rodada r2** (3.212 textos × 4 falas e 242 ditados longos, 12.550 depois
+das recusas e da validação, + 1.314 rótulos dos outros prompts = 13.864
+exemplos, 959 mil tokens de resposta; 1 época, 165
+passos, 80,5 min; validação 0,1980 → 0,0308 no passo 40 → 0,0223 no 80 →
+0,0170 no 120 → 0,0152 no 160 → 0,0153 no fim). Mudanças nos dados, pela
+tabela de falhas do r1: "nova linha" ditada de 1 para 336 exemplos
+(`equilibrio.py`), cada ocorrência
+de um termo do Vocabulário errada de um jeito, ação primeiro na autocorreção
+em 40% das vezes, "mas" ouvido como "mais" em ~270 exemplos, marca parecida em
+3,4%, pontuação como assunto no gerador e "17h00" normalizado. CPU disputada
+com o treino do r3 a partir das 13h23:
+
+```
+                                ditado   dev     pos     mediana ditado / dev   pico de RAM
+passo 40, adaptador             52/53    49/50   -       1,05 s / 1,17 s        4609 MiB
+passo 80, adaptador             52/53    49/50   -       0,98 s / 1,14 s        4609 MiB
+passo 120, adaptador            52/53    50/50   -       0,94 s / 1,35 s        4608 MiB
+passo 160, adaptador            52/53    50/50   -       0,96 s / 1,16 s        4609 MiB
+final, adaptador                52/53    50/50   26/26   1,00 s / 1,18 s        4688 MiB
+final, Q4_0 estocástico         52/53    49/50   26/26   1,18 s / 1,19 s        4385 MiB
+```
+
+Passaram `cmd-linha`, `termos-getran`, `dev-cmd-assunto` e
+`dev-termos-vocabulario`. Em todo ponto do r2 falha `homofono-mas` ("Eu
+tentei mais não consegui."): o E2B sem ajuste também erra, e só o r1 no passo
+40 acertou; "Eu tentei mais, não consegui" também é uma leitura gramatical.
+`dev-auto-acao` e `dev-longo` vão e voltam entre pontos: no passo 40, o
+"ponto de exclamação" ditado virou ponto final. A causa estava nos dados: o
+assunto novo deixou "ponto de exclamação" como palavra em 160 exemplos e como
+comando em só 73. No Q4_0 estocástico, `dev-auto-acao` voltou a falhar
+("Cancela o pedido, quer dizer só pausa o pedido."): o arredondamento muda os
+casos de fronteira.
+
+**Rodada r3** (os textos do r2 + 3.937 ditados curtos de uma ou duas frases,
+2 falas por texto que fala de pontuação, "!" ditado acrescentado no modo
+comandos e 20 pares de ação a mais na autocorreção = 17.669 exemplos; 1
+época, 181 passos, 87,9 min; validação 0,0244 no passo 40 → 0,0158 no 80 →
+0,0131 no 120 → 0,0105 no 160 → 0,0098 no fim). A fala do ditado foi da
+mediana de 36 para a de 25 palavras, com 10,8% até 12 (`equilibrio.py`).
+CPU disputada com o treino até o passo 120:
+
+```
+                                ditado   dev     pos     mediana ditado / dev   pico de RAM
+passo 40, adaptador             51/53    49/50   -       0,89 s / 1,09 s        -
+passo 80, adaptador             52/53    48/50   -       0,98 s / 1,15 s        -
+passo 120, adaptador            52/53    50/50   -       0,94 s / 1,17 s        -
+final, adaptador                52/53    50/50   26/26   0,94 s / 1,15 s        4688 MiB
+final, Q4_0 estocástico         52/53    48/50   26/26   0,81 s / 0,99 s        4498 MiB
+```
+
+O `dev-longo` passou desde o passo 40, e o `homofono-mas` só no passo 80.
+Gravado no Q4_0 (3,56% dos pesos mudaram de passo), o r3 errou
+`dev-auto-acao` ("Causa o pedido, quer dizer, só pausa o pedido.") e
+`dev-cmd-assunto` ("Tem ponto de interrogação demais nesse texto?"). As
+perdas de validação do r2 e do r3 não se comparam: cada rodada tem o seu
+conjunto de validação, e o do r3 inclui frases curtas.
+
+**A escolha** (regra escrita às 13h45, antes do fim do r3; diário do
+`PLANO.md`): o GGUF que vai para o Ollama, a maior soma de ditado + dev.
+Venceu o r2 gravado no Q4_0, com 52 + 49 = 101, contra 100 do r3. Só ele foi
+medido no `ditado-teste.json`:
+
+```
+teste cego (50 casos)                          acertos   mediana
+r2, Q4_0 estocástico, llama-server, CPU        45/50     0,99 s
+o mesmo GGUF no Ollama, GPU (final.sh)         45/50     0,14 s   mesmas falhas, caso a caso
+claude-haiku-5-5 (nuvem)                       46/50     0,61 s
+gemma4:12b-it-qat (Ollama, GPU)                45/50     1,16 s
+```
+
+Falhas do E2B ajustado no teste: `tst-auto-frase-nova` ("Quero pagar no
+cartão. Na verdade, quero pagar no pix.": não desfaz a correção que já vem
+pontuada), `tst-mantem-nao` ("Você aceita um café? pra mim já deu por hoje.":
+apagou o "não,"), `tst-homofono-por-que` ("porque"), `tst-longo` (manteve
+"gateway, ou melhor, no proxy"; os três modelos erram este caso) e
+`tst-cmd-nova-linha`. Neste último, o modelo devolveu "Olá, Rita.\nAbraço.",
+sem a linha do meio, e a guarda de tamanho do surr colou o original. Dois dos
+cinco erros apagam conteúdo; os do Haiku e do 12b são de formato ou de
+correção, e o Haiku comentou o pedido uma vez.
+
+**Medição final pelo método da §19** (`tools/ajuste-fino/final.sh`,
+2026-12-02 15h03 a 15h11; Ollama 0.40.19; nenhum treino nem outra medição,
+um processo de vídeo de fundo usava ~0,4 núcleo; saídas em
+`tools/bancada-llm/out/*surr-ditado-e2b*`). O modelo entrou no Ollama como
+`surr-ditado:e2b` (`ollama_cria.sh`: formato de chat do gemma4, temperatura
+0, contexto 8192):
+
+```
+                         ditado (2 rodadas)  pos     p50 / p90 ditado   1ª chamada   longo   memória
+GPU (serviço)            52/53 e 52/53       26/26   0,17 s / 0,22 s    3,5 s        7,7 s   +1.675 MiB de vídeo
+CPU (2º Ollama, porta    52/53 e 52/53       26/26   1,02 s / 1,55 s    14,6 s       67,2 s  RSS 3.629 MiB
+11435, 6 threads)
+```
+
+- O caso que falha nas quatro rodadas é o `homofono-mas`.
+- **Ditado longo** (824 palavras): 800 palavras na saída, até o fim, nos dois.
+- **Na CPU**, o `pos-processamento.json` tem mediana de 1,9 s: cada caso troca
+  o prompt de sistema, e o servidor lê a instrução nova inteira.
+- **Primeiro ditado com o modelo fora da memória** (`frio-cpu.sh`): 12,9 s,
+  dentro do prazo de 30 s do surr. Os seguintes levaram de 1,2 a 1,3 s. Para
+  comparar: nemotron-3.5-bolt 51 s, gemma4:e4b 34 s, gemma4:12b 138 s.
+- **Memória de vídeo:** 1,6 GB no `ollama ps`. Os gemma4 oficiais do Ollama
+  trazem também os codificadores de imagem e áudio (`ollama show` lista
+  `vision`, `audio` e um `Projector`); o GGUF do ajuste é só texto.
