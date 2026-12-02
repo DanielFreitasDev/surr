@@ -57,12 +57,12 @@ Item {
         radius: height / 2
         y: gap
         x: track.checked ? track.width - width - gap : gap
-        color: "#ffffff"
+        color: Brand.knob
         border.width: track.checked ? 0 : 1
         border.color: Brand.fieldBorder(track.dark)
         shadow.size: 6
         shadow.yOffset: 1
-        shadow.color: Qt.rgba(0.08, 0.04, 0.2, 0.35)
+        shadow.color: Brand.knobShadow
 
         Behavior on x {
             NumberAnimation {

@@ -17,7 +17,7 @@ T.Button {
     property string tip
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
     readonly property bool closeKind: kind === "close"
-    readonly property color glyph: closeKind && (hovered || down) ? "#ffffff"
+    readonly property color glyph: closeKind && (hovered || down) ? Brand.onAccent
                                  : hovered ? Brand.text(dark) : Brand.text2(dark)
     readonly property real g: Math.round(Kirigami.Units.gridUnit * 0.56)
 
@@ -28,7 +28,7 @@ T.Button {
 
     background: Rectangle {
         radius: width / 2
-        color: control.closeKind ? (control.down ? "#c42b3c" : "#e0455a")
+        color: control.closeKind ? Brand.closeFill(control.down)
                                  : (control.down ? Brand.pressed(control.dark) : Brand.hover(control.dark))
         opacity: control.hovered || control.down ? 1 : 0
         Behavior on opacity {

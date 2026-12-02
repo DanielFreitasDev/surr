@@ -52,13 +52,13 @@ Item {
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
-            fillColor: "#ffffff"
+            fillColor: Brand.onAccent
             strokeColor: "transparent"
             PathSvg { path: "M18 12 A6 6 0 0 1 30 12 L30 22 A6 6 0 0 1 18 22 Z" }
         }
         ShapePath {
             fillColor: "transparent"
-            strokeColor: "#ffffff"
+            strokeColor: Brand.onAccent
             strokeWidth: 3
             capStyle: ShapePath.RoundCap
             joinStyle: ShapePath.RoundJoin

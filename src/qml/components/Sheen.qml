@@ -41,7 +41,7 @@ Shape {
             x2: 0
             y2: sheen.inset + sheen.fade
             GradientStop { position: 0; color: sheen.light }
-            GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+            GradientStop { position: 1; color: Qt.alpha(sheen.light, 0) }
         }
         PathRectangle {
             x: sheen.inset

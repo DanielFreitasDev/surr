@@ -749,6 +749,7 @@ Item {
         layer.enabled: true
         radius: root.windowRadius
         antialiasing: true
+        // cor fixa: máscara, só o alfa conta
         color: "black"
     }
 

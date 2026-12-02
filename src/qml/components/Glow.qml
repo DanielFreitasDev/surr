@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
+import "Brand.js" as Brand
 
 /*
  * Brilho difuso: um gradiente radial que se apaga até a borda. É o "aurora"
@@ -10,7 +11,7 @@ import org.kde.kirigami as Kirigami
 Shape {
     id: glow
 
-    property color tint: "#7c5cff"
+    property color tint: Brand.violet
     property real strength: 0.4
 
     // Troca de página: a cor escorre devagar (segue a velocidade do Plasma).

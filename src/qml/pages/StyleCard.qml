@@ -63,8 +63,8 @@ T.AbstractButton {
                         y1: 0
                         x2: wall.width
                         y2: wall.height
-                        GradientStop { position: 0; color: control.lightWallpaper ? "#dfe6f3" : "#241b3a" }
-                        GradientStop { position: 1; color: control.lightWallpaper ? "#f6efe7" : "#0f1d33" }
+                        GradientStop { position: 0; color: Brand.wallpaper(control.lightWallpaper).from }
+                        GradientStop { position: 1; color: Brand.wallpaper(control.lightWallpaper).to }
                     }
                     PathRectangle { width: wall.width; height: wall.height; topLeftRadius: wall.r; topRightRadius: wall.r }
                 }
@@ -76,8 +76,8 @@ T.AbstractButton {
                         focalX: centerX
                         focalY: centerY
                         centerRadius: wall.height * 1.1
-                        GradientStop { position: 0; color: Qt.alpha("#7c5cff", control.lightWallpaper ? 0.3 : 0.38) }
-                        GradientStop { position: 1; color: Qt.alpha("#7c5cff", 0) }
+                        GradientStop { position: 0; color: Qt.alpha(Brand.violet, control.lightWallpaper ? 0.3 : 0.38) }
+                        GradientStop { position: 1; color: Qt.alpha(Brand.violet, 0) }
                     }
                     PathRectangle { width: wall.width; height: wall.height; topLeftRadius: wall.r; topRightRadius: wall.r }
                 }
@@ -151,7 +151,7 @@ T.AbstractButton {
                         implicitWidth: Math.round(parent.width * 0.7)
                         implicitHeight: implicitWidth
                         source: "object-select-symbolic"
-                        color: "#ffffff"
+                        color: Brand.onAccent
                         isMask: true
                     }
                 }
@@ -212,7 +212,7 @@ T.AbstractButton {
             anchors.fill: parent
             radius: Brand.radiusCard
             edge: control.selected ? 2 : 1.5
-            tint: control.dark ? "#a48bff" : "#6246ea"
+            tint: control.dark ? Brand.violetSoft : Brand.accentFill(false)
             strength: control.dark ? 0.16 : 0.1
             edgeStrength: control.dark ? 0.75 : 0.6
             pointX: pointer.point.position.x
