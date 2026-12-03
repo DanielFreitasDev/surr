@@ -4,6 +4,7 @@ description: ComboBox editable reescreve editText com o item atual ao terminar d
 type: project
 category: gotcha
 date: 2026-12-03
+updated: 2026-12-03
 ---
 No `ComboBox` editável do Qt Quick (e no `Select`, que herda dele), o
 `editText` é reescrito com o texto do item atual sempre que a lista muda e
@@ -21,14 +22,16 @@ o primeiro item da nova; pôr `currentIndex` no item certo → o texto certo.
 trocado vai para o `surrrc` sem a pessoa mexer, e o Aplicar acende sozinho.
 
 **Como aplicar:** campo de texto (`Field`) para o valor e uma lista separada
-que só preenche o campo, como a Transcrição faz desde a 0.8; ou manter o
-`currentIndex` no item igual ao valor, com o valor dentro da lista. A página
-de Pós-processamento ainda usa o combo editável: ao abrir ela funciona (a
-lista começa vazia, e o texto não muda), mas "Buscar a lista de modelos" deve
-trocar o modelo escrito pelo primeiro da lista e gravá-lo. Não corrigido na
-0.8 (fora do escopo); conferir com um servidor que liste modelos.
+que só preenche o campo, como a Transcrição faz desde a 0.8.0 e o
+Pós-processamento desde a 0.8.1; ou manter o `currentIndex` no item igual ao
+valor, com o valor dentro da lista. No Pós-processamento, o defeito era real:
+"Buscar a lista de modelos" trocava o modelo escolhido pelo primeiro da lista e
+o gravava no rascunho. Ao abrir, a página funcionava, porque a lista do C++
+começa vazia; com uma lista em JavaScript, até abrir apagava o modelo.
 
 **Evidência:** `tst_combo.qml` no scratchpad da sessão de 2026-12-03
 (`lista: gpt-transcribe indice: 0`, `vazio:  indice: -1`, `depois de trocar a
 lista: outro`, `com o índice certo: whisper-1`); instantâneos da página com
-`--surrrc` antes e depois da troca para `Field`.
+`--surrrc` antes e depois da troca para `Field`; `tests/qml/tst_posprocessamento.qml`,
+vermelho na página da 0.8.0 (o modelo virou `gemma4:12b-it-qat`, o primeiro da
+lista) e verde na 0.8.1.
