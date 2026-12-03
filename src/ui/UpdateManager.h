@@ -1,0 +1,61 @@
+#pragma once
+
+#include <QObject>
+#include <QString>
+
+class QNetworkAccessManager;
+
+namespace surr {
+
+class Settings;
+class TrayIcon;
+
+/**
+ * A atualização do lado do daemon (0.9): descobre se este surr veio do .deb,
+ * verifica a cada hora (`UpdatePolicy`), avisa no máximo duas vezes por dia a
+ * mesma versão e, quando a pessoa pede, baixa a versão nova e a da volta
+ * (`UpdateDownloader`) e passa a vez ao supervisor (`surr --update-apply`).
+ *
+ * O supervisor nasce do binário que está no disco agora, o desta versão: ele
+ * conduz a troca e a volta mesmo que a versão nova não suba. Daqui em diante
+ * este daemon só sai, quando o supervisor pedir (`quitForUpdate`) e o ditado
+ * em curso terminar.
+ *
+ * Os estados (`idle`, `checking`, `up-to-date`, `available`, `preparing`,
+ * `installing`, `failed`) são texto estável: cruzam o D-Bus até a janela.
+ */
+class UpdateManager : public QObject
+{
+    Q_OBJECT
+public:
+    UpdateManager(Settings *settings, TrayIcon *tray, QNetworkAccessManager *nam, QObject *parent = nullptr);
+    ~UpdateManager() override;
+
+    /// Descobre como o surr foi instalado e agenda a primeira verificação.
+    void start();
+    /// `Updates/checkAutomatically`, relido a cada gravação das Configurações.
+    /// Desligado: nenhuma conexão, nenhum aviso, nenhum item na bandeja.
+    void setAutomatic(bool enabled);
+    /// "Procurar agora": vale mesmo com a verificação automática desligada.
+    void checkNow();
+    void install();
+    void skip();
+    void openNotes();
+    /// O estado em JSON estável, para o D-Bus.
+    QString statusJson() const;
+
+Q_SIGNALS:
+    void statusChanged(const QString &json);
+
+private:
+    void probe();
+    void runCheck(bool manual);
+    void scheduleNext();
+    void setState(const QString &state);
+    QString installedVersion() const;
+
+    struct Private;
+    Private *d;
+};
+
+} // namespace surr

@@ -17,6 +17,9 @@ string(REPLACE ";" "," SURR_UPDATE_KEY_FINGERPRINTS "${_surr_update_fprs}")
 set(SURR_UPDATE_RELEASES_URL "https://github.com/DanielFreitasDev/surr/releases")
 set(SURR_UPDATE_KEYRING_INSTALLED "${KDE_INSTALL_FULL_DATADIR}/surr/chaves/atualizacoes.gpg")
 set(SURR_UPDATE_HELPER_INSTALLED "${KDE_INSTALL_FULL_LIBEXECDIR}/surr-update-helper")
+# Só o surr que roda deste caminho, com o dpkg dizendo a mesma versão, se
+# instala sozinho: o compilado (~/.local, build) recebe só o aviso.
+set(SURR_UPDATE_PACKAGED_BINARY "${KDE_INSTALL_FULL_BINDIR}/surr")
 set(SURR_UPDATE_POLKIT_ACTION "br.com.cepify.surr.atualizar")
 set(SURR_UPDATE_POLKIT_POLICY_INSTALLED
     "${KDE_INSTALL_FULL_DATADIR}/polkit-1/actions/${SURR_UPDATE_POLKIT_ACTION}.policy")

@@ -30,6 +30,7 @@
 #include "Services.h"
 #include "PromptLibrary.h"
 #include "TrayIcon.h"
+#include "UpdateManager.h"
 #include "FeedbackSounds.h"
 #include "surr_config.h"
 
@@ -120,6 +121,16 @@ struct ApplicationController::Private {
 
     bool shuttingDown = false;
     int eisRetries = 0;
+
+    // 0.9: atualização. O daemon de teste (--instance) não tem: nunca sai para
+    // a rede nem mostra aviso na área de trabalho de ninguém.
+    UpdateManager *updates = nullptr;
+    /// start() terminou: é o "ready" do health(), que o supervisor exige.
+    bool ready = false;
+    /// O atalho no portal: pending, bound, failed ou off (sem portal).
+    QString shortcutState = QStringLiteral("pending");
+    /// O supervisor pediu para sair: sai no fim do ditado em curso.
+    bool quitWhenIdle = false;
     // O vigia do portal avisa igual quando o serviço estreia e quando ele
     // reinicia; sem esta marca não dá para separar os dois casos.
     bool portalSeen = false;
@@ -184,6 +195,10 @@ bool ApplicationController::start()
 
     // A instância de teste não aparece na bandeja do usuário.
     d->tray = new TrayIcon(this, d->options.instance.isEmpty());
+    if (d->options.instance.isEmpty()) {
+        d->updates = new UpdateManager(d->settings, d->tray, d->nam, this);
+        connect(d->updates, &UpdateManager::statusChanged, this, &ApplicationController::updateStatusChanged);
+    }
 
     d->cloud = new CloudProvider(TranscriptionProfiles::get(QStringLiteral("groq")), d->nam, this);
     d->local = new LocalProvider(this);
@@ -276,7 +291,13 @@ bool ApplicationController::start()
             &DictationStateMachine::onShortcutReleased);
     connect(d->shortcuts, &GlobalShortcutManager::triggerDescriptionChanged, this,
             [this](const QString &t) { d->tray->setTriggerDescription(t); });
+    connect(d->shortcuts, &GlobalShortcutManager::boundChanged, this, [this](bool bound) {
+        if (d->shortcutState != QLatin1String("failed") || bound) {
+            d->shortcutState = bound ? QStringLiteral("bound") : QStringLiteral("pending");
+        }
+    });
     connect(d->shortcuts, &GlobalShortcutManager::unavailable, this, [this](const QString &why) {
+        d->shortcutState = QStringLiteral("failed");
         qCWarning(SURR_SHORTCUT) << why;
         d->tray->setStatus(TrayIcon::Status::Error, QStringLiteral("Atalho indisponível"));
         d->tray->notify(QStringLiteral("Atalho global indisponível"), why, true);
@@ -293,6 +314,8 @@ bool ApplicationController::start()
                                        d->settings->cancelShortcutEnabled());
     if (!d->options.noPortal) {
         d->shortcuts->bind();
+    } else {
+        d->shortcutState = QStringLiteral("off");
     }
 
     // ---- Sessão do portal / entrega ------------------------------------
@@ -696,6 +719,11 @@ bool ApplicationController::start()
     connect(d->tray, &TrayIcon::historyRequested, this, [this] { openSettingsPage(QStringLiteral("historico")); });
     connect(d->tray, &TrayIcon::fileRequested, this, [this] { openSettingsPage(QStringLiteral("arquivo")); });
     connect(d->tray, &TrayIcon::historyPauseToggled, this, &ApplicationController::setHistoryPaused);
+    if (d->updates) {
+        connect(d->tray, &TrayIcon::updateRequested, d->updates, &UpdateManager::install);
+        connect(d->tray, &TrayIcon::updateNotesRequested, d->updates, &UpdateManager::openNotes);
+        connect(d->tray, &TrayIcon::updateSkipRequested, d->updates, &UpdateManager::skip);
+    }
     d->tray->setLastTranscriptionAvailable(d->history->isOpen() && !d->history->lastOk().finalText.isEmpty());
 
     // Caminho próprio: /MainApplication já pertence ao KDBusService
@@ -708,6 +736,10 @@ bool ApplicationController::start()
         qCWarning(SURR_APP) << "não foi possível exportar a interface de controle";
     }
 
+    if (d->updates) {
+        d->updates->start();
+    }
+    d->ready = true;
     qCInfo(SURR_APP) << "surr" << SURR_VERSION_STRING << "pronto";
     return true;
 }
@@ -841,10 +873,17 @@ void ApplicationController::finishCycle(quint64 runId, const QString &result)
     d->trimmedPath.clear();
     qCInfo(SURR_APP) << "ciclo" << runId << "terminou:" << result;
     Q_EMIT cycleFinished(runId, result);
+    if (d->quitWhenIdle && !d->shuttingDown) {
+        // O supervisor da atualização esperava este ditado terminar.
+        QTimer::singleShot(0, this, &ApplicationController::shutdown);
+    }
 }
 
 void ApplicationController::applyLiveSettings()
 {
+    if (d->updates) {
+        d->updates->setAutomatic(d->settings->updateCheckAutomatically());
+    }
     d->machine->setMinimumHoldMs(d->settings->minimumHoldMs());
     d->recorder->setDeviceId(d->settings->inputDeviceId());
     d->tray->setAutostartEnabled(d->settings->autostart());
@@ -1108,6 +1147,55 @@ void ApplicationController::copyLastTranscription()
     d->copyingLast = true;
     d->delivery->setAutoPaste(false);
     d->delivery->deliver(0, text);
+}
+
+QString ApplicationController::version() const { return QStringLiteral(SURR_VERSION_STRING); }
+
+QString ApplicationController::health() const
+{
+    const QJsonObject o{{QStringLiteral("version"), QStringLiteral(SURR_VERSION_STRING)},
+                        {QStringLiteral("ready"), d->ready && !d->shuttingDown},
+                        {QStringLiteral("shortcut"), d->shortcutState}};
+    return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact));
+}
+
+void ApplicationController::checkForUpdates()
+{
+    if (d->updates) {
+        d->updates->checkNow();
+    }
+}
+
+QString ApplicationController::updateStatus() const
+{
+    return d->updates ? d->updates->statusJson() : QStringLiteral("{\"state\":\"idle\",\"enabled\":false}");
+}
+
+void ApplicationController::installUpdate()
+{
+    if (d->updates) {
+        d->updates->install();
+    }
+}
+
+void ApplicationController::skipUpdate()
+{
+    if (d->updates) {
+        d->updates->skip();
+    }
+}
+
+void ApplicationController::quitForUpdate()
+{
+    if (d->shuttingDown) {
+        return;
+    }
+    qCInfo(SURR_APP) << "saindo para a atualização" << (d->machine->isBusy() ? "depois do ditado em curso" : "agora");
+    if (d->machine->isBusy()) {
+        d->quitWhenIdle = true;
+        return;
+    }
+    shutdown();
 }
 
 void ApplicationController::shutdown()

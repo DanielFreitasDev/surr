@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QDateTime>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -218,6 +219,21 @@ public:
     /// "dark". Desconhecido vira "auto" no QML.
     QString capsuleTheme() const;
     void setCapsuleTheme(const QString &v);
+
+    // --- Atualização (0.9) ---
+    /// `Updates/checkAutomatically`: procura versão nova a cada hora e avisa.
+    /// Desligado, nenhuma conexão e nenhum aviso; "Procurar agora" continua.
+    bool updateCheckAutomatically() const;
+    void setUpdateCheckAutomatically(bool enabled);
+    /// `Updates/skippedVersion`: a versão que o usuário pediu para não avisar.
+    QString updateSkippedVersion() const;
+    void setUpdateSkippedVersion(const QString &version);
+    /// `Updates/notifiedVersion` e `Updates/notifiedAt`: o último aviso. A
+    /// mesma versão avisa no máximo duas vezes por dia (`UpdatePolicy`).
+    QString updateNotifiedVersion() const;
+    void setUpdateNotifiedVersion(const QString &version);
+    QDateTime updateNotifiedAt() const;
+    void setUpdateNotifiedAt(const QDateTime &when);
 
     /// Grupo `PostProcess.<provedor>`: endereço e modelo escolhidos para cada
     /// provedor. Vazio = o do perfil.
