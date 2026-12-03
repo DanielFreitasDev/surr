@@ -166,6 +166,11 @@ ecm_add_test(LlmKeysTest.cpp
     TEST_NAME llmkeys
     LINK_LIBRARIES surr_platform Qt6::Test)
 
+# 0.8: modelo e endereço por provedor da nuvem e a chave emprestada.
+ecm_add_test(CloudSetupTest.cpp
+    TEST_NAME cloudsetup
+    LINK_LIBRARIES surr_platform Qt6::Test)
+
 # Componentes QML soltos, pelo executor de testes do próprio Qt.
 find_program(SURR_QMLTESTRUNNER qmltestrunner
     HINTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}" /usr/lib/qt6/bin)

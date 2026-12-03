@@ -20,8 +20,23 @@ public:
     ~Settings() override;
 
     // --- Transcrição ---
-    QString provider() const;              ///< "groq" ou "cepify"
+    /// "local" (a modalidade Local) ou o id de um provedor do catálogo da
+    /// nuvem (`TranscriptionProfiles`): "groq", "cepify", "openai"…
+    QString provider() const;
     void setProvider(const QString &id);
+
+    /// `Transcription/cloudProvider` (0.8): o provedor da nuvem que volta quando
+    /// se troca Local por Nuvem. Com a Nuvem ativa, é o próprio `provider()`.
+    QString cloudProvider() const;
+    void setCloudProvider(const QString &id);
+    /// Modelo da nuvem escolhido para @p provider; sem escolha, o padrão do
+    /// catálogo. A Groq continua em `Transcription/groqModel`.
+    QString transcriptionModel(const QString &provider) const;
+    void setTranscriptionModel(const QString &provider, const QString &model);
+    /// Endereço digitado para @p provider (só os personalizados usam). O
+    /// servidor próprio continua em `Transcription/cepifyBaseUrl`.
+    QString transcriptionBaseUrl(const QString &provider) const;
+    void setTranscriptionBaseUrl(const QString &provider, const QString &url);
 
     QString groqModel() const;             ///< whisper-large-v3-turbo | whisper-large-v3
     void setGroqModel(const QString &model);

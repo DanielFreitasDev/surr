@@ -1,6 +1,7 @@
 #include "Services.h"
 
-#include "CepifyProvider.h"
+#include "CloudProvider.h"
+#include "CustomWords.h"
 #include "EnginePaths.h"
 #include "GroqProvider.h"
 #include "LocalProvider.h"
@@ -10,12 +11,94 @@
 #include "SecretStore.h"
 #include "Settings.h"
 #include "TextPipeline.h"
+#include "TranscriptionProfiles.h"
 
 #include <QFileInfo>
+#include <QRegularExpression>
 
 namespace surr::Services {
 
-ITranscriptionProvider *makeTranscriber(const QString &providerId, const QString &localModel, Settings &settings,
+Vocabulary vocabulary(const Settings &settings)
+{
+    // O texto é o que a Groq (em `prompt`) e o servidor próprio (em
+    // `hotwords`) sempre receberam: o Vocabulário como foi digitado e as
+    // palavras personalizadas, separados por vírgula.
+    const QStringList custom = CustomWords(settings.customWords()).terms();
+    QStringList parts{settings.hotwords().trimmed()};
+    if (!custom.isEmpty()) {
+        parts << custom.join(QStringLiteral(", "));
+    }
+    parts.removeAll(QString());
+    Vocabulary v;
+    v.text = parts.join(QStringLiteral(", "));
+    // Os termos, um a um, para quem recebe lista (keyterm, keywords[]…).
+    static const QRegularExpression separators(QStringLiteral("[,\\n]"));
+    for (const QString &t : settings.hotwords().split(separators, Qt::SkipEmptyParts) + custom) {
+        const QString term = t.trimmed();
+        if (!term.isEmpty() && !v.terms.contains(term, Qt::CaseInsensitive)) {
+            v.terms << term;
+        }
+    }
+    return v;
+}
+
+ProviderKey transcriptionKey(const QString &provider, const Settings &settings, const SecretStore &secrets)
+{
+    if (provider == QLatin1String(GroqProvider::kId) && SecretStore::groqKeyComesFromEnvironment()) {
+        return {secrets.groqApiKey(), KeySource::Environment};
+    }
+    if (const QString own = secrets.read(SecretStore::transcriptionKeyName(provider)); !own.isEmpty()) {
+        return {own, KeySource::Own};
+    }
+    const TranscriptionProfile *p = TranscriptionProfiles::find(provider);
+    if (p && !p->custom && !p->sharesKeyWith.isEmpty()
+        && settings.postProcessBaseUrl(p->sharesKeyWith).trimmed().isEmpty()) {
+        if (const QString borrowed = secrets.read(SecretStore::llmKeyName(p->sharesKeyWith)); !borrowed.isEmpty()) {
+            return {borrowed, KeySource::Borrowed};
+        }
+    }
+    return {};
+}
+
+QString transcriptionKeyForLlm(const QString &llmProvider, const Settings &settings, const SecretStore &secrets)
+{
+    // Com outro endereço no perfil, a chave da Transcrição não vai para um
+    // host que o usuário não escolheu para ela.
+    if (llmProvider.isEmpty() || !settings.postProcessBaseUrl(llmProvider).trimmed().isEmpty()) {
+        return {};
+    }
+    for (const TranscriptionProfile &p : TranscriptionProfiles::all()) {
+        if (p.custom || p.sharesKeyWith != llmProvider) {
+            continue;
+        }
+        const QString key = p.id == QLatin1String(GroqProvider::kId)
+            ? secrets.groqApiKey()
+            : secrets.read(SecretStore::transcriptionKeyName(p.id));
+        if (!key.isEmpty()) {
+            return key;
+        }
+    }
+    return {};
+}
+
+QString cloudProviderId(const Settings &settings)
+{
+    const QString id = settings.cloudProvider();
+    return TranscriptionProfiles::find(id) ? id : QString::fromLatin1(GroqProvider::kId);
+}
+
+void configureCloud(CloudProvider *provider, const QString &providerId, const QString &model,
+                    const Settings &settings, const SecretStore &secrets)
+{
+    provider->setProfile(TranscriptionProfiles::get(providerId));
+    provider->setBaseUrl(settings.transcriptionBaseUrl(providerId));
+    provider->setApiKey(transcriptionKey(providerId, settings, secrets).key);
+    provider->setModel(model.isEmpty() ? settings.transcriptionModel(providerId) : model);
+    const Vocabulary v = vocabulary(settings);
+    provider->setVocabulary(v.text, v.terms);
+}
+
+ITranscriptionProvider *makeTranscriber(const QString &providerId, const QString &model, Settings &settings,
                                         SecretStore &secrets, QNetworkAccessManager *nam, QObject *parent,
                                         bool *wholeFile, QString *problem)
 {
@@ -23,47 +106,47 @@ ITranscriptionProvider *makeTranscriber(const QString &providerId, const QString
     if (wholeFile) {
         *wholeFile = false;
     }
-    ITranscriptionProvider *provider = nullptr;
     if (id == QLatin1String(LocalProvider::kId)) {
         auto *p = new LocalProvider(parent);
         ModelStore store(ModelCatalog::builtin(), ModelStore::defaultDirectory());
         store.refresh();
-        const QString model = localModel.isEmpty() ? settings.localModel() : localModel;
-        const QString path = store.filePath(model);
+        const QString localModel = model.isEmpty() ? settings.localModel() : model;
+        const QString path = store.filePath(localModel);
         // Arquivo corrompido (SHA diferente) nunca é usado.
-        const bool usable = QFileInfo::exists(path) && store.state(model) != ModelStore::State::Corrupt;
+        const bool usable = QFileInfo::exists(path) && store.state(localModel) != ModelStore::State::Corrupt;
         p->setEnginePath(EnginePaths::engine());
-        p->setModel(model, usable ? path : QString());
+        p->setModel(localModel, usable ? path : QString());
         p->setAccelerator(settings.localAccelerator());
         p->setGpuDevice(settings.localGpuDevice());
         p->setThreads(settings.localThreads());
         p->setUnloadMinutes(0); // processo de uma tarefa só
-        provider = p;
         if (wholeFile) {
             *wholeFile = true;
         }
-    } else if (id == QLatin1String(CepifyProvider::kId)) {
-        auto *p = new CepifyProvider(nam, parent);
-        p->setBaseUrl(settings.cepifyBaseUrl());
-        p->setApiKey(secrets.read(QLatin1String(SecretStore::kCepifyKey)));
-        p->setTimeoutMs(5 * 60'000);
-        provider = p;
-    } else {
-        auto *p = new GroqProvider(nam, parent);
-        p->setApiKey(secrets.groqApiKey());
-        p->setTimeoutMs(5 * 60'000);
-        provider = p;
-    }
-    if (!provider->isConfigured()) {
-        if (problem) {
-            *problem = id == QLatin1String("local")
-                ? QStringLiteral("O modelo ainda não foi baixado. Abra Configurações → Modelos locais.")
-                : QStringLiteral("O serviço escolhido não está configurado (endereço ou chave).");
+        if (!p->isConfigured()) {
+            if (problem) {
+                *problem = QStringLiteral("O modelo ainda não foi baixado. Abra Configurações → Modelos locais.");
+            }
+            delete p;
+            return nullptr;
         }
-        delete provider;
+        return p;
+    }
+
+    // Id desconhecido (um surrrc editado à mão, ou de uma versão futura) cai
+    // na Groq, como sempre caiu.
+    const QString cloudId = TranscriptionProfiles::find(id) ? id : QString::fromLatin1(GroqProvider::kId);
+    auto *p = new CloudProvider(TranscriptionProfiles::get(cloudId), nam, parent);
+    configureCloud(p, cloudId, model, settings, secrets);
+    p->setTimeoutMs(5 * 60'000);
+    if (!p->isConfigured()) {
+        if (problem) {
+            *problem = p->configurationProblem();
+        }
+        delete p;
         return nullptr;
     }
-    return provider;
+    return p;
 }
 
 PostProcessConfig postProcessConfig(Settings &settings, SecretStore &secrets)
@@ -76,12 +159,10 @@ PostProcessConfig postProcessConfig(Settings &settings, SecretStore &secrets)
     // trocar a chave.
     secrets.refresh();
     c.apiKey = secrets.read(SecretStore::llmKeyName(c.providerId));
-    // A Groq do pós-processamento aceita a mesma chave da transcrição: sem
-    // chave própria, vale a que o usuário já salvou (como a sonda faz).
-    // Só no endereço padrão da Groq: com outro endereço no perfil, a chave da
-    // transcrição não vai para um host que o usuário não escolheu para ela.
-    if (c.apiKey.isEmpty() && c.providerId == QLatin1String("groq") && c.baseUrl.trimmed().isEmpty()) {
-        c.apiKey = secrets.groqApiKey();
+    // Sem chave própria, vale a da Transcrição do mesmo provedor (a Groq desde
+    // a 0.2; os outros da nuvem desde a 0.8), só no endereço oficial.
+    if (c.apiKey.isEmpty()) {
+        c.apiKey = transcriptionKeyForLlm(c.providerId, settings, secrets);
     }
     const QString promptId = settings.postProcessPrompt();
     c.promptName = promptId;
