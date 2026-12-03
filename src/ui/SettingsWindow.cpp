@@ -1,12 +1,13 @@
 #include "SettingsWindow.h"
 
 #include "AudioRecorder.h"
-#include "CepifyProvider.h"
-#include "GroqProvider.h"
+#include "CloudProvider.h"
 #include "ProxyResolver.h"
 #include "SecretStore.h"
+#include "Services.h"
 #include "Settings.h"
 #include "SurrDebug.h"
+#include "TranscriptionProfiles.h"
 #include "WindowShadow.h"
 #include "surr_config.h"
 
@@ -58,6 +59,7 @@ struct GenericField {
 const QList<GenericField> &genericFields()
 {
     static const QList<GenericField> fields{
+    {QStringLiteral("Transcription/cloudProvider"), [](const Settings &s) { return QVariant(s.cloudProvider()); }, [](Settings &s, const QVariant &v) { s.setCloudProvider(v.toString()); }},
     {QStringLiteral("Local/model"), [](const Settings &s) { return QVariant(s.localModel()); }, [](Settings &s, const QVariant &v) { s.setLocalModel(v.toString()); }},
     {QStringLiteral("Local/accelerator"), [](const Settings &s) { return QVariant(s.localAccelerator()); }, [](Settings &s, const QVariant &v) { s.setLocalAccelerator(v.toString()); }},
     {QStringLiteral("Local/gpuDevice"), [](const Settings &s) { return QVariant(s.localGpuDevice()); }, [](Settings &s, const QVariant &v) { s.setLocalGpuDevice(v.toString()); }},
@@ -220,6 +222,15 @@ struct SettingsBackend::Private {
         if (group.startsWith(QLatin1String("PostProcess.")) && name == QLatin1String("model")) {
             return settings.postProcessModel(group.mid(12));
         }
+        // 0.8, por provedor da nuvem: Transcription.<id>/model e /baseUrl. A
+        // Groq e o servidor próprio caem nas chaves de sempre (groqModel,
+        // cepifyBaseUrl) dentro do próprio Settings.
+        if (group.startsWith(QLatin1String("Transcription.")) && name == QLatin1String("model")) {
+            return settings.transcriptionModel(group.mid(14));
+        }
+        if (group.startsWith(QLatin1String("Transcription.")) && name == QLatin1String("baseUrl")) {
+            return settings.transcriptionBaseUrl(group.mid(14));
+        }
         return {};
     }
     void writeGeneric(const QString &key, const QVariant &value)
@@ -234,6 +245,10 @@ struct SettingsBackend::Private {
             settings.setPostProcessBaseUrl(group.mid(12), value.toString());
         } else if (group.startsWith(QLatin1String("PostProcess.")) && name == QLatin1String("model")) {
             settings.setPostProcessModel(group.mid(12), value.toString());
+        } else if (group.startsWith(QLatin1String("Transcription.")) && name == QLatin1String("model")) {
+            settings.setTranscriptionModel(group.mid(14), value.toString());
+        } else if (group.startsWith(QLatin1String("Transcription.")) && name == QLatin1String("baseUrl")) {
+            settings.setTranscriptionBaseUrl(group.mid(14), value.toString());
         }
     }
 
@@ -657,24 +672,24 @@ void SettingsBackend::testProvider()
     temp->write(silence);
     temp->flush();
 
-    ITranscriptionProvider *provider = nullptr;
-    if (provider_isCepify()) {
-        auto *p = new CepifyProvider(&d->nam, this);
-        // Rascunho, não o gravado: o botão testa o que está na tela, senão
-        // trocar o endereço e testar mediria o endereço antigo.
-        p->setBaseUrl(d->draft.cepifyBaseUrl);
-        p->setApiKey(d->secrets.read(QLatin1String(SecretStore::kCepifyKey)));
-        provider = p;
-    } else {
-        auto *p = new GroqProvider(&d->nam, this);
-        p->setApiKey(d->secrets.groqApiKey());
-        provider = p;
+    // Rascunho, não o gravado: o botão testa o que está na tela, senão
+    // trocar o endereço e testar mediria o endereço antigo.
+    QString id = d->draft.provider;
+    if (id == QLatin1String("local")) {
+        id = v(QStringLiteral("Transcription/cloudProvider")).toString();
     }
+    if (!TranscriptionProfiles::find(id)) {
+        id = QStringLiteral("groq");
+    }
+    auto *provider = new CloudProvider(TranscriptionProfiles::get(id), &d->nam, this);
+    provider->setBaseUrl(v(QStringLiteral("Transcription.%1/baseUrl").arg(id)).toString());
+    provider->setModel(v(QStringLiteral("Transcription.%1/model").arg(id)).toString());
+    provider->setApiKey(Services::transcriptionKey(id, d->settings, d->secrets).key);
 
     connect(provider, &ITranscriptionProvider::finished, this,
             [this, provider, temp](const TranscriptionResult &r) {
                 setStatus(QStringLiteral("Conexão OK — %1 respondeu em %2 ms.")
-                              .arg(r.provider)
+                              .arg(provider->displayName())
                               .arg(r.latency.count()));
                 provider->deleteLater();
                 temp->deleteLater();
@@ -695,10 +710,6 @@ void SettingsBackend::testProvider()
     provider->transcribe(temp->fileName(), options);
 }
 
-bool SettingsBackend::provider_isCepify() const
-{
-    return d->draft.provider == QLatin1String(CepifyProvider::kId);
-}
 
 // --------------------------------------------------------------------------
 
@@ -736,12 +747,14 @@ SettingsWindow::SettingsWindow(QObject *parent, const QString &initialPage) : QO
     m_history = new HistoryModel(m_backend->settingsStore(), m_backend->secretStore(), nam, this);
     m_file = new FileBackend(m_backend->settingsStore(), m_backend->secretStore(), this);
     m_post = new PostProcessBackend(m_backend, m_backend->settingsStore(), m_backend->secretStore(), nam, this);
+    m_stt = new TranscriptionBackend(m_backend, m_backend->settingsStore(), m_backend->secretStore(), nam, this);
     connect(m_history, &HistoryModel::notice, m_backend, &SettingsBackend::showStatus);
     connect(m_post, &PostProcessBackend::notice, m_backend, &SettingsBackend::showStatus);
     m_view->rootContext()->setContextProperty(QStringLiteral("models"), m_models);
     m_view->rootContext()->setContextProperty(QStringLiteral("history"), m_history);
     m_view->rootContext()->setContextProperty(QStringLiteral("fileJob"), m_file);
     m_view->rootContext()->setContextProperty(QStringLiteral("post"), m_post);
+    m_view->rootContext()->setContextProperty(QStringLiteral("stt"), m_stt);
     m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/surr/qml/Settings.qml")));
 
     if (m_view->status() != QQuickView::Ready) {
