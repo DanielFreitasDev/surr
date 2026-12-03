@@ -303,5 +303,10 @@ Pós-processamento do mesmo provedor. Groq, servidor próprio e Local seguem
 como estavam. Nenhuma opção saiu; a chave deixou de viajar sem criptografia
 para outro computador. O congelamento continua valendo.
 
+Atualizado para a 0.8.1 em 2026-12-03, por pedido explícito do Daniel ("pode
+seguir", sobre o defeito apontado na entrega da 0.8.0): o campo Modelo do
+Pós-processamento não troca mais o modelo escolhido pelo primeiro da lista
+buscada. Nenhuma opção saiu. O congelamento continua valendo.
+
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).

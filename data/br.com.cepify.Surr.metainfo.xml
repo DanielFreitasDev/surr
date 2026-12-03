@@ -90,6 +90,16 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.8.1" date="2026-12-03">
+      <description>
+        <p>Fix for the Post-processing model field.</p>
+        <p xml:lang="pt_BR">Correção no campo Modelo do Pós-processamento.</p>
+        <ul>
+          <li>Fetching the model list no longer replaces the chosen model with the first one on the list: the model is a text field, and the list beside it only fills it in, as on the Transcription page</li>
+          <li xml:lang="pt_BR">Buscar a lista de modelos não troca mais o modelo escolhido pelo primeiro da lista: o modelo é um campo de texto, e a lista ao lado só o preenche, como na página Transcrição</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.0" date="2026-12-03">
       <description>
         <p>Cloud transcription with the provider of your choice: pick the provider, paste the key and choose the model.</p>

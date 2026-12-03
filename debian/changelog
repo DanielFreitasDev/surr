@@ -1,3 +1,12 @@
+surr (0.8.1-1) resolute; urgency=medium
+
+  * Corrige o campo Modelo do Pós-processamento: "Buscar a lista de
+    modelos" trocava o modelo escolhido pelo primeiro da lista e o
+    gravava. O modelo passa a ser um campo de texto, e a lista ao lado
+    só o preenche, como na Transcrição.
+
+ -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Thu, 03 Dec 2026 11:37:23 -0300
+
 surr (0.8.0-1) resolute; urgency=medium
 
   * Transcrição na nuvem com o provedor à escolha: a página Transcrição
