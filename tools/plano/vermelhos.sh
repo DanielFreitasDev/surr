@@ -130,6 +130,22 @@ qualquer icone && prova icone c_icone "SVG do ícone de 22 px editado à mão, f
 qualquer instala && prova instala-icones c_instala "ícones por tamanho fora da instalação" \
     'sed -i "/^foreach(_surr_icon_size/,/^endforeach()/d" data/CMakeLists.txt && rm -f "$PREFIXO"/share/icons/hicolor/*x*/apps/br.com.cepify.Surr.svg && compilar' \
     'git checkout -- data/CMakeLists.txt && compilar'
+qualquer ajudante-isolado && prova ajudante-isolado c_ajudante_isolado "Qt6::Network linkado e usado no ajudante root" \
+    'sed -i "s/target_link_libraries(surr_update_helper_core PUBLIC Qt6::Core)/target_link_libraries(surr_update_helper_core PUBLIC Qt6::Core Qt6::Network)/" helper/CMakeLists.txt \
+     && sed -i "0,/^int main/s//#include <QNetworkAccessManager>\nstatic QNetworkAccessManager *kPlantado = nullptr;\nstatic auto kUsado = [] { return QNetworkAccessManager().supportedSchemes(); }();\nint main/" helper/main.cpp && compilar' \
+    'git checkout -- helper/CMakeLists.txt helper/main.cpp && compilar'
+qualquer ajudante-isolado && prova ajudante-isolado-src c_ajudante_isolado "código do daemon compilado no ajudante root" \
+    'sed -i "s|    \${CMAKE_SOURCE_DIR}/src/core/ReleaseManifest.cpp|    \${CMAKE_SOURCE_DIR}/src/core/ReleaseManifest.cpp\n    \${CMAKE_SOURCE_DIR}/src/core/TextReplacer.cpp|" helper/CMakeLists.txt' \
+    'git checkout -- helper/CMakeLists.txt'
+qualquer atualizacao && prova atualizacao-chave c_atualizacao "impressão digital da lista diferente da do chaveiro" \
+    'sed -i "s/^5/6/" data/chaves/atualizacoes.fpr' \
+    'git checkout -- data/chaves/atualizacoes.fpr'
+qualquer atualizacao && prova atualizacao-endereco c_atualizacao "endereço das releases de um pacote de teste" \
+    'sed -i "s|https://github.com/DanielFreitasDev/surr/releases|http://127.0.0.1:8000/releases|" cmake/SurrUpdate.cmake' \
+    'git checkout -- cmake/SurrUpdate.cmake'
+qualquer atualizacao && prova atualizacao-polkit c_atualizacao "polkit liberando o ajudante sem senha" \
+    'sed -i "s|<allow_active>auth_admin_keep</allow_active>|<allow_active>yes</allow_active>|" data/br.com.cepify.surr.atualizar.policy.in && compilar' \
+    'git checkout -- data/br.com.cepify.surr.atualizar.policy.in && compilar'
 
 echo
 echo "| Check | Defeito plantado | rc no real | rc com o defeito | rc desfeito | sabe ficar vermelho |"
