@@ -45,8 +45,9 @@ subiu: processo do `startDetached` não avisa quando morre, e sem isso a volta
 esperava o prazo inteiro. Cancelar o diálogo da senha faz o `pkexec` sair com
 **127** ("Not authorized"; o polkit anota "This incident has been reported"
 no log do sistema), não 126: o supervisor trata os dois como cancelamento.
-Prova humana completa em 2026-12-03, neste PC: seis atualizações, duas voltas
-e um cancelamento, com pacotes de teste (`docs/plano/0.9-ATUALIZACAO.md`).
+Prova humana completa em 2026-12-03, neste PC: cinco atualizações
+confirmadas, três voltas e um cancelamento, com pacotes de teste
+(`docs/plano/0.9-ATUALIZACAO.md`).
 
 **Evidência:** plano `docs/plano/0.9-ATUALIZACAO.md` (escolhas do Daniel:
 chave no GitHub Actions, senha a cada atualização, verificação a cada 1 h,
