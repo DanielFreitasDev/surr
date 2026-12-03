@@ -48,6 +48,8 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O teste do pacote roda sem o tema do KDE e com outra fonte](docs/learning/gotcha-teste-do-pacote-sem-tema-do-kde.md) — teclas padrão e medidas de texto mudam; reproduza com Docker igual ao CI.
 - [O contêiner Docker só chega à internet pelo proxy](docs/learning/gotcha-docker-so-sai-pelo-proxy.md) — "Unable to connect to archive.ubuntu.com" é falta do proxy, que escuta no host: `--network host` e o proxy no APT.
 - [O /tmp é memória, e o build inteiro em paralelo a esgota](docs/learning/gotcha-tmp-em-memoria-e-build-paralelo.md) — tmpfs de 7,7 GB e 24 tarefas: o juiz morreu por falta de memória. `TMPDIR` no disco e 12 tarefas.
+- [O dh_installsystemd --no-start não recarrega o systemd](docs/learning/gotcha-dh-installsystemd-no-start-sem-reload.md) — a unidade trocada fica velha até o boot ("changed on disk"); o `debian/surr.postinst` recarrega.
+- [O espelho do Ubuntu às vezes fica lento no CI](docs/learning/gotcha-espelho-lento-no-ci.md) — 338 MB em 55 min cancelaram um ensaio aos 60; o job tem 120. Confira o "Fetched" antes de mexer no código.
 - [Redimensionar uma janela viva e destruí-la em seguida perde o tamanho](docs/learning/gotcha-resize-antes-de-destroy.md) — o resize espera a plataforma confirmar; destrua antes, redimensione depois.
 - [Pegadinhas ao desenhar um estilo da cápsula](docs/learning/gotcha-pegadinhas-ao-desenhar-estilo-da-capsula.md) — medidas inteiras por software, borda do ShadowedRectangle, `left` FINAL, ondas sem contorno.
 - [A cápsula só aparece depois de o KWin responder](docs/learning/gotcha-capsula-espera-o-kwin.md) — sem barramento de sessão ela nunca aparece; instantâneo usa `grabWindow`.
