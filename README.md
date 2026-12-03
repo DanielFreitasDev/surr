@@ -15,7 +15,7 @@
 Nativo em C++20 · Qt 6 · KDE Frameworks 6.<br>
 Sem Electron, sem Python, sem `xdotool`, sem root.
 
-[Instalar](#-instalação) · [Primeiro uso](#-primeiro-uso) · [Serviços](#-serviços-de-transcrição) · [Modelos locais](#-modelos-locais) · [Histórico e privacidade](#-histórico-e-privacidade) · [Arquivos](#-transcrever-arquivos) · [Pós-processamento](#-pós-processamento-por-llm) · [Como funciona](#%EF%B8%8F-como-funciona) · [Problemas comuns](#-problemas-comuns)
+[Instalar](#-instalação) · [Primeiro uso](#-primeiro-uso) · [Serviços](#-serviços-de-transcrição) · [Modelos locais](#-modelos-locais) · [Histórico e privacidade](#-histórico-e-privacidade) · [Atualizações](#-atualizações) · [Arquivos](#-transcrever-arquivos) · [Pós-processamento](#-pós-processamento-por-llm) · [Como funciona](#%EF%B8%8F-como-funciona) · [Problemas comuns](#-problemas-comuns)
 
 </div>
 
@@ -60,6 +60,11 @@ Atalho, área de transferência e colagem passam pelos **portais XDG** e pela
 ### 🛟 Nunca perde uma transcrição
 Se a colagem falhar, o texto **continua na área de transferência**. O erro
 aparece só na cápsula, nunca vira texto colado.
+
+### 🔄 Atualiza sem risco (novo na 0.9)
+Avisa quando sai versão nova e só atualiza se você pedir. Instala só o que a
+chave do projeto assinou, confere se a versão nova funciona e, se algo der
+errado, **volta sozinho para a anterior**. Veja [Atualizações](#-atualizações).
 
 </td>
 </tr>
@@ -178,7 +183,9 @@ ditar sem internet, baixe um modelo em **Configurações → Modelos locais**
 e escolha **Local** em **Transcrição**. Para usar o surr no terminal,
 consulte `man surr`.
 
-Para atualizar, baixe o novo `.deb`, saia do Surr pela bandeja, instale o
+Desde a 0.9, o Surr avisa quando sai versão nova e se atualiza sozinho
+quando você pede (veja [Atualizações](#-atualizações)). Para atualizar à mão,
+e da 0.8 para a 0.9, baixe o novo `.deb`, saia do Surr pela bandeja, instale o
 arquivo pelo APT e abra o aplicativo novamente. Para desinstalar, desmarque
 **Iniciar com a sessão** se estiver ativo, saia pela bandeja e rode
 `sudo apt remove surr`. O histórico, as gravações e as configurações ficam
@@ -459,6 +466,57 @@ surr --history                  # abre a janela direto no Histórico
 
 ---
 
+## 🔄 Atualizações
+
+Desde a 0.9, o Surr procura versões novas sozinho e avisa; **a atualização só
+começa se você pedir**. Se você não atualizar, nada muda: a versão atual
+continua funcionando igual.
+
+**A consulta.** Dois minutos depois de abrir e a cada hora (com alguns minutos
+de variação), o Surr pede às releases do projeto no GitHub um arquivo pequeno
+que diz qual é a versão mais nova. Vai só um pedido HTTPS comum, que identifica
+o Surr e a versão dele; nenhum dado seu, nenhum ditado. Quando sai versão nova,
+aparece uma notificação com **Atualizar**, **Ver novidades** e **Pular esta
+versão**. O aviso de uma mesma versão aparece no máximo duas vezes por dia; no
+intervalo, ela fica na bandeja (**Atualizar para a versão X…**) e em
+**Configurações → Aplicativo**, que também tem **Procurar agora**.
+
+**Para desligar** a consulta e os avisos: **Configurações → Aplicativo →
+Procurar versões novas automaticamente**. Desligada, o Surr não faz essa
+conexão; o botão **Procurar agora** continua funcionando quando você quiser.
+
+**Ao atualizar**, o Surr:
+
+1. baixa a versão nova e também a que está instalada (é ela que garante a volta);
+2. confere a assinatura de cada uma com a chave do projeto, que vem no pacote:
+   nada sem a assinatura certa é instalado;
+3. pede a senha de administrador, no diálogo do sistema;
+4. espera o ditado em curso terminar, instala a versão nova e reinicia;
+5. confere se a versão nova subiu, responde e continua de pé por alguns
+   segundos. **Só então** avisa "Surr atualizado".
+
+Se qualquer passo falhar, inclusive a versão nova não subir, o Surr **volta
+sozinho para a versão anterior**, que já estava baixada e conferida, e diz o
+motivo. Se o computador desligar no meio, o próximo boot termina a volta antes
+do login. Suas configurações, chaves, modelos e histórico ficam na sua conta e
+não são tocados (o histórico volta à cópia feita antes da troca, caso a versão
+nova tenha mudado o formato dele).
+
+A atualização pelo próprio Surr vale para quem instalou pelo `.deb`. Compilado
+no `~/.local`, ele só avisa: atualize pelo mesmo caminho em que instalou.
+
+**Conferir uma versão à mão.** Cada release traz o `SHA256SUMS` e a assinatura
+dele, `SHA256SUMS.sig`. Com a chave do projeto
+([`data/chaves/atualizacoes.gpg`](data/chaves/atualizacoes.gpg), impressão
+digital `5049 8349 6D58 A082 17F4  F005 8CA2 513B B2E4 2AC9`):
+
+```bash
+gpgv --keyring ./atualizacoes.gpg SHA256SUMS.sig SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+---
+
 ## 📁 Transcrever arquivos
 
 Pela janela (**Configurações → Arquivo**, ou bandeja → **Transcrever
@@ -705,6 +763,7 @@ portais XDG, as APIs oficiais que o Plasma oferece para isso.
 | 📋 Área de transferência | Portal `Clipboard`, ligado à sessão `RemoteDesktop` |
 | 📥 Colagem | `RemoteDesktop.ConnectToEIS` + **libei**, enviando só `Ctrl+V` |
 | 🔑 Credenciais | KWallet |
+| 🔄 Atualização | Manifesto assinado na release (OpenPGP, conferido com o `gpgv`); um ajudante root pelo `pkexec` que instala numa transação e volta à versão anterior em qualquer falha |
 | 🔔 Bandeja | `KStatusNotifierItem` |
 | 💊 Cápsula | Qt Quick + LayerShellQt, sem foco de teclado; dez estilos em QML (QtQuick.Shapes), sem shader próprio, cada um com a versão clara e a escura, desenhado em pixels inteiros em todo tamanho |
 | 🖥️ Motor local | `surr-engine`, processo à parte com a [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (ggml + Vulkan), falando JSON por linha |

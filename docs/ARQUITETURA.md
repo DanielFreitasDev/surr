@@ -195,6 +195,51 @@ usa o endereço oficial: uma chave feita para outro host fica onde está. A
 emprestada nunca volta emprestada, e Personalizado e servidor próprio nunca
 emprestam. Salvar outra chave numa tela separa as duas.
 
+**A atualização é uma transação, e quem instala é um ajudante root mínimo.**
+Desde a 0.9, o surr se atualiza pelo próprio `.deb`
+([plano](plano/0.9-ATUALIZACAO.md)). Instalar exige root, e o desenho parte
+disso: nada que rode na sessão do usuário consegue fazer o root instalar o que
+a chave do projeto não assinou.
+
+- **A confiança mora na assinatura.** Cada release publica o
+  `surr-atualizacao.json` (versão, arquivo, SHA-256 e tamanho do `.deb`) e a
+  assinatura OpenPGP dele, feita no workflow por uma chave que só o
+  environment `assinatura` (tags `v*`) lê. A chave pública vem no pacote, e a
+  impressão digital fica fixa no binário. Quem confere é o `gpgv`, o mesmo do
+  APT. O daemon confere para não avisar à toa; o ajudante confere de novo, do
+  lado do root, e é essa conferência que vale.
+- **Três processos, um papel cada.** O **daemon** verifica (a cada hora),
+  avisa e, quando a pessoa pede, baixa o `.deb` novo e o da versão instalada
+  (a volta) pelo `ModelDownloader`. O **supervisor** (`surr --update-apply`)
+  nasce do binário atual antes de qualquer instalação; ele conduz a troca, e
+  continua capaz de voltar mesmo que a versão nova nem suba. O **ajudante**
+  (`surr-update-helper`, pelo `pkexec`, ação `br.com.cepify.surr.atualizar`
+  com senha de administrador) só linka o `Qt6::Core`: copia os arquivos para
+  `/var/lib/surr/atualizacao/<id>/` (sem seguir link, só arquivos do próprio
+  usuário, com limite), confere assinatura, SHA-256, campos do pacote e
+  versões, simula o `apt-get` e só então instala.
+- **O protocolo.** Supervisor e ajudante conversam por linhas no stdin e no
+  stdout: `ready` (tudo conferido) → `install` → `installed` → `commit`. Só
+  depois do `ready` o daemon atual sai, e só quando o ditado em curso termina
+  (`quitForUpdate`). O supervisor confere o `surr --version`, o autoteste do
+  motor e o `health()` do daemon novo (pronto, a versão certa, o atalho sem
+  falha), e de novo depois de 10 s; só então manda `commit` e avisa
+  "atualizado".
+- **O padrão é voltar.** `rollback`, fim do stdin (o supervisor caiu), prazo
+  ou qualquer falha da instalação levam o ajudante a reinstalar o `.deb`
+  anterior, conferido do mesmo jeito, com `--allow-downgrades`. O supervisor
+  devolve o histórico à cópia feita antes da troca (o daemon anterior abriria
+  um banco migrado só para leitura) e sobe o daemon anterior.
+- **O diário sobrevive à queda.** Cada passo vai antes para
+  `/var/lib/surr/atualizacao/transacao.json` (arquivo novo, `fsync`,
+  `rename`). `surr-update-helper recover` desfaz o que não foi confirmado,
+  terminando antes a configuração que o dpkg deixou pela metade; a unidade
+  `surr-atualizacao-recuperar.service` o chama no boot, antes dos logins, e o
+  supervisor o chama na hora se o ajudante morrer.
+- **Limite declarado:** o dpkg não troca todos os arquivos num instante só. A
+  garantia é tudo ou nada com volta automática, não uma troca atômica do
+  sistema de arquivos.
+
 **Regra de privacidade no log:** nunca registrar o texto transcrito, amostras
 de áudio, chaves de API ou restore tokens. Só tamanhos, durações e códigos.
 O WAV é apagado logo após o envio, salvo com **Modo de depuração** ligado.
@@ -213,6 +258,10 @@ perde uma transcrição.
 | Autostart | `~/.config/autostart/br.com.cepify.Surr.desktop` (cópia do instalado) |
 | WAV do ciclo | `$XDG_RUNTIME_DIR/surr/ditado-<runId>.wav` |
 | GGUF do modelo do surr, durante a instalação | `~/.cache/surr/llm/` (sai quando o Ollama recebe o arquivo; depois, só no Ollama) |
+| Atualização: verificação e avisos | `surrrc`, grupo `Updates` (`checkAutomatically`, `skippedVersion`, `notifiedVersion`, `notifiedAt`) |
+| Atualização: o que o daemon baixa | `~/.cache/surr/atualizacao/<versão>/` (manifestos, assinaturas, os dois `.deb` e a cópia do histórico) |
+| Atualização: a transação | `/var/lib/surr/atualizacao/` (do root: o diário e as cópias conferidas, até confirmar ou voltar) |
+| Chave pública das releases | `/usr/share/surr/chaves/atualizacoes.gpg` (no fonte, `data/chaves/`) |
 
 `GROQ_API_KEY` no ambiente vence o KWallet — conveniência de desenvolvimento,
 nunca gravada em disco.
