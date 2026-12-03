@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!--
+  Autoriza o ajudante root da atualização do surr (0.9). O pkexec só usa esta
+  ação (e esta mensagem) para o programa do exec.path; qualquer outro comando
+  cai na ação genérica do pkexec. Senha de administrador a cada atualização,
+  lembrada por 5 minutos (auth_admin_keep): cobre a volta à versão anterior
+  sem pedir de novo. Desenho: docs/plano/0.9-ATUALIZACAO.md, D8.
+-->
+<policyconfig>
+  <vendor>Surr</vendor>
+  <vendor_url>https://github.com/DanielFreitasDev/surr</vendor_url>
+  <icon_name>@SURR_APP_ID@</icon_name>
+
+  <action id="@SURR_UPDATE_POLKIT_ACTION@">
+    <description>Update Surr</description>
+    <description xml:lang="pt_BR">Atualizar o Surr</description>
+    <message>Authentication is required to install the new version of Surr</message>
+    <message xml:lang="pt_BR">Para instalar a versão nova do Surr, digite a senha de administrador</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SURR_UPDATE_HELPER_INSTALLED@</annotate>
+  </action>
+</policyconfig>

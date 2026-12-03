@@ -50,9 +50,12 @@ add_feature_info(libei LIBEI_FOUND "Colagem automática via portal RemoteDesktop
 ecm_set_disabled_deprecation_versions(QT 6.6 KF 6.0)
 
 include(cmake/SurrEngine.cmake)
+include(cmake/SurrUpdate.cmake)
 
 add_subdirectory(src)
 add_subdirectory(data)
+# Depois do src: usa o surr_config.h gerado lá.
+add_subdirectory(helper)
 
 if(Qt6Test_FOUND)
     enable_testing()

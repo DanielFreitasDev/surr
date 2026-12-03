@@ -36,6 +36,17 @@ ecm_add_test(ReleaseManifestTest.cpp
     LINK_LIBRARIES surr_core Qt6::Test)
 target_compile_definitions(releasemanifest PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
+# 0.9: o ajudante root da atualização, sem root: gpgv e dpkg-deb de verdade,
+# apt-get e dpkg falsos, e uma queda simulada em cada etapa.
+ecm_add_test(UpdateHelperTest.cpp
+    TEST_NAME updatehelper
+    LINK_LIBRARIES surr_update_helper_core Qt6::Test)
+target_compile_definitions(updatehelper PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+# A mesma transação com chave e pasta por argumento, para a prova como root em
+# contêiner (tools/atualizacao/e2e-ajudante.sh). Nunca é instalado.
+add_executable(surr-update-helper-e2e UpdateHelperE2eMain.cpp)
+target_link_libraries(surr-update-helper-e2e PRIVATE surr_update_helper_core)
+
 ecm_add_test(TextReplacerTest.cpp
     TEST_NAME textreplacer
     LINK_LIBRARIES surr_core Qt6::Test)
