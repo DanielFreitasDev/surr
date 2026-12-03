@@ -5,6 +5,7 @@
 #include "FileChunks.h"
 #include "FileTranscriber.h"
 #include "HistoryStore.h"
+#include "CloudProvider.h"
 #include "ITranscriptionProvider.h"
 #include "LlmClient.h"
 #include "LlmModelInstaller.h"
@@ -20,6 +21,7 @@
 #include "SurrDebug.h"
 #include "TextPipeline.h"
 #include "TextReplacer.h"
+#include "TranscriptionProfiles.h"
 #include "surr_config.h"
 
 #include <QClipboard>
@@ -32,6 +34,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QDate>
 #include <QLocale>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -813,6 +816,18 @@ bool PostProcessBackend::hasKey(const QString &provider, int) const
     return d->secrets->has(SecretStore::llmKeyName(provider));
 }
 
+QString PostProcessBackend::keySource(const QString &provider, int) const
+{
+    if (d->secrets->has(SecretStore::llmKeyName(provider))) {
+        return QStringLiteral("own");
+    }
+    const QString base = d->draft->v(QStringLiteral("PostProcess.%1/baseUrl").arg(provider)).toString();
+    if (base.trimmed().isEmpty() && !Services::transcriptionKeyForLlm(provider, *d->store, *d->secrets).isEmpty()) {
+        return QStringLiteral("borrowed");
+    }
+    return {};
+}
+
 void PostProcessBackend::saveKey(const QString &provider, const QString &key)
 {
     const bool ok = d->secrets->write(SecretStore::llmKeyName(provider), key.trimmed());
@@ -835,7 +850,11 @@ void PostProcessBackend::listModels(const QString &providerId)
     d->modelsError = QStringLiteral("Consultando…");
     Q_EMIT modelsChanged();
     const QString base = d->draft->v(QStringLiteral("PostProcess.%1/baseUrl").arg(providerId)).toString();
-    d->client->listModels(*p, base, d->secrets->read(SecretStore::llmKeyName(providerId)),
+    QString key = d->secrets->read(SecretStore::llmKeyName(providerId));
+    if (key.isEmpty() && base.trimmed().isEmpty()) {
+        key = Services::transcriptionKeyForLlm(providerId, *d->store, *d->secrets);
+    }
+    d->client->listModels(*p, base, key,
                           [this](const QStringList &models, const QString &err) {
                               d->models = models;
                               d->models.sort();
@@ -980,10 +999,10 @@ void PostProcessBackend::test(const QString &text)
     c.baseUrl = d->draft->v(QStringLiteral("PostProcess.%1/baseUrl").arg(c.providerId)).toString();
     c.model = d->draft->v(QStringLiteral("PostProcess.%1/model").arg(c.providerId)).toString();
     c.apiKey = d->secrets->read(SecretStore::llmKeyName(c.providerId));
-    // Como o ditado (Services::postProcessConfig): a Groq aceita a chave da
-    // transcrição quando não há uma própria e o endereço é o padrão.
-    if (c.apiKey.isEmpty() && c.providerId == QLatin1String("groq") && c.baseUrl.trimmed().isEmpty()) {
-        c.apiKey = d->secrets->groqApiKey();
+    // Como o ditado (Services::postProcessConfig): sem chave própria, vale a
+    // da Transcrição do mesmo provedor, só no endereço oficial.
+    if (c.apiKey.isEmpty() && c.baseUrl.trimmed().isEmpty()) {
+        c.apiKey = Services::transcriptionKeyForLlm(c.providerId, *d->store, *d->secrets);
     }
     const QString promptId = d->draft->v(QStringLiteral("PostProcess/prompt")).toString();
     c.promptName = promptId;
@@ -1006,6 +1025,189 @@ void PostProcessBackend::test(const QString &text)
                                                                : PostProcessor::noticeFor(o.failure)}};
         Q_EMIT testChanged();
     });
+}
+
+// --------------------------------------------------------------------------
+
+struct TranscriptionBackend::Private {
+    SettingsBackend *draft = nullptr;
+    Settings *store = nullptr;
+    SecretStore *secrets = nullptr;
+    QNetworkAccessManager *nam = nullptr;
+    QStringList models;
+    QString modelsStatus;
+    bool modelsFailed = false;
+    int keys = 0;
+    /// Só a resposta do último pedido de lista vale: trocar de provedor no
+    /// meio da consulta não pode encher a lista com os modelos do anterior.
+    int listRequest = 0;
+};
+
+TranscriptionBackend::TranscriptionBackend(SettingsBackend *settings, Settings *store, SecretStore *secrets,
+                                           QNetworkAccessManager *nam, QObject *parent)
+    : QObject(parent), d(new Private)
+{
+    d->draft = settings;
+    d->store = store;
+    d->secrets = secrets;
+    d->nam = nam;
+    connect(settings, &SettingsBackend::secretsChanged, this, [this] {
+        ++d->keys;
+        Q_EMIT keysChanged();
+    });
+}
+
+TranscriptionBackend::~TranscriptionBackend() { delete d; }
+
+QVariantList TranscriptionBackend::providers() const
+{
+    QVariantList out;
+    for (const TranscriptionProfile &p : TranscriptionProfiles::all()) {
+        QVariantList models;
+        for (const TranscriptionProfile::Model &m : p.models) {
+            models.append(QVariantMap{{QStringLiteral("id"), m.id}, {QStringLiteral("note"), m.note}});
+        }
+        out.append(QVariantMap{{QStringLiteral("id"), p.id},
+                               {QStringLiteral("name"), p.name},
+                               {QStringLiteral("description"), p.description},
+                               {QStringLiteral("privacy"), p.privacy},
+                               {QStringLiteral("vocabularyNote"), p.vocabularyNote},
+                               {QStringLiteral("custom"), p.custom},
+                               {QStringLiteral("needsKey"), p.needsKey},
+                               {QStringLiteral("keyUrl"), p.keyUrl},
+                               {QStringLiteral("keyHint"), p.keyHint},
+                               {QStringLiteral("sharesKeyWith"), p.sharesKeyWith},
+                               {QStringLiteral("defaultModel"), p.defaultModel},
+                               {QStringLiteral("listsModels"), !p.modelsPath.isEmpty()},
+                               {QStringLiteral("models"), models}});
+    }
+    return out;
+}
+
+QStringList TranscriptionBackend::models() const { return d->models; }
+QString TranscriptionBackend::modelsStatus() const { return d->modelsStatus; }
+bool TranscriptionBackend::modelsFailed() const { return d->modelsFailed; }
+int TranscriptionBackend::keysRevision() const { return d->keys; }
+
+QString TranscriptionBackend::keySource(const QString &provider, int) const
+{
+    switch (Services::transcriptionKey(provider, *d->store, *d->secrets).source) {
+    case Services::KeySource::Own:
+        return QStringLiteral("own");
+    case Services::KeySource::Environment:
+        return QStringLiteral("env");
+    case Services::KeySource::Borrowed:
+        return QStringLiteral("borrowed");
+    case Services::KeySource::None:
+        break;
+    }
+    return {};
+}
+
+void TranscriptionBackend::saveKey(const QString &provider, const QString &key)
+{
+    const TranscriptionProfile p = TranscriptionProfiles::get(provider);
+    const bool ok = d->secrets->write(SecretStore::transcriptionKeyName(provider), key.trimmed());
+    d->draft->notifyChanged(ok ? QStringLiteral("Chave de %1 salva no KWallet.").arg(p.name)
+                               : QStringLiteral("Não foi possível salvar a chave."));
+}
+
+void TranscriptionBackend::clearKey(const QString &provider)
+{
+    const TranscriptionProfile p = TranscriptionProfiles::get(provider);
+    d->secrets->remove(SecretStore::transcriptionKeyName(provider));
+    d->draft->notifyChanged(QStringLiteral("Chave de %1 removida.").arg(p.name));
+}
+
+void TranscriptionBackend::listModels(const QString &provider)
+{
+    const TranscriptionProfile *p = TranscriptionProfiles::find(provider);
+    if (!p) {
+        return;
+    }
+    const int request = ++d->listRequest;
+    d->models.clear();
+    d->modelsFailed = false;
+    d->modelsStatus = QStringLiteral("Consultando…");
+    Q_EMIT modelsChanged();
+    // O endereço do rascunho: listar testa o que está na tela.
+    const QString base = d->draft->v(QStringLiteral("Transcription.%1/baseUrl").arg(provider)).toString();
+    const QString key = Services::transcriptionKey(provider, *d->store, *d->secrets).key;
+    CloudProvider::listModels(*p, base, key, d->nam, this,
+                              [this, request](const QStringList &models, const QString &error) {
+                                  if (request != d->listRequest) {
+                                      return;
+                                  }
+                                  d->models = models;
+                                  d->modelsFailed = !error.isEmpty();
+                                  d->modelsStatus = !error.isEmpty()
+                                      ? QStringLiteral("Não deu para listar (%1); digite o nome à mão.").arg(error)
+                                      : models.isEmpty()
+                                      ? QStringLiteral("O provedor respondeu, mas sem modelos de transcrição na lista.")
+                                      : models.size() == 1
+                                      ? QStringLiteral("1 modelo na lista do provedor.")
+                                      : QStringLiteral("%1 modelos na lista do provedor.").arg(models.size());
+                                  Q_EMIT modelsChanged();
+                              });
+}
+
+QString TranscriptionBackend::modelNote(const QString &provider, const QString &model) const
+{
+    const TranscriptionProfile p = TranscriptionProfiles::get(provider);
+    const QString effective = model.trimmed().isEmpty() ? p.defaultModel : model.trimmed();
+    const TranscriptionProfile::Model *m = p.findModel(effective);
+    if (!m) {
+        return {};
+    }
+    QString note = m->note;
+    if (!m->retires.isEmpty()) {
+        const QDate date = QDate::fromString(m->retires, Qt::ISODate);
+        const QString when = QLocale(QLocale::Portuguese, QLocale::Brazil).toString(date, QStringLiteral("dd/MM/yyyy"));
+        note = (note.isEmpty() ? QString() : note + QLatin1Char(' '))
+            + QStringLiteral("Sai do ar em %1; prefira %2.").arg(when, p.defaultModel);
+    }
+    return note;
+}
+
+QString TranscriptionBackend::privacyFor(const QString &provider, const QString &baseUrl) const
+{
+    const TranscriptionProfile p = TranscriptionProfiles::get(provider);
+    if (!p.custom) {
+        return p.privacy.isEmpty() ? QStringLiteral("O áudio de cada ditado vai para o provedor %1.").arg(p.name)
+                                   : p.privacy;
+    }
+    const QUrl url = CloudProvider::endpointFor(p, baseUrl);
+    if (!url.isValid() || url.host().isEmpty()) {
+        return QStringLiteral("O áudio vai para o servidor deste endereço.");
+    }
+    if (LlmClient::isLoopback(url)) {
+        return QStringLiteral("O servidor roda neste computador: o áudio não sai daqui.");
+    }
+    return QStringLiteral("O áudio de cada ditado vai para o servidor em %1.").arg(url.host());
+}
+
+QVariantList TranscriptionBackend::serviceOptions(int) const
+{
+    QVariantList out{QVariantMap{{QStringLiteral("id"), QStringLiteral("local")},
+                                 {QStringLiteral("label"), QStringLiteral("Local (modelo escolhido em Modelos locais)")}}};
+    // Só o que já funciona: com endereço, chave e modelo gravados. O provedor
+    // ativo da nuvem vem primeiro.
+    const QString active = Services::cloudProviderId(*d->store);
+    QVariantList cloud;
+    for (const TranscriptionProfile &p : TranscriptionProfiles::all()) {
+        CloudProvider probe(p, d->nam);
+        Services::configureCloud(&probe, p.id, QString(), *d->store, *d->secrets);
+        if (!probe.isConfigured()) {
+            continue;
+        }
+        const QVariantMap entry{{QStringLiteral("id"), p.id}, {QStringLiteral("label"), p.name}};
+        if (p.id == active) {
+            cloud.prepend(entry);
+        } else {
+            cloud.append(entry);
+        }
+    }
+    return out + cloud;
 }
 
 } // namespace surr

@@ -79,11 +79,18 @@ SurrPage {
         SettingRow {
             visible: page.profile !== null
             title: page.profile && !page.profile.needsKey ? "Chave (opcional)" : "Chave de API"
-            description: "Gravada na hora em que se clica em salvar, fora do Aplicar."
+            // Sem chave própria, vale a da Transcrição do mesmo provedor
+            // (chave emprestada, só no endereço oficial).
+            readonly property string source: page.providerId === "" ? "" : post.keySource(page.providerId, post.keysRevision)
+            description: source === "borrowed"
+                         ? "Vem da Transcrição, do mesmo provedor. Para usar outra só aqui, salve-a neste campo."
+                         : "Gravada na hora em que se clica em salvar, fora do Aplicar."
             below: [
                 PasswordField {
                     id: keyField
-                    placeholderText: post.hasKey(page.providerId, post.keysRevision) ? "•••••••• (salva no KWallet)" : "cole a chave aqui"
+                    placeholderText: post.hasKey(page.providerId, post.keysRevision) ? "•••••••• (salva no KWallet)"
+                                   : post.keySource(page.providerId, post.keysRevision) === "borrowed" ? "•••••••• (a da Transcrição)"
+                                   : "cole a chave aqui"
                     Accessible.name: page.profile && !page.profile.needsKey ? "Chave (opcional)" : "Chave de API"
                 },
                 Flow {
