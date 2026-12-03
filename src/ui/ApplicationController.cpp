@@ -1,7 +1,7 @@
 #include "ApplicationController.h"
 
 #include "AudioRecorder.h"
-#include "CepifyProvider.h"
+#include "CloudProvider.h"
 #include "ClipboardManager.h"
 #include "DeliveryCoordinator.h"
 #include "DictationStateMachine.h"
@@ -15,7 +15,6 @@
 #include "VadAnalyzer.h"
 #include "ControlClient.h"
 #include "GlobalShortcutManager.h"
-#include "GroqProvider.h"
 #include "HistoryStore.h"
 #include "OverlayController.h"
 #include "ProxyResolver.h"
@@ -77,8 +76,9 @@ struct ApplicationController::Private {
     EisInjector *injector = nullptr;
     DeliveryCoordinator *delivery = nullptr;
 
-    GroqProvider *groq = nullptr;
-    CepifyProvider *cepify = nullptr;
+    /// Um cliente só para a nuvem: o provedor do catálogo que estiver
+    /// escolhido, reconfigurado a cada recarga (nunca no meio de um pedido).
+    CloudProvider *cloud = nullptr;
     LocalProvider *local = nullptr;
     ITranscriptionProvider *active = nullptr;
 
@@ -185,8 +185,7 @@ bool ApplicationController::start()
     // A instância de teste não aparece na bandeja do usuário.
     d->tray = new TrayIcon(this, d->options.instance.isEmpty());
 
-    d->groq = new GroqProvider(d->nam, this);
-    d->cepify = new CepifyProvider(d->nam, this);
+    d->cloud = new CloudProvider(TranscriptionProfiles::get(QStringLiteral("groq")), d->nam, this);
     d->local = new LocalProvider(this);
     d->local->setEnginePath(EnginePaths::engine());
 
@@ -480,35 +479,13 @@ bool ApplicationController::start()
                         QStringLiteral("Nenhum serviço de transcrição configurado."));
                     return;
                 }
+                // Modelo e Vocabulário já estão no provedor (applyLiveSettings):
+                // cada um da nuvem recebe o Vocabulário no campo que entende
+                // (`prompt` com ponto final na Groq, `hotwords` no servidor
+                // próprio, lista nos outros), e as palavras personalizadas
+                // vão junto, no fim (F7.2).
                 ITranscriptionProvider::Options options;
                 options.language = d->settings->language();
-                if (d->active == d->local) {
-                    d->active->transcribe(wav, options);
-                    return;
-                }
-                const bool groq = d->settings->provider() == QLatin1String(GroqProvider::kId);
-                options.model = groq ? d->settings->groqModel() : QString();
-                // Na Groq, o Vocabulário vai como `prompt`: o Whisper tende a
-                // copiar a grafia que vê no contexto. O ponto final não é
-                // enfeite — medido com "GETRAN": prompt "GETRAN" devolveu
-                // "GTRAN", prompt "GETRAN." acertou. Mesmo assim é só um
-                // empurrão; quem garante é o TextReplacer, na volta. O
-                // servidor próprio recebe o texto como `hotwords`.
-                if (groq) {
-                    // As palavras personalizadas também vão, no fim: o mesmo
-                    // empurrão que o Vocabulário (F7.2).
-                    QStringList parts{d->settings->hotwords().trimmed()};
-                    const QStringList custom = CustomWords(d->settings->customWords()).terms();
-                    if (!custom.isEmpty()) {
-                        parts << custom.join(QStringLiteral(", "));
-                    }
-                    parts.removeAll(QString());
-                    QString prompt = parts.join(QStringLiteral(", "));
-                    if (!prompt.isEmpty() && !prompt.endsWith(QLatin1Char('.'))) {
-                        prompt.append(QLatin1Char('.'));
-                    }
-                    options.prompt = prompt;
-                }
                 d->active->transcribe(wav, options);
             });
     connect(d->machine, &DictationStateMachine::transcriptionCancelRequested, this,
@@ -567,8 +544,7 @@ bool ApplicationController::start()
                     d->machine->onTranscriptionFailed(failure.message);
                 });
     };
-    wireProvider(d->groq);
-    wireProvider(d->cepify);
+    wireProvider(d->cloud);
     wireProvider(d->local);
     connect(d->local, &LocalProvider::loadedChanged, this, [this](bool loaded, const QString &backend) {
         if (d->active == d->local) {
@@ -824,9 +800,7 @@ void ApplicationController::record(const QString &status, const QString &finalTe
     e.model = d->cycle.model;
     if (e.model.isEmpty()) {
         // Falha antes da resposta: o modelo é o que estava configurado.
-        e.model = d->active == d->local ? d->local->modelId()
-            : d->active == d->groq      ? d->settings->groqModel()
-                                        : QString();
+        e.model = d->active == d->local ? d->local->modelId() : d->cloud->model();
     }
     e.language = d->settings->language();
     const qint64 size = QFileInfo(wav).size();
@@ -878,17 +852,12 @@ void ApplicationController::applyLiveSettings()
     d->sounds->setEnabled(d->settings->soundsEnabled());
     d->sounds->setVolume(d->settings->soundVolume());
     d->sounds->setOutputDevice(d->settings->soundOutputDevice());
-    d->cepify->setBaseUrl(d->settings->cepifyBaseUrl());
-    // O servidor próprio recebe o Vocabulário e as palavras personalizadas
-    // como `hotwords`; o modelo local, como vocabulário (quando aceita).
+    // A nuvem recebe endereço, chave, modelo e Vocabulário do provedor
+    // escolhido; o modelo local, o vocabulário (quando aceita).
+    Services::configureCloud(d->cloud, Services::cloudProviderId(*d->settings), QString(), *d->settings,
+                             *d->secrets);
     {
-        QStringList hot{d->settings->hotwords().trimmed()};
         const QStringList custom = CustomWords(d->settings->customWords()).terms();
-        if (!custom.isEmpty()) {
-            hot << custom.join(QStringLiteral(", "));
-        }
-        hot.removeAll(QString());
-        d->cepify->setHotwords(hot.join(QStringLiteral(", ")));
         QStringList vocab;
         for (const QString &h : d->settings->hotwords().split(QLatin1Char(','), Qt::SkipEmptyParts)) {
             vocab << h.trimmed();
@@ -944,20 +913,19 @@ void ApplicationController::applyLiveSettings()
 void ApplicationController::applySecrets()
 {
     d->secrets->refresh();
-    d->groq->setApiKey(d->secrets->groqApiKey());
-    d->cepify->setApiKey(d->secrets->read(QLatin1String(SecretStore::kCepifyKey)));
+    // A própria ou, sem ela, a do Pós-processamento do mesmo provedor
+    // (chave emprestada, só no endereço oficial).
+    d->cloud->setApiKey(
+        Services::transcriptionKey(Services::cloudProviderId(*d->settings), *d->settings, *d->secrets).key);
 }
 
 void ApplicationController::selectActiveProvider()
 {
-    const QString provider = d->settings->provider();
-    if (provider == QLatin1String(LocalProvider::kId)) {
-        d->active = d->local;
-    } else if (provider == QLatin1String(CepifyProvider::kId)) {
-        d->active = d->cepify;
-    } else {
-        d->active = d->groq;
-    }
+    // Local ou a nuvem; o provedor da nuvem já foi escolhido no
+    // applyLiveSettings (configureCloud).
+    d->active = d->settings->provider() == QLatin1String(LocalProvider::kId)
+        ? static_cast<ITranscriptionProvider *>(d->local)
+        : d->cloud;
     // Saiu do Local: o motor não fica segurando memória à toa.
     if (d->active != d->local && d->local->isLoaded()) {
         d->local->unload();

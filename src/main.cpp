@@ -8,6 +8,8 @@
 #include "OverlayController.h"
 #include "SettingsWindow.h"
 #include "SurrDebug.h"
+#include "TranscriptionProfiles.h"
+#include "ModelCatalog.h"
 #include "PortalTypes.h"
 #include "surr_config.h"
 
@@ -89,8 +91,8 @@ struct CliOptions {
     QCommandLineOption format{QStringLiteral("format"), i18n("Com --transcribe: txt, md, srt ou vtt."),
                               QStringLiteral("formato")};
     QCommandLineOption provider{QStringLiteral("provider"),
-                                i18n("Com --transcribe: groq, cepify ou local."), QStringLiteral("serviço")};
-    QCommandLineOption model{QStringLiteral("model"), i18n("Com --transcribe: modelo local."),
+                                i18n("Com --transcribe: local ou um provedor da nuvem (groq, openai, openrouter, deepgram…)."), QStringLiteral("serviço")};
+    QCommandLineOption model{QStringLiteral("model"), i18n("Com --transcribe: o modelo, local ou da nuvem."),
                              QStringLiteral("id")};
     QCommandLineOption language{QStringLiteral("language"),
                                 i18n("Com --transcribe: idioma (ISO-639-1, ex.: pt)."), QStringLiteral("código")};
@@ -155,8 +157,13 @@ int runTranscribe(QCoreApplication &app, const QCommandLineParser &parser, const
         return 2;
     }
     const QString provider = parser.value(cli.provider);
-    if (!provider.isEmpty() && !QStringList{QStringLiteral("groq"), QStringLiteral("cepify"), QStringLiteral("local")}.contains(provider)) {
-        std::fprintf(stderr, "serviço inválido: %s (use groq, cepify ou local)\n", qPrintable(provider));
+    if (!provider.isEmpty() && provider != QLatin1String("local") && !surr::TranscriptionProfiles::find(provider)) {
+        QStringList ids{QStringLiteral("local")};
+        for (const surr::TranscriptionProfile &p : surr::TranscriptionProfiles::all()) {
+            ids << p.id;
+        }
+        std::fprintf(stderr, "serviço inválido: %s (use %s)\n", qPrintable(provider),
+                     qPrintable(ids.join(QStringLiteral(", "))));
         return 2;
     }
 
@@ -197,6 +204,13 @@ int runTranscribe(QCoreApplication &app, const QCommandLineParser &parser, const
         });
     };
     const QString effective = provider.isEmpty() ? settings.provider() : provider;
+    // Um modelo local com um provedor da nuvem iria para o provedor e voltaria
+    // recusado (até a 0.7, o --model era só do local e era ignorado na nuvem).
+    if (const QString model = parser.value(cli.model);
+        !model.isEmpty() && effective != QLatin1String("local") && surr::ModelCatalog::builtin().find(model)) {
+        std::fprintf(stderr, "o modelo %s é local: use --provider local\n", qPrintable(model));
+        return 2;
+    }
     if (effective == QLatin1String("local")) {
         QTimer::singleShot(0, &app, run); // sem chave: não abre a carteira
     } else {
