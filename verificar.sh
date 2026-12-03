@@ -691,6 +691,73 @@ c_icone() {
 }
 
 # ---------------------------------------------------------------------------
+# 24. ajudante-isolado — o ajudante root da atualização (0.9) mora em helper/ e
+#     linka só o Qt6::Core: nada de rede, D-Bus, interface ou KDE rodando como
+#     root. Do código do surr, só o formato da release (ReleaseManifest.cpp),
+#     que o daemon compila igual.
+# ---------------------------------------------------------------------------
+c_ajudante_isolado() {
+    exige_build || return 1
+    [ -f helper/CMakeLists.txt ] && [ -f helper/main.cpp ] || { echo "helper/ não existe"; return 1; }
+    local bin="$BUILD/bin/surr-update-helper"
+    [ -x "$bin" ] || { echo "não achei $bin"; return 1; }
+    local libs
+    libs="$(ldd "$bin" | grep -oE 'lib(Qt6(Gui|Widgets|Quick|Qml|DBus|Multimedia|Network|Sql)|dbus-1|KF6[A-Za-z]+)\.so[^ ]*' | sort -u)"
+    [ -z "$libs" ] || { echo "o ajudante root linka o que não devia:"; printf '%s\n' "$libs"; return 1; }
+    local de_src
+    de_src="$(grep -oE '\$\{CMAKE_SOURCE_DIR\}/src/[^ )]+\.cpp' helper/CMakeLists.txt | grep -v '/src/core/ReleaseManifest\.cpp$' || true)"
+    [ -z "$de_src" ] || { echo "o ajudante compila código do surr além do formato da release:"; printf '%s\n' "$de_src"; return 1; }
+}
+
+# ---------------------------------------------------------------------------
+# 25. atualizacao — as âncoras de confiança da atualização (0.9) batem: o
+#     chaveiro e a lista de impressões digitais dizem a mesma chave; o
+#     endereço das releases é o do projeto, em https (um pacote de teste troca
+#     isso numa cópia, nunca num commit); a política do polkit e a unidade de
+#     boot apontam para o ajudante instalado, e a política pede senha de
+#     administrador; a chave pública vai instalada onde o binário procura.
+# ---------------------------------------------------------------------------
+c_atualizacao() {
+    exige_build || return 1
+    command -v gpg >/dev/null || { echo "gpg não encontrado"; return 1; }
+    local casa no_chaveiro na_lista
+    casa="$(mktemp -d "$TMP/gnupg.XXXXXX")" || return 1
+    chmod 700 "$casa"
+    no_chaveiro="$(GNUPGHOME="$casa" gpg --batch --with-colons --show-keys data/chaves/atualizacoes.gpg 2>/dev/null \
+        | awk -F: '/^fpr:/ {print $10}' | sort)"
+    na_lista="$(grep -E '^[0-9A-F]+$' data/chaves/atualizacoes.fpr | sort)"
+    if [ -z "$na_lista" ] || [ "$no_chaveiro" != "$na_lista" ]; then
+        echo "data/chaves: o chaveiro e a lista de impressões digitais não dizem a mesma chave"
+        echo "  chaveiro: ${no_chaveiro:-nada}"
+        echo "  lista:    ${na_lista:-nada}"
+        return 1
+    fi
+    grep -Fxq 'set(SURR_UPDATE_RELEASES_URL "https://github.com/DanielFreitasDev/surr/releases")' cmake/SurrUpdate.cmake \
+        || { echo "o endereço das releases (cmake/SurrUpdate.cmake) não é o do projeto em https"; return 1; }
+    local ajudante politica unidade
+    ajudante="$(find "$PREFIXO" -type f -name surr-update-helper | head -1)"
+    politica="$PREFIXO/share/polkit-1/actions/br.com.cepify.surr.atualizar.policy"
+    unidade="$PREFIXO/lib/systemd/system/surr-atualizacao-recuperar.service"
+    [ -x "$ajudante" ] || { echo "o ajudante não foi instalado"; return 1; }
+    [ -f "$politica" ] && [ -f "$unidade" ] || { echo "faltam a política do polkit ou a unidade de boot instaladas"; return 1; }
+    grep -Fq "<annotate key=\"org.freedesktop.policykit.exec.path\">$ajudante</annotate>" "$politica" \
+        || { echo "a política do polkit não aponta para $ajudante"; return 1; }
+    grep -Fq '<allow_active>auth_admin_keep</allow_active>' "$politica" \
+        || { echo "a política não pede a senha de administrador na sessão ativa"; return 1; }
+    if grep -Eq '<allow_(any|inactive|active)>(yes|auth_self[a-z_]*)</allow' "$politica"; then
+        echo "a política libera o ajudante sem a senha de administrador"
+        return 1
+    fi
+    if [ -f /usr/share/polkit-1/policyconfig-1.dtd ]; then
+        xmllint --noout --dtdvalid /usr/share/polkit-1/policyconfig-1.dtd "$politica" || return 1
+    fi
+    grep -Fxq "ExecStart=$ajudante recover" "$unidade" \
+        || { echo "a unidade de boot não chama $ajudante recover"; return 1; }
+    cmp -s data/chaves/atualizacoes.gpg "$PREFIXO/share/surr/chaves/atualizacoes.gpg" \
+        || { echo "a chave pública instalada difere de data/chaves/atualizacoes.gpg"; return 1; }
+}
+
+# ---------------------------------------------------------------------------
 
 echo "verificar.sh — surr"
 echo "raiz:  $RAIZ"
@@ -720,6 +787,8 @@ check historico        "banco nasce 0600, migra, abre o futuro só para leitura"
 check cores            "toda cor da janela é token do Brand.js (ou fixa, com motivo)" c_cores
 check nome-do-app      "nome do app definido antes do QApplication (tema ao vivo)"  c_nome_do_app
 check icone            "ícone do app é o do icone.py, na grade de cada tamanho"      c_icone
+check ajudante-isolado "ajudante root da atualização só com Qt6::Core"              c_ajudante_isolado
+check atualizacao      "chave, endereço, polkit e unidade de boot da atualização"    c_atualizacao
 
 echo
 if [ ${#FALHOU_LISTA[@]} -eq 0 ]; then

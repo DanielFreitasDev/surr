@@ -58,6 +58,9 @@ class SettingsBackend : public QObject
     /// O atalho que o portal registrou de fato ("Pause", "Ctrl+Alt+D"),
     /// perguntado ao daemon. Vazio enquanto não há resposta ou sem daemon.
     Q_PROPERTY(QString shortcutText READ shortcutText NOTIFY shortcutTextChanged)
+    /// 0.9: o estado da atualização, do daemon (o JSON do `/Control.updateStatus`
+    /// em mapa). Vazio sem daemon.
+    Q_PROPERTY(QVariantMap updateStatus READ updateStatus NOTIFY updateStatusChanged)
 
 public:
     explicit SettingsBackend(QObject *parent = nullptr);
@@ -132,6 +135,12 @@ public:
     Q_INVOKABLE QString testPhrase(const QString &text) const;
     /// Uma mensagem na barra de status.
     Q_INVOKABLE void showStatus(const QString &message);
+    /// 0.9: pedidos ao daemon, que é quem verifica, baixa e entrega ao
+    /// supervisor (o download sobrevive à janela fechada).
+    Q_INVOKABLE void checkForUpdates();
+    Q_INVOKABLE void installUpdate();
+    Q_INVOKABLE void skipUpdate();
+    QVariantMap updateStatus() const;
     /// Mostra a cápsula de verdade, na tela, com a aparência do rascunho
     /// (página Cápsula). Roda `surr --preview` noutro processo: só ele pode
     /// ligar o layer-shell. Uma prévia por vez; fechar a janela não a corta.
@@ -150,11 +159,15 @@ Q_SIGNALS:
     void statusChanged();
     void dirtyChanged();
     void shortcutTextChanged();
+    void updateStatusChanged();
 
 private Q_SLOTS:
     /// Resposta do daemon ao refreshShortcut (e porta de entrada da
     /// ferramenta de instantâneos, que não fala com o daemon).
     void setShortcutText(const QString &text);
+    /// O estado da atualização em JSON: do sinal do daemon, da resposta ao
+    /// pedido inicial e da ferramenta de instantâneos.
+    void setUpdateStatus(const QString &json);
 
 private:
     void setStatus(const QString &message);
@@ -166,6 +179,10 @@ private:
     /// Fecho comum de quem mexe numa credencial: status, aviso ao QML e
     /// aviso ao daemon.
     void secretChanged(const QString &message);
+    /// Pede o estado da atualização (na abertura e quando o daemon volta).
+    void refreshUpdateStatus();
+    /// Chamada sem resposta a um método do `/Control`.
+    void callDaemon(const QString &method);
 
     struct Private;
     Private *d;

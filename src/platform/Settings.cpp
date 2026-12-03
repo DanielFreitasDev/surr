@@ -249,6 +249,17 @@ void Settings::setCapsulePosition(const QString &v) { SURR_SET("Capsule", "posit
 QString Settings::capsuleTheme() const { return SURR_GET("Capsule", "theme", QStringLiteral("auto")); }
 void Settings::setCapsuleTheme(const QString &v) { SURR_SET("Capsule", "theme", v); }
 
+// Atualização (0.9): ligada por padrão, como o Daniel pediu ("uma opção nas
+// configurações para desativar"). Desligada, nenhuma conexão sai.
+bool Settings::updateCheckAutomatically() const { return SURR_GET("Updates", "checkAutomatically", true); }
+void Settings::setUpdateCheckAutomatically(bool v) { SURR_SET("Updates", "checkAutomatically", v); }
+QString Settings::updateSkippedVersion() const { return SURR_GET("Updates", "skippedVersion", QString()); }
+void Settings::setUpdateSkippedVersion(const QString &v) { SURR_SET("Updates", "skippedVersion", v); }
+QString Settings::updateNotifiedVersion() const { return SURR_GET("Updates", "notifiedVersion", QString()); }
+void Settings::setUpdateNotifiedVersion(const QString &v) { SURR_SET("Updates", "notifiedVersion", v); }
+QDateTime Settings::updateNotifiedAt() const { return SURR_GET("Updates", "notifiedAt", QDateTime()); }
+void Settings::setUpdateNotifiedAt(const QDateTime &v) { SURR_SET("Updates", "notifiedAt", v); }
+
 QString Settings::postProcessBaseUrl(const QString &provider) const
 {
     return KConfigGroup(&d->config, QStringLiteral("PostProcess.") + provider).readEntry(QStringLiteral("baseUrl"), QString());

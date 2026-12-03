@@ -29,6 +29,68 @@ ecm_add_test(ProxyResolverTest.cpp
     TEST_NAME proxyresolver
     LINK_LIBRARIES surr_core Qt6::Test)
 
+# 0.9: o formato da release para a atualização (versões como o dpkg, manifesto,
+# assinatura com chave descartável). Usa dpkg, dpkg-deb, gpg e gpgv quando há.
+ecm_add_test(ReleaseManifestTest.cpp
+    TEST_NAME releasemanifest
+    LINK_LIBRARIES surr_core Qt6::Test)
+target_compile_definitions(releasemanifest PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+# 0.9: o ajudante root da atualização, sem root: gpgv e dpkg-deb de verdade,
+# apt-get e dpkg falsos, e uma queda simulada em cada etapa.
+ecm_add_test(UpdateHelperTest.cpp
+    TEST_NAME updatehelper
+    LINK_LIBRARIES surr_update_helper_core Qt6::Test)
+target_compile_definitions(updatehelper PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+# A mesma transação com chave e pasta por argumento, para a prova como root em
+# contêiner (tools/atualizacao/e2e-ajudante.sh). Nunca é instalado.
+add_executable(surr-update-helper-e2e UpdateHelperE2eMain.cpp)
+target_link_libraries(surr-update-helper-e2e PRIVATE surr_update_helper_core)
+
+# 0.9: a verificação de versão nova e a preparação da pasta para o ajudante,
+# contra o servidor falso, com assinatura de verdade; e a agenda dos avisos.
+ecm_add_test(UpdateCheckerTest.cpp
+    TEST_NAME updatechecker
+    LINK_LIBRARIES surr_core Qt6::Test)
+target_compile_definitions(updatechecker PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+# 0.9: o Atualizar procura de novo na hora do clique (releases assinadas no
+# servidor falso, XDG temporário, bandeja sem ícone; nenhum processo sobe).
+ecm_add_test(UpdateManagerTest.cpp
+    TEST_NAME updatemanager
+    LINK_LIBRARIES surr_ui Qt6::Test)
+target_compile_definitions(updatemanager PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+# 0.9: o supervisor da atualização (ordem das coisas, confirmar ou voltar),
+# com o backend falso: sem pkexec, D-Bus ou processo nenhum.
+ecm_add_test(UpdateSupervisorTest.cpp
+    TEST_NAME updatesupervisor
+    LINK_LIBRARIES surr_ui Qt6::Test)
+
+# 0.9: a marca de uma atualização que parou no meio, resolvida pelo daemon
+# antes de abrir o histórico (devolve o banco migrado, nunca apaga fora).
+ecm_add_test(UpdateRecoveryTest.cpp
+    TEST_NAME updaterecovery
+    LINK_LIBRARIES surr_ui Qt6::Sql Qt6::Test)
+
+# Cada notificação acha o seu evento no notifyrc do repositório (da 0.1 à
+# 0.8, nenhuma achava: procuravam o Surr.notifyrc). O barramento de sessão
+# aponta para lugar nenhum: nada aparece na área de trabalho de quem testa.
+ecm_add_test(NotificationsTest.cpp
+    TEST_NAME notifications
+    LINK_LIBRARIES surr_ui Qt6::Test)
+target_compile_definitions(notifications PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+set_tests_properties(notifications PROPERTIES
+    ENVIRONMENT "DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent/surr-teste")
+
+# 0.9: o daemon sai limpo pelo quitForUpdate, o caminho de toda atualização
+# (instância isolada, XDG temporário, barramento próprio sem ativação).
+# Sem dbus-run-session ou gdbus, o teste é pulado (77).
+add_test(NAME saida-limpa
+    COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/saida_limpa.sh" "$<TARGET_FILE:surr>"
+            "${CMAKE_CURRENT_SOURCE_DIR}/barramento-isolado.conf")
+set_tests_properties(saida-limpa PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 90)
+
 ecm_add_test(TextReplacerTest.cpp
     TEST_NAME textreplacer
     LINK_LIBRARIES surr_core Qt6::Test)

@@ -21,6 +21,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O brilho que segue o mouse aparecia cortado num quadrado](docs/learning/bug-brilho-cortado-em-quadrado.md) — `clip` ou forma que acaba antes do gradiente zerar deixa borda reta; desenhe com a forma exata. O do cabeçalho mora na janela, fora do recorte da página.
 - [A janela não seguia a troca de tema do Plasma](docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md) — o nome do app mudava depois do `QApplication`; o Kirigami lia cores que ninguém relia. Nome definitivo antes dele.
 - [Um valor calculado no getter nunca vai para o disco pelo rascunho](docs/learning/bug-provedor-da-nuvem-sumia-depois-do-local.md) — `cloudProvider` saía do `provider`; passar pelo Local e aplicar não gravava nada, e a Nuvem voltava na Groq. Grave no setter da origem.
+- [Nenhuma notificação do surr aparecia, da 0.1 à 0.8](docs/learning/bug-notificacoes-nunca-apareciam.md) — sem componente, o KNotification procura o `Surr.notifyrc` (nome do app); o arquivo é `surr.notifyrc`. Toda notificação nasce no `newNotification()`.
 
 ## Pegadinhas de ambiente, dependências e bibliotecas
 
@@ -45,13 +46,19 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Behavior em propriedade readonly derruba o componente](docs/learning/gotcha-behavior-em-propriedade-readonly.md) — erro só ao carregar ("Type … unavailable" na página); o qmllint não acusa.
 - [Desfoque do KWin atrás da janela](docs/learning/gotcha-desfoque-do-kwin-na-janela.md) — alfa antes de a janela existir; o KWin aninhado fotografa (variável no ambiente dele) e só fica na escala 2 pelo `kscreen-doctor`.
 - [O teste do pacote roda sem o tema do KDE e com outra fonte](docs/learning/gotcha-teste-do-pacote-sem-tema-do-kde.md) — teclas padrão e medidas de texto mudam; reproduza com Docker igual ao CI.
+- [O contêiner Docker só chega à internet pelo proxy](docs/learning/gotcha-docker-so-sai-pelo-proxy.md) — "Unable to connect to archive.ubuntu.com" é falta do proxy, que escuta no host: `--network host` e o proxy no APT.
+- [O /tmp é memória, e o build inteiro em paralelo a esgota](docs/learning/gotcha-tmp-em-memoria-e-build-paralelo.md) — tmpfs de 7,7 GB e 24 tarefas: o juiz morreu por falta de memória. `TMPDIR` no disco e 12 tarefas.
 - [Redimensionar uma janela viva e destruí-la em seguida perde o tamanho](docs/learning/gotcha-resize-antes-de-destroy.md) — o resize espera a plataforma confirmar; destrua antes, redimensione depois.
 - [Pegadinhas ao desenhar um estilo da cápsula](docs/learning/gotcha-pegadinhas-ao-desenhar-estilo-da-capsula.md) — medidas inteiras por software, borda do ShadowedRectangle, `left` FINAL, ondas sem contorno.
 - [A cápsula só aparece depois de o KWin responder](docs/learning/gotcha-capsula-espera-o-kwin.md) — sem barramento de sessão ela nunca aparece; instantâneo usa `grabWindow`.
-- [O `disconnect` nulo no fim do `--preview` é o Qt saindo](docs/learning/gotcha-aviso-do-qt-na-saida-da-previa.md) — `~QQuickWindow` depois de o app se desmontar; inofensivo. Origem de aviso do Qt: `%{backtrace}`.
+- [O `disconnect` nulo no fim do `--preview` é o Qt saindo](docs/learning/gotcha-aviso-do-qt-na-saida-da-previa.md) — `~QQuickWindow` depois de o app se desmontar; no daemon, desde a 0.9, o controlador sai antes do app (teste `saida-limpa`). Origem de aviso do Qt: `%{backtrace}`.
 - [O Ollama no pós-processamento](docs/learning/gotcha-ollama-no-pos-processamento.md) — modelo novo pede Ollama novo; 4096 de contexto corta ditado de ~5 min; qwen3.5 relê 500 tokens na CPU; `ollama ps` subestima a RAM; 0.11.5 a 0.12.3 recusam o "none"; `ollama pull hf.co/` sem `template`/`params`/`system` vem sem a receita; `ollama rm` de teste descarrega o modelo em uso.
 - [Link para título com emoji no GitHub](docs/learning/gotcha-link-para-titulo-com-emoji.md) — ⚙️ e 🎛️ deixam um U+FE0F invisível no id; `#-como-funciona` não tinha destino. Confira no HTML do `gh api`.
 - [Migrar do `~/.local` para o .deb pelo terminal](docs/learning/gotcha-migrar-do-local-para-o-pacote.md) — parar a unidade, apt, renomear dois arquivos e recopiar o autostart; nada pede permissão. Depois, atualize só pelo .deb.
+- [Atualizar pelo .deb](docs/learning/gotcha-atualizar-pelo-deb.md) — o .deb novo por cima atualiza (0.8.0 → 0.8.1 provado); a mesma versão não reinstala; o processo aberto segue no binário antigo até reiniciar.
+- [QVERIFY dentro de função auxiliar só sai dela](docs/learning/gotcha-qverify-em-funcao-auxiliar.md) — o caso segue; um laço girou e o log encheu o /tmp (7,4 GB). `SURR_STEP` e `ulimit -f` nas provas de vermelho.
+- [QLatin1String com acento nunca casa](docs/learning/gotcha-qlatin1string-com-acento.md) — lê os bytes UTF-8 como Latin-1: "histórico" vira "histÃ³rico". Acento vai em `QStringLiteral`.
+- [O prazo do setTransferTimeout chega como TimeoutError](docs/learning/gotcha-prazo-do-qnetworkreply.md) — no Qt 6.10, não `OperationCanceledError`; tratar só o cancelamento diz "sem rede".
 - [A sombra do KWin aparece através da barra translúcida](docs/learning/gotcha-sombra-do-kwin-atraves-da-barra-translucida.md) — zero por dentro da forma da janela; a lateral sai de uma linha fora do arco da camada deslocada.
 - [T.AbstractButton não tira tamanho do conteúdo](docs/learning/gotcha-abstractbutton-sem-tamanho.md) — sem `implicitWidth`/`implicitHeight` nasce 0 × 0, sem aviso; os chips da Cápsula sumiram da 0.4 à 0.6.
 - [Negrito de estado alarga o rótulo](docs/learning/gotcha-negrito-de-estado-alarga.md) — a pílula marcada crescia 3–4 px e empurrava as vizinhas; o `ToggleLabel` reserva a largura do negrito.
@@ -96,6 +103,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O ajuste fino não usa nenhum texto do Claude](docs/learning/decision-ajuste-fino-sem-dados-do-claude.md) — a Política de Uso proíbe destilar o Claude; dados do gemma4:12b e de um programa que desfaz a escrita; a chave só mede o Haiku.
 - [O modelo ajustado se escolhe por regra escrita antes](docs/learning/decision-escolha-do-modelo-ajustado.md) — 1 ou 2 casos vão e voltam entre pontos; regra no diário antes de medir, teste cego uma vez, só no escolhido.
 - [A Transcrição tem Local e Nuvem, e a Nuvem é um catálogo](docs/learning/decision-nuvem-com-catalogo.md) — provedor é entrada no `transcription.json`, dois formatos em código; chave emprestada só no endereço oficial.
+- [A atualização pelo próprio surr é uma transação com um ajudante root](docs/learning/decision-atualizacao-pelo-proprio-surr.md) — manifesto assinado, ajudante pelo pkexec que confere de novo, supervisor que só confirma com a nova de pé, volta automática e diário com recuperação no boot.
 - [Os modelos vêm de cópias na conta do projeto no Hugging Face](docs/learning/decision-copias-dos-modelos-no-hugging-face.md) — mesmo arquivo e mesmo SHA-256, origem em `origin`; página completa em português em cada uma; o modelo do surr se instala por um botão.
 
 ## Abordagens que NÃO funcionaram

@@ -8,3 +8,10 @@ override_dh_auto_configure:
 
 override_dh_auto_test:
 	QT_QPA_PLATFORM=offscreen SURR_VAD_MODEL="$(CURDIR)/data/models/silero-vad-v6.2-F32.gguf" dh_auto_test
+
+# A unidade que desfaz no boot uma atualização interrompida fica habilitada,
+# mas não roda na instalação: durante uma atualização pelo próprio surr, o
+# postinst do pacote novo dispararia uma recuperação em paralelo com o
+# ajudante que está instalando.
+override_dh_installsystemd:
+	dh_installsystemd --no-start

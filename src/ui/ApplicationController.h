@@ -87,6 +87,25 @@ public Q_SLOTS:
     Q_SCRIPTABLE void setHistoryPaused(bool paused);
     Q_SCRIPTABLE void copyLastTranscription();
 
+    // --- 0.9: atualização ---
+    /// A versão deste processo ("0.9.0").
+    Q_SCRIPTABLE QString version() const;
+    /// JSON: `{"version": "...", "ready": bool, "shortcut": "pending|bound|failed|off"}`.
+    /// O supervisor da atualização só confirma a versão nova com `ready` e o
+    /// atalho que não falhou.
+    Q_SCRIPTABLE QString health() const;
+    Q_SCRIPTABLE void checkForUpdates();
+    /// JSON estável do `UpdateManager` (state, available, canInstall…).
+    Q_SCRIPTABLE QString updateStatus() const;
+    Q_SCRIPTABLE void installUpdate();
+    Q_SCRIPTABLE void skipUpdate();
+    /// Chamado pelo supervisor da atualização: sai assim que o ditado em
+    /// curso terminar (ou já, se não houver), pelo mesmo caminho do "Sair".
+    Q_SCRIPTABLE void quitForUpdate();
+    /// O supervisor desistiu de esperar: o pedido de saída cai. Falso se o
+    /// daemon já está saindo.
+    Q_SCRIPTABLE bool cancelQuitForUpdate();
+
 Q_SIGNALS:
     /// Estado do ciclo, em texto estável (`idle`, `recording`, `analyzing`,
     /// `transcribing`, `refining`, `delivering`).
@@ -100,6 +119,8 @@ Q_SIGNALS:
     Q_SCRIPTABLE void postProcessModelProgress(const QString &id, qlonglong done, qlonglong total);
     Q_SCRIPTABLE void postProcessModelStateChanged(const QString &id, const QString &state, const QString &message);
     Q_SCRIPTABLE void historyChanged();
+    /// 0.9: o estado da atualização mudou (o mesmo JSON de `updateStatus`).
+    Q_SCRIPTABLE void updateStatusChanged(const QString &json);
 
 private:
     /// Remove o WAV temporário do ciclo, salvo em modo de depuração.

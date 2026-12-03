@@ -35,6 +35,10 @@ add_library(surr_core STATIC
     core/PromptLibrary.cpp
     core/PostProcessor.cpp
     core/FileChunks.cpp
+    core/ReleaseManifest.cpp
+    core/UpdateChecker.cpp
+    core/UpdateDownloader.cpp
+    core/UpdatePolicy.cpp
     core/catalog/catalog.qrc
 
     # Cabeçalhos com Q_OBJECT precisam constar aqui: o AUTOMOC só gera o moc
@@ -55,6 +59,8 @@ add_library(surr_core STATIC
     core/UserHook.h
     core/LlmClient.h
     core/PostProcessor.h
+    core/UpdateChecker.h
+    core/UpdateDownloader.h
 )
 
 target_include_directories(surr_core PUBLIC
@@ -175,12 +181,17 @@ qt_add_library(surr_ui STATIC
     ui/SettingsWindow.cpp
     ui/WindowShadow.cpp
     ui/ApplicationController.cpp
+    ui/UpdateManager.cpp
+    ui/UpdateSupervisor.cpp
 
     ui/OverlayController.h
     ui/TrayIcon.h
+    ui/Notifications.h
     ui/SettingsWindow.h
     ui/WindowShadow.h
     ui/ApplicationController.h
+    ui/UpdateManager.h
+    ui/UpdateSupervisor.h
 )
 
 qt_add_qml_module(surr_ui

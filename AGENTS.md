@@ -29,7 +29,10 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - Juiz do "pronto": `out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX"); ./verificar.sh > "$out" 2>&1; rc=$?`
   (arquivo só seu: outra sessão pode rodar o juiz em outro checkout ao mesmo tempo).
   **Nunca canalize** o script: no zsh o `PIPESTATUS` não existe e o veredito some.
-  São 23 checks, ~7 min do zero (verificado em 2026-12-02). Check novo se prova
+  São 25 checks, ~6 min do zero (verificado em 2026-12-03). Nesta máquina o
+  `/tmp` é memória: rode com `TMPDIR=~/.cache/surr-verificar-tmp
+  CMAKE_BUILD_PARALLEL_LEVEL=12` (`docs/learning/gotcha-tmp-em-memoria-e-build-paralelo.md`).
+  Check novo se prova
   vermelho com `tools/plano/vermelhos.sh` (árvore de trabalho temporária).
 - Instantâneos da janela e da cápsula, sem tela, em XDG isolado e sem D-Bus:
   `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--paginas a,b] [--exemplos] [--capsula] [--tema-capsula claro] [--estilos a,b] [--sem-aviso] [--atalho Pause] [--segurar MS] [--surrrc ARQUIVO]`
@@ -51,6 +54,12 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   imagens do README saem de `tools/design/readme.sh <pasta>` (os dois temas,
   escala 2, 1 min 18 s; verificado em 2026-12-02): olhe e só então copie para
   `docs/assets/`. Retrato, medida e mesa de luz: `tools/design/README.md`.
+- Ajudante root da atualização (0.9) de ponta a ponta, como root, num Ubuntu
+  26.04 descartável com apt e dpkg de verdade (pacotes falsos, chave
+  descartável, 16 cenários; precisa do alvo `surr-update-helper-e2e`):
+  `tools/atualizacao/e2e-ajudante.sh [build-dev]` (verificado em 2026-12-03).
+  Numa rede só com proxy, o contêiner sai pelo `https_proxy`
+  (`docs/learning/gotcha-docker-so-sai-pelo-proxy.md`).
 - Ditado de ponta a ponta sem humano e sem tocar no surr em uso:
   `tools/e2e/ditado.sh --bin build-dev/bin/surr --provider local --model parakeet-ultra-q8_0 --accelerator cpu`
   (instância isolada, microfone virtual; verificado em 2026-12-01). Na nuvem,
@@ -167,6 +176,13 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   de LLM, chave ou token — só tamanhos, durações e códigos. Chave só no KWallet.
 - **Nenhuma falha vira texto colado**, e nenhuma transcrição se perde: se a
   colagem falhar, o texto fica na área de transferência e no histórico.
+- **Atualização (0.9):** o ajudante root (`helper/`) linka só `Qt6::Core` e,
+  do surr, compila só o `ReleaseManifest.cpp` (check `ajudante-isolado`). A
+  chave, a impressão digital e o endereço das releases só mudam como manda o
+  `docs/EMPACOTAMENTO.md` (check `atualizacao`); pacote de teste troca isso
+  numa cópia do fonte, nunca num commit. Nada roda como root fora de
+  contêiner sem humano presente, e a troca do daemon pelo supervisor só muda
+  com teste humano presente.
 - **A cadeia de entrega** (`DeliveryCoordinator`, `ClipboardManager`,
   `EisInjector`, `RemoteDesktopSession`) só muda com teste humano presente.
 - Teste com o daemon real: `autoPaste=false`, sem `authorizePaste` nem

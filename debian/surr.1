@@ -58,9 +58,19 @@ Mostra a versão do aplicativo e termina.
 .EX
 surr \-\-transcribe aula.mp4 \-\-provider local \-\-output aula.srt
 .EE
+.SH ATUALIZAÇÃO
+Instalado pelo pacote, o surr procura versões novas a cada hora e avisa;
+a atualização só começa quando você pede, na notificação, na bandeja ou em
+Configurações \(-> Aplicativo, onde a verificação também pode ser desligada.
+Ele instala só o que a chave do projeto assinou, pede a senha de
+administrador e volta sozinho à versão anterior se a nova não subir. Uma
+atualização interrompida é desfeita no boot seguinte pela unidade
+\fIsurr-atualizacao-recuperar.service\fR.
 .SH ARQUIVOS
 Com os caminhos XDG padrão, a configuração fica em \fI~/.config/surrrc\fR.
 Histórico, gravações e modelos ficam em \fI~/.local/share/surr/\fR.
+A transação de uma atualização fica em \fI/var/lib/surr/atualizacao/\fR até
+ser confirmada ou desfeita.
 .SH CÓDIGOS DE SAÍDA
 Na transcrição de arquivo, 0 indica sucesso, 1 indica falha e 2 indica
 erro nos argumentos.
