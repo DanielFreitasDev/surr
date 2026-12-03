@@ -52,6 +52,9 @@ public:
     /// Só para os testes: aceita `http://127.0.0.1` no endereço **inicial**.
     /// Redirecionamento continua exigindo HTTPS.
     void setAllowLoopbackHttpForTesting(bool allow);
+    /// Extensão aceita no nome do arquivo (padrão `.gguf`). A atualização
+    /// (0.9) baixa `.deb` pelo mesmo caminho, com as mesmas regras.
+    void setFileSuffix(const QString &suffix);
 
     /// Falso (com `failed` emitido) se a validação recusar antes de começar.
     bool start(const DownloadSpec &spec);

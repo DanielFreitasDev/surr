@@ -94,6 +94,8 @@ public:
     static bool hostAllowed(const QString &host, const QStringList &allowed);
     /// Nome de arquivo seguro: sem `/`, sem `..`, sem começar com ponto, `.gguf`.
     static bool safeFileName(const QString &name);
+    /// A mesma regra com outra extensão (0.9: o `.deb` da atualização).
+    static bool safeFileName(const QString &name, const QString &suffix);
 
 private:
     QList<ModelEntry> m_models;

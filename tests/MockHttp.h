@@ -27,6 +27,8 @@ public:
         int status = 200;
         QByteArray body;
         int delayMs = 0;
+        /// Vira o cabeçalho Location (redirecionamento), quando preenchido.
+        QByteArray location = {};
     };
     QList<Request> requests;
     QHash<QByteArray, QList<Response>> routes; ///< caminho (sem query) → respostas em ordem
@@ -74,7 +76,8 @@ public:
                                                           : (queue.size() > 1 ? queue.takeFirst() : queue.first());
                     QTimer::singleShot(resp.delayMs, s, [s, resp] {
                         QByteArray out = "HTTP/1.1 " + QByteArray::number(resp.status) + " X\r\nContent-Type: application/json\r\n"
-                                         "Content-Length: " + QByteArray::number(resp.body.size()) + "\r\nConnection: close\r\n\r\n" + resp.body;
+                                         + (resp.location.isEmpty() ? QByteArray() : "Location: " + resp.location + "\r\n")
+                                         + "Content-Length: " + QByteArray::number(resp.body.size()) + "\r\nConnection: close\r\n\r\n" + resp.body;
                         s->write(out);
                         s->disconnectFromHost();
                     });

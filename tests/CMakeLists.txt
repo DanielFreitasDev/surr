@@ -47,6 +47,13 @@ target_compile_definitions(updatehelper PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_
 add_executable(surr-update-helper-e2e UpdateHelperE2eMain.cpp)
 target_link_libraries(surr-update-helper-e2e PRIVATE surr_update_helper_core)
 
+# 0.9: a verificação de versão nova e a preparação da pasta para o ajudante,
+# contra o servidor falso, com assinatura de verdade; e a agenda dos avisos.
+ecm_add_test(UpdateCheckerTest.cpp
+    TEST_NAME updatechecker
+    LINK_LIBRARIES surr_core Qt6::Test)
+target_compile_definitions(updatechecker PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 ecm_add_test(TextReplacerTest.cpp
     TEST_NAME textreplacer
     LINK_LIBRARIES surr_core Qt6::Test)

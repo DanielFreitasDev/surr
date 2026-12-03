@@ -163,9 +163,14 @@ bool ModelCatalog::hostAllowed(const QString &host, const QStringList &allowed)
 
 bool ModelCatalog::safeFileName(const QString &name)
 {
+    return safeFileName(name, QStringLiteral(".gguf"));
+}
+
+bool ModelCatalog::safeFileName(const QString &name, const QString &suffix)
+{
     return !name.isEmpty() && !name.contains(QLatin1Char('/')) && !name.contains(QLatin1Char('\\'))
         && !name.contains(QLatin1String("..")) && !name.startsWith(QLatin1Char('.'))
-        && name.endsWith(QLatin1String(".gguf"));
+        && !suffix.isEmpty() && name.endsWith(suffix);
 }
 
 QStringList ModelCatalog::validate() const
