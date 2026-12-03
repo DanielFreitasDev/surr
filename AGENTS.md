@@ -29,7 +29,10 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - Juiz do "pronto": `out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX"); ./verificar.sh > "$out" 2>&1; rc=$?`
   (arquivo só seu: outra sessão pode rodar o juiz em outro checkout ao mesmo tempo).
   **Nunca canalize** o script: no zsh o `PIPESTATUS` não existe e o veredito some.
-  São 23 checks, ~7 min do zero (verificado em 2026-12-02). Check novo se prova
+  São 25 checks, ~6 min do zero (verificado em 2026-12-03). Nesta máquina o
+  `/tmp` é memória: rode com `TMPDIR=~/.cache/surr-verificar-tmp
+  CMAKE_BUILD_PARALLEL_LEVEL=12` (`docs/learning/gotcha-tmp-em-memoria-e-build-paralelo.md`).
+  Check novo se prova
   vermelho com `tools/plano/vermelhos.sh` (árvore de trabalho temporária).
 - Instantâneos da janela e da cápsula, sem tela, em XDG isolado e sem D-Bus:
   `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--paginas a,b] [--exemplos] [--capsula] [--tema-capsula claro] [--estilos a,b] [--sem-aviso] [--atalho Pause] [--segurar MS] [--surrrc ARQUIVO]`
