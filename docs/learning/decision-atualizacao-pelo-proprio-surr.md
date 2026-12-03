@@ -43,7 +43,11 @@ garantia é tudo ou nada com volta, não troca atômica do sistema de arquivos.
 **Evidência:** plano `docs/plano/0.9-ATUALIZACAO.md` (escolhas do Daniel:
 chave no GitHub Actions, senha a cada atualização, verificação a cada 1 h,
 aviso no máximo duas vezes por dia); testes `releasemanifest` (58),
-`updatehelper` (38, queda simulada em cada etapa), `updatechecker` (39),
-`updatesupervisor` (18); `tools/atualizacao/e2e-ajudante.sh` com 14 cenários
-como root (apt e dpkg reais, postinst quebrado, `kill -9` com a versão nova
-instalada, `dpkg --audit` limpo em todos), em 2026-12-03.
+`updatehelper` (43, queda simulada em cada etapa), `updatechecker` (39),
+`updatesupervisor` (21), `updaterecovery` (9); `tools/atualizacao/e2e-ajudante.sh`
+com 16 cenários como root (apt e dpkg reais, postinst quebrado, `kill -9` com
+a versão nova instalada, chaveiro trocado, `dpkg --audit` limpo em todos), em
+2026-12-03. A revisão de contexto limpo (Opus) achou cinco defeitos
+importantes, todos na volta, no histórico e no CI, e nenhum que deixasse a
+sessão fazer o root instalar algo não assinado; os riscos que ficam estão no
+`docs/EMPACOTAMENTO.md`.

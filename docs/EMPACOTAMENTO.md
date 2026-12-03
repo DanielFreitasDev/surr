@@ -115,4 +115,17 @@ A atualização pelo próprio surr só instala o que a chave do projeto assinou
   troca assim mesmo.
 - **Provar o ajudante root** sem tocar no sistema desta máquina:
   `tools/atualizacao/e2e-ajudante.sh` (Ubuntu 26.04 descartável no Docker,
-  apt e dpkg de verdade, 14 cenários com pacotes falsos e chave descartável).
+  apt e dpkg de verdade, 16 cenários com pacotes falsos e chave descartável).
+- **Riscos aceitos** (revisão de contexto limpo de 2026-12-03):
+  - quem consegue criar uma tag `v*` no repositório (o mantenedor, ou um token
+    dele vazado) roda o workflow daquela tag com o secret e pode levar a chave.
+    É o preço da chave no GitHub Actions; uma regra de tags que só deixe o
+    administrador criar, mover ou apagar `v*` diminui o alcance;
+  - o ajudante aceita qualquer versão assinada maior que a instalada, não só a
+    mais nova: com a senha ainda lembrada pelo polkit (5 minutos), um processo
+    da sessão poderia instalar uma versão intermediária;
+  - a recuperação que o supervisor chama na hora, se o ajudante morrer, pode
+    pedir a senha de novo; recusada, a volta fica para o boot seguinte;
+  - o boot recupera com o ajudante que estiver instalado, que pode ser o da
+    versão nova; a volta não depende da chave dele (a soma do `.deb` anterior
+    vai para o diário na conferência), mas depende de ele rodar.

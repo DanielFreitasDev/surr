@@ -53,7 +53,7 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   `docs/assets/`. Retrato, medida e mesa de luz: `tools/design/README.md`.
 - Ajudante root da atualização (0.9) de ponta a ponta, como root, num Ubuntu
   26.04 descartável com apt e dpkg de verdade (pacotes falsos, chave
-  descartável, 14 cenários; precisa do alvo `surr-update-helper-e2e`):
+  descartável, 16 cenários; precisa do alvo `surr-update-helper-e2e`):
   `tools/atualizacao/e2e-ajudante.sh [build-dev]` (verificado em 2026-12-03).
   Numa rede só com proxy, o contêiner sai pelo `https_proxy`
   (`docs/learning/gotcha-docker-so-sai-pelo-proxy.md`).
