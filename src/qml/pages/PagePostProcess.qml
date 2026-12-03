@@ -122,32 +122,42 @@ SurrPage {
             description: page.profile && page.profile.defaultModel ? "Padrão: " + page.profile.defaultModel + "."
                        : page.profile && page.profile.modelHint ? page.profile.modelHint
                        : "Escolha na lista ou digite o nome."
+            // Campo de texto e lista separados, como na Transcrição: o combo
+            // editável do Qt troca o texto pelo item atual da lista quando ela
+            // muda, e "Buscar a lista de modelos" gravava o primeiro da lista
+            // no lugar do modelo escolhido (até a 0.8.0). A lista só preenche
+            // o campo.
             below: [
-                Select {
-                    id: modelCombo
-                    editable: true
-                    model: post.models
-                    Component.onCompleted: editText = backend.v("PostProcess." + page.providerId + "/model", 0)
-                    Connections {
-                        target: page
-                        function onProviderIdChanged() {
-                            modelCombo.editText = page.providerId === "" ? "" : backend.v("PostProcess." + page.providerId + "/model", 0)
-                        }
-                    }
-                    onEditTextChanged: if (page.providerId !== "") backend.setV("PostProcess." + page.providerId + "/model", editText)
-                    onActivated: backend.setV("PostProcess." + page.providerId + "/model", currentText)
+                Field {
+                    id: modelField
+                    text: page.providerId === "" ? "" : backend.v("PostProcess." + page.providerId + "/model", backend.revision)
+                    placeholderText: page.profile && page.profile.defaultModel ? page.profile.defaultModel : ""
+                    onTextEdited: if (page.providerId !== "") backend.setV("PostProcess." + page.providerId + "/model", text)
                     Accessible.name: "Modelo"
+                },
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+                    Select {
+                        id: modelPicker
+                        visible: post.models.length > 0
+                        width: Math.max(implicitWidth, Kirigami.Units.gridUnit * 12)
+                        model: post.models
+                        displayText: "Escolher da lista"
+                        onActivated: backend.setV("PostProcess." + page.providerId + "/model", currentText)
+                        Accessible.name: "Escolher o modelo da lista"
+                    }
+                    ActionButton {
+                        text: "Buscar a lista de modelos"
+                        icon.name: "view-refresh-symbolic"
+                        tone: "ghost"
+                        onClicked: post.listModels(page.providerId)
+                    }
                 },
                 Banner {
                     visible: post.modelsError !== ""
                     tone: "danger"
                     text: post.modelsError
-                },
-                ActionButton {
-                    text: "Buscar a lista de modelos"
-                    icon.name: "view-refresh-symbolic"
-                    tone: "ghost"
-                    onClicked: post.listModels(page.providerId)
                 }
             ]
         }
@@ -171,7 +181,7 @@ SurrPage {
                 id: surrRow
                 required property var modelData
                 readonly property bool busy: ["checking", "downloading", "sending", "creating"].indexOf(modelData.state) >= 0
-                readonly property bool inUse: modelData.installed && modelCombo.editText === modelData.ollamaName
+                readonly property bool inUse: modelData.installed && modelField.text === modelData.ollamaName
                 title: modelData.name
                 description: modelData.description
                 Chip {
@@ -221,7 +231,7 @@ SurrPage {
                             text: "Usar este modelo"
                             icon.name: "emblem-ok-symbolic"
                             tone: "primary"
-                            onClicked: modelCombo.editText = surrRow.modelData.ollamaName
+                            onClicked: backend.setV("PostProcess." + page.providerId + "/model", surrRow.modelData.ollamaName)
                         }
                         ActionButton {
                             visible: surrRow.busy
@@ -238,7 +248,7 @@ SurrPage {
             target: post
             function onSurrModelInstalled(name) {
                 if (page.providerId === "ollama") {
-                    modelCombo.editText = name
+                    backend.setV("PostProcess.ollama/model", name)
                     backend.showStatus("Modelo instalado e escolhido no campo Modelo. Clique em Aplicar para usar.")
                 }
             }
