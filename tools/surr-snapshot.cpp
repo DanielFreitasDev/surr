@@ -37,6 +37,11 @@
 #include "SettingsWindow.h"
 
 
+#include "surr_config.h"
+#include <QDateTime>
+#include <QJsonObject>
+#include <QJsonDocument>
+#include <QVersionNumber>
 #include <QApplication>
 #include <QDir>
 #include <QFile>
@@ -352,6 +357,31 @@ int main(int argc, char **argv)
                     QMetaObject::invokeMethod(models, "onModelState", Q_ARG(QString, id), Q_ARG(QString, QStringLiteral("downloading")));
                     QMetaObject::invokeMethod(models, "onProgress", Q_ARG(QString, id), Q_ARG(qlonglong, 420),
                                               Q_ARG(qlonglong, 1000));
+                }
+            }
+            if (samples && all[i] == QLatin1String("aplicativo")) {
+                // 0.9: o estado da atualização chega do daemon por D-Bus; aqui,
+                // uma versão nova inventada, a seguinte à deste build.
+                if (QObject *b = view->rootContext()->contextProperty(QStringLiteral("backend")).value<QObject *>()) {
+                    const QVersionNumber v = QVersionNumber::fromString(QStringLiteral(SURR_VERSION_STRING));
+                    const QString next = QVersionNumber(v.majorVersion(), v.minorVersion(), v.microVersion() + 1).toString();
+                    const QJsonObject status{{QStringLiteral("state"), QStringLiteral("available")},
+                                             {QStringLiteral("enabled"), true},
+                                             {QStringLiteral("installed"), QStringLiteral(SURR_VERSION_STRING)},
+                                             {QStringLiteral("package"), QStringLiteral(SURR_VERSION_STRING "-1")},
+                                             {QStringLiteral("packaged"), true},
+                                             {QStringLiteral("canInstall"), true},
+                                             {QStringLiteral("available"), next},
+                                             {QStringLiteral("notesUrl"), QStringLiteral("https://example.invalid")},
+                                             {QStringLiteral("reason"), QString()},
+                                             {QStringLiteral("skipped"), QString()},
+                                             {QStringLiteral("code"), QString()},
+                                             {QStringLiteral("message"), QString()},
+                                             {QStringLiteral("received"), 0},
+                                             {QStringLiteral("total"), 0},
+                                             {QStringLiteral("checkedAt"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}};
+                    QMetaObject::invokeMethod(b, "setUpdateStatus",
+                                              Q_ARG(QString, QString::fromUtf8(QJsonDocument(status).toJson(QJsonDocument::Compact))));
                 }
             }
             settle(700);

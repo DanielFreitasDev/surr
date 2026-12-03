@@ -16,6 +16,9 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusServiceWatcher>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTimer>
 #include <QGuiApplication>
 #include <QNetworkAccessManager>
@@ -100,7 +103,9 @@ const QList<GenericField> &genericFields()
     {QStringLiteral("Capsule/size"), [](const Settings &s) { return QVariant(s.capsuleSize()); }, [](Settings &s, const QVariant &v) { s.setCapsuleSize(v.toString()); }},
     {QStringLiteral("Capsule/position"), [](const Settings &s) { return QVariant(s.capsulePosition()); }, [](Settings &s, const QVariant &v) { s.setCapsulePosition(v.toString()); }},
     {QStringLiteral("Capsule/theme"), [](const Settings &s) { return QVariant(s.capsuleTheme()); }, [](Settings &s, const QVariant &v) { s.setCapsuleTheme(v.toString()); }},
-    {QStringLiteral("Delivery/pasteDelayMs"), [](const Settings &s) { return QVariant(s.pasteDelayMs()); }, [](Settings &s, const QVariant &v) { s.setPasteDelayMs(v.toInt()); }}
+    {QStringLiteral("Delivery/pasteDelayMs"), [](const Settings &s) { return QVariant(s.pasteDelayMs()); }, [](Settings &s, const QVariant &v) { s.setPasteDelayMs(v.toInt()); }},
+    // 0.9: a verificação automática de atualização (Aplicativo → Atualizações).
+    {QStringLiteral("Updates/checkAutomatically"), [](const Settings &s) { return QVariant(s.updateCheckAutomatically()); }, [](Settings &s, const QVariant &v) { s.setUpdateCheckAutomatically(v.toBool()); }}
     };
     return fields;
 }
@@ -169,6 +174,8 @@ struct SettingsBackend::Private {
     QStringList outputNames;
     QStringList outputIds;
     QString shortcutText;
+    /// 0.9: o último estado da atualização que o daemon informou.
+    QVariantMap updateStatus;
     /// A prévia da cápsula na tela (`surr --preview`), se estiver rodando.
     QPointer<QProcess> preview;
 
@@ -295,6 +302,16 @@ SettingsBackend::SettingsBackend(QObject *parent) : QObject(parent), d(new Priva
 
     d->stored = d->fromSettings();
     d->draft = d->stored;
+
+    // 0.9: o estado da atualização vem do daemon, que é quem verifica. Quando
+    // ele some e volta (a troca de versão), a janela pede de novo.
+    QDBusConnection::sessionBus().connect(QStringLiteral(SURR_APP_ID), QStringLiteral("/Control"),
+                                          QStringLiteral("br.com.cepify.Surr.Control"),
+                                          QStringLiteral("updateStatusChanged"), this, SLOT(setUpdateStatus(QString)));
+    auto *daemonWatcher = new QDBusServiceWatcher(QStringLiteral(SURR_APP_ID), QDBusConnection::sessionBus(),
+                                                  QDBusServiceWatcher::WatchForRegistration, this);
+    connect(daemonWatcher, &QDBusServiceWatcher::serviceRegistered, this, &SettingsBackend::refreshUpdateStatus);
+    refreshUpdateStatus();
 }
 
 SettingsBackend::~SettingsBackend()
@@ -570,6 +587,42 @@ void SettingsBackend::refreshShortcut()
         setShortcutText(reply.isError() ? QString() : reply.value().trimmed());
     });
 }
+
+QVariantMap SettingsBackend::updateStatus() const { return d->updateStatus; }
+
+void SettingsBackend::setUpdateStatus(const QString &json)
+{
+    d->updateStatus = QJsonDocument::fromJson(json.toUtf8()).object().toVariantMap();
+    Q_EMIT updateStatusChanged();
+}
+
+void SettingsBackend::refreshUpdateStatus()
+{
+    QDBusMessage message = QDBusMessage::createMethodCall(
+        QStringLiteral(SURR_APP_ID), QStringLiteral("/Control"), QStringLiteral("br.com.cepify.Surr.Control"),
+        QStringLiteral("updateStatus"));
+    message.setAutoStartService(false);
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusPendingReply<QString> reply = *w;
+        if (!reply.isError()) {
+            setUpdateStatus(reply.value());
+        }
+    });
+}
+
+void SettingsBackend::callDaemon(const QString &method)
+{
+    QDBusMessage message = QDBusMessage::createMethodCall(
+        QStringLiteral(SURR_APP_ID), QStringLiteral("/Control"), QStringLiteral("br.com.cepify.Surr.Control"), method);
+    message.setAutoStartService(false);
+    QDBusConnection::sessionBus().call(message, QDBus::NoBlock);
+}
+
+void SettingsBackend::checkForUpdates() { callDaemon(QStringLiteral("checkForUpdates")); }
+void SettingsBackend::installUpdate() { callDaemon(QStringLiteral("installUpdate")); }
+void SettingsBackend::skipUpdate() { callDaemon(QStringLiteral("skipUpdate")); }
 
 void SettingsBackend::apply()
 {
