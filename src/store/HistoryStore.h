@@ -76,6 +76,12 @@ public:
 
     /// `~/.local/share/surr`.
     static QString defaultDirectory();
+    /// Nome do banco dentro da pasta (`history.sqlite3`; o WAL e o SHM ao lado).
+    static QString databaseFileName();
+    /// A versão do esquema gravada no banco em @p path, sem criar, migrar nem
+    /// mudar nada; −1 se não existir ou não der para ler. A atualização (0.9)
+    /// usa para saber se a versão nova migrou o banco antes de uma volta.
+    static int schemaVersionAt(const QString &path);
 
     /// Abre (e cria ou migra) o banco em @p directory. Falso se não deu.
     bool open(const QString &directory = defaultDirectory());

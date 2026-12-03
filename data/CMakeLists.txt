@@ -37,3 +37,16 @@ install(FILES models/${SURR_VAD_MODEL_NAME} models/LICENSE.silero-vad
 
 # Clipe de fala (FLEURS, CC-BY 4.0) para o botão "Testar" do modo Local.
 install(FILES clips/teste-ptbr.wav DESTINATION ${KDE_INSTALL_DATADIR}/surr/clips)
+
+# Atualização (0.9): a chave pública que confere as releases, a ação do
+# polkit que autoriza o ajudante root e a unidade que desfaz no boot uma
+# atualização interrompida (cmake/SurrUpdate.cmake).
+install(FILES chaves/atualizacoes.gpg DESTINATION ${KDE_INSTALL_DATADIR}/surr/chaves)
+configure_file(br.com.cepify.surr.atualizar.policy.in
+               ${CMAKE_CURRENT_BINARY_DIR}/${SURR_UPDATE_POLKIT_ACTION}.policy @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${SURR_UPDATE_POLKIT_ACTION}.policy
+        DESTINATION ${KDE_INSTALL_DATADIR}/polkit-1/actions)
+configure_file(surr-atualizacao-recuperar.service.in
+               ${CMAKE_CURRENT_BINARY_DIR}/surr-atualizacao-recuperar.service @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/surr-atualizacao-recuperar.service
+        DESTINATION ${SURR_UPDATE_SYSTEMD_UNIT_DIR})

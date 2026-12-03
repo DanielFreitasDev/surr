@@ -1,5 +1,7 @@
 #include "TrayIcon.h"
 
+#include "Notifications.h"
+
 #include "surr_config.h"
 
 #include <KLocalizedString>
@@ -20,6 +22,7 @@ struct TrayIcon::Private {
     QAction *modelAction = nullptr;
     QAction *copyLastAction = nullptr;
     QAction *pauseAction = nullptr;
+    QAction *updateAction = nullptr;
     QString providerName;
     QString trigger;
     QString detail;
@@ -50,6 +53,12 @@ TrayIcon::TrayIcon(QObject *parent, bool visible) : QObject(parent), d(new Priva
     d->modelAction = menu->addAction(QString());
     d->modelAction->setEnabled(false);
     d->modelAction->setVisible(false);
+
+    // Só aparece com versão nova disponível (0.9): o aviso some depois de uns
+    // segundos, e o item fica até a pessoa decidir.
+    d->updateAction = menu->addAction(QIcon::fromTheme(QStringLiteral("system-software-update")), QString());
+    d->updateAction->setVisible(false);
+    connect(d->updateAction, &QAction::triggered, this, &TrayIcon::updateRequested);
 
     menu->addSeparator();
 
@@ -198,6 +207,33 @@ void TrayIcon::rebuildTooltip()
     }
 }
 
+void TrayIcon::setUpdateAvailable(const QString &version)
+{
+    d->updateAction->setText(i18n("Atualizar para a versão %1…", version));
+    d->updateAction->setVisible(!version.isEmpty());
+}
+
+void TrayIcon::notifyUpdateAvailable(const QString &version, const QString &installed, bool canInstall)
+{
+    if (!d->sni) {
+        return; // instância de teste: nada na área de trabalho do usuário
+    }
+    auto *notification = newNotification(NotificationEvent::Update);
+    notification->setTitle(i18n("Surr %1 disponível", version));
+    notification->setText(canInstall ? i18n("Você está na versão %1. A atualização só começa se você pedir.", installed)
+                                     : i18n("Você está na versão %1. Atualize pelo mesmo caminho em que instalou.", installed));
+    notification->setIconName(QStringLiteral("system-software-update"));
+    if (canInstall) {
+        KNotificationAction *install = notification->addAction(i18n("Atualizar"));
+        connect(install, &KNotificationAction::activated, this, &TrayIcon::updateRequested);
+    }
+    KNotificationAction *notes = notification->addAction(i18n("Ver novidades"));
+    connect(notes, &KNotificationAction::activated, this, &TrayIcon::updateNotesRequested);
+    KNotificationAction *skip = notification->addAction(i18n("Pular esta versão"));
+    connect(skip, &KNotificationAction::activated, this, &TrayIcon::updateSkipRequested);
+    notification->sendEvent();
+}
+
 void TrayIcon::notify(const QString &title, const QString &text, bool isError)
 {
     // Sem ícone na bandeja (instância de teste), também sem notificação: ela
@@ -205,9 +241,7 @@ void TrayIcon::notify(const QString &title, const QString &text, bool isError)
     if (!d->sni) {
         return;
     }
-    auto *notification = new KNotification(
-        isError ? QStringLiteral("error") : QStringLiteral("notification"),
-        KNotification::CloseOnTimeout);
+    auto *notification = newNotification(isError ? NotificationEvent::Error : NotificationEvent::Notice);
     notification->setTitle(title);
     notification->setText(text);
     notification->setIconName(isError ? QStringLiteral("dialog-error")

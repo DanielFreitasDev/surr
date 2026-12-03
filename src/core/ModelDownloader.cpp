@@ -60,6 +60,7 @@ struct ModelDownloader::Private {
     int connectTimeoutMs = kDefaultConnectTimeoutMs;
     int stallTimeoutMs = kDefaultStallTimeoutMs;
     bool allowLoopbackHttp = false;
+    QString fileSuffix = QStringLiteral(".gguf");
     QHash<QString, Job *> jobs;
 };
 
@@ -86,6 +87,8 @@ void ModelDownloader::setAllowedHosts(const QStringList &hosts) { d->hosts = hos
 void ModelDownloader::setConnectTimeoutMs(int ms) { d->connectTimeoutMs = ms; }
 void ModelDownloader::setStallTimeoutMs(int ms) { d->stallTimeoutMs = ms; }
 void ModelDownloader::setAllowLoopbackHttpForTesting(bool allow) { d->allowLoopbackHttp = allow; }
+
+void ModelDownloader::setFileSuffix(const QString &suffix) { d->fileSuffix = suffix; }
 bool ModelDownloader::isActive(const QString &id) const { return d->jobs.contains(id); }
 
 bool ModelDownloader::start(const DownloadSpec &spec)
@@ -102,7 +105,7 @@ bool ModelDownloader::start(const DownloadSpec &spec)
         || spec.directory.isEmpty()) {
         return refuse("bad_request", QStringLiteral("pedido de download incompleto"));
     }
-    if (!ModelCatalog::safeFileName(spec.fileName)) {
+    if (!ModelCatalog::safeFileName(spec.fileName, d->fileSuffix)) {
         return refuse("bad_request", QStringLiteral("nome de arquivo inseguro"));
     }
     const bool testLoopback = d->allowLoopbackHttp && spec.url.scheme() == QLatin1String("http")

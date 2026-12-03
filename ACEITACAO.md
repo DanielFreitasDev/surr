@@ -308,5 +308,13 @@ seguir", sobre o defeito apontado na entrega da 0.8.0): o campo Modelo do
 Pós-processamento não troca mais o modelo escolhido pelo primeiro da lista
 buscada. Nenhuma opção saiu. O congelamento continua valendo.
 
+Atualizado para a 0.9.0 em 2026-12-03, por pedido explícito do Daniel (o
+pedido da atualização automática, `docs/plano/0.9-ATUALIZACAO.md`): o Surr
+procura versões novas, avisa e, só quando a pessoa pede, instala com a senha
+de administrador, confirmando com a versão nova de pé e voltando sozinho em
+qualquer falha; a verificação pode ser desligada. As notificações, que nunca
+apareciam, passam a aparecer. Nenhuma opção saiu. O congelamento continua
+valendo.
+
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).

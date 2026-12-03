@@ -41,7 +41,9 @@ com essas dependências. Por fim, o workflow testa a remoção pelo APT.
 [Teste do pacote](../debian/tests/instalacao) · [Workflow](../.github/workflows/pacote-deb.yml)
 
 Publicar uma nova release com a tag `v<versão do aplicativo>` aciona esse
-fluxo e anexa o `.deb`, o fonte completo e `SHA256SUMS` depois da validação.
+fluxo e anexa o `.deb`, o fonte completo, `SHA256SUMS`, o manifesto da
+atualização `surr-atualizacao.json` e as assinaturas `SHA256SUMS.sig` e
+`surr-atualizacao.json.sig`, depois da validação.
 
 Antes de publicar, ensaie no branch da versão, já com o commit de versão:
 
@@ -54,10 +56,14 @@ limpo, sem publicar nada; só o passo de anexar à release fica de fora. Na
 0.3.0, o teste de instalação pegou um travamento só depois de a release estar
 publicada, e a versão ficou sem pacote. Na 0.4.0, o ensaio passou antes do
 merge, e a release saiu de primeira.
-Para gerar uma revisão de uma release existente, execute o workflow na
-`main` pelo menu **Actions → Pacote para Kubuntu → Run workflow**. Baixe o
-artefato `surr-kubuntu-amd64` da execução e use os arquivos verificados
-para atualizar a release correspondente.
+Desde a 0.9, uma correção só de empacotamento sai como **release nova** (a
+versão seguinte do aplicativo), e não como revisão trocada dentro de uma
+release publicada. A atualização pelo próprio surr precisa do manifesto
+assinado da versão instalada para garantir a volta; trocar o `.deb` de uma
+release deixaria quem tem a revisão anterior sem esse manifesto, e a
+atualização seria recusada antes de começar. O workflow na `main` (**Actions →
+Pacote para Kubuntu → Run workflow**) continua servindo de ensaio: gera e
+confere tudo, mas o artefato sai sem as assinaturas, que só a release faz.
 
 Para conferir um download, salve o `.deb` e `SHA256SUMS` na mesma pasta.
 O segundo comando confere a atestação assinada pelo GitHub Actions e mostra
@@ -65,5 +71,62 @@ qual commit gerou o arquivo.
 
 ```bash
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify surr_0.8.1-1_amd64.deb --repo DanielFreitasDev/surr
+gh attestation verify surr_0.9.0-1_amd64.deb --repo DanielFreitasDev/surr
 ```
+
+## Assinatura das versões (0.9)
+
+A atualização pelo próprio surr só instala o que a chave do projeto assinou
+(desenho em [ARQUITETURA](ARQUITETURA.md), "A atualização é uma transação").
+
+- **A chave.** OpenPGP ed25519, só de assinatura, sem validade, impressão
+  digital `5049 8349 6D58 A082 17F4  F005 8CA2 513B B2E4 2AC9`. A parte pública
+  mora em `data/chaves/atualizacoes.gpg`, vai no pacote em
+  `/usr/share/surr/chaves/`, e a impressão digital fica fixa no binário pelo
+  `data/chaves/atualizacoes.fpr` (lido pelo `cmake/SurrUpdate.cmake`). O check
+  `atualizacao` do `verificar.sh` confere que os dois dizem a mesma chave.
+- **Onde a privada mora.** No secret `SURR_CHAVE_ASSINATURA` do environment
+  `assinatura` do GitHub, cuja política de implantação só aceita tags `v*`, e
+  numa cópia de segurança do mantenedor, fora do computador. Só o job
+  `publicar` declara o environment; um workflow rodando num branch não lê o
+  secret.
+- **O que o workflow faz.** O `empacotar` gera o manifesto com o
+  `tools/atualizacao/manifesto.sh` (entra no `SHA256SUMS` e na atestação) e
+  ensaia a assinatura com uma chave descartável, em toda execução. O
+  `publicar` importa a chave do secret e assina pelo
+  `tools/atualizacao/assinar.sh`, que confere cada assinatura com o chaveiro e
+  a impressão digital do repositório: com outra chave no secret, a release
+  para antes de anexar qualquer arquivo.
+- **Conferir à mão** (a mesma conferência do surr):
+
+  ```bash
+  gpgv --keyring ./data/chaves/atualizacoes.gpg SHA256SUMS.sig SHA256SUMS
+  gpgv --keyring ./data/chaves/atualizacoes.gpg surr-atualizacao.json.sig surr-atualizacao.json
+  ```
+
+- **Trocar a chave** (se a privada vazar ou se perder). Gere a nova; publique
+  uma release, assinada pela chave antiga, cujo pacote traga as duas chaves em
+  `data/chaves/atualizacoes.gpg` e as duas impressões digitais em
+  `atualizacoes.fpr` (a de assinar primeiro); só nas releases seguintes assine
+  com a nova e, quando ninguém mais estiver nas versões antigas, retire a
+  antiga. Se a privada se perder sem cópia, quem tem o surr instalado precisa
+  instalar à mão uma versão com a chave nova. Se ela vazar, publique a
+  revogação (`certificado-de-revogacao.rev` da cópia de segurança) e faça a
+  troca assim mesmo.
+- **Provar o ajudante root** sem tocar no sistema desta máquina:
+  `tools/atualizacao/e2e-ajudante.sh` (Ubuntu 26.04 descartável no Docker,
+  apt e dpkg de verdade, 16 cenários com pacotes falsos e chave descartável).
+- **Riscos aceitos** (revisão de contexto limpo de 2026-12-03):
+  - quem consegue criar uma tag `v*` no repositório (o mantenedor, ou um token
+    dele vazado) roda o workflow daquela tag com o secret e pode levar a chave.
+    É o preço da chave no GitHub Actions. A regra de tags "Tags de versão"
+    (ruleset do repositório, desde 2026-12-03) diminui o alcance: só o papel
+    de administrador cria, move ou apaga `v*`, e uma tag publicada não muda;
+  - o ajudante aceita qualquer versão assinada maior que a instalada, não só a
+    mais nova: com a senha ainda lembrada pelo polkit (5 minutos), um processo
+    da sessão poderia instalar uma versão intermediária;
+  - a recuperação que o supervisor chama na hora, se o ajudante morrer, pode
+    pedir a senha de novo; recusada, a volta fica para o boot seguinte;
+  - o boot recupera com o ajudante que estiver instalado, que pode ser o da
+    versão nova; a volta não depende da chave dele (a soma do `.deb` anterior
+    vai para o diário na conferência), mas depende de ele rodar.

@@ -37,12 +37,18 @@ public:
     void setHistoryPaused(bool paused);
     /// Habilita "Copiar última transcrição".
     void setLastTranscriptionAvailable(bool available);
+    /// "Atualizar para a versão X…" (0.9); vazio esconde o item.
+    void setUpdateAvailable(const QString &version);
 
     /// O menu, para os testes.
     QMenu *menu() const;
 
     /// Notificação de sistema — usada para erros quando não há overlay.
     void notify(const QString &title, const QString &text, bool isError = false);
+    /// Aviso de versão nova (0.9), com Atualizar (só se @p canInstall), Ver
+    /// novidades e Pular esta versão. Evento próprio no notifyrc: dá para
+    /// silenciar ou ajustar só este aviso nas Configurações do Sistema.
+    void notifyUpdateAvailable(const QString &version, const QString &installed, bool canInstall);
 
 Q_SIGNALS:
     void settingsRequested();
@@ -53,6 +59,9 @@ Q_SIGNALS:
     void historyRequested();
     void fileRequested();
     void historyPauseToggled(bool paused);
+    void updateRequested();
+    void updateNotesRequested();
+    void updateSkipRequested();
 
 private:
     void rebuildTooltip();
