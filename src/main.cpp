@@ -499,9 +499,12 @@ int main(int argc, char **argv)
         }
         auto *controller = new surr::ApplicationController(options, &app);
         if (!controller->start()) {
+            delete controller;
             return 1;
         }
-        return app.exec();
+        const int exitCode = app.exec();
+        delete controller; // antes do app: ver o fim do main
+        return exitCode;
     }
 
     // Instância única do daemon. Uma segunda execução vira uma mensagem
@@ -517,7 +520,16 @@ int main(int argc, char **argv)
                      });
 
     if (!controller->start()) {
+        delete controller;
         return 1;
     }
-    return app.exec();
+    const int exitCode = app.exec();
+    // O controlador sai com a aplicação de pé. Filho do app, ele só seria
+    // destruído no ~QObject do QApplication, quando o Qt já zerou a
+    // instância: o histórico não fechava o banco ("QSqlDatabase requires a
+    // QCoreApplication") e a janela da cápsula avisava "disconnect:
+    // Unexpected nullptr". Toda saída para a atualização passa por aqui
+    // (prova humana da 0.9, 2026-12-03; gotcha-aviso-do-qt-na-saida-da-previa.md).
+    delete controller;
+    return exitCode;
 }

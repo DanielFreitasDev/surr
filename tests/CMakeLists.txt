@@ -76,6 +76,14 @@ target_compile_definitions(notifications PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE
 set_tests_properties(notifications PROPERTIES
     ENVIRONMENT "DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent/surr-teste")
 
+# 0.9: o daemon sai limpo pelo quitForUpdate, o caminho de toda atualização
+# (instância isolada, XDG temporário, barramento próprio sem ativação).
+# Sem dbus-run-session ou gdbus, o teste é pulado (77).
+add_test(NAME saida-limpa
+    COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/saida_limpa.sh" "$<TARGET_FILE:surr>"
+            "${CMAKE_CURRENT_SOURCE_DIR}/barramento-isolado.conf")
+set_tests_properties(saida-limpa PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 90)
+
 ecm_add_test(TextReplacerTest.cpp
     TEST_NAME textreplacer
     LINK_LIBRARIES surr_core Qt6::Test)
