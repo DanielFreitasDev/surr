@@ -97,6 +97,8 @@ private Q_SLOTS:
     void installFailureBringsThePreviousBack();
     void badFilesRollBack();
     void newDaemonThatNeverAnswersRollsBack();
+    void newDaemonThatExitsAtOnceRollsBackAtOnce();
+    void previousDaemonThatExitsAtOnceIsReported();
     void failedShortcutRollsBack();
     void wrongVersionRollsBack();
     void newDaemonThatDiesInProbationRollsBack();
@@ -275,6 +277,43 @@ void UpdateSupervisorTest::newDaemonThatNeverAnswersRollsBack()
     m_supervisor->helperFinished(4);
     SURR_STEP(bringPreviousBack(UpdateSupervisor::RolledBack));
     QVERIFY(m_fake->lastText.contains(QStringLiteral("não respondeu")));
+}
+
+void UpdateSupervisorTest::newDaemonThatExitsAtOnceRollsBackAtOnce()
+{
+    // O processo novo morreu ao abrir: a volta começa na primeira resposta, sem
+    // esperar o prazo (na prova humana, a 0.8.95 quebrada esperou 60 s).
+    UpdateSupervisor::Timing slow;
+    slow.healthPollMs = 5;
+    slow.healthDeadlineMs = 60 * 1000;
+    m_supervisor->setTiming(slow);
+    SURR_STEP(runUntilNewDaemonStarts());
+    Health gone;
+    gone.exited = true;
+    SURR_STEP(answerHealth(gone));
+    QCOMPARE(m_fake->actions.last(), QStringLiteral("write rollback"));
+    m_supervisor->helperFinished(4);
+    SURR_STEP(bringPreviousBack(UpdateSupervisor::RolledBack));
+    QVERIFY2(m_fake->lastText.contains(QStringLiteral("fechou logo ao abrir")), qPrintable(m_fake->lastText));
+}
+
+void UpdateSupervisorTest::previousDaemonThatExitsAtOnceIsReported()
+{
+    // Depois da volta, o anterior também fecha ao abrir: o aviso sai na hora,
+    // dizendo como abri-lo, sem esperar o prazo.
+    UpdateSupervisor::Timing slow;
+    slow.healthPollMs = 5;
+    slow.healthDeadlineMs = 60 * 1000;
+    m_supervisor->setTiming(slow);
+    SURR_STEP(runUntilNewDaemonStarts());
+    SURR_STEP(answerHealth({true, true, QStringLiteral("0.9.1"), QStringLiteral("failed")}));
+    m_supervisor->helperFinished(4);
+    QTRY_VERIFY(m_fake->actions.count(QStringLiteral("start-daemon")) == 2);
+    Health gone;
+    gone.exited = true;
+    SURR_STEP(answerHealth(gone));
+    QCOMPARE(m_fake->exitCode, int(UpdateSupervisor::RolledBack));
+    QVERIFY2(m_fake->lastText.contains(QStringLiteral("abra-o pelo menu")), qPrintable(m_fake->lastText));
 }
 
 void UpdateSupervisorTest::failedShortcutRollsBack()

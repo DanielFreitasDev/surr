@@ -328,6 +328,12 @@ void UpdateSupervisor::healthAnswered(const Health &h)
             rollback(QStringLiteral("O atalho do Surr novo não foi registrado."));
         } else if (h.reachable && h.ready && h.version != d->newVersion()) {
             rollback(QStringLiteral("O Surr que subiu diz ser a versão %1.").arg(h.version));
+        } else if (!h.reachable && h.exited) {
+            // O processo que subiu já saiu: esperar o prazo só deixaria a pessoa
+            // um minuto sem ditado. Na prova humana (2026-12-03), a 0.8.95
+            // quebrada de propósito morreu em milissegundos e a volta esperou
+            // os 60 s inteiros.
+            rollback(QStringLiteral("O Surr novo fechou logo ao abrir."));
         } else if (d->clock.elapsed() >= d->timing.healthDeadlineMs) {
             rollback(QStringLiteral("O Surr novo não respondeu a tempo."));
         } else {
@@ -344,7 +350,8 @@ void UpdateSupervisor::healthAnswered(const Health &h)
         }
         return;
     case Private::Step::Restarting:
-        if ((h.reachable && h.ready) || d->clock.elapsed() >= d->timing.healthDeadlineMs) {
+        // O anterior que fechou logo ao abrir também não tem o que esperar.
+        if ((h.reachable && h.ready) || h.exited || d->clock.elapsed() >= d->timing.healthDeadlineMs) {
             QString text = d->pendingText;
             if (!(h.reachable && h.ready)) {
                 text += QStringLiteral(" Se o Surr não aparecer na bandeja, abra-o pelo menu.");
@@ -679,6 +686,9 @@ public:
         connect(pending, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
             w->deleteLater();
             UpdateSupervisor::Health h;
+            // O daemon que subimos não é nosso filho (o startDetached o entrega
+            // ao init), então a pergunta é se o PID ainda existe.
+            h.exited = m_daemonPid > 0 && ::kill(pid_t(m_daemonPid), 0) != 0 && errno == ESRCH;
             const QDBusPendingReply<QString> reply = *w;
             if (!reply.isError()) {
                 const QJsonObject o = QJsonDocument::fromJson(reply.value().toUtf8()).object();

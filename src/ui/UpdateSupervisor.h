@@ -44,6 +44,8 @@ public:
         bool ready = false;
         QString version;
         QString shortcut;
+        /// O processo que `startDaemon` subiu já saiu: não há mais o que esperar.
+        bool exited = false;
     };
 
     /// O mundo de fora.
