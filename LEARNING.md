@@ -70,7 +70,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O moc perde a classe com aspa ímpar numa string crua](docs/learning/gotcha-moc-perde-a-classe-com-aspa-impar.md) — `.moc` vazio sem erro, "undefined reference to vtable" no linker; corpos fora da classe.
 - [Páginas de modelo no Hugging Face](docs/learning/gotcha-paginas-do-hugging-face.md) — selo sem link empilha; SHA-256 em tabela estoura; `> [!NOTE]` vira destaque; `no` vira `false` no PyYAML; capture a página publicada.
 - [A licença se confere no modelo original](docs/learning/gotcha-licenca-se-confere-no-modelo-original.md) — o Whisper Turbo é MIT; a conversão dizia apache-2.0 e o surr copiou até a 0.5.
-- [O combo editável do Qt troca o texto pelo item da lista](docs/learning/gotcha-combo-editavel-troca-o-texto.md) — ao carregar e a cada troca de lista o `editText` vira o item atual; a Transcrição usa campo + lista separados.
+- [O combo editável do Qt troca o texto pelo item da lista](docs/learning/gotcha-combo-editavel-troca-o-texto.md) — ao carregar e a cada troca de lista o `editText` vira o item atual; Transcrição e Pós-processamento (0.8.1) usam campo + lista separados.
 - [No zsh, `path` é o PATH](docs/learning/gotcha-zsh-variavel-path.md) — `for path in …` apaga o PATH e todo comando vira "command not found"; use outro nome.
 
 ## Decisões de arquitetura
