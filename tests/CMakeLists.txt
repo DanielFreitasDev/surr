@@ -29,6 +29,13 @@ ecm_add_test(ProxyResolverTest.cpp
     TEST_NAME proxyresolver
     LINK_LIBRARIES surr_core Qt6::Test)
 
+# 0.9: o formato da release para a atualização (versões como o dpkg, manifesto,
+# assinatura com chave descartável). Usa dpkg, dpkg-deb, gpg e gpgv quando há.
+ecm_add_test(ReleaseManifestTest.cpp
+    TEST_NAME releasemanifest
+    LINK_LIBRARIES surr_core Qt6::Test)
+target_compile_definitions(releasemanifest PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 ecm_add_test(TextReplacerTest.cpp
     TEST_NAME textreplacer
     LINK_LIBRARIES surr_core Qt6::Test)

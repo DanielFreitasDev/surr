@@ -35,6 +35,7 @@ add_library(surr_core STATIC
     core/PromptLibrary.cpp
     core/PostProcessor.cpp
     core/FileChunks.cpp
+    core/ReleaseManifest.cpp
     core/catalog/catalog.qrc
 
     # Cabeçalhos com Q_OBJECT precisam constar aqui: o AUTOMOC só gera o moc
