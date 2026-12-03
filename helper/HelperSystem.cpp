@@ -7,7 +7,10 @@
 #include <cerrno>
 #include <cstdio>
 
+#include <csignal>
+
 #include <poll.h>
+#include <sys/types.h>
 #include <unistd.h>
 
 namespace surr::helper {
@@ -25,12 +28,19 @@ System::Result ProcessSystem::run(const QString &program, const QStringList &arg
     env.insert(QStringLiteral("HOME"), QDir::homePath());
     process.setProcessEnvironment(env);
     process.setStandardInputFile(QProcess::nullDevice());
+    // Cada comando no próprio grupo de processos: no prazo, o kill vai para o
+    // grupo inteiro. Matar só o apt-get deixaria o dpkg filho órfão, segurando
+    // a trava do dpkg (achado da revisão).
+    process.setChildProcessModifier([] { ::setsid(); });
     process.start(program, args);
     if (!process.waitForStarted(10'000)) {
         result.err = QByteArrayLiteral("não iniciou");
         return result;
     }
     if (!process.waitForFinished(timeoutMs)) {
+        if (const qint64 pid = process.processId(); pid > 0) {
+            ::kill(-pid_t(pid), SIGKILL);
+        }
         process.kill();
         process.waitForFinished(5'000);
         result.timedOut = true;

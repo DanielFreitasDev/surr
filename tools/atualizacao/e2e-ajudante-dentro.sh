@@ -52,10 +52,11 @@ pacote 0.9.0-1
 pacote 0.9.1-1
 pacote 0.9.2-1 preinst
 pacote 0.9.3-1 postinst
+pacote 0.9.4-1
 
-useradd -m teste
+useradd -m -d /srv/teste teste
 UID_TESTE=$(id -u teste)
-FONTE=/home/teste/atualizacao
+FONTE=/srv/teste/atualizacao
 
 preparar() { # de para [impressão digital de quem assina]
     local de=$1 para=$2 assinante=${3:-$FPR}
@@ -203,6 +204,22 @@ cp /tmp/surr_0.9.2-1_amd64.deb "$FONTE/novo.deb"
 chown teste: "$FONTE/novo.deb"
 conversar install commit 0.9.0-1 0.9.1-1
 verifica 2 0.9.0-1 nao
+
+cenario "11. depois de uma queda, a pessoa instalou outra versão à mão: o recover não desfaz a escolha dela"
+base; preparar 0.9.0-1 0.9.1-1
+CRASH_AT=installed conversar install commit 0.9.0-1 0.9.1-1
+dpkg -i /tmp/surr_0.9.4-1_amd64.deb >/dev/null
+recuperar
+verifica 0 0.9.4-1 nao
+
+cenario "12. a versão nova trocou o chaveiro: a volta confere o .deb anterior pela soma do diário"
+base; preparar 0.9.0-1 0.9.1-1
+CRASH_AT=installed conversar install commit 0.9.0-1 0.9.1-1
+cp "$CHAVEIRO" /root/chaveiro.guardado
+echo "chaveiro da versão nova, sem a chave antiga" > "$CHAVEIRO"
+recuperar
+verifica 0 0.9.0-1 nao
+cp /root/chaveiro.guardado "$CHAVEIRO"
 
 echo
 echo "== $((CENARIOS - FALHAS)) de $CENARIOS cenários certos"

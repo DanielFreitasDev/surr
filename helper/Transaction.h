@@ -116,6 +116,8 @@ private:
     QString installedVersion(QString *status = nullptr);
     QString architecture();
     bool installAndCheck(const QString &deb, const QString &expectedVersion, bool downgrade, QString *error);
+    /// O .deb da volta é o que foi conferido: soma do diário e campos do pacote.
+    bool verifyRollbackPackage(const QJsonObject &journal, QString *error);
     /// Volta à @p from com o `anterior.deb` de @p dir. Mantém o diário se falhar.
     bool rollback(QJsonObject journal, const QString &reason, QString *error);
     int failBeforeInstall(const QString &dir, const QString &code, const QString &message);

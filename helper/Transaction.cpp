@@ -17,6 +17,7 @@
 #include <fcntl.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <sys/vfs.h>
 #include <unistd.h>
 
 namespace surr::helper {
@@ -28,6 +29,9 @@ constexpr int kQuickMs = 60 * 1000;      ///< dpkg-query, dpkg-deb, gpgv
 constexpr int kVerifyMs = 5 * 60 * 1000; ///< dpkg --verify
 constexpr int kAptMs = 20 * 60 * 1000;   ///< apt-get, que pode baixar dependências
 constexpr qint64 kMaxSignatureBytes = 64 * 1024;
+/// FUSE_SUPER_MAGIC (linux/magic.h): sistema de arquivos de um processo do
+/// usuário, que pode prender a leitura do root para sempre.
+constexpr unsigned long kFuseMagic = 0x65735546;
 
 /// Os arquivos que o supervisor deixa na pasta do usuário, sempre com estes
 /// nomes: o ajudante nunca monta caminho com texto que veio da rede.
@@ -175,7 +179,9 @@ bool Transaction::copyFromUser(const QString &source, const QString &dest, qint6
         return false;
     }
     struct stat st {};
-    if (::fstat(in, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != owner || st.st_size > maxBytes) {
+    struct statfs fs {};
+    if (::fstat(in, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != owner || st.st_size > maxBytes
+        || ::fstatfs(in, &fs) != 0 || static_cast<unsigned long>(fs.f_type) == kFuseMagic) {
         ::close(in);
         *error = QStringLiteral("%1 não é um arquivo comum do usuário dentro do limite").arg(QFileInfo(source).fileName());
         return false;
@@ -377,7 +383,7 @@ bool Transaction::rollback(QJsonObject journal, const QString &reason, QString *
         log(QStringLiteral("dpkg --configure -a saiu com %1: %2").arg(configure.exitCode).arg(tail(configure.err)));
     }
 
-    if (!verifyPair(dir, QStringLiteral("anterior"), from, error)) {
+    if (!verifyRollbackPackage(journal, error)) {
         return false;
     }
     // A instalação pode ter falhado antes de trocar qualquer arquivo: se a
@@ -392,6 +398,36 @@ bool Transaction::rollback(QJsonObject journal, const QString &reason, QString *
     }
     removeJournalAndDir(dir);
     log(QStringLiteral("de volta à %1").arg(from));
+    return true;
+}
+
+bool Transaction::verifyRollbackPackage(const QJsonObject &journal, QString *error)
+{
+    const QString dir = journal.value(QLatin1String("dir")).toString();
+    const QString from = journal.value(QLatin1String("from")).toString();
+    const QString expected = journal.value(QLatin1String("anteriorSha256")).toString();
+    const QString deb = dir + QStringLiteral("/anterior.deb");
+    // O .deb da volta foi conferido (assinatura, soma, campos) com a chave da
+    // versão que estava instalada, e a soma foi para o diário do root. Conferir
+    // de novo pela assinatura usaria o chaveiro que a versão nova instalou: uma
+    // troca de chave travaria a volta, inclusive a do boot.
+    if (expected.isEmpty()) {
+        return verifyPair(dir, QStringLiteral("anterior"), from, error);
+    }
+    if (ReleaseFormat::sha256OfFile(deb) != expected) {
+        *error = QStringLiteral("package anterior: o arquivo da volta mudou desde a conferência");
+        return false;
+    }
+    const QString arch = architecture();
+    const System::Result fields = m_system.run(m_config.dpkgDeb,
+                                               {QStringLiteral("--show"),
+                                                QStringLiteral("--showformat=${Package}|${Version}|${Architecture}"), deb},
+                                               kQuickMs);
+    if (fields.timedOut || fields.exitCode != 0
+        || QString::fromUtf8(fields.out).trimmed() != QStringLiteral("surr|%1|%2").arg(from, arch)) {
+        *error = QStringLiteral("package anterior: os campos do pacote da volta não conferem");
+        return false;
+    }
     return true;
 }
 
@@ -512,6 +548,8 @@ int Transaction::apply(const ApplyRequest &request)
                                  QStringLiteral("o apt-get não consegue instalar a versão nova: %1").arg(tail(simulate.err + simulate.out)));
     }
 
+    // A soma do .deb da volta, conferido agora com a chave da versão instalada.
+    journal.insert(QStringLiteral("anteriorSha256"), ReleaseFormat::sha256OfFile(dir + QStringLiteral("/anterior.deb")));
     journal.insert(QStringLiteral("state"), QStringLiteral("prepared"));
     if (!writeJournal(journal, &error)) {
         return failBeforeInstall(dir, QStringLiteral("state-dir"), error);
@@ -636,6 +674,19 @@ int Transaction::recoverLocked()
     }
     if (state == QLatin1String("installing") || state == QLatin1String("installed")
         || state == QLatin1String("rolling-back")) {
+        // Se o pacote agora não é nem a origem nem o destino (removido, ou outra
+        // versão instalada à mão depois de uma volta que falhou), alguém já
+        // resolveu: voltar desfaria a escolha dessa pessoa (achado da revisão).
+        QString status;
+        const QString now = installedVersion(&status);
+        const QString from = journal->value(QLatin1String("from")).toString();
+        const QString to = journal->value(QLatin1String("to")).toString();
+        if (now.isEmpty() || (status == QLatin1String("ii") && now != from && now != to)) {
+            log(QStringLiteral("o pacote instalado agora é \"%1\", nem a %2 nem a %3: o diário é abandonado")
+                    .arg(now, from, to));
+            removeJournalAndDir(dir);
+            return ExitDone;
+        }
         const QString reason = state == QLatin1String("rolling-back")
             ? journal->value(QLatin1String("reason")).toString()
             : QStringLiteral("interrupted");

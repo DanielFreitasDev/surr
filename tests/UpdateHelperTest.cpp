@@ -14,6 +14,8 @@
 
 #include <memory>
 
+#include <csignal>
+
 #include <fcntl.h>
 #include <sys/file.h>
 #include <unistd.h>
@@ -171,6 +173,11 @@ private Q_SLOTS:
     void refusesToGuessFromABadJournal_data();
     void refusesToGuessFromABadJournal();
     void finishesAPendingTransactionBeforeANewOne();
+    void rollsBackEvenIfTheKeyringChanged();
+    void abandonsTheJournalWhenThePackageChangedHands_data();
+    void abandonsTheJournalWhenThePackageChangedHands();
+    void refusesARollbackPackageThatChanged();
+    void timeoutKillsTheWholeProcessGroup();
 
 private:
     Config config() const;
@@ -679,6 +686,109 @@ void UpdateHelperTest::finishesAPendingTransactionBeforeANewOne()
     QCOMPARE(system.installed, QStringLiteral("0.9.1-1"));
     QVERIFY(!journalExists());
     QCOMPARE(transactionDirs(), 0);
+}
+
+void UpdateHelperTest::rollsBackEvenIfTheKeyringChanged()
+{
+    // Uma versão nova que troque a chave instala outro chaveiro. A volta (e a
+    // do boot) confere o .deb anterior pela soma do diário, não pela chave.
+    const QString keyring = m_work->filePath(QStringLiteral("chaveiro-instalado.gpg"));
+    QVERIFY(QFile::copy(m_keyring, keyring));
+    Config c = config();
+    c.keyring = keyring;
+    FakeSystem system;
+    {
+        FakeChannel channel;
+        channel.replies = {QStringLiteral("install")};
+        Transaction t(c, system, channel);
+        t.setCrashPointForTesting(QStringLiteral("installed"));
+        QCOMPARE(t.apply(request()), int(ExitSimulatedCrash));
+    }
+    {
+        QFile f(keyring);
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write("chaveiro da versão nova, sem a chave antiga");
+    }
+    FakeChannel bootChannel;
+    Transaction boot(c, system, bootChannel);
+    QCOMPARE(boot.recover(), int(ExitDone));
+    QCOMPARE(system.installed, QStringLiteral("0.9.0-1"));
+    QVERIFY(!journalExists());
+}
+
+void UpdateHelperTest::abandonsTheJournalWhenThePackageChangedHands_data()
+{
+    QTest::addColumn<QString>("now");
+    QTest::newRow("outra versão instalada à mão") << "0.9.5-1";
+    QTest::newRow("pacote removido") << "";
+}
+
+void UpdateHelperTest::abandonsTheJournalWhenThePackageChangedHands()
+{
+    QFETCH(QString, now);
+    FakeSystem system;
+    {
+        FakeChannel channel;
+        channel.replies = {QStringLiteral("install")};
+        Transaction t(config(), system, channel);
+        t.setCrashPointForTesting(QStringLiteral("installed"));
+        QCOMPARE(t.apply(request()), int(ExitSimulatedCrash));
+    }
+    // Depois da queda, a pessoa resolveu do jeito dela.
+    system.installed = now;
+    system.status = QStringLiteral("ii");
+    system.installs.clear();
+    FakeChannel bootChannel;
+    Transaction boot(config(), system, bootChannel);
+    QCOMPARE(boot.recover(), int(ExitDone));
+    QVERIFY(system.installs.isEmpty()); // não desfez a escolha dela
+    QCOMPARE(system.installed, now);
+    QVERIFY(!journalExists());
+    QCOMPARE(transactionDirs(), 0);
+}
+
+void UpdateHelperTest::refusesARollbackPackageThatChanged()
+{
+    FakeSystem system;
+    {
+        FakeChannel channel;
+        channel.replies = {QStringLiteral("install")};
+        Transaction t(config(), system, channel);
+        t.setCrashPointForTesting(QStringLiteral("installed"));
+        QCOMPARE(t.apply(request()), int(ExitSimulatedCrash));
+    }
+    const QStringList dirs = QDir(m_state).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    QCOMPARE(dirs.size(), 1);
+    {
+        QFile f(m_state + QLatin1Char('/') + dirs.first() + QStringLiteral("/anterior.deb"));
+        QVERIFY(f.open(QIODevice::Append));
+        f.write("x");
+    }
+    system.installs.clear();
+    FakeChannel bootChannel;
+    Transaction boot(config(), system, bootChannel);
+    QCOMPARE(boot.recover(), int(ExitRollbackFailed));
+    QVERIFY(system.installs.isEmpty());
+    QVERIFY(journalExists()); // fica para alguém olhar
+}
+
+void UpdateHelperTest::timeoutKillsTheWholeProcessGroup()
+{
+    // O prazo do apt-get tem de levar junto o dpkg filho, senão ele segura a
+    // trava do dpkg. Aqui, um bash que deixa um neto rodando.
+    const QString pidFile = m_work->filePath(QStringLiteral("neto.pid"));
+    ProcessSystem system;
+    const System::Result r = system.run(QStringLiteral("/bin/bash"),
+                                        {QStringLiteral("-c"), QStringLiteral("sleep 60 & echo $! > ") + pidFile
+                                                                   + QStringLiteral("; wait")},
+                                        500);
+    QVERIFY(r.timedOut);
+    QFile f(pidFile);
+    QVERIFY(f.open(QIODevice::ReadOnly));
+    const pid_t grandchild = pid_t(f.readAll().trimmed().toInt());
+    QVERIFY(grandchild > 0);
+    // Morto (ou zumbi já recolhido pelo init): kill(pid, 0) falha.
+    QTRY_VERIFY_WITH_TIMEOUT(::kill(grandchild, 0) != 0, 3000);
 }
 
 QTEST_GUILESS_MAIN(UpdateHelperTest)
