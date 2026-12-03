@@ -90,6 +90,22 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.9.0" date="2026-12-03">
+      <description>
+        <p>Updates from Surr itself, safely and only when you ask.</p>
+        <p xml:lang="pt_BR">Atualização pelo próprio Surr, com segurança e só quando você pedir.</p>
+        <ul>
+          <li>Checks the project releases every hour and notifies a new version at most twice a day, with Update, See what's new and Skip this version; Update installs the newest version published at that moment, and the check can be turned off in Settings → Application</li>
+          <li xml:lang="pt_BR">Procura versões novas a cada hora nas releases do projeto e avisa a mesma versão no máximo duas vezes por dia, com Atualizar, Ver novidades e Pular esta versão; o Atualizar instala a mais nova publicada naquele instante, e a verificação pode ser desligada em Configurações → Aplicativo</li>
+          <li>Installs only what the project key signed, after the administrator password, and confirms the update only once the new version is up and running</li>
+          <li xml:lang="pt_BR">Instala só o que a chave do projeto assinou, depois da senha de administrador, e só confirma a atualização com a versão nova de pé e funcionando</li>
+          <li>Any failure goes back to the previous version on its own, with the reason; an update interrupted by a power cut is undone at the next boot</li>
+          <li xml:lang="pt_BR">Qualquer falha volta sozinha para a versão anterior, dizendo o motivo; uma atualização interrompida por queda de energia é desfeita no boot seguinte</li>
+          <li>Surr notifications now appear: since 0.1 none did, because KDE looked for the event settings under the wrong name and dropped them without a word</li>
+          <li xml:lang="pt_BR">As notificações do Surr passam a aparecer: desde a 0.1 nenhuma aparecia, porque o KDE procurava a configuração dos eventos com o nome errado e as descartava sem aviso</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.1" date="2026-12-03">
       <description>
         <p>Fix for the Post-processing model field.</p>

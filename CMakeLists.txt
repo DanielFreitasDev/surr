@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(surr
-    VERSION 0.8.1
+    VERSION 0.9.0
     DESCRIPTION "Ditado por voz push-to-talk para KDE Plasma 6 / Wayland"
     LANGUAGES CXX)
 
