@@ -54,6 +54,9 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [Link para título com emoji no GitHub](docs/learning/gotcha-link-para-titulo-com-emoji.md) — ⚙️ e 🎛️ deixam um U+FE0F invisível no id; `#-como-funciona` não tinha destino. Confira no HTML do `gh api`.
 - [Migrar do `~/.local` para o .deb pelo terminal](docs/learning/gotcha-migrar-do-local-para-o-pacote.md) — parar a unidade, apt, renomear dois arquivos e recopiar o autostart; nada pede permissão. Depois, atualize só pelo .deb.
 - [Atualizar pelo .deb](docs/learning/gotcha-atualizar-pelo-deb.md) — o .deb novo por cima atualiza (0.8.0 → 0.8.1 provado); a mesma versão não reinstala; o processo aberto segue no binário antigo até reiniciar.
+- [QVERIFY dentro de função auxiliar só sai dela](docs/learning/gotcha-qverify-em-funcao-auxiliar.md) — o caso segue; um laço girou e o log encheu o /tmp (7,4 GB). `SURR_STEP` e `ulimit -f` nas provas de vermelho.
+- [QLatin1String com acento nunca casa](docs/learning/gotcha-qlatin1string-com-acento.md) — lê os bytes UTF-8 como Latin-1: "histórico" vira "histÃ³rico". Acento vai em `QStringLiteral`.
+- [O prazo do setTransferTimeout chega como TimeoutError](docs/learning/gotcha-prazo-do-qnetworkreply.md) — no Qt 6.10, não `OperationCanceledError`; tratar só o cancelamento diz "sem rede".
 - [A sombra do KWin aparece através da barra translúcida](docs/learning/gotcha-sombra-do-kwin-atraves-da-barra-translucida.md) — zero por dentro da forma da janela; a lateral sai de uma linha fora do arco da camada deslocada.
 - [T.AbstractButton não tira tamanho do conteúdo](docs/learning/gotcha-abstractbutton-sem-tamanho.md) — sem `implicitWidth`/`implicitHeight` nasce 0 × 0, sem aviso; os chips da Cápsula sumiram da 0.4 à 0.6.
 - [Negrito de estado alarga o rótulo](docs/learning/gotcha-negrito-de-estado-alarga.md) — a pílula marcada crescia 3–4 px e empurrava as vizinhas; o `ToggleLabel` reserva a largura do negrito.
@@ -98,6 +101,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O ajuste fino não usa nenhum texto do Claude](docs/learning/decision-ajuste-fino-sem-dados-do-claude.md) — a Política de Uso proíbe destilar o Claude; dados do gemma4:12b e de um programa que desfaz a escrita; a chave só mede o Haiku.
 - [O modelo ajustado se escolhe por regra escrita antes](docs/learning/decision-escolha-do-modelo-ajustado.md) — 1 ou 2 casos vão e voltam entre pontos; regra no diário antes de medir, teste cego uma vez, só no escolhido.
 - [A Transcrição tem Local e Nuvem, e a Nuvem é um catálogo](docs/learning/decision-nuvem-com-catalogo.md) — provedor é entrada no `transcription.json`, dois formatos em código; chave emprestada só no endereço oficial.
+- [A atualização pelo próprio surr é uma transação com um ajudante root](docs/learning/decision-atualizacao-pelo-proprio-surr.md) — manifesto assinado, ajudante pelo pkexec que confere de novo, supervisor que só confirma com a nova de pé, volta automática e diário com recuperação no boot.
 - [Os modelos vêm de cópias na conta do projeto no Hugging Face](docs/learning/decision-copias-dos-modelos-no-hugging-face.md) — mesmo arquivo e mesmo SHA-256, origem em `origin`; página completa em português em cada uma; o modelo do surr se instala por um botão.
 
 ## Abordagens que NÃO funcionaram

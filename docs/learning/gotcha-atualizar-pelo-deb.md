@@ -8,6 +8,9 @@ date: 2026-12-03
 Atualizar é instalar o `.deb` novo por cima (`sudo apt install ./surr_<versão>-1_amd64.deb`):
 o APT troca os arquivos do pacote `surr` pelos da versão maior. Nada atualiza
 sozinho, e o que já está aberto continua na versão antiga até reiniciar.
+Desde a 0.9, o próprio surr faz isso numa transação, a partir de um pedido
+da pessoa (`decision-atualizacao-pelo-proprio-surr.md`); o caminho à mão
+continua valendo, e é o da 0.8 para a 0.9.
 
 **Problema/Contexto:** o workflow do pacote testa instalar e remover num Ubuntu
 limpo, nunca atualizar de uma release para a seguinte. Em 2026-12-03 a pergunta
