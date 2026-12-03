@@ -1,8 +1,9 @@
 # surr — ditado por voz push-to-talk para o KDE Plasma 6 no Wayland
 
-Segure a tecla (Pause), fale, solte: o áudio vai para uma transcrição (Groq,
-servidor Whisper próprio ou, desde a 0.2, um modelo local no `surr-engine`), o
-texto volta, é copiado e colado onde o cursor estava. No Wayland o compositor é dono do teclado e da área de
+Segure a tecla (Pause), fale, solte: o áudio vai para uma transcrição (na
+Nuvem, um provedor do catálogo à escolha desde a 0.8: Groq, OpenAI,
+OpenRouter, Deepgram, um servidor próprio…; ou, desde a 0.2, um modelo local no
+`surr-engine`), o texto volta, é copiado e colado onde o cursor estava. No Wayland o compositor é dono do teclado e da área de
 transferência: o ferramental de X11 (`xdotool`, XTest, `ydotool`,
 `/dev/uinput`) **falha em silêncio**, por isso toda entrada e saída passa por
 portais XDG (`GlobalShortcuts`, `RemoteDesktop`, `Clipboard`) e pela libei.
@@ -31,8 +32,9 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   São 23 checks, ~7 min do zero (verificado em 2026-12-02). Check novo se prova
   vermelho com `tools/plano/vermelhos.sh` (árvore de trabalho temporária).
 - Instantâneos da janela e da cápsula, sem tela, em XDG isolado e sem D-Bus:
-  `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--paginas a,b] [--exemplos] [--capsula] [--tema-capsula claro] [--estilos a,b] [--sem-aviso] [--atalho Pause] [--segurar MS]`
-  (verificado em 2026-12-01). Sai 1 se o QML avisar qualquer coisa. Desenha por
+  `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--paginas a,b] [--exemplos] [--capsula] [--tema-capsula claro] [--estilos a,b] [--sem-aviso] [--atalho Pause] [--segurar MS] [--surrrc ARQUIVO]`
+  (verificado em 2026-12-01; `--surrrc`, que semeia a configuração isolada com
+  uma cópia, em 2026-12-03). Sai 1 se o QML avisar qualquer coisa. Desenha por
   software; para ver os efeitos de GPU (vidro, brilho), o mesmo comando dentro
   de `xvfb-run -a -s "-screen 0 1920x1200x24" env QT_QPA_PLATFORM=xcb …`
   (verificado em 2026-12-01). `--capsula` percorre todo estilo do catálogo.
@@ -51,7 +53,11 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   `docs/assets/`. Retrato, medida e mesa de luz: `tools/design/README.md`.
 - Ditado de ponta a ponta sem humano e sem tocar no surr em uso:
   `tools/e2e/ditado.sh --bin build-dev/bin/surr --provider local --model parakeet-ultra-q8_0 --accelerator cpu`
-  (instância isolada, microfone virtual; verificado em 2026-12-01).
+  (instância isolada, microfone virtual; verificado em 2026-12-01). Na nuvem,
+  sem chave nenhuma: `--provider custom --set Transcription.custom/baseUrl=http://127.0.0.1:<porta>
+  --set Transcription.custom/model=<id>` contra um servidor falso local
+  (verificado em 2026-12-03). A instância guarda chave só em arquivo próprio:
+  provedor com chave se prova pela linha de comando (item Arquivo, abaixo).
 - Botão "Baixar e instalar no Ollama" de ponta a ponta, sem tela e sem tocar
   no Ollama em uso (Ollama e surr isolados, pedido pelo D-Bus; baixa 3,35 GB
   do Hugging Face): `tools/e2e/modelo-pos.sh --pasta ~/.cache [--eval]`
@@ -62,8 +68,11 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - Cópias e páginas no Hugging Face: `tools/espelho-hf/README.md`; a página do
   modelo do surr: `tools/ajuste-fino/README.md` §8. Antes de publicar, valide
   no Hub e capture a página (`docs/learning/gotcha-paginas-do-hugging-face.md`).
-- Arquivo: `build-dev/bin/surr --transcribe <arquivo> [--output x.srt] [--provider local]`
+- Arquivo: `build-dev/bin/surr --transcribe <arquivo> [--output x.srt] [--provider local|<id do catálogo>] [--model <id>]`
   — rode com `XDG_DATA_HOME` temporário, senão o registro vai para o histórico real.
+  Usa as chaves do KWallet, inclusive a emprestada do Pós-processamento; é o
+  jeito de provar um provedor da nuvem com chamada real, nos clipes de
+  `tests/fixtures/audio/` (verificado em 2026-12-03 na Groq e no servidor próprio).
 - Instalar de verdade (troca o daemon em uso): build próprio com
   `-DCMAKE_INSTALL_PREFIX="$HOME/.local"`, daemon parado durante o
   `cmake --install`. **Instalar é requisito**: o `Registry.Register` do portal só
@@ -72,7 +81,10 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   atualize com `sudo apt install ./surr_<versão>-1_amd64.deb` e reinicie a
   unidade. Um `cmake --install` em `~/.local` passaria a valer no terminal e
   no menu, mas o autostart seguiria no pacote
-  (`docs/learning/gotcha-migrar-do-local-para-o-pacote.md`).
+  (`docs/learning/gotcha-migrar-do-local-para-o-pacote.md`). Em 2026-12-03, o
+  daemon em uso estava de novo em `~/.local/bin/surr` (0.7.0, `cmake --install`;
+  o `.deb` não estava instalado): antes de atualizar, confira com
+  `readlink /proc/$(pgrep -x surr | head -1)/exe`.
 - Reiniciar o daemon: `systemctl --user restart app-br.com.cepify.Surr@autostart.service`;
   log: `journalctl --user -u 'app-br.com.cepify.Surr@autostart.service' -n 50 -o cat`.
   Partida saudável: `atalho registrado`, `sessão RemoteDesktop iniciada`, `EIS conectado`.
@@ -145,6 +157,12 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   Prove no laboratório, na GPU e por software, nos dois fundos e nos dois temas
   (versão clara e escura desenhadas, medidas por `px()`), e meça o contraste
   com `tools/capsulas/tst_contraste.qml`.
+- **Provedor novo da nuvem:** uma entrada em `src/core/catalog/transcription.json`,
+  conferida na documentação oficial do provedor (só campos documentados: um
+  campo a mais pode fazer o pedido inteiro voltar recusado), e uma linha no
+  `requestShapePerProvider` de `tests/CloudProviderTest.cpp`. Código novo só para
+  um formato que não seja o multipart da OpenAI nem o da Deepgram. O catálogo
+  nunca vem da rede, e a chave só viaja por https ou para o próprio computador.
 - **Privacidade:** o log nunca registra texto transcrito, áudio, prompt, resposta
   de LLM, chave ou token — só tamanhos, durações e códigos. Chave só no KWallet.
 - **Nenhuma falha vira texto colado**, e nenhuma transcrição se perde: se a

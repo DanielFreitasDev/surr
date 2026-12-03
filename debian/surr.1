@@ -1,4 +1,4 @@
-.TH SURR 1 "2026-12-01" "surr" "Comandos do usuário"
+.TH SURR 1 "2026-12-03" "surr" "Comandos do usuário"
 .SH NOME
 surr \- ditado por voz para KDE Plasma 6 no Wayland
 .SH SINOPSE
@@ -40,10 +40,14 @@ Grava a transcrição no arquivo indicado. A extensão determina o formato
 entre txt, md, srt e vtt.
 .TP
 .BI \-\-provider " serviço"
-Escolhe groq, cepify (servidor Whisper próprio) ou local para esse arquivo.
+Escolhe o serviço para esse arquivo: local, ou um provedor da nuvem (groq,
+openai, openrouter, mistral, xai, together, deepinfra, deepgram, elevenlabs,
+cepify para o servidor Whisper próprio, custom para o personalizado). Sem a
+opção, vale o da página Transcrição.
 .TP
 .BI \-\-model " modelo"
-Escolhe um modelo local já baixado.
+Escolhe o modelo: um modelo local já baixado, com \fB\-\-provider local\fR, ou
+o de um provedor da nuvem.
 .TP
 .B \-\-help
 Lista as opções disponíveis e termina.
