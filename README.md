@@ -36,9 +36,9 @@ Grava enquanto a tecla está **apertada** e para quando você **solta**. O
 atalho é global: funciona em qualquer janela, sem trocar o foco.
 
 ### ⚡ Direto ao ponto
-O áudio vai direto para a API do Whisper, sem intermediários, e o texto volta
-e é colado inteiro de uma vez, não letra por letra. Ou nem sai da máquina: com
-o serviço **Local**, o modelo roda aqui mesmo.
+O áudio vai direto para o provedor de transcrição que você escolher, e o texto
+volta e é colado inteiro de uma vez, não letra por letra. Ou nem sai da
+máquina: com a modalidade **Local**, o modelo roda aqui mesmo.
 
 ### 🇧🇷 Acentos sem sofrimento
 A colagem usa a área de transferência + `Ctrl+V`. Acentos, cedilha, teclas
@@ -65,6 +65,12 @@ aparece só na cápsula, nunca vira texto colado.
 </tr>
 <tr>
 <td width="50%" valign="top">
+
+### ☁️ O provedor que você quiser (novo na 0.8)
+Groq, OpenAI, OpenRouter, Mistral, xAI, Together, DeepInfra, Deepgram,
+ElevenLabs, o seu servidor Whisper ou qualquer servidor no padrão OpenAI. Você
+escolhe o provedor, a chave e o modelo; a chave do pós-processamento do mesmo
+provedor vale aqui também.
 
 ### 🖥️ Transcrição local (novo na 0.2)
 Whisper Large v3 Turbo ou Parakeet rodando **neste computador**, na placa de
@@ -157,13 +163,13 @@ cápsula de verdade passando por todas as fases, com uma voz simulada, e o botã
 
 ### Kubuntu 26.04 LTS · Intel ou AMD de 64 bits (amd64)
 
-**[Baixar o surr 0.7.0 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.7.0/surr_0.7.0-1_amd64.deb)**
+**[Baixar o surr 0.8.0 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.8.0/surr_0.8.0-1_amd64.deb)**
 
 Abra um terminal na pasta em que salvou o arquivo e instale com o APT. Ele
 busca as dependências e registra o Surr no menu de aplicativos do Plasma.
 
 ```bash
-sudo apt install ./surr_0.7.0-1_amd64.deb
+sudo apt install ./surr_0.8.0-1_amd64.deb
 ```
 
 Abra **Surr** pelo menu de aplicativos na sessão **Plasma (Wayland)**. Ele
@@ -179,7 +185,7 @@ arquivo pelo APT e abra o aplicativo novamente. Para desinstalar, desmarque
 na sua conta de usuário.
 
 A release também oferece o código-fonte completo, a soma SHA-256 e as
-instruções para conferir a origem do pacote. [Arquivos da versão 0.7.0](https://github.com/DanielFreitasDev/surr/releases/tag/v0.7.0)
+instruções para conferir a origem do pacote. [Arquivos da versão 0.8.0](https://github.com/DanielFreitasDev/surr/releases/tag/v0.8.0)
 
 <details>
 <summary>Já uso o Surr compilado em <code>~/.local</code>. Como migrar?</summary>
@@ -271,7 +277,8 @@ Para gerar o pacote em uma máquina de desenvolvimento, veja o
 ## 🚀 Primeiro uso
 
 1. Clique no **ícone do surr na bandeja → Configurações…**
-2. Escolha o serviço e cole a **chave de API** (veja abaixo como conseguir uma).
+2. Em **Transcrição**, escolha o provedor e cole a **chave de API** (veja
+   abaixo como conseguir uma).
 3. Na bandeja, clique em **Autorizar colagem automática…** e aprove o diálogo
    do KDE. É uma vez só: a permissão fica guardada.
 4. Opcional: marque **Iniciar com a sessão** para ele subir sozinho no login.
@@ -290,51 +297,73 @@ baixe o modelo recomendado (Whisper Large v3 Turbo, 845 MB). Daí em diante o
 
 ## 🧠 Serviços de transcrição
 
-<table>
-<tr>
-<th width="50%">☁️ Groq (recomendado para começar)</th>
-<th width="50%">🖥️ Servidor Whisper próprio</th>
-</tr>
-<tr>
-<td valign="top">
+Em **Configurações → Transcrição**, duas modalidades:
 
-Rápido e com plano gratuito.
+- **Nuvem:** um provedor na internet ou um servidor seu. Você escolhe o
+  provedor, cola a chave e escolhe o modelo.
+- **Local:** um modelo rodando neste computador (veja
+  [Modelos locais](#-modelos-locais)). O áudio não sai daqui.
 
-1. Crie uma conta em [console.groq.com](https://console.groq.com/)
-2. Gere uma chave em **API Keys**
-3. Cole em **Configurações → Credenciais → Chave Groq**
+### ☁️ Provedores da nuvem
 
-| | |
-|---|---|
-| Modelos | `whisper-large-v3-turbo` (padrão) · `whisper-large-v3` |
-| Limite de arquivo | 25 MB (grátis) · 100 MB (pago) |
+| Provedor | Modelo padrão | Bom saber |
+|---|---|---|
+| **Groq** (recomendado para começar) | `whisper-large-v3-turbo` | Rápido e com plano gratuito. Também `whisper-large-v3`, o mais preciso |
+| **OpenAI** | `gpt-transcribe` | `whisper-1` e os `gpt-4o-*-transcribe` saem do ar em 26/02/2027 |
+| **OpenRouter** | `openai/whisper-large-v3-turbo` | Um cadastro só para os modelos de vários fornecedores (Deepgram, ElevenLabs, Google, Mistral…). O áudio passa pelo OpenRouter |
+| **Mistral** | `voxtral-mini-latest` | |
+| **xAI (Grok)** | `grok-voice-transcribe-2.0` | |
+| **Together** | `openai/whisper-large-v3` | Também o Parakeet |
+| **DeepInfra** | `openai/whisper-large-v3-turbo` | |
+| **Deepgram** | `nova-3` | |
+| **ElevenLabs** | `scribe_v3` | Com o Vocabulário, cobra 20% a mais |
+| **Servidor Whisper próprio** | `whisper-large-v3-turbo` | O seu servidor no padrão OpenAI que aceita `hotwords` |
+| **Personalizado (compatível com OpenAI)** | o que o servidor espera | speaches, LocalAI, vLLM, Ollama…: na internet, na sua rede ou neste computador. Chave opcional |
 
-Nomes próprios e siglas que ele erra (ex.: GETRAN): ponha a forma certa em
-**Vocabulário** (vai como `prompt`, um empurrão para o modelo) e as grafias
-erradas em **Substituições** (`G-Tran, GTRAN, Getran = GETRAN`), que corrigem
-o texto na volta e valem para os dois serviços.
+Para configurar:
 
-</td>
-<td valign="top">
+1. Em **Transcrição**, escolha **Nuvem** e o **provedor**.
+2. Em **Chave de API**, cole a chave e clique em **Salvar a chave** (o botão
+   **Onde criar a chave** abre a página do provedor).
+3. Em **Modelo**, digite o nome ou clique em **Escolher da lista**. **Buscar a
+   lista de modelos** pergunta ao provedor quais ele tem hoje, e o campo aceita
+   qualquer nome: modelo novo funciona sem esperar versão nova do surr.
+4. **Testar conexão** manda um segundo de silêncio e diz se a chave e o
+   endereço funcionam.
 
-Qualquer servidor com API **compatível com a OpenAI**
-(`<endereço>/v1/audio/transcriptions`, autenticação `Bearer`).
+**Uma chave por provedor.** Se você já salvou a chave da OpenAI (ou da Groq,
+OpenRouter, Mistral, xAI, Together) no **Pós-processamento**, a Transcrição usa
+a mesma, e vice-versa; a tela diz de onde ela veio. Para usar chaves
+diferentes, salve outra em cada tela. A chave só é emprestada no endereço
+oficial do provedor: com um endereço trocado no Pós-processamento, ela fica lá.
 
-1. Em **Serviço**, escolha **Whisper próprio**
-2. Informe o **Endereço** do servidor
-3. Cole a chave em **Credenciais**
+**Nomes próprios e siglas** que o modelo erra (ex.: GETRAN): ponha a forma
+certa em **Vocabulário**. Cada provedor recebe do jeito que entende (`prompt`
+nos Whisper, lista de termos na OpenAI, Mistral, xAI, Deepgram e ElevenLabs,
+`hotwords` no servidor próprio). As grafias erradas vão em **Substituições**
+(`G-Tran, GTRAN, Getran = GETRAN`), que corrigem o texto na volta, em qualquer
+provedor.
 
-O endereço aceita formas "soltas": sem `https://`, com barra no fim ou com
-`/v1` colado. Também envia `hotwords` (vocabulário do seu domínio), se o
-servidor suportar.
-
-</td>
-</tr>
-</table>
+> [!NOTE]
+> A Anthropic não aparece na lista porque a API do Claude não recebe áudio.
+> O Claude continua disponível no **Pós-processamento**.
 
 <details>
 <summary><b>Detalhes para quem desenvolve</b></summary>
 
+- Os provedores moram em [`src/core/catalog/transcription.json`](src/core/catalog/transcription.json):
+  endereço, caminho, onde vai a chave, o nome de cada campo, o Vocabulário,
+  os limites e os modelos sugeridos, conferidos na documentação oficial de
+  cada um. Provedor novo que fala o formato da OpenAI (o formulário com arquivo
+  em `/audio/transcriptions`) ou o da Deepgram (o áudio cru) é só uma entrada
+  nesse arquivo.
+- A chave só vai por `https://`, ou por `http://` para este computador
+  (`localhost`); para outro computador sem criptografia, o surr se recusa a
+  enviá-la. **Mudou na 0.8:** um servidor próprio na rede local em `http://`
+  com chave para de funcionar até passar para `https://` (a 0.7 mandava a
+  chave aberta pela rede). Sem chave, ele pode entrar como **Personalizado**.
+  Endereço digitado sem esquema vira `https://`, menos o deste computador
+  (`localhost:8000` vira `http://localhost:8000`).
 - A variável de ambiente `GROQ_API_KEY`, se definida, tem prioridade sobre o
   KWallet. Serve para testar outra chave sem mexer na carteira, e **nunca** é
   gravada em disco.
@@ -439,12 +468,16 @@ arquivo…**): escolha ou arraste o arquivo. Ou pela linha de comando:
 surr --transcribe reuniao.mp3                           # texto na saída padrão
 surr --transcribe aula.mp4 --output aula.srt            # legenda (formato pela extensão)
 surr --transcribe audio.ogg --format md --provider local --model parakeet-ultra-q8_0
+surr --transcribe entrevista.m4a --provider openai --model gpt-transcribe
 ```
 
 - Formatos: wav, mp3, m4a, ogg, opus, flac e a trilha de áudio de mp4, mkv e
   webm. O que o Qt não abrir vai pelo `ffmpeg`, se instalado.
 - O modelo local recebe o arquivo inteiro; os serviços de nuvem recebem pedaços
   de ~30 s cortados nas pausas, e o silêncio longo não é enviado.
+- `--provider` aceita `local` e qualquer provedor da nuvem (`groq`, `openai`,
+  `openrouter`, `deepgram`…); `--model`, o modelo de qualquer um deles. Sem
+  eles, valem os da página Transcrição, com o Vocabulário.
 - Roda em processo próprio, com motor próprio: **ditar enquanto um arquivo
   transcreve continua rápido** (medido).
 - Código de saída: 0 deu certo, 1 falhou, 2 uso errado. O resultado também vai
@@ -727,8 +760,8 @@ ApplicationController
  ├─ GlobalShortcutManager  (portal GlobalShortcuts v2)
  ├─ DictationStateMachine  (Idle→Recording→Finalizing→Transcribing→Delivering)
  ├─ AudioRecorder ──────── AudioEngine (thread própria) ── PcmConverter ── WavWriter
- ├─ ITranscriptionProvider ─┬─ GroqProvider
- │                          └─ CepifyProvider      (ambos via OpenAiCompatibleProvider)
+ ├─ ITranscriptionProvider ─┬─ CloudProvider       (os da nuvem, pelo catálogo transcription.json)
+ │                          └─ LocalProvider       (o surr-engine)
  ├─ DeliveryCoordinator ──┬─ ClipboardManager (portal Clipboard)
  │                        └─ EisInjector      (libei)
  ├─ OverlayController      (Qt Quick + LayerShellQt)

@@ -12,7 +12,8 @@ add_library(surr_core STATIC
     core/WavWriter.cpp
     core/DictationStateMachine.cpp
     core/ProviderErrors.cpp
-    core/OpenAiCompatibleProvider.cpp
+    core/CloudProvider.cpp
+    core/TranscriptionProfiles.cpp
     core/GroqProvider.cpp
     core/CepifyProvider.cpp
     core/PortalPaths.cpp
@@ -40,7 +41,8 @@ add_library(surr_core STATIC
     # de um header se ele estiver na lista de fontes ou casar com um .cpp
     # homônimo. ITranscriptionProvider é puramente abstrato e não tem .cpp.
     core/ITranscriptionProvider.h
-    core/OpenAiCompatibleProvider.h
+    core/CloudProvider.h
+    core/TranscriptionProfiles.h
     core/GroqProvider.h
     core/CepifyProvider.h
     core/DictationStateMachine.h

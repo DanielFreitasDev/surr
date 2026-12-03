@@ -20,6 +20,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [A barra de rolagem que aparece e some travava a janela](docs/learning/bug-barra-de-rolagem-travava-a-janela.md) — o ScrollView do KDE tirava a largura dela do texto; laço de layout sem fim. Barra é sobreposição.
 - [O brilho que segue o mouse aparecia cortado num quadrado](docs/learning/bug-brilho-cortado-em-quadrado.md) — `clip` ou forma que acaba antes do gradiente zerar deixa borda reta; desenhe com a forma exata. O do cabeçalho mora na janela, fora do recorte da página.
 - [A janela não seguia a troca de tema do Plasma](docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md) — o nome do app mudava depois do `QApplication`; o Kirigami lia cores que ninguém relia. Nome definitivo antes dele.
+- [Um valor calculado no getter nunca vai para o disco pelo rascunho](docs/learning/bug-provedor-da-nuvem-sumia-depois-do-local.md) — `cloudProvider` saía do `provider`; passar pelo Local e aplicar não gravava nada, e a Nuvem voltava na Groq. Grave no setter da origem.
 
 ## Pegadinhas de ambiente, dependências e bibliotecas
 
@@ -69,6 +70,8 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O moc perde a classe com aspa ímpar numa string crua](docs/learning/gotcha-moc-perde-a-classe-com-aspa-impar.md) — `.moc` vazio sem erro, "undefined reference to vtable" no linker; corpos fora da classe.
 - [Páginas de modelo no Hugging Face](docs/learning/gotcha-paginas-do-hugging-face.md) — selo sem link empilha; SHA-256 em tabela estoura; `> [!NOTE]` vira destaque; `no` vira `false` no PyYAML; capture a página publicada.
 - [A licença se confere no modelo original](docs/learning/gotcha-licenca-se-confere-no-modelo-original.md) — o Whisper Turbo é MIT; a conversão dizia apache-2.0 e o surr copiou até a 0.5.
+- [O combo editável do Qt troca o texto pelo item da lista](docs/learning/gotcha-combo-editavel-troca-o-texto.md) — ao carregar e a cada troca de lista o `editText` vira o item atual; a Transcrição usa campo + lista separados.
+- [No zsh, `path` é o PATH](docs/learning/gotcha-zsh-variavel-path.md) — `for path in …` apaga o PATH e todo comando vira "command not found"; use outro nome.
 
 ## Decisões de arquitetura
 
@@ -92,6 +95,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O ícone do app é a marca, na grade de cada tamanho](docs/learning/decision-icone-do-app-e-a-marca.md) — quadrado violeta com o microfone branco, um SVG por tamanho pelo `icone.py`; o check `icone` compara.
 - [O ajuste fino não usa nenhum texto do Claude](docs/learning/decision-ajuste-fino-sem-dados-do-claude.md) — a Política de Uso proíbe destilar o Claude; dados do gemma4:12b e de um programa que desfaz a escrita; a chave só mede o Haiku.
 - [O modelo ajustado se escolhe por regra escrita antes](docs/learning/decision-escolha-do-modelo-ajustado.md) — 1 ou 2 casos vão e voltam entre pontos; regra no diário antes de medir, teste cego uma vez, só no escolhido.
+- [A Transcrição tem Local e Nuvem, e a Nuvem é um catálogo](docs/learning/decision-nuvem-com-catalogo.md) — provedor é entrada no `transcription.json`, dois formatos em código; chave emprestada só no endereço oficial.
 - [Os modelos vêm de cópias na conta do projeto no Hugging Face](docs/learning/decision-copias-dos-modelos-no-hugging-face.md) — mesmo arquivo e mesmo SHA-256, origem em `origin`; página completa em português em cada uma; o modelo do surr se instala por um botão.
 
 ## Abordagens que NÃO funcionaram
@@ -107,7 +111,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 
 ## Referências externas
 
-_(vazio)_
+- [Provedores de transcrição na nuvem](docs/learning/reference-provedores-de-transcricao.md) — quem transcreve por API, o caminho e os campos de cada um (gpt-transcribe, xAI, Deepgram, ElevenLabs…), modelos e desligamentos; fontes de 2026-12-03.
 
 ## Como o Daniel quer o trabalho
 

@@ -1,5 +1,6 @@
 #include "ProviderErrors.h"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -48,8 +49,22 @@ QString extractServerMessage(const QByteArray &body)
     if (!message.isEmpty()) {
         return message;
     }
-    const QString detail = root.value(QStringLiteral("detail")).toString();
-    return detail;
+    // Deepgram: {"err_code": "INVALID_AUTH", "err_msg": "Invalid credentials."}
+    const QString errMsg = root.value(QStringLiteral("err_msg")).toString();
+    if (!errMsg.isEmpty()) {
+        return errMsg;
+    }
+    const QJsonValue detail = root.value(QStringLiteral("detail"));
+    // ElevenLabs: {"detail": {"status": "invalid_api_key", "message": "…"}}
+    if (detail.isObject()) {
+        return detail.toObject().value(QStringLiteral("message")).toString();
+    }
+    // Validação do FastAPI: {"detail": [{"loc": […], "msg": "…"}]}
+    if (detail.isArray()) {
+        const QJsonArray list = detail.toArray();
+        return list.isEmpty() ? QString() : list.first().toObject().value(QStringLiteral("msg")).toString();
+    }
+    return detail.toString();
 }
 
 TranscriptionFailure fromNetworkError(QNetworkReply::NetworkError error,

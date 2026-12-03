@@ -1,17 +1,17 @@
 #pragma once
 
-#include "OpenAiCompatibleProvider.h"
+#include "CloudProvider.h"
 
 namespace surr {
 
 /**
- * Transcrição pela Groq.
+ * Transcrição pela Groq: o `CloudProvider` com a entrada `groq` do catálogo.
  *
- * Endpoint e modelos conferidos na documentação oficial em 2026-08:
+ * Endpoint e modelos conferidos na documentação oficial em 2026-12-03:
  * POST https://api.groq.com/openai/v1/audio/transcriptions
  * Modelos: whisper-large-v3-turbo (rápido) e whisper-large-v3 (mais preciso).
  */
-class GroqProvider : public OpenAiCompatibleProvider
+class GroqProvider : public CloudProvider
 {
     Q_OBJECT
 public:
@@ -21,17 +21,12 @@ public:
 
     explicit GroqProvider(QNetworkAccessManager *nam, QObject *parent = nullptr);
 
-    QString id() const override;
-    QString displayName() const override;
     qint64 maxUploadBytes() const override;
 
     /// A conta gratuita aceita 25 MB; a paga, 100 MB.
     void setDeveloperTier(bool enabled);
 
     static QUrl defaultEndpoint();
-
-protected:
-    QString defaultModel() const override;
 
 private:
     bool m_developerTier = false;

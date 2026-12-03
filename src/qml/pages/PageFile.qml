@@ -146,12 +146,8 @@ SurrPage {
                 id: provider
                 textRole: "label"
                 valueRole: "id"
-                model: [
-                    { id: "", label: "O mesmo do ditado" },
-                    { id: "local", label: "Local (modelo escolhido em Modelos locais)" },
-                    { id: "groq", label: "Groq" },
-                    { id: "cepify", label: "Servidor Whisper próprio" }
-                ]
+                // O local e os provedores da nuvem já configurados (0.8).
+                model: [{ id: "", label: "O mesmo do ditado" }].concat(stt.serviceOptions(stt.keysRevision))
                 Component.onCompleted: currentIndex = 0
                 Accessible.name: "Serviço"
             }

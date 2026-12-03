@@ -154,6 +154,47 @@ texto nunca entrar no `ModelStore` dos modelos de voz. Os estados (`checking`,
 `downloading`, `sending`, `creating`, `done`, `failed`, `idle`) são texto
 estável, porque cruzam o D-Bus.
 
+**Os provedores da nuvem são dados; o formato da conversa é código.** Desde a
+0.8, a Transcrição tem duas modalidades: Local (o `surr-engine`) e Nuvem, com
+o provedor à escolha. Os provedores moram em `src/core/catalog/transcription.json`
+(`TranscriptionProfiles`): endereço, caminho, onde vai a chave, o nome do campo
+do modelo e do idioma, como vai o Vocabulário, limites, campos extras e
+modelos sugeridos, cada um conferido na documentação oficial
+([referência](learning/reference-provedores-de-transcricao.md)). O código
+conhece dois formatos, no `CloudProvider`:
+
+- **multipart**, o formulário com arquivo do `/audio/transcriptions` da
+  OpenAI. Ele cobre também quem foge do padrão só nos nomes: a ElevenLabs
+  (`model_id`, `language_code`, chave em `xi-api-key`), a xAI (caminho
+  `/stt`), a Mistral (`context_bias`). O arquivo vai sempre por último, porque
+  a xAI recusa campo depois dele;
+- **deepgram**, o áudio cru no corpo e o resto na URL.
+
+O formato muda até dentro de um provedor: o `gpt-transcribe` da OpenAI troca
+`language` por `languages[]` e recebe termos em `keywords[]`. Por isso o
+catálogo sobrepõe campos por modelo (e por versão datada do modelo). Provedor
+novo que fala um dos dois formatos é uma entrada no JSON; um terceiro formato
+seria uma classe nova só se o OpenRouter, que já traz Deepgram, ElevenLabs,
+AssemblyAI e Gemini no formato da OpenAI, não bastar. O catálogo vem dentro
+do binário e nunca é baixado: uma lista remota poderia desviar a chave do
+usuário para outro endereço.
+
+O daemon tem um `CloudProvider` só, reconfigurado a cada recarga pelo
+`Services::configureCloud` (endereço, chave, modelo e Vocabulário). A
+reconfiguração vale para o próximo pedido; o que está em andamento segue com
+o que já foi montado. `Transcription/provider` continua sendo a chave da
+escolha (`local` ou o id do catálogo), com o padrão `groq` da 0.1.0, e a Groq e
+o servidor próprio continuam lendo `groqModel` e `cepifyBaseUrl`.
+
+**A chave da nuvem só viaja cifrada, e pode ser emprestada.** Com chave, o
+pedido só sai por `https`, ou por `http` para o próprio computador; o
+redirecionamento só segue na mesma origem (a regra do `LlmClient`). Sem chave
+própria, a Transcrição usa a do Pós-processamento do mesmo provedor
+(`sharesKeyWith` no catálogo) e vice-versa, mas só quando o Pós-processamento
+usa o endereço oficial: uma chave feita para outro host fica onde está. A
+emprestada nunca volta emprestada, e Personalizado e servidor próprio nunca
+emprestam. Salvar outra chave numa tela separa as duas.
+
 **Regra de privacidade no log:** nunca registrar o texto transcrito, amostras
 de áudio, chaves de API ou restore tokens. Só tamanhos, durações e códigos.
 O WAV é apagado logo após o envio, salvo com **Modo de depuração** ligado.
@@ -167,7 +208,8 @@ perde uma transcrição.
 | O quê | Onde |
 |---|---|
 | Configuração | `~/.config/surrrc` (KConfig) — gravado só no Aplicar/OK; a cápsula no grupo `Capsule` (estilo, cor, tema, tamanho, posição) |
-| Chaves de API e `restore_token` | KWallet, pasta `surr` (refúgio `secrets.json` 0600) |
+| Chaves de API e `restore_token` | KWallet, pasta `surr` (refúgio `secrets.json` 0600): `groq.apiKey` e `cepify.apiKey` desde a 0.1, `llm.<id>.apiKey` desde a 0.2, `stt.<id>.apiKey` desde a 0.8 |
+| Provedor, modelo e endereço da nuvem | `surrrc`: `Transcription/provider` e `cloudProvider`; grupos `Transcription.<id>` (`model`, `baseUrl`); a Groq em `groqModel` e o servidor próprio em `cepifyBaseUrl` |
 | Autostart | `~/.config/autostart/br.com.cepify.Surr.desktop` (cópia do instalado) |
 | WAV do ciclo | `$XDG_RUNTIME_DIR/surr/ditado-<runId>.wav` |
 | GGUF do modelo do surr, durante a instalação | `~/.cache/surr/llm/` (sai quando o Ollama recebe o arquivo; depois, só no Ollama) |

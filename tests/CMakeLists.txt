@@ -12,6 +12,11 @@ ecm_add_test(ProviderTest.cpp
     TEST_NAME provider
     LINK_LIBRARIES surr_core Qt6::Test)
 
+# 0.8: o catálogo da nuvem e o pedido de cada provedor, contra um servidor falso.
+ecm_add_test(CloudProviderTest.cpp
+    TEST_NAME cloudprovider
+    LINK_LIBRARIES surr_core Qt6::Test)
+
 ecm_add_test(PortalPathsTest.cpp
     TEST_NAME portalpaths
     LINK_LIBRARIES surr_core Qt6::Test)
@@ -159,6 +164,11 @@ target_compile_definitions(windowshadow PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_
 # Chaves de LLM, uma por provedor, fora do surrrc (F8.4).
 ecm_add_test(LlmKeysTest.cpp
     TEST_NAME llmkeys
+    LINK_LIBRARIES surr_platform Qt6::Test)
+
+# 0.8: modelo e endereço por provedor da nuvem e a chave emprestada.
+ecm_add_test(CloudSetupTest.cpp
+    TEST_NAME cloudsetup
     LINK_LIBRARIES surr_platform Qt6::Test)
 
 # Componentes QML soltos, pelo executor de testes do próprio Qt.

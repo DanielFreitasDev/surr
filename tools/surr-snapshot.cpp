@@ -4,7 +4,7 @@
  *   surr-snapshot <pasta-de-saída> [--tema claro|escuro] [--tamanho LxA]
  *                 [--paginas a,b,c] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso]
  *                 [--tema-capsula auto|claro|escuro] [--tamanho-capsula small|medium|large]
- *                 [--segurar MS]
+ *                 [--segurar MS] [--surrrc ARQUIVO]
  *
  * Roda com QT_QPA_PLATFORM=offscreen (posto aqui, se ninguém pôs) e XDG
  * isolados por quem chama; nada do usuário é lido nem gravado. Sai com
@@ -26,6 +26,9 @@
  * rodando como janela de verdade num KWin aninhado (QT_QPA_PLATFORM=wayland),
  * dá tempo de o compositor fotografar a janela com a sombra e o desfoque dele
  * (tools/design/readme.sh, imagens do README).
+ * Com --surrrc <arquivo>, a configuração isolada nasce com esse surrrc (uma
+ * cópia; o arquivo não é alterado): fotografa estados que dependem dela, como
+ * a página de Transcrição na modalidade Local ou num servidor personalizado.
  */
 #include "OverlayController.h"
 #include "HistoryStore.h"
@@ -88,9 +91,12 @@ int main(int argc, char **argv)
     // (só trocar a paleta do aplicativo não chega ao Kirigami — medido: o
     // escuro saía branco).
     QString theme = QStringLiteral("claro");
+    QString seedConfig;
     for (int i = 1; i + 1 < argc; ++i) {
         if (qstrcmp(argv[i], "--tema") == 0) {
             theme = QString::fromLocal8Bit(argv[i + 1]);
+        } else if (qstrcmp(argv[i], "--surrrc") == 0) {
+            seedConfig = QString::fromLocal8Bit(argv[i + 1]);
         }
     }
     QTemporaryDir isolated;
@@ -99,6 +105,10 @@ int main(int argc, char **argv)
     QDir().mkpath(isolated.path() + QStringLiteral("/data"));
     qputenv("XDG_CONFIG_HOME", QFile::encodeName(config));
     qputenv("XDG_DATA_HOME", QFile::encodeName(isolated.path() + QStringLiteral("/data")));
+    if (!seedConfig.isEmpty() && !QFile::copy(seedConfig, config + QStringLiteral("/surrrc"))) {
+        std::fprintf(stderr, "não foi possível copiar %s\n", qPrintable(seedConfig));
+        return 2;
+    }
     // Sem barramento de sessão: a janela pergunta ao daemon a tecla do atalho
     // (refreshShortcut), e a ferramenta não pode ler o estado do daemon de
     // verdade — a foto mudaria conforme ele esteja rodando ou não. O endereço
@@ -124,7 +134,7 @@ int main(int argc, char **argv)
 
     const QStringList args = app.arguments().mid(1);
     if (args.isEmpty()) {
-        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso] [--atalho TECLA] [--tema-capsula auto|claro|escuro] [--tamanho-capsula small|medium|large] [--segurar MS]\n");
+        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso] [--atalho TECLA] [--tema-capsula auto|claro|escuro] [--tamanho-capsula small|medium|large] [--segurar MS] [--surrrc ARQUIVO]\n");
         return 2;
     }
     const QString outDir = args.first();
@@ -140,7 +150,7 @@ int main(int argc, char **argv)
     QString capsuleSize = QStringLiteral("medium");
     int hold = 0;
     for (int i = 1; i < args.size(); ++i) {
-        if (args[i] == QLatin1String("--tema") && i + 1 < args.size()) {
+        if ((args[i] == QLatin1String("--tema") || args[i] == QLatin1String("--surrrc")) && i + 1 < args.size()) {
             ++i; // já lido antes do QApplication
         } else if (args[i] == QLatin1String("--tamanho") && i + 1 < args.size()) {
             const QStringList wh = args[++i].split(QLatin1Char('x'));
