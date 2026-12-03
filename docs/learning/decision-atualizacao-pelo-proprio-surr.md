@@ -38,7 +38,11 @@ pelo `docs/EMPACOTAMENTO.md` (check `atualizacao`); o ajudante não ganha
 dependência (check `ajudante-isolado`); correção de empacotamento sai como
 release nova, porque a volta precisa do manifesto assinado da versão
 instalada. Limite declarado: o dpkg não troca os arquivos num instante só; a
-garantia é tudo ou nada com volta, não troca atômica do sistema de arquivos.
+garantia é tudo ou nada com volta, não troca atômica do sistema de arquivos. O Atualizar procura
+de novo na hora do clique e instala a mais nova publicada naquele instante
+(escolha do Daniel na prova humana). O supervisor confere o PID do daemon que
+subiu: processo do `startDetached` não avisa quando morre, e sem isso a volta
+esperava o prazo inteiro.
 
 **Evidência:** plano `docs/plano/0.9-ATUALIZACAO.md` (escolhas do Daniel:
 chave no GitHub Actions, senha a cada atualização, verificação a cada 1 h,
