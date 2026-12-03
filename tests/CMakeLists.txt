@@ -66,6 +66,16 @@ ecm_add_test(UpdateRecoveryTest.cpp
     TEST_NAME updaterecovery
     LINK_LIBRARIES surr_ui Qt6::Sql Qt6::Test)
 
+# Cada notificação acha o seu evento no notifyrc do repositório (da 0.1 à
+# 0.8, nenhuma achava: procuravam o Surr.notifyrc). O barramento de sessão
+# aponta para lugar nenhum: nada aparece na área de trabalho de quem testa.
+ecm_add_test(NotificationsTest.cpp
+    TEST_NAME notifications
+    LINK_LIBRARIES surr_ui Qt6::Test)
+target_compile_definitions(notifications PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+set_tests_properties(notifications PROPERTIES
+    ENVIRONMENT "DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent/surr-teste")
+
 ecm_add_test(TextReplacerTest.cpp
     TEST_NAME textreplacer
     LINK_LIBRARIES surr_core Qt6::Test)

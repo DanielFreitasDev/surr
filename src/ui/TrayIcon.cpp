@@ -1,5 +1,7 @@
 #include "TrayIcon.h"
 
+#include "Notifications.h"
+
 #include "surr_config.h"
 
 #include <KLocalizedString>
@@ -216,7 +218,7 @@ void TrayIcon::notifyUpdateAvailable(const QString &version, const QString &inst
     if (!d->sni) {
         return; // instância de teste: nada na área de trabalho do usuário
     }
-    auto *notification = new KNotification(QStringLiteral("update"), KNotification::CloseOnTimeout);
+    auto *notification = newNotification(NotificationEvent::Update);
     notification->setTitle(i18n("Surr %1 disponível", version));
     notification->setText(canInstall ? i18n("Você está na versão %1. A atualização só começa se você pedir.", installed)
                                      : i18n("Você está na versão %1. Atualize pelo mesmo caminho em que instalou.", installed));
@@ -239,9 +241,7 @@ void TrayIcon::notify(const QString &title, const QString &text, bool isError)
     if (!d->sni) {
         return;
     }
-    auto *notification = new KNotification(
-        isError ? QStringLiteral("error") : QStringLiteral("notification"),
-        KNotification::CloseOnTimeout);
+    auto *notification = newNotification(isError ? NotificationEvent::Error : NotificationEvent::Notice);
     notification->setTitle(title);
     notification->setText(text);
     notification->setIconName(isError ? QStringLiteral("dialog-error")

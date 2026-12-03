@@ -2,6 +2,7 @@
 
 #include "EnginePaths.h"
 #include "HistoryStore.h"
+#include "Notifications.h"
 #include "UpdateManager.h"
 #include "ReleaseManifest.h"
 #include "SurrDebug.h"
@@ -797,8 +798,7 @@ public:
 
     void notify(const QString &title, const QString &text, bool error) override
     {
-        auto *n = new KNotification(error ? QStringLiteral("error") : QStringLiteral("notification"),
-                                    KNotification::CloseOnTimeout);
+        auto *n = newNotification(error ? NotificationEvent::Error : NotificationEvent::Notice);
         n->setTitle(title);
         n->setText(text);
         n->setIconName(error ? QStringLiteral("dialog-error") : QStringLiteral("system-software-update"));
