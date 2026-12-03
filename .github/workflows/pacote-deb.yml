@@ -11,7 +11,10 @@ permissions:
 jobs:
   empacotar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # Folga para o espelho do Ubuntu lento: em 2026-12-03 as dependências de
+    # compilação (338 MB) levaram 55 min a 101 kB/s, e o limite de 60 cancelou
+    # o ensaio no meio da compilação. O ensaio verde do mesmo dia levou 26 min.
+    timeout-minutes: 120
     permissions:
       contents: read
       id-token: write
