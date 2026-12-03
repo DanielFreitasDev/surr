@@ -60,6 +60,12 @@ ecm_add_test(UpdateSupervisorTest.cpp
     TEST_NAME updatesupervisor
     LINK_LIBRARIES surr_ui Qt6::Test)
 
+# 0.9: a marca de uma atualização que parou no meio, resolvida pelo daemon
+# antes de abrir o histórico (devolve o banco migrado, nunca apaga fora).
+ecm_add_test(UpdateRecoveryTest.cpp
+    TEST_NAME updaterecovery
+    LINK_LIBRARIES surr_ui Qt6::Sql Qt6::Test)
+
 ecm_add_test(TextReplacerTest.cpp
     TEST_NAME textreplacer
     LINK_LIBRARIES surr_core Qt6::Test)

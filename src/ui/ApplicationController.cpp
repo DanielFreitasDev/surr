@@ -220,6 +220,16 @@ bool ApplicationController::start()
     d->llmInstaller->setCacheDirectory(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
                                        + QStringLiteral("/surr/llm"));
 
+    // 0.9: uma atualização que parou no meio deixa uma marca. Ela se resolve
+    // antes de abrir o histórico, que pode precisar voltar à cópia de antes da
+    // troca (a versão nova o migrou, e esta o abriria só para leitura).
+    if (d->options.instance.isEmpty()) {
+        const QString pending = UpdateManager::resolvePendingUpdate();
+        if (!pending.isEmpty()) {
+            d->tray->notify(QStringLiteral("Surr"), pending, false);
+        }
+    }
+
     // Histórico: um erro aqui nunca derruba o ditado — sem banco, o ciclo
     // segue igual ao da 0.1.0 (áudio apagado depois do envio).
     d->hook = new UserHook(this);
@@ -1196,6 +1206,18 @@ void ApplicationController::quitForUpdate()
         return;
     }
     shutdown();
+}
+
+bool ApplicationController::cancelQuitForUpdate()
+{
+    if (d->shuttingDown) {
+        return false;
+    }
+    if (d->quitWhenIdle) {
+        qCInfo(SURR_APP) << "atualização adiada: o daemon fica";
+    }
+    d->quitWhenIdle = false;
+    return true;
 }
 
 void ApplicationController::shutdown()

@@ -2,6 +2,7 @@
 
 #include "EnginePaths.h"
 #include "HistoryStore.h"
+#include "UpdateManager.h"
 #include "ReleaseManifest.h"
 #include "SurrDebug.h"
 #include "surr_config.h"
@@ -107,6 +108,7 @@ struct UpdateSupervisor::Private {
     QString pendingText;
     QElapsedTimer clock;
     QTimer *quitTimer = nullptr;
+    QTimer *graceTimer = nullptr;
     QTimer *pollTimer = nullptr;
     QTimer *probationTimer = nullptr;
     QTimer *commitTimer = nullptr;
@@ -126,6 +128,7 @@ UpdateSupervisor::UpdateSupervisor(Backend *backend, QObject *parent)
         return t;
     };
     d->quitTimer = makeTimer();
+    d->graceTimer = makeTimer();
     d->pollTimer = makeTimer();
     d->probationTimer = makeTimer();
     d->commitTimer = makeTimer();
@@ -134,9 +137,19 @@ UpdateSupervisor::UpdateSupervisor(Backend *backend, QObject *parent)
         if (d->step != Private::Step::WaitingOld) {
             return;
         }
-        // O ditado não terminou a tempo: nada foi instalado, e fica para depois.
-        qCInfo(SURR_APP) << "supervisor: o daemon não saiu a tempo; cancelando";
-        d->cancelReason = QStringLiteral("O ditado em curso não terminou a tempo; tente de novo depois.");
+        // O ditado não terminou a tempo. Antes de cancelar, o daemon tem de
+        // confirmar que fica: com o pedido de saída de pé, ele sairia no fim do
+        // ditado sem ninguém para subi-lo (achado da revisão).
+        qCInfo(SURR_APP) << "supervisor: o daemon não saiu a tempo; pedindo que fique";
+        d->backend->cancelDaemonQuit();
+    });
+    connect(d->graceTimer, &QTimer::timeout, this, [this] {
+        if (d->step != Private::Step::WaitingOld) {
+            return;
+        }
+        // Disse que não fica, mas também não saiu: nada foi instalado; a marca
+        // de quem sumir depois é o daemonGone, no cancelamento.
+        d->cancelReason = QStringLiteral("O Surr não respondeu ao pedido para reiniciar.");
         d->step = Private::Step::Cancelling;
         d->backend->writeToHelper(QStringLiteral("cancel"));
     });
@@ -153,10 +166,15 @@ UpdateSupervisor::UpdateSupervisor(Backend *backend, QObject *parent)
         // A confirmação é milissegundos. Se o ajudante travou depois do
         // "commit", a versão nova já está de pé e conferida; o diário, se
         // sobrou, a unidade de boot resolve.
+        // Sem a confirmação do ajudante, "atualizado" seria uma promessa: o
+        // diário pode ter ficado em "installed", e o boot voltaria em silêncio.
         qCWarning(SURR_APP) << "supervisor: o ajudante não terminou a confirmação";
-        d->backend->notify(QStringLiteral("Surr atualizado"),
-                           QStringLiteral("Agora você está na versão %1.").arg(d->newVersion()), false);
-        finishWith(Updated);
+        d->backend->notify(QStringLiteral("Atualização sem confirmação final"),
+                           QStringLiteral("A versão %1 está rodando, mas o instalador não confirmou o fim. Se o "
+                                          "computador reiniciar antes de você atualizar de novo, ele volta para a versão %2.")
+                               .arg(d->newVersion(), d->oldVersion()),
+                           true);
+        finishWith(Broken);
     });
 }
 
@@ -239,8 +257,25 @@ void UpdateSupervisor::daemonGone()
     d->daemonGoneSeen = true;
     if (d->step == Private::Step::WaitingOld) {
         d->quitTimer->stop();
+        d->graceTimer->stop();
         proceedToInstall();
     }
+}
+
+void UpdateSupervisor::daemonQuitCancelled(bool stays)
+{
+    if (d->step != Private::Step::WaitingOld) {
+        return;
+    }
+    if (stays) {
+        // Ele confirmou que fica: nada foi instalado, e fica para depois.
+        d->cancelReason = QStringLiteral("O ditado em curso não terminou a tempo; tente de novo depois.");
+        d->step = Private::Step::Cancelling;
+        d->backend->writeToHelper(QStringLiteral("cancel"));
+        return;
+    }
+    // Já estava saindo (ou saiu): a atualização segue quando o nome sumir.
+    d->graceTimer->start(d->timing.quitCancelGraceMs);
 }
 
 void UpdateSupervisor::proceedToInstall()
@@ -487,6 +522,7 @@ void UpdateSupervisor::finishWith(int exitCode)
 {
     d->step = Private::Step::Done;
     d->quitTimer->stop();
+    d->graceTimer->stop();
     d->pollTimer->stop();
     d->probationTimer->stop();
     d->commitTimer->stop();
@@ -502,8 +538,10 @@ namespace {
 class RealBackend : public QObject, public UpdateSupervisor::Backend
 {
 public:
-    explicit RealBackend(const QString &dir)
+    RealBackend(const QString &dir, const QString &from, const QString &to)
         : m_dir(dir)
+        , m_from(from)
+        , m_to(to)
     {
     }
     void setSupervisor(UpdateSupervisor *supervisor) { m_supervisor = supervisor; }
@@ -572,6 +610,20 @@ public:
                     qCWarning(SURR_APP) << "supervisor: o daemon recusou o pedido de saída:" << name;
                 }
             }
+        });
+    }
+
+    void cancelDaemonQuit() override
+    {
+        QDBusMessage call = QDBusMessage::createMethodCall(kDaemonService, QStringLiteral("/Control"),
+                                                           QStringLiteral("br.com.cepify.Surr.Control"),
+                                                           QStringLiteral("cancelQuitForUpdate"));
+        call.setAutoStartService(false);
+        auto *pending = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(call), this);
+        connect(pending, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+            w->deleteLater();
+            const QDBusPendingReply<bool> reply = *w;
+            m_supervisor->daemonQuitCancelled(!reply.isError() && reply.value());
         });
     }
 
@@ -694,6 +746,18 @@ public:
                 return false;
             }
         }
+        // A marca de transação pendente: se tudo parar daqui em diante (o boot
+        // desfaz a instalação), o daemon que subir depois devolve o histórico e
+        // avisa. O PID diz ao daemon novo que a troca ainda está em andamento.
+        const QJsonObject marker{{QStringLiteral("from"), m_from},
+                                 {QStringLiteral("to"), m_to},
+                                 {QStringLiteral("snapshot"), to},
+                                 {QStringLiteral("supervisorPid"), QCoreApplication::applicationPid()}};
+        QFile file(UpdateManager::pendingMarkerPath());
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)
+            || file.write(QJsonDocument(marker).toJson(QJsonDocument::Compact)) < 0) {
+            return false;
+        }
         m_snapshot = true;
         return true;
     }
@@ -703,22 +767,15 @@ public:
         if (!m_snapshot) {
             return true;
         }
-        // O daemon da versão nova pode ter migrado o banco; o anterior o
-        // abriria só para leitura (HistoryStore::open). A cópia de quando o
-        // daemon anterior saiu volta inteira.
-        const QString to = HistoryStore::defaultDirectory();
-        const QString from = m_dir + QStringLiteral("/historico");
-        bool ok = true;
-        for (const QString &name : historyFiles()) {
-            QFile::remove(to + QLatin1Char('/') + name);
-            const QString saved = from + QLatin1Char('/') + name;
-            if (QFileInfo::exists(saved)) {
-                ok = QFile::copy(saved, to + QLatin1Char('/') + name) && ok;
-            }
+        // Só se a versão nova migrou o banco: a anterior o abriria só para
+        // leitura (HistoryStore::open). Sem migração, o que foi ditado na
+        // versão nova antes da volta fica (D9 do plano; achado da revisão).
+        const QString db = HistoryStore::defaultDirectory() + QLatin1Char('/') + HistoryStore::databaseFileName();
+        if (HistoryStore::schemaVersionAt(db) <= HistoryStore::kSchemaVersion) {
+            return true;
         }
-        if (!ok) {
-            qCWarning(SURR_APP) << "supervisor: o histórico não voltou inteiro; a cópia ficou em" << from;
-        }
+        const bool ok = UpdateManager::restoreHistorySnapshot(m_dir + QStringLiteral("/historico"));
+        qCInfo(SURR_APP) << "supervisor: o histórico migrado voltou à cópia de antes da troca:" << ok;
         return ok;
     }
 
@@ -750,6 +807,15 @@ public:
 
     void finish(int exitCode) override
     {
+        // A pasta da atualização (os .deb e a cópia do histórico, que tem texto
+        // ditado) e a marca saem, salvo quando a volta ficou pela metade: aí o
+        // daemon que subir depois do boot ainda precisa delas.
+        if (exitCode != UpdateSupervisor::Broken) {
+            QFile::remove(UpdateManager::pendingMarkerPath());
+            if (QFileInfo(m_dir).path() == UpdateManager::cacheRoot()) {
+                QDir(m_dir).removeRecursively();
+            }
+        }
         // A notificação vai pelo D-Bus de forma assíncrona: sair na hora a
         // descartaria (docs/learning/gotcha-dbus-assincrono-morre-na-saida.md).
         QTimer::singleShot(2000, qApp, [exitCode] { QCoreApplication::exit(exitCode); });
@@ -775,6 +841,8 @@ private:
 
     UpdateSupervisor *m_supervisor = nullptr;
     QString m_dir;
+    QString m_from;
+    QString m_to;
     QPointer<QProcess> m_helper;
     QByteArray m_buffer;
     qint64 m_daemonPid = 0;
@@ -794,7 +862,7 @@ int runUpdateSupervisor(QApplication &app, const QString &dir, const QString &fr
         qCWarning(SURR_APP) << "supervisor: pedido inválido";
         return UpdateSupervisor::NothingChanged;
     }
-    RealBackend backend(dir);
+    RealBackend backend(dir, from, to);
     UpdateSupervisor supervisor(&backend);
     backend.setSupervisor(&supervisor);
     supervisor.start(dir, from, to);

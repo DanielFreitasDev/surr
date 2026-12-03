@@ -35,6 +35,7 @@ public:
     void startHelper(const QStringList &args) override { actions << QStringLiteral("helper ") + args.join(QLatin1Char(' ')); }
     void writeToHelper(const QString &line) override { actions << QStringLiteral("write ") + line; }
     void askDaemonToQuit() override { actions << QStringLiteral("quit"); }
+    void cancelDaemonQuit() override { actions << QStringLiteral("cancel-quit"); }
     void startDaemon() override { actions << QStringLiteral("start-daemon"); }
     void stopStartedDaemon(std::function<void()> then) override
     {
@@ -101,6 +102,9 @@ private Q_SLOTS:
     void newDaemonThatDiesInProbationRollsBack();
     void busyDaemonPostponesTheUpdate();
     void daemonThatQuitsLateIsStartedAgain();
+    void daemonAlreadyLeavingLetsTheUpdateProceed();
+    void daemonThatNeitherStaysNorLeavesIsCancelled();
+    void unconfirmedCommitIsNotAnnouncedAsUpdated();
     void noHistorySnapshotNoInstall();
     void helperDeathIsRecoveredRightAway();
     void failedRollbackIsReported();
@@ -127,6 +131,7 @@ void UpdateSupervisorTest::init()
     m_supervisor = std::make_unique<UpdateSupervisor>(m_fake.get());
     UpdateSupervisor::Timing timing;
     timing.quitWaitMs = 200;
+    timing.quitCancelGraceMs = 200;
     timing.healthPollMs = 5;
     timing.healthDeadlineMs = 300;
     timing.probationMs = 30;
@@ -149,10 +154,10 @@ void UpdateSupervisorTest::answerHealth(const Health &h)
 
 void UpdateSupervisorTest::runUntilInstallSent()
 {
-    m_supervisor->start(QStringLiteral("/home/teste/.cache/surr/atualizacao/0.9.1"), QStringLiteral("0.9.0-1"),
+    m_supervisor->start(QStringLiteral("/var/tmp/surr-teste/atualizacao/0.9.1"), QStringLiteral("0.9.0-1"),
                         QStringLiteral("0.9.1-1"));
     QCOMPARE(m_fake->actions.value(1),
-             QStringLiteral("helper apply --source /home/teste/.cache/surr/atualizacao/0.9.1 --from 0.9.0-1 --to 0.9.1-1"));
+             QStringLiteral("helper apply --source /var/tmp/surr-teste/atualizacao/0.9.1 --from 0.9.0-1 --to 0.9.1-1"));
     QVERIFY(!m_fake->actions.contains(QStringLiteral("quit")));
     m_supervisor->helperLine(QStringLiteral("surr-update-helper 1"));
     m_supervisor->helperLine(QStringLiteral("stage preparing"));
@@ -307,8 +312,13 @@ void UpdateSupervisorTest::busyDaemonPostponesTheUpdate()
 {
     m_supervisor->start(QStringLiteral("/d"), QStringLiteral("0.9.0-1"), QStringLiteral("0.9.1-1"));
     m_supervisor->helperLine(QStringLiteral("ready"));
-    // O daemon não sai (ditado longo): no prazo, cancela sem instalar nada.
-    QTRY_COMPARE(m_fake->actions.last(), QStringLiteral("write cancel"));
+    // O daemon não sai (ditado longo): no prazo, pede que ele fique...
+    QTRY_COMPARE(m_fake->actions.last(), QStringLiteral("cancel-quit"));
+    QVERIFY(!m_fake->actions.contains(QStringLiteral("write cancel")));
+    // ...e só cancela depois de ele confirmar: senão ele sairia no fim do
+    // ditado sem ninguém para subi-lo.
+    m_supervisor->daemonQuitCancelled(true);
+    QCOMPARE(m_fake->actions.last(), QStringLiteral("write cancel"));
     QVERIFY(!m_fake->actions.contains(QStringLiteral("write install")));
     m_supervisor->helperLine(QStringLiteral("done cancelled"));
     m_supervisor->helperFinished(3);
@@ -321,11 +331,54 @@ void UpdateSupervisorTest::daemonThatQuitsLateIsStartedAgain()
 {
     m_supervisor->start(QStringLiteral("/d"), QStringLiteral("0.9.0-1"), QStringLiteral("0.9.1-1"));
     m_supervisor->helperLine(QStringLiteral("ready"));
-    QTRY_COMPARE(m_fake->actions.last(), QStringLiteral("write cancel"));
-    m_supervisor->daemonGone(); // saiu no mesmo instante do cancelamento
+    QTRY_COMPARE(m_fake->actions.last(), QStringLiteral("cancel-quit"));
+    m_supervisor->daemonQuitCancelled(true);
+    QCOMPARE(m_fake->actions.last(), QStringLiteral("write cancel"));
+    m_supervisor->daemonGone(); // saiu mesmo assim (a pessoa usou Sair)
     QVERIFY(!m_fake->actions.contains(QStringLiteral("write install")));
     m_supervisor->helperFinished(3);
     SURR_STEP(bringPreviousBack(UpdateSupervisor::Cancelled));
+}
+
+void UpdateSupervisorTest::daemonAlreadyLeavingLetsTheUpdateProceed()
+{
+    m_supervisor->start(QStringLiteral("/d"), QStringLiteral("0.9.0-1"), QStringLiteral("0.9.1-1"));
+    m_supervisor->helperLine(QStringLiteral("ready"));
+    QTRY_COMPARE(m_fake->actions.last(), QStringLiteral("cancel-quit"));
+    // O ditado terminou no mesmo instante e ele já estava saindo: a
+    // atualização segue, sem cancelar nem subir nada.
+    m_supervisor->daemonQuitCancelled(false);
+    m_supervisor->daemonGone();
+    QCOMPARE(m_fake->actions.mid(m_fake->actions.size() - 2),
+             (QStringList{QStringLiteral("snapshot"), QStringLiteral("write install")}));
+    QVERIFY(!m_fake->actions.contains(QStringLiteral("write cancel")));
+}
+
+void UpdateSupervisorTest::daemonThatNeitherStaysNorLeavesIsCancelled()
+{
+    m_supervisor->start(QStringLiteral("/d"), QStringLiteral("0.9.0-1"), QStringLiteral("0.9.1-1"));
+    m_supervisor->helperLine(QStringLiteral("ready"));
+    QTRY_COMPARE(m_fake->actions.last(), QStringLiteral("cancel-quit"));
+    m_supervisor->daemonQuitCancelled(false);
+    // Nem confirmou que fica, nem saiu: na tolerância, cancela sem instalar.
+    QTRY_COMPARE(m_fake->actions.last(), QStringLiteral("write cancel"));
+    QVERIFY(!m_fake->actions.contains(QStringLiteral("write install")));
+    m_supervisor->helperFinished(3);
+    QCOMPARE(m_fake->exitCode, int(UpdateSupervisor::Cancelled));
+    QVERIFY(!m_fake->actions.contains(QStringLiteral("start-daemon")));
+}
+
+void UpdateSupervisorTest::unconfirmedCommitIsNotAnnouncedAsUpdated()
+{
+    SURR_STEP(runUntilNewDaemonStarts());
+    SURR_STEP(answerHealth(good()));
+    SURR_STEP(answerHealth(good()));
+    QCOMPARE(m_fake->actions.last(), QStringLiteral("write commit"));
+    // O ajudante nunca termina a confirmação.
+    QTRY_VERIFY_WITH_TIMEOUT(m_fake->exitCode != -1, 3000);
+    QCOMPARE(m_fake->exitCode, int(UpdateSupervisor::Broken));
+    QVERIFY(!m_fake->actions.contains(QStringLiteral("notify Surr atualizado")));
+    QVERIFY(m_fake->actions.contains(QStringLiteral("notify-error Atualização sem confirmação final")));
 }
 
 void UpdateSupervisorTest::noHistorySnapshotNoInstall()

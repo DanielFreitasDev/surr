@@ -170,6 +170,33 @@ bool HistoryStore::isReadOnly() const { return d->readOnly; }
 int HistoryStore::schemaVersion() const { return d->version; }
 QString HistoryStore::lastError() const { return d->error; }
 QString HistoryStore::databasePath() const { return d->dir + QLatin1Char('/') + QLatin1String(kDbFile); }
+
+QString HistoryStore::databaseFileName() { return QLatin1String(kDbFile); }
+
+int HistoryStore::schemaVersionAt(const QString &path)
+{
+    if (!QFileInfo(path).isFile()) {
+        return -1;
+    }
+    // Conexão própria, só para leitura: abrir pelo open() criaria ou migraria.
+    static std::atomic<int> counter{0};
+    const QString name = QStringLiteral("surr-esquema-%1").arg(counter.fetch_add(1));
+    int version = -1;
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), name);
+        db.setDatabaseName(path);
+        db.setConnectOptions(QStringLiteral("QSQLITE_OPEN_READONLY"));
+        if (db.open()) {
+            QSqlQuery q(db);
+            if (q.exec(QStringLiteral("PRAGMA user_version")) && q.next()) {
+                version = q.value(0).toInt();
+            }
+        }
+        db.close();
+    }
+    QSqlDatabase::removeDatabase(name);
+    return version;
+}
 QString HistoryStore::recordingsDirectory() const { return d->dir + QStringLiteral("/recordings"); }
 
 bool HistoryStore::open(const QString &directory)

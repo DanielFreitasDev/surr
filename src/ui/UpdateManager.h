@@ -44,6 +44,20 @@ public:
     /// O estado em JSON estável, para o D-Bus.
     QString statusJson() const;
 
+    /// A marca que o supervisor grava antes de instalar e apaga no fim
+    /// (`~/.local/share/surr/atualizacao-pendente.json`): versões, a cópia do
+    /// histórico e o PID dele. Sobra se a atualização parou no meio.
+    static QString pendingMarkerPath();
+    /// A pasta dos downloads da atualização (`~/.cache/surr/atualizacao`).
+    static QString cacheRoot();
+    /// Devolve o histórico à cópia em @p snapshotDir (o banco, o WAL e o SHM).
+    static bool restoreHistorySnapshot(const QString &snapshotDir);
+    /// Na partida do daemon, antes de abrir o histórico: resolve a marca de uma
+    /// atualização que parou no meio (o boot desfez, ou o supervisor morreu).
+    /// Devolve o aviso para a pessoa, ou vazio. Com o supervisor vivo (o daemon
+    /// novo subindo no meio da troca), não mexe em nada.
+    static QString resolvePendingUpdate();
+
 Q_SIGNALS:
     void statusChanged(const QString &json);
 

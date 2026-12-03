@@ -58,6 +58,9 @@ public:
         /// Pede ao daemon que saia; o sumiço do nome volta por `daemonGone`
         /// (na hora, se ele nem estiver rodando).
         virtual void askDaemonToQuit() = 0;
+        /// Pede ao daemon que fique (o prazo venceu); resposta por
+        /// `daemonQuitCancelled`: verdadeiro se ele confirmou que fica.
+        virtual void cancelDaemonQuit() = 0;
         virtual void startDaemon() = 0;
         /// Para o daemon que `startDaemon` subiu e chama @p then quando ele saiu.
         virtual void stopStartedDaemon(std::function<void()> then) = 0;
@@ -65,7 +68,9 @@ public:
         virtual void queryHealth() = 0;
         /// `surr --version` e o autoteste do motor; resposta por `filesChecked`.
         virtual void checkInstalledFiles(const QString &expectedVersion) = 0;
+        /// Copia o histórico e grava a marca de transação pendente.
         virtual bool snapshotHistory() = 0;
+        /// Devolve a cópia, só se a versão nova migrou o banco.
         virtual bool restoreHistory() = 0;
         /// `pkexec surr-update-helper recover`; resposta por `recoverFinished`.
         virtual void runRecover() = 0;
@@ -76,6 +81,7 @@ public:
     /// Prazos; o teste encurta.
     struct Timing {
         int quitWaitMs = 5 * 60 * 1000;   ///< o ditado em curso terminar
+        int quitCancelGraceMs = 30 * 1000; ///< o daemon que já saía sumir do barramento
         int healthPollMs = 500;
         int healthDeadlineMs = 60 * 1000; ///< o daemon subir e responder
         int probationMs = 10 * 1000;      ///< de pé depois de pronto
@@ -95,6 +101,7 @@ public:
     void helperLine(const QString &line);
     void helperFinished(int exitCode);
     void daemonGone();
+    void daemonQuitCancelled(bool stays);
     void healthAnswered(const Health &health);
     void filesChecked(bool ok, const QString &problem);
     void recoverFinished(int exitCode);

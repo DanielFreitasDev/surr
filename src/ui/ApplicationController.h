@@ -102,6 +102,9 @@ public Q_SLOTS:
     /// Chamado pelo supervisor da atualização: sai assim que o ditado em
     /// curso terminar (ou já, se não houver), pelo mesmo caminho do "Sair".
     Q_SCRIPTABLE void quitForUpdate();
+    /// O supervisor desistiu de esperar: o pedido de saída cai. Falso se o
+    /// daemon já está saindo.
+    Q_SCRIPTABLE bool cancelQuitForUpdate();
 
 Q_SIGNALS:
     /// Estado do ciclo, em texto estável (`idle`, `recording`, `analyzing`,

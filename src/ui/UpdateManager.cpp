@@ -6,11 +6,14 @@
 #include "UpdateChecker.h"
 #include "UpdateDownloader.h"
 #include "UpdatePolicy.h"
+#include "HistoryStore.h"
 #include "surr_config.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDesktopServices>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -18,6 +21,10 @@
 #include <QRandomGenerator>
 #include <QStandardPaths>
 #include <QTimer>
+
+#include <csignal>
+
+#include <sys/types.h>
 
 namespace surr {
 
@@ -110,7 +117,83 @@ void UpdateManager::start()
 {
     d->started = true;
     d->automatic = d->settings->updateCheckAutomatically();
+    // Downloads de tentativas antigas (com a cópia do histórico, que tem texto
+    // ditado) saem; só não quando uma troca está em andamento (a marca existe).
+    if (!QFileInfo::exists(pendingMarkerPath())) {
+        const QDir root(cacheRoot());
+        for (const QString &entry : root.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+            QDir(root.filePath(entry)).removeRecursively();
+        }
+    }
     probe();
+}
+
+QString UpdateManager::pendingMarkerPath()
+{
+    return HistoryStore::defaultDirectory() + QStringLiteral("/atualizacao-pendente.json");
+}
+
+QString UpdateManager::cacheRoot()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/surr/atualizacao");
+}
+
+bool UpdateManager::restoreHistorySnapshot(const QString &snapshotDir)
+{
+    const QString live = HistoryStore::defaultDirectory();
+    const QString db = HistoryStore::databaseFileName();
+    bool ok = true;
+    for (const QString &name : QStringList{db, db + QStringLiteral("-wal"), db + QStringLiteral("-shm")}) {
+        QFile::remove(live + QLatin1Char('/') + name);
+        const QString saved = snapshotDir + QLatin1Char('/') + name;
+        if (QFileInfo::exists(saved)) {
+            ok = QFile::copy(saved, live + QLatin1Char('/') + name) && ok;
+        }
+    }
+    return ok;
+}
+
+QString UpdateManager::resolvePendingUpdate()
+{
+    QFile file(pendingMarkerPath());
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    const QJsonObject marker = QJsonDocument::fromJson(file.read(16 * 1024)).object();
+    file.close();
+    const qint64 supervisor = marker.value(QLatin1String("supervisorPid")).toInteger();
+    if (supervisor > 0 && ::kill(pid_t(supervisor), 0) == 0) {
+        return {}; // o supervisor ainda está cuidando desta troca
+    }
+    const QString from = ReleaseFormat::upstreamVersion(marker.value(QLatin1String("from")).toString());
+    const QString to = ReleaseFormat::upstreamVersion(marker.value(QLatin1String("to")).toString());
+    const QString snapshot = marker.value(QLatin1String("snapshot")).toString();
+    // Só se apaga o que é da atualização: a marca é do usuário e poderia
+    // apontar para qualquer lugar.
+    const QString transaction = QFileInfo(snapshot).path();
+    const bool ours = !snapshot.isEmpty() && QFileInfo(transaction).path() == cacheRoot();
+
+    QString message;
+    if (from == QLatin1String(SURR_VERSION_STRING)) {
+        // A volta aconteceu sem o supervisor terminar (a unidade de boot, ou ele
+        // morreu): se a versão nova migrou o histórico, a cópia volta, ou esta
+        // versão o abriria só para leitura.
+        const QString db = HistoryStore::defaultDirectory() + QLatin1Char('/') + HistoryStore::databaseFileName();
+        if (ours && HistoryStore::schemaVersionAt(db) > HistoryStore::kSchemaVersion) {
+            const bool restored = restoreHistorySnapshot(snapshot);
+            qCInfo(SURR_APP) << "atualização interrompida: histórico devolvido à cópia de antes da troca:" << restored;
+        }
+        message = QStringLiteral("A atualização para a versão %1 foi interrompida e desfeita. O Surr continua na versão %2.")
+                      .arg(to, from);
+    } else if (to == QLatin1String(SURR_VERSION_STRING)) {
+        message = QStringLiteral("Surr atualizado para a versão %1.").arg(to);
+    }
+    qCInfo(SURR_APP) << "marca de atualização resolvida:" << from << "→" << to << "na versão" << SURR_VERSION_STRING;
+    QFile::remove(pendingMarkerPath());
+    if (ours) {
+        QDir(transaction).removeRecursively();
+    }
+    return message;
 }
 
 void UpdateManager::probe()
@@ -278,8 +361,7 @@ void UpdateManager::install()
     d->received = 0;
     d->total = 0;
     setState(QStringLiteral("preparing"));
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
-        + QStringLiteral("/surr/atualizacao/") + d->release.manifest.version;
+    const QString dir = cacheRoot() + QLatin1Char('/') + d->release.manifest.version;
     qCInfo(SURR_APP) << "preparando a atualização para" << d->release.manifest.packageVersion;
     d->downloader->prepare(d->release, d->package, dir);
 }
