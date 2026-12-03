@@ -755,6 +755,11 @@ c_atualizacao() {
         || { echo "a unidade de boot não chama $ajudante recover"; return 1; }
     cmp -s data/chaves/atualizacoes.gpg "$PREFIXO/share/surr/chaves/atualizacoes.gpg" \
         || { echo "a chave pública instalada difere de data/chaves/atualizacoes.gpg"; return 1; }
+    # O --no-start do dh_installsystemd não recarrega o systemd: o postinst
+    # recarrega, senão a unidade de boot trocada ficava velha até o boot (0.9.1).
+    grep -Fxq '#DEBHELPER#' debian/surr.postinst 2>/dev/null \
+        && grep -Eq '^[[:space:]]*systemctl --system daemon-reload' debian/surr.postinst \
+        || { echo "o debian/surr.postinst não recarrega o systemd depois de trocar a unidade de boot"; return 1; }
 }
 
 # ---------------------------------------------------------------------------

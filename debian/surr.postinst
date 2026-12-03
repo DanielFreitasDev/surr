@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+
+#DEBHELPER#
+
+# O dh_installsystemd --no-start (debian/rules) não recarrega o systemd, e o
+# systemd do Ubuntu 26.04 não tem gatilho do dpkg para /usr/lib/systemd/system:
+# a unidade de recuperação trocada por uma versão nova ficava velha na memória
+# dele até o boot, e a atualização seguinte avisava "changed on disk" (visto
+# na instalação da 0.9.0, em 2026-12-03). Recarregar não liga nem para nada.
+if [ "$1" = "configure" ] && [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+    systemctl --system daemon-reload >/dev/null || true
+fi
+
+exit 0
