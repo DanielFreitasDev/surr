@@ -44,7 +44,7 @@ fi
 
 docker run --rm --init "${rede[@]}" \
     -e DEBIAN_FRONTEND=noninteractive -e "IMPRESSAO=$impressao" -e "PORTA=$porta" -e "VERSOES=$*" \
-    -e "PARALELO=${PARALELO:-$(( $(nproc) / 2 ))}" \
+    -e "PARALELO=${PARALELO:-$(( $(nproc) / 2 ))}" -e "DONO=$(id -u):$(id -g)" \
     -v /etc/ssl/certs/ca-certificates.crt:/surr-apt-ca.crt:ro \
     -v "$trabalho:/trabalho" -v "$saida:/saida" \
     ubuntu:26.04 bash -ec '
@@ -74,6 +74,8 @@ docker run --rm --init "${rede[@]}" \
             cp ../surr_${v}-1_amd64.deb /saida/
             cd /trabalho
         done
-        chown -R --reference=/saida /saida
+        # Tudo de volta para quem chamou: o contêiner roda como root, e a pasta
+        # de trabalho sai no fim pelo trap do lado de fora.
+        chown -R "$DONO" /trabalho /saida
     '
 ls -la "$saida"
