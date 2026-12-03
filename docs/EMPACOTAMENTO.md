@@ -119,8 +119,9 @@ A atualização pelo próprio surr só instala o que a chave do projeto assinou
 - **Riscos aceitos** (revisão de contexto limpo de 2026-12-03):
   - quem consegue criar uma tag `v*` no repositório (o mantenedor, ou um token
     dele vazado) roda o workflow daquela tag com o secret e pode levar a chave.
-    É o preço da chave no GitHub Actions; uma regra de tags que só deixe o
-    administrador criar, mover ou apagar `v*` diminui o alcance;
+    É o preço da chave no GitHub Actions. A regra de tags "Tags de versão"
+    (ruleset do repositório, desde 2026-12-03) diminui o alcance: só o papel
+    de administrador cria, move ou apaga `v*`, e uma tag publicada não muda;
   - o ajudante aceita qualquer versão assinada maior que a instalada, não só a
     mais nova: com a senha ainda lembrada pelo polkit (5 minutos), um processo
     da sessão poderia instalar uma versão intermediária;

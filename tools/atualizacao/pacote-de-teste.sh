@@ -8,7 +8,10 @@
 #   - o endereço das releases (um servidor em 127.0.0.1, ver release-de-teste.sh).
 # Pacote de teste nunca vai para a release: ele confia só na chave de teste.
 #
-# Uso: tools/atualizacao/pacote-de-teste.sh <saída> <chaveiro.gpg> <impressão digital> <porta> <versão>...
+# Uso: [PARALELO=N] tools/atualizacao/pacote-de-teste.sh <saída> <chaveiro.gpg> <impressão digital> <porta> <versão>...
+# PARALELO: tarefas de compilação em paralelo (padrão: metade dos núcleos, que a
+# compilação inteira pesa na memória). A pasta de trabalho segue o TMPDIR:
+# aponte para o disco se o /tmp for tmpfs.
 # Ex.:  tools/atualizacao/pacote-de-teste.sh /tmp/pacotes /tmp/chave/chaveiro.gpg 0123…ABCD 18780 0.8.90 0.8.91
 set -euo pipefail
 
@@ -41,6 +44,7 @@ fi
 
 docker run --rm --init "${rede[@]}" \
     -e DEBIAN_FRONTEND=noninteractive -e "IMPRESSAO=$impressao" -e "PORTA=$porta" -e "VERSOES=$*" \
+    -e "PARALELO=${PARALELO:-$(( $(nproc) / 2 ))}" \
     -v /etc/ssl/certs/ca-certificates.crt:/surr-apt-ca.crt:ro \
     -v "$trabalho:/trabalho" -v "$saida:/saida" \
     ubuntu:26.04 bash -ec '
@@ -66,7 +70,7 @@ docker run --rm --init "${rede[@]}" \
                 printf " -- Teste <teste@example.invalid>  %s\n\n" "$(date -R)"
                 cat debian/changelog
             } > /trabalho/changelog && mv /trabalho/changelog debian/changelog
-            DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -b -us -uc >/trabalho/build-$v.log 2>&1 || { tail -40 /trabalho/build-$v.log; exit 1; }
+            DEB_BUILD_OPTIONS="nocheck parallel=$PARALELO" dpkg-buildpackage -b -us -uc >/trabalho/build-$v.log 2>&1 || { tail -40 /trabalho/build-$v.log; exit 1; }
             cp ../surr_${v}-1_amd64.deb /saida/
             cd /trabalho
         done
