@@ -1,3 +1,23 @@
+surr (0.8.0-1) resolute; urgency=medium
+
+  * Transcrição na nuvem com o provedor à escolha: a página Transcrição
+    tem duas modalidades, Local e Nuvem. A Nuvem oferece Groq, OpenAI,
+    OpenRouter, Mistral, xAI, Together, DeepInfra, Deepgram, ElevenLabs,
+    o servidor Whisper próprio e qualquer servidor compatível com a
+    OpenAI, inclusive um rodando neste computador.
+  * Uma chave por provedor: a chave salva no Pós-processamento vale na
+    Transcrição, e vice-versa, só no endereço oficial do provedor;
+    salvar outra numa tela separa as duas.
+  * Modelo à escolha, da lista do próprio provedor ou digitado; modelo
+    com desligamento anunciado mostra aviso.
+  * A chave só viaja cifrada: https, ou http para o próprio computador.
+    Um servidor próprio na rede local em http com chave para de receber a
+    chave até passar para https (antes, ela ia aberta pela rede).
+  * A transcrição de arquivos e a retranscrição do Histórico passam a
+    usar o modelo e o Vocabulário escolhidos na página Transcrição.
+
+ -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Thu, 03 Dec 2026 10:42:14 -0300
+
 surr (0.7.0-1) resolute; urgency=medium
 
   * A cápsula segue o tema do Plasma: clara no tema claro, escura no

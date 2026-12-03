@@ -65,5 +65,5 @@ qual commit gerou o arquivo.
 
 ```bash
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify surr_0.7.0-1_amd64.deb --repo DanielFreitasDev/surr
+gh attestation verify surr_0.8.0-1_amd64.deb --repo DanielFreitasDev/surr
 ```
