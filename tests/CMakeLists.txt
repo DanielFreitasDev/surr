@@ -12,6 +12,11 @@ ecm_add_test(ProviderTest.cpp
     TEST_NAME provider
     LINK_LIBRARIES surr_core Qt6::Test)
 
+# 0.8: o catálogo da nuvem e o pedido de cada provedor, contra um servidor falso.
+ecm_add_test(CloudProviderTest.cpp
+    TEST_NAME cloudprovider
+    LINK_LIBRARIES surr_core Qt6::Test)
+
 ecm_add_test(PortalPathsTest.cpp
     TEST_NAME portalpaths
     LINK_LIBRARIES surr_core Qt6::Test)
