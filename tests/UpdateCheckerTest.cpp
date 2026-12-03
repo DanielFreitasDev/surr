@@ -1,4 +1,5 @@
 #include "MockHttp.h"
+#include "SignedReleases.h"
 #include "ReleaseManifest.h"
 #include "UpdateChecker.h"
 #include "UpdateDownloader.h"
@@ -20,40 +21,6 @@
 
 using namespace surr;
 
-namespace {
-
-int run(const QString &program, const QStringList &args, QByteArray *out = nullptr,
-        const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment())
-{
-    QProcess p;
-    p.setProcessEnvironment(env);
-    p.start(program, args);
-    if (!p.waitForFinished(60'000)) {
-        p.kill();
-        return -1;
-    }
-    if (out) {
-        *out = p.readAllStandardOutput();
-    }
-    return p.exitStatus() == QProcess::NormalExit ? p.exitCode() : -1;
-}
-
-QByteArray readFile(const QString &path)
-{
-    QFile f(path);
-    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-}
-
-/// Uma release publicada no servidor falso: manifesto, assinatura e .deb.
-struct Release {
-    QString version;        ///< do aplicativo
-    QString packageVersion; ///< Debian
-    QByteArray manifest;
-    QByteArray signature;
-    QByteArray deb;
-};
-
-} // namespace
 
 /**
  * A verificação de versão nova e a preparação da pasta para o ajudante. A
@@ -99,11 +66,7 @@ private:
     Release makeRelease(const QString &packageVersion);
     QByteArray sign(const QByteArray &data, const QString &fingerprint);
 
-    QTemporaryDir m_keys;
-    QProcessEnvironment m_env;
-    QString m_keyring;
-    QString m_trusted;
-    QString m_other;
+    SignedReleases m_signed;
     Release m_old;
     Release m_new;
     std::unique_ptr<MockHttp> m_http;
@@ -112,69 +75,22 @@ private:
 
 QByteArray UpdateCheckerTest::sign(const QByteArray &data, const QString &fingerprint)
 {
-    const QString in = m_keys.filePath(QStringLiteral("assinar.json"));
-    {
-        QFile f(in);
-        if (!f.open(QIODevice::WriteOnly)) {
-            return {};
-        }
-        f.write(data);
-    }
-    QFile::remove(in + QStringLiteral(".sig"));
-    run(QStringLiteral("gpg"),
-        {QStringLiteral("--batch"), QStringLiteral("--yes"), QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"),
-         QStringLiteral("--passphrase"), QString(), QStringLiteral("--local-user"), fingerprint, QStringLiteral("--output"),
-         in + QStringLiteral(".sig"), QStringLiteral("--detach-sign"), in},
-        nullptr, m_env);
-    return readFile(in + QStringLiteral(".sig"));
+    return m_signed.sign(data, fingerprint);
 }
 
 Release UpdateCheckerTest::makeRelease(const QString &packageVersion)
 {
-    Release r;
-    r.packageVersion = packageVersion;
-    r.version = ReleaseFormat::upstreamVersion(packageVersion);
-    const QString root = m_keys.filePath(QStringLiteral("raiz-") + packageVersion);
-    QDir().mkpath(root + QStringLiteral("/DEBIAN"));
-    QFile control(root + QStringLiteral("/DEBIAN/control"));
-    if (!control.open(QIODevice::WriteOnly)) {
-        return r;
-    }
-    control.write(QStringLiteral("Package: surr\nVersion: %1\nArchitecture: amd64\nMaintainer: Teste <teste@example.invalid>\n"
-                                 "Description: pacote de teste\n")
-                      .arg(packageVersion)
-                      .toUtf8());
-    control.close();
-    const QString deb = m_keys.filePath(QStringLiteral("surr_%1_amd64.deb").arg(packageVersion));
-    run(QStringLiteral("dpkg-deb"), {QStringLiteral("--root-owner-group"), QStringLiteral("--build"), root, deb});
-    r.deb = readFile(deb);
-    run(QStringLiteral("bash"), {QStringLiteral(SURR_SOURCE_DIR "/tools/atualizacao/manifesto.sh"), deb}, &r.manifest);
-    r.signature = sign(r.manifest, m_trusted);
-    return r;
+    return m_signed.make(packageVersion);
 }
 
 void UpdateCheckerTest::publish(const Release &r, bool asLatest)
 {
-    const QByteArray base = "/releases/download/v" + r.version.toUtf8() + '/';
-    m_http->routes[base + "surr-atualizacao.json"] = {{200, r.manifest}};
-    m_http->routes[base + "surr-atualizacao.json.sig"] = {{200, r.signature}};
-    m_http->routes[base + "surr_" + r.packageVersion.toUtf8() + "_amd64.deb"] = {{200, r.deb}};
-    if (asLatest) {
-        m_http->routes["/releases/latest/download/surr-atualizacao.json"] = {{200, r.manifest}};
-    }
+    SignedReleases::publish(*m_http, r, asLatest);
 }
 
 UpdateSource UpdateCheckerTest::source() const
 {
-    UpdateSource s;
-    s.releasesUrl = QUrl(m_http->base(QStringLiteral("/releases")));
-    s.allowedHosts = {QStringLiteral("127.0.0.1")};
-    s.keyring = m_keyring;
-    s.trustedFingerprints = {m_trusted};
-    s.gpgv = QStandardPaths::findExecutable(QStringLiteral("gpgv"));
-    s.allowLoopbackHttp = true;
-    s.timeoutMs = 5'000;
-    return s;
+    return m_signed.source(*m_http);
 }
 
 std::optional<UpdateCheck> UpdateCheckerTest::runCheck(UpdateChecker &checker, const QString &installed, int timeoutMs)
@@ -194,39 +110,10 @@ std::optional<UpdateCheck> UpdateCheckerTest::runCheck(UpdateChecker &checker, c
 
 void UpdateCheckerTest::initTestCase()
 {
-    for (const char *tool : {"gpg", "gpgv", "dpkg-deb"}) {
-        if (QStandardPaths::findExecutable(QString::fromLatin1(tool)).isEmpty()) {
-            QSKIP("sem gpg, gpgv ou dpkg-deb nesta máquina");
-        }
+    if (const QString missing = SignedReleases::missingTools(); !missing.isEmpty()) {
+        QSKIP(qPrintable(QStringLiteral("sem %1 nesta máquina").arg(missing)));
     }
-    QVERIFY(m_keys.isValid());
-    QFile::setPermissions(m_keys.path(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-    m_env = QProcessEnvironment::systemEnvironment();
-    m_env.insert(QStringLiteral("GNUPGHOME"), m_keys.path());
-    auto generate = [this](const QString &uid) {
-        run(QStringLiteral("gpg"),
-            {QStringLiteral("--batch"), QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"),
-             QStringLiteral("--passphrase"), QString(), QStringLiteral("--quick-gen-key"), uid, QStringLiteral("ed25519"),
-             QStringLiteral("sign"), QStringLiteral("never")},
-            nullptr, m_env);
-        QByteArray listing;
-        run(QStringLiteral("gpg"), {QStringLiteral("--batch"), QStringLiteral("--with-colons"), QStringLiteral("--list-keys"), uid},
-            &listing, m_env);
-        for (const QByteArray &line : listing.split('\n')) {
-            if (line.startsWith("fpr:")) {
-                return QString::fromLatin1(line.split(':').value(9));
-            }
-        }
-        return QString();
-    };
-    m_trusted = generate(QStringLiteral("Chave do surr (teste) <surr@example.invalid>"));
-    m_other = generate(QStringLiteral("Outra chave (teste) <outra@example.invalid>"));
-    QVERIFY(!m_trusted.isEmpty() && !m_other.isEmpty());
-    m_keyring = m_keys.filePath(QStringLiteral("chaveiro.gpg"));
-    QCOMPARE(run(QStringLiteral("gpg"),
-                 {QStringLiteral("--batch"), QStringLiteral("--output"), m_keyring, QStringLiteral("--export"), m_trusted, m_other},
-                 nullptr, m_env),
-             0);
+    QVERIFY(m_signed.setUp());
     m_old = makeRelease(QStringLiteral("0.9.0-1"));
     m_new = makeRelease(QStringLiteral("0.9.1-1"));
     QVERIFY(!m_old.manifest.isEmpty() && !m_new.signature.isEmpty() && !m_new.deb.isEmpty());
@@ -234,7 +121,7 @@ void UpdateCheckerTest::initTestCase()
 
 void UpdateCheckerTest::cleanupTestCase()
 {
-    run(QStringLiteral("gpgconf"), {QStringLiteral("--kill"), QStringLiteral("gpg-agent")}, nullptr, m_env);
+    m_signed.tearDown();
 }
 
 void UpdateCheckerTest::init()
@@ -301,7 +188,7 @@ void UpdateCheckerTest::refusesWhatTheKeyDidNotSign()
         tampered.replace("\"bytes\": ", "\"bytes\":  ");
         m_http->routes["/releases/latest/download/surr-atualizacao.json"] = {{200, tampered}};
     } else if (problem == QLatin1String("outra-chave")) {
-        m_http->routes["/releases/download/v0.9.1/surr-atualizacao.json.sig"] = {{200, sign(m_new.manifest, m_other)}};
+        m_http->routes["/releases/download/v0.9.1/surr-atualizacao.json.sig"] = {{200, sign(m_new.manifest, m_signed.other)}};
     } else if (problem == QLatin1String("fora-da-lista")) {
         s.trustedFingerprints = {QStringLiteral("1111111111111111111111111111111111111111")};
     } else {
