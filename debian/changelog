@@ -1,3 +1,12 @@
+surr (0.9.1-1) resolute; urgency=medium
+
+  * O pacote recarrega o systemd depois de trocar a unidade que desfaz no
+    boot uma atualização interrompida: sem isso, a atualização seguinte
+    avisava "changed on disk; run systemctl daemon-reload". A recuperação
+    não era afetada.
+
+ -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Thu, 03 Dec 2026 18:53:47 -0300
+
 surr (0.9.0-1) resolute; urgency=medium
 
   * Atualização pelo próprio Surr: procura versões novas a cada hora nas
