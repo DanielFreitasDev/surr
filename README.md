@@ -487,7 +487,9 @@ conexão; o botão **Procurar agora** continua funcionando quando você quiser.
 
 **Ao atualizar**, o Surr:
 
-1. baixa a versão nova e também a que está instalada (é ela que garante a volta);
+1. procura de novo qual é a mais nova naquele instante (se saiu outra depois
+   do aviso, é ela que vem) e baixa a versão nova e também a que está
+   instalada (é ela que garante a volta);
 2. confere a assinatura de cada uma com a chave do projeto, que vem no pacote:
    nada sem a assinatura certa é instalado;
 3. pede a senha de administrador, no diálogo do sistema;
@@ -497,7 +499,8 @@ conexão; o botão **Procurar agora** continua funcionando quando você quiser.
 
 Se qualquer passo falhar, inclusive a versão nova não subir, o Surr **volta
 sozinho para a versão anterior**, que já estava baixada e conferida, e diz o
-motivo. Se o computador desligar no meio, o próximo boot termina a volta antes
+motivo. Se você cancelar a senha, nada muda, e o **Atualizar** continua à
+disposição. Se o computador desligar no meio, o próximo boot termina a volta antes
 do login. Suas configurações, chaves, modelos e histórico ficam na sua conta e
 não são tocados (o histórico volta à cópia feita antes da troca, caso a versão
 nova tenha mudado o formato dele).

@@ -209,8 +209,12 @@ a chave do projeto não assinou.
   APT. O daemon confere para não avisar à toa; o ajudante confere de novo, do
   lado do root, e é essa conferência que vale.
 - **Três processos, um papel cada.** O **daemon** verifica (a cada hora),
-  avisa e, quando a pessoa pede, baixa o `.deb` novo e o da versão instalada
-  (a volta) pelo `ModelDownloader`. O **supervisor** (`surr --update-apply`)
+  avisa e, quando a pessoa pede, procura de novo (o Atualizar instala a mais
+  nova publicada naquele instante) e baixa o `.deb` novo e o da versão
+  instalada (a volta) pelo `ModelDownloader`. Depois de entregar ao
+  supervisor, acompanha o PID dele: se o supervisor terminar e o daemon
+  continuar de pé (senha cancelada, recusa, adiamento), a versão volta a ser
+  oferecida. O **supervisor** (`surr --update-apply`)
   nasce do binário atual antes de qualquer instalação; ele conduz a troca, e
   continua capaz de voltar mesmo que a versão nova nem suba. O **ajudante**
   (`surr-update-helper`, pelo `pkexec`, ação `br.com.cepify.surr.atualizar`
@@ -224,7 +228,8 @@ a chave do projeto não assinou.
   (`quitForUpdate`). O supervisor confere o `surr --version`, o autoteste do
   motor e o `health()` do daemon novo (pronto, a versão certa, o atalho sem
   falha), e de novo depois de 10 s; só então manda `commit` e avisa
-  "atualizado".
+  "atualizado". Se o processo que ele subiu sair sem responder, a volta
+  começa na hora, sem esperar o prazo de 60 s.
 - **O padrão é voltar.** `rollback`, fim do stdin (o supervisor caiu), prazo
   ou qualquer falha da instalação levam o ajudante a reinstalar o `.deb`
   anterior, conferido do mesmo jeito, com `--allow-downgrades`. O supervisor
