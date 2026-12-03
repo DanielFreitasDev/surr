@@ -8,6 +8,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
+#include <QSignalSpy>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -46,6 +48,7 @@ private Q_SLOTS:
     void installPicksTheNewestAtTheClick();
     void installStopsWhenTheVersionIsGone();
     void installKeepsTheCheckedVersionWhenTheCheckFails();
+    void aSupervisorThatEndsWithoutUpdatingOffersTheVersionAgain();
 
 private:
     QJsonObject status() const { return QJsonDocument::fromJson(m_manager->statusJson().toUtf8()).object(); }
@@ -95,7 +98,10 @@ void UpdateManagerTest::init()
     m_settings = std::make_unique<Settings>();
     m_tray = std::make_unique<TrayIcon>(nullptr, false);
     m_manager = std::make_unique<UpdateManager>(m_settings.get(), m_tray.get(), &m_nam);
-    m_manager->startForTest(m_signed.source(*m_http), QStringLiteral("0.9.0-1"));
+    // O "supervisor" do teste é o true: sai na hora, como um supervisor cuja
+    // senha foi cancelada. O binário do teste nunca é chamado.
+    m_manager->startForTest(m_signed.source(*m_http), QStringLiteral("0.9.0-1"),
+                            QStandardPaths::findExecutable(QStringLiteral("true")));
 }
 
 void UpdateManagerTest::cleanup()
@@ -163,6 +169,30 @@ void UpdateManagerTest::installKeepsTheCheckedVersionWhenTheCheckFails()
     QCOMPARE(status().value(QLatin1String("available")).toString(), QStringLiteral("0.9.1"));
     // A preparação seguiu com ela: buscou a release da volta.
     QVERIFY(requested("/releases/download/v0.9.0/surr-atualizacao.json"));
+}
+
+void UpdateManagerTest::aSupervisorThatEndsWithoutUpdatingOffersTheVersionAgain()
+{
+    // Senha cancelada, ajudante recusou, atualização adiada: o supervisor sai
+    // e este daemon fica. A versão volta a ser oferecida, e o Atualizar e o
+    // "Procurar agora" voltam a valer (até a prova humana da 0.9, o estado
+    // ficava em "installing" até o próximo login).
+    m_manager->checkNow();
+    QVERIFY(waitForState(QStringLiteral("available")));
+    QStringList states;
+    connect(m_manager.get(), &UpdateManager::statusChanged, this, [&states](const QString &json) {
+        states << QJsonDocument::fromJson(json.toUtf8()).object().value(QLatin1String("state")).toString();
+    });
+    m_manager->install();
+    QVERIFY2(QTest::qWaitFor([&states] { return states.contains(QStringLiteral("installing"))
+                                                && states.last() == QStringLiteral("available"); },
+                             20'000),
+             qPrintable(states.join(QLatin1Char(' '))));
+    QCOMPARE(status().value(QLatin1String("available")).toString(), QStringLiteral("0.9.1"));
+    // E o "Procurar agora" volta a perguntar.
+    m_http->requests.clear();
+    m_manager->checkNow();
+    QVERIFY(QTest::qWaitFor([this] { return requested("/releases/latest/download/surr-atualizacao.json"); }, 10'000));
 }
 
 QTEST_MAIN(UpdateManagerTest)

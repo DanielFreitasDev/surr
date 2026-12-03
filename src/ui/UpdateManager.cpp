@@ -22,6 +22,7 @@
 #include <QStandardPaths>
 #include <QTimer>
 
+#include <cerrno>
 #include <csignal>
 
 #include <sys/types.h>
@@ -33,6 +34,8 @@ namespace {
 constexpr int kAfterEnableMs = 10'000;
 /// Progresso do download no D-Bus: no máximo um aviso a cada 250 ms.
 constexpr qint64 kProgressEveryMs = 250;
+// De quanto em quanto o daemon olha se o supervisor ainda está vivo.
+constexpr int kSupervisorWatchMs = 1000;
 } // namespace
 
 struct UpdateManager::Private {
@@ -61,6 +64,11 @@ struct UpdateManager::Private {
     qint64 received = 0;
     qint64 total = 0;
     qint64 lastProgressMs = 0;
+
+    // O supervisor que este daemon subiu (0: nenhum) e quem o vigia.
+    qint64 supervisorPid = 0;
+    QTimer *supervisorWatch = nullptr;
+    QString supervisorProgram; ///< vazio: este mesmo binário (o teste troca)
 };
 
 UpdateManager::UpdateManager(Settings *settings, TrayIcon *tray, QNetworkAccessManager *nam, QObject *parent)
@@ -92,13 +100,35 @@ UpdateManager::UpdateManager(Settings *settings, TrayIcon *tray, QNetworkAccessM
         d->tray->notify(QStringLiteral("Surr"), message + QStringLiteral(" O Surr continua na versão atual."), true);
         scheduleNext();
     });
+    d->supervisorWatch = new QTimer(this);
+    d->supervisorWatch->setInterval(kSupervisorWatchMs);
+    connect(d->supervisorWatch, &QTimer::timeout, this, [this] {
+        if (d->supervisorPid > 0 && !(::kill(pid_t(d->supervisorPid), 0) != 0 && errno == ESRCH)) {
+            return; // ainda conduzindo
+        }
+        // O supervisor terminou e este daemon continua de pé: a troca não
+        // aconteceu (senha cancelada, ajudante recusou, atualização adiada), e
+        // o aviso disso é dele. A versão volta a ser oferecida e o horário
+        // recomeça. Sem isso, o estado ficava em "installing" até o próximo
+        // login, com o Atualizar e o "Procurar agora" mudos (achado na prova
+        // humana da 0.9, 2026-12-03).
+        d->supervisorWatch->stop();
+        d->supervisorPid = 0;
+        qCInfo(SURR_APP) << "o supervisor terminou e a versão não mudou; a atualização volta a ser oferecida";
+        setState(d->available.isEmpty() ? QStringLiteral("idle") : QStringLiteral("available"));
+        scheduleNext();
+    });
+
     connect(d->downloader, &UpdateDownloader::prepared, this, [this](const QString &dir) {
         // O supervisor nasce do binário que está no disco agora, o desta
         // versão: é ele que conduz a troca e a volta, mesmo que a versão nova
         // não suba. Daqui em diante este daemon só sai, quando ele pedir.
         const QStringList args{QStringLiteral("--update-apply"), dir, QStringLiteral("--from"), d->package,
                                QStringLiteral("--to"), d->release.manifest.packageVersion};
-        if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), args)) {
+        const QString program =
+            d->supervisorProgram.isEmpty() ? QCoreApplication::applicationFilePath() : d->supervisorProgram;
+        qint64 pid = 0;
+        if (!QProcess::startDetached(program, args, QString(), &pid)) {
             d->code = QStringLiteral("supervisor");
             d->message = QStringLiteral("Não foi possível iniciar a instalação.");
             setState(QStringLiteral("failed"));
@@ -107,6 +137,8 @@ UpdateManager::UpdateManager(Settings *settings, TrayIcon *tray, QNetworkAccessM
         }
         qCInfo(SURR_APP) << "atualização entregue ao supervisor:" << d->package << "→"
                          << d->release.manifest.packageVersion;
+        d->supervisorPid = pid;
+        d->supervisorWatch->start();
         setState(QStringLiteral("installing"));
     });
 }
@@ -247,8 +279,9 @@ void UpdateManager::probe()
                                                 QStringLiteral("surr")});
 }
 
-void UpdateManager::startForTest(const UpdateSource &source, const QString &package)
+void UpdateManager::startForTest(const UpdateSource &source, const QString &package, const QString &supervisor)
 {
+    d->supervisorProgram = supervisor;
     d->checker->setSource(source);
     d->downloader->setSource(source);
     d->started = true;
