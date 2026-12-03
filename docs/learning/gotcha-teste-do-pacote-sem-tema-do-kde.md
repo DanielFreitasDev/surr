@@ -32,6 +32,9 @@ compilado aqui montado por cima.
 3. Rode `docker run --init --rm -v <bin>:/saida:ro <imagem>` com
    `QT_QUICK_BACKEND=software` e `/saida/surr-snapshot /tmp/j --exemplos`.
 
+Sem saída direta para a internet, o contêiner precisa do proxy da máquina
+(`gotcha-docker-so-sai-pelo-proxy.md`).
+
 Para travamento, o `gdb -p <pid> -batch -ex "thread 1" -ex bt` dentro do
 contêiner (com `--cap-add=SYS_PTRACE`) mostra onde a thread principal está.
 
