@@ -54,6 +54,12 @@ ecm_add_test(UpdateCheckerTest.cpp
     LINK_LIBRARIES surr_core Qt6::Test)
 target_compile_definitions(updatechecker PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
+# 0.9: o supervisor da atualização (ordem das coisas, confirmar ou voltar),
+# com o backend falso: sem pkexec, D-Bus ou processo nenhum.
+ecm_add_test(UpdateSupervisorTest.cpp
+    TEST_NAME updatesupervisor
+    LINK_LIBRARIES surr_ui Qt6::Test)
+
 ecm_add_test(TextReplacerTest.cpp
     TEST_NAME textreplacer
     LINK_LIBRARIES surr_core Qt6::Test)

@@ -182,6 +182,7 @@ qt_add_library(surr_ui STATIC
     ui/WindowShadow.cpp
     ui/ApplicationController.cpp
     ui/UpdateManager.cpp
+    ui/UpdateSupervisor.cpp
 
     ui/OverlayController.h
     ui/TrayIcon.h
@@ -189,6 +190,7 @@ qt_add_library(surr_ui STATIC
     ui/WindowShadow.h
     ui/ApplicationController.h
     ui/UpdateManager.h
+    ui/UpdateSupervisor.h
 )
 
 qt_add_qml_module(surr_ui

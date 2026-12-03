@@ -7,6 +7,7 @@
 #include "AudioRecorder.h"
 #include "OverlayController.h"
 #include "SettingsWindow.h"
+#include "UpdateSupervisor.h"
 #include "SurrDebug.h"
 #include "TranscriptionProfiles.h"
 #include "ModelCatalog.h"
@@ -246,12 +247,16 @@ int main(int argc, char **argv)
     bool previewMode = false;
     bool historyMode = false;
     bool helpOrVersion = false;
+    // 0.9: o supervisor da atualização, que o daemon inicia do próprio binário.
+    bool updateMode = false;
     QString controlCommand;
     for (int i = 1; i < argc; ++i) {
         if (qstrcmp(argv[i], "--settings") == 0) {
             settingsMode = true;
         } else if (qstrcmp(argv[i], "--preview") == 0) {
             previewMode = true;
+        } else if (qstrcmp(argv[i], "--update-apply") == 0) {
+            updateMode = true;
         } else if (qstrcmp(argv[i], "--history") == 0) {
             historyMode = true;
             settingsMode = true; // a mesma janela, aberta noutra página
@@ -314,7 +319,9 @@ int main(int argc, char **argv)
     //
     // Fica fora do #ifdef de propósito: a variável pode chegar pelo ambiente
     // mesmo num build sem LayerShellQt.
-    if (settingsMode) {
+    // O supervisor da atualização também: não tem janela, e o daemon que ele
+    // sobe liga o layer-shell sozinho.
+    if (settingsMode || updateMode) {
         qunsetenv("QT_WAYLAND_SHELL_INTEGRATION");
     }
 
@@ -323,7 +330,7 @@ int main(int argc, char **argv)
     surr::AudioRecorder::selectAudioBackend();
 
 #ifdef SURR_HAS_LAYERSHELL
-    if (!settingsMode) {
+    if (!settingsMode && !updateMode) {
         // Vale para o processo inteiro: toda janela vira superfície de
         // layer-shell. Por isso o daemon tem só a cápsula, e as
         // Configurações rodam noutro processo.
@@ -386,7 +393,21 @@ int main(int argc, char **argv)
     parser.addOption(previewOption);
     CliOptions cli;
     cli.addTo(parser);
+    // 0.9: internas, do daemon para o supervisor; fora do --help.
+    QCommandLineOption updateApply(QStringLiteral("update-apply"), QString(), QStringLiteral("pasta"));
+    QCommandLineOption updateFrom(QStringLiteral("from"), QString(), QStringLiteral("versão"));
+    QCommandLineOption updateTo(QStringLiteral("to"), QString(), QStringLiteral("versão"));
+    for (QCommandLineOption *o : {&updateApply, &updateFrom, &updateTo}) {
+        o->setFlags(QCommandLineOption::HiddenFromHelp);
+        parser.addOption(*o);
+    }
     parser.process(app);
+
+    if (updateMode) {
+        // Antes da instância única: o supervisor não é o daemon e não disputa o
+        // nome dele no barramento (é ele quem pede que o daemon saia).
+        return surr::runUpdateSupervisor(app, parser.value(updateApply), parser.value(updateFrom), parser.value(updateTo));
+    }
 
     surr::registerPortalTypes();
 
