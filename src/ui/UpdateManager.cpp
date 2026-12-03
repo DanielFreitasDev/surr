@@ -247,6 +247,17 @@ void UpdateManager::probe()
                                                 QStringLiteral("surr")});
 }
 
+void UpdateManager::startForTest(const UpdateSource &source, const QString &package)
+{
+    d->checker->setSource(source);
+    d->downloader->setSource(source);
+    d->started = true;
+    d->automatic = false;
+    d->probed = true;
+    d->packaged = true;
+    d->package = package;
+}
+
 QString UpdateManager::installedVersion() const
 {
     // Pacote: a versão Debian (a revisão conta). Compilado: a do aplicativo.
@@ -356,14 +367,54 @@ void UpdateManager::install()
         return;
     }
     d->timer->stop();
+    // Uma verificação de fundo em andamento perde a vez: o check abaixo a
+    // substitui, e a resposta dela nunca chega. Sem soltar a marca, o runCheck
+    // acharia que ainda há uma em andamento e o horário pararia de vez.
+    d->checking = false;
     d->code.clear();
     d->message.clear();
     d->received = 0;
     d->total = 0;
     setState(QStringLiteral("preparing"));
-    const QString dir = cacheRoot() + QLatin1Char('/') + d->release.manifest.version;
-    qCInfo(SURR_APP) << "preparando a atualização para" << d->release.manifest.packageVersion;
-    d->downloader->prepare(d->release, d->package, dir);
+    // Procura de novo antes de baixar: entre a última verificação (de hora em
+    // hora) e o clique pode ter saído uma versão mais nova, e o Atualizar
+    // instala sempre a mais nova publicada naquele instante (escolha do
+    // Daniel na prova humana da 0.9, 2026-12-03).
+    d->checker->check(installedVersion(), [this](const UpdateCheck &r) {
+        d->checkedAt = QDateTime::currentDateTimeUtc();
+        switch (r.outcome) {
+        case UpdateCheck::Outcome::Available:
+            if (r.latestVersion != d->available) {
+                qCInfo(SURR_APP) << "na hora do clique, a mais nova é" << r.latestVersion << "(era" << d->available
+                                 << ")";
+            }
+            d->available = r.latestVersion;
+            d->release = r.release;
+            d->tray->setUpdateAvailable(d->available);
+            break;
+        case UpdateCheck::Outcome::UpToDate:
+            // A versão avisada saiu do ar: nada a instalar.
+            qCInfo(SURR_APP) << "na hora do clique, nenhuma versão mais nova publicada";
+            d->tray->notify(QStringLiteral("Surr"),
+                            QStringLiteral("A versão %1 não está mais publicada. O Surr continua na versão atual.")
+                                .arg(d->available));
+            d->available.clear();
+            d->release = {};
+            d->tray->setUpdateAvailable(QString());
+            setState(QStringLiteral("up-to-date"));
+            scheduleNext();
+            return;
+        case UpdateCheck::Outcome::Failed:
+            // Sem a confirmação de agora, vale a versão já conferida (assinada,
+            // com SHA-256 fixo no manifesto); se a rede caiu, o download diz.
+            qCInfo(SURR_APP) << "na hora do clique, a verificação falhou:" << r.code << "; segue com a"
+                             << d->available;
+            break;
+        }
+        const QString dir = cacheRoot() + QLatin1Char('/') + d->release.manifest.version;
+        qCInfo(SURR_APP) << "preparando a atualização para" << d->release.manifest.packageVersion;
+        d->downloader->prepare(d->release, d->package, dir);
+    });
 }
 
 void UpdateManager::skip()

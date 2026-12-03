@@ -7,6 +7,8 @@ class QNetworkAccessManager;
 
 namespace surr {
 
+struct UpdateSource;
+
 class Settings;
 class TrayIcon;
 
@@ -43,6 +45,10 @@ public:
     void openNotes();
     /// O estado em JSON estável, para o D-Bus.
     QString statusJson() const;
+    /// Para os testes: as releases vêm de @p source e o surr instalado é o
+    /// pacote @p package, sem a descoberta (o binário do teste nunca é o do
+    /// pacote) e sem nada agendado nem avisado: o teste conduz.
+    void startForTest(const UpdateSource &source, const QString &package);
 
     /// A marca que o supervisor grava antes de instalar e apaga no fim
     /// (`~/.local/share/surr/atualizacao-pendente.json`): versões, a cópia do
