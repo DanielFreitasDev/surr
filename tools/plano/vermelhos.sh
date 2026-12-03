@@ -146,6 +146,9 @@ qualquer atualizacao && prova atualizacao-endereco c_atualizacao "endereço das 
 qualquer atualizacao && prova atualizacao-polkit c_atualizacao "polkit liberando o ajudante sem senha" \
     'sed -i "s|<allow_active>auth_admin_keep</allow_active>|<allow_active>yes</allow_active>|" data/br.com.cepify.surr.atualizar.policy.in && compilar' \
     'git checkout -- data/br.com.cepify.surr.atualizar.policy.in && compilar'
+qualquer atualizacao && prova atualizacao-postinst c_atualizacao "postinst sem o daemon-reload" \
+    'sed -i "/systemctl --system daemon-reload/d" debian/surr.postinst' \
+    'git checkout -- debian/surr.postinst'
 
 echo
 echo "| Check | Defeito plantado | rc no real | rc com o defeito | rc desfeito | sabe ficar vermelho |"
