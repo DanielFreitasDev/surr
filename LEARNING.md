@@ -21,6 +21,7 @@ Como registrar e manter: seção "Aprendizado" do `AGENTS.md`.
 - [O brilho que segue o mouse aparecia cortado num quadrado](docs/learning/bug-brilho-cortado-em-quadrado.md) — `clip` ou forma que acaba antes do gradiente zerar deixa borda reta; desenhe com a forma exata. O do cabeçalho mora na janela, fora do recorte da página.
 - [A janela não seguia a troca de tema do Plasma](docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md) — o nome do app mudava depois do `QApplication`; o Kirigami lia cores que ninguém relia. Nome definitivo antes dele.
 - [Um valor calculado no getter nunca vai para o disco pelo rascunho](docs/learning/bug-provedor-da-nuvem-sumia-depois-do-local.md) — `cloudProvider` saía do `provider`; passar pelo Local e aplicar não gravava nada, e a Nuvem voltava na Groq. Grave no setter da origem.
+- [Nenhuma notificação do surr aparecia, da 0.1 à 0.8](docs/learning/bug-notificacoes-nunca-apareciam.md) — sem componente, o KNotification procura o `Surr.notifyrc` (nome do app); o arquivo é `surr.notifyrc`. Toda notificação nasce no `newNotification()`.
 
 ## Pegadinhas de ambiente, dependências e bibliotecas
 
