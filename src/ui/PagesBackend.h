@@ -195,6 +195,9 @@ public:
     int keysRevision() const;
 
     Q_INVOKABLE bool hasKey(const QString &provider, int revision = 0) const;
+    /// De onde vem a chave em uso: "own" (salva aqui), "borrowed" (a da
+    /// Transcrição, do mesmo provedor, no endereço oficial) ou "".
+    Q_INVOKABLE QString keySource(const QString &provider, int revision = 0) const;
     Q_INVOKABLE void saveKey(const QString &provider, const QString &key);
     Q_INVOKABLE void clearKey(const QString &provider);
     Q_INVOKABLE void listModels(const QString &provider);
@@ -226,6 +229,55 @@ Q_SIGNALS:
 private Q_SLOTS:
     void onSurrModelState(const QString &id, const QString &state, const QString &message);
     void onSurrModelProgress(const QString &id, qlonglong done, qlonglong total);
+
+private:
+    struct Private;
+    Private *d;
+};
+
+/**
+ * Página "Transcrição" (0.8): o catálogo da nuvem, as chaves (a própria ou a
+ * emprestada do Pós-processamento), a lista de modelos do provedor e os
+ * serviços que as páginas Arquivo e Histórico oferecem. Modelo e endereço
+ * ficam no rascunho (`Transcription.<id>/model` e `/baseUrl`); as chaves,
+ * como sempre, vão para o KWallet na hora, fora do Aplicar.
+ */
+class TranscriptionBackend : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QVariantList providers READ providers CONSTANT)
+    Q_PROPERTY(QStringList models READ models NOTIFY modelsChanged)
+    Q_PROPERTY(QString modelsStatus READ modelsStatus NOTIFY modelsChanged)
+    Q_PROPERTY(bool modelsFailed READ modelsFailed NOTIFY modelsChanged)
+    Q_PROPERTY(int keysRevision READ keysRevision NOTIFY keysChanged)
+public:
+    TranscriptionBackend(SettingsBackend *settings, Settings *store, SecretStore *secrets,
+                         QNetworkAccessManager *nam, QObject *parent = nullptr);
+    ~TranscriptionBackend() override;
+
+    QVariantList providers() const;
+    QStringList models() const;
+    QString modelsStatus() const;
+    bool modelsFailed() const;
+    int keysRevision() const;
+
+    /// De onde vem a chave de @p provider: "own", "env", "borrowed" ou "".
+    Q_INVOKABLE QString keySource(const QString &provider, int revision = 0) const;
+    Q_INVOKABLE void saveKey(const QString &provider, const QString &key);
+    Q_INVOKABLE void clearKey(const QString &provider);
+    /// Pede a lista de modelos ao provedor, com o endereço do rascunho.
+    Q_INVOKABLE void listModels(const QString &provider);
+    /// A nota do modelo no catálogo e o aviso de desligamento, se houver.
+    Q_INVOKABLE QString modelNote(const QString &provider, const QString &model) const;
+    /// Para onde o áudio vai, dito pelo endereço (os personalizados).
+    Q_INVOKABLE QString privacyFor(const QString &provider, const QString &baseUrl) const;
+    /// "local" e os provedores da nuvem já configurados (o ativo primeiro),
+    /// para as páginas Arquivo e Histórico.
+    Q_INVOKABLE QVariantList serviceOptions(int revision = 0) const;
+
+Q_SIGNALS:
+    void modelsChanged();
+    void keysChanged();
 
 private:
     struct Private;

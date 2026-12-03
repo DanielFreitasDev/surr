@@ -1,23 +1,24 @@
 #pragma once
 
-#include "OpenAiCompatibleProvider.h"
+#include "CloudProvider.h"
 
 namespace surr {
 
 /**
- * Servidor whisper próprio (endereço informado pelo usuário), conforme
- * `projetos/python/whisper-turbo-api/USO.md`.
+ * Servidor Whisper próprio (endereço informado pelo usuário): o
+ * `CloudProvider` com a entrada `cepify` do catálogo.
  *
  * Dialeto compatível com a OpenAI em `<base>/v1/audio/transcriptions`,
  * autenticação `Bearer`, limite de 100 MB e 60 requisições por minuto.
- * Aceita `hotwords` além de `prompt`.
+ * Recebe o Vocabulário como `hotwords`, uma extensão deste servidor.
  *
- * Detalhe que o USO.md marca como obrigatório: o `User-Agent` precisa
- * identificar o aplicativo. A proteção anti-bot da Cloudflare na frente do
- * serviço casa qualquer UA começando com `OpenAI/` e devolve 403 antes de a
- * requisição chegar à origem. `OpenAiCompatibleProvider` já envia `surr/<versão>`.
+ * Detalhe que a documentação do servidor marca como obrigatório: o
+ * `User-Agent` precisa identificar o aplicativo. A proteção anti-bot da
+ * Cloudflare na frente do serviço casa qualquer UA começando com `OpenAI/` e
+ * devolve 403 antes de a requisição chegar à origem. O `CloudProvider` já
+ * envia `surr/<versão>`.
  */
-class CepifyProvider : public OpenAiCompatibleProvider
+class CepifyProvider : public CloudProvider
 {
     Q_OBJECT
 public:
@@ -26,17 +27,6 @@ public:
 
     explicit CepifyProvider(QNetworkAccessManager *nam, QObject *parent = nullptr);
 
-    QString id() const override;
-    QString displayName() const override;
-    qint64 maxUploadBytes() const override;
-
-    /**
-     * Define a base do serviço. Aceita as formas que um usuário digita:
-     * sem esquema, com ou sem `/v1` ao final, com barra sobrando.
-     */
-    void setBaseUrl(const QString &baseUrl);
-    QString baseUrl() const;
-
     /// URL de verificação de saúde (`GET <base>/health`).
     QUrl healthUrl() const;
 
@@ -44,14 +34,6 @@ public:
     static QString normalizeBaseUrl(const QString &input);
 
     void setHotwords(const QString &hotwords);
-
-protected:
-    QString defaultModel() const override;
-    void addExtraFields(QHttpMultiPart *multiPart, const Options &options) override;
-
-private:
-    QString m_baseUrl;
-    QString m_hotwords;
 };
 
 } // namespace surr

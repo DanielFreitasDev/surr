@@ -80,6 +80,11 @@ void ProviderTest::cepifyNormalizesBaseUrl_data()
     QTest::newRow("http explícito") << QStringLiteral("http://192.168.0.5:8000")
                                     << QStringLiteral("http://192.168.0.5:8000");
     QTest::newRow("espaços") << QStringLiteral("  whisper.exemplo.com.br  ") << canonical;
+    // O próprio computador sem esquema vira http: servidor local não tem certificado.
+    QTest::newRow("localhost sem esquema") << QStringLiteral("localhost:8000")
+                                           << QStringLiteral("http://localhost:8000");
+    QTest::newRow("loopback com /v1") << QStringLiteral("127.0.0.1:11434/v1")
+                                      << QStringLiteral("http://127.0.0.1:11434");
 }
 
 void ProviderTest::cepifyNormalizesBaseUrl()
@@ -107,6 +112,17 @@ void ProviderTest::serverMessageIsExtracted_data()
         << QByteArrayLiteral(R"({"message":"nope"})") << QStringLiteral("nope");
     QTest::newRow("detail (FastAPI)")
         << QByteArrayLiteral(R"({"detail":"chave ausente"})") << QStringLiteral("chave ausente");
+    // 0.8: os provedores com formato próprio.
+    QTest::newRow("deepgram")
+        << QByteArrayLiteral(R"({"err_code":"INVALID_AUTH","err_msg":"Invalid credentials.","request_id":"x"})")
+        << QStringLiteral("Invalid credentials.");
+    QTest::newRow("elevenlabs")
+        << QByteArrayLiteral(R"({"detail":{"status":"invalid_api_key","message":"Invalid API key"}})")
+        << QStringLiteral("Invalid API key");
+    QTest::newRow("validação do FastAPI")
+        << QByteArrayLiteral(R"({"detail":[{"loc":["body","model_id"],"msg":"field required"}]})")
+        << QStringLiteral("field required");
+    QTest::newRow("validação vazia") << QByteArrayLiteral(R"({"detail":[]})") << QString();
     // A Cloudflare bloqueia com texto puro curto, não JSON.
     QTest::newRow("texto puro da cloudflare")
         << QByteArrayLiteral("Your request was blocked")

@@ -1,6 +1,7 @@
 #include "Settings.h"
 
 #include "SurrDebug.h"
+#include "TranscriptionProfiles.h"
 #include "surr_config.h"
 
 #include <KConfig>
@@ -46,7 +47,21 @@ Settings::~Settings() { delete d; }
     } while (false)
 
 QString Settings::provider() const { return SURR_GET("Transcription", "provider", QStringLiteral("groq")); }
-void Settings::setProvider(const QString &id) { SURR_SET("Transcription", "provider", id); }
+void Settings::setProvider(const QString &id)
+{
+    // Trocar a Nuvem pelo Local guarda o provedor da nuvem que estava em uso.
+    // Sem isto, quem vinha da 0.7 sem `cloudProvider` gravado (o padrão sai do
+    // próprio `provider`) perdia o servidor próprio ao passar pelo Local: a
+    // janela lê o mesmo valor que já está no disco, não vê mudança e não grava
+    // nada, e na volta caía na Groq (achado da revisão da 0.8).
+    const QString previous = provider();
+    SURR_SET("Transcription", "provider", id);
+    if (id != QLatin1String("local")) {
+        SURR_SET("Transcription", "cloudProvider", id);
+    } else if (previous != QLatin1String("local")) {
+        SURR_SET("Transcription", "cloudProvider", previous);
+    }
+}
 
 QString Settings::groqModel() const
 {
@@ -62,6 +77,55 @@ QString Settings::cepifyBaseUrl() const
     return SURR_GET("Transcription", "cepifyBaseUrl", QString());
 }
 void Settings::setCepifyBaseUrl(const QString &u) { SURR_SET("Transcription", "cepifyBaseUrl", u); }
+
+QString Settings::cloudProvider() const
+{
+    // Sem a chave gravada (quem veio da 0.7), o provedor ativo já é a resposta:
+    // trocar para Local e voltar devolve o servidor próprio a quem usava ele.
+    const QString active = provider();
+    if (active != QLatin1String("local")) {
+        return active;
+    }
+    return SURR_GET("Transcription", "cloudProvider", QStringLiteral("groq"));
+}
+void Settings::setCloudProvider(const QString &id) { SURR_SET("Transcription", "cloudProvider", id); }
+
+QString Settings::transcriptionModel(const QString &provider) const
+{
+    if (provider == QLatin1String("groq")) {
+        return groqModel();
+    }
+    // Sem escolha gravada, o padrão do catálogo: a tela mostra o modelo que
+    // vai de fato, e só olhar a página não acende o Aplicar.
+    return KConfigGroup(&d->config, QStringLiteral("Transcription.") + provider)
+        .readEntry(QStringLiteral("model"), TranscriptionProfiles::get(provider).defaultModel);
+}
+void Settings::setTranscriptionModel(const QString &provider, const QString &model)
+{
+    if (provider == QLatin1String("groq")) {
+        setGroqModel(model);
+        return;
+    }
+    KConfigGroup(&d->config, QStringLiteral("Transcription.") + provider).writeEntry(QStringLiteral("model"), model);
+    Q_EMIT changed();
+}
+
+QString Settings::transcriptionBaseUrl(const QString &provider) const
+{
+    if (provider == QLatin1String("cepify")) {
+        return cepifyBaseUrl();
+    }
+    return KConfigGroup(&d->config, QStringLiteral("Transcription.") + provider).readEntry(QStringLiteral("baseUrl"), QString());
+}
+void Settings::setTranscriptionBaseUrl(const QString &provider, const QString &url)
+{
+    if (provider == QLatin1String("cepify")) {
+        setCepifyBaseUrl(url);
+        return;
+    }
+    KConfigGroup(&d->config, QStringLiteral("Transcription.") + provider).writeEntry(QStringLiteral("baseUrl"), url);
+    Q_EMIT changed();
+}
 
 QString Settings::hotwords() const { return SURR_GET("Transcription", "hotwords", QString()); }
 void Settings::setHotwords(const QString &v) { SURR_SET("Transcription", "hotwords", v); }

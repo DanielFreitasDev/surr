@@ -46,6 +46,17 @@ QString SecretStore::llmKeyName(const QString &provider)
     return QStringLiteral("llm.%1.apiKey").arg(provider);
 }
 
+QString SecretStore::transcriptionKeyName(const QString &provider)
+{
+    if (provider == QLatin1String("groq")) {
+        return QString::fromLatin1(kGroqKey);
+    }
+    if (provider == QLatin1String("cepify")) {
+        return QString::fromLatin1(kCepifyKey);
+    }
+    return QStringLiteral("stt.%1.apiKey").arg(provider);
+}
+
 SecretStore::SecretStore(QObject *parent) : QObject(parent), d(new Private) {}
 
 SecretStore::~SecretStore()

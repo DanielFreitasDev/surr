@@ -15,6 +15,7 @@ class ModelsBackend;
 class HistoryModel;
 class FileBackend;
 class PostProcessBackend;
+class TranscriptionBackend;
 
 /**
  * Objeto exposto ao QML das configurações.
@@ -157,7 +158,6 @@ private Q_SLOTS:
 
 private:
     void setStatus(const QString &message);
-    bool provider_isCepify() const;
     /// Empurra o rascunho para o `Settings` e sincroniza o arquivo.
     void applyDraft();
     /// Pede ao daemon que releia o `surrrc`. Sem isto, o que foi aplicado só
@@ -201,6 +201,7 @@ private:
     HistoryModel *m_history = nullptr;
     FileBackend *m_file = nullptr;
     PostProcessBackend *m_post = nullptr;
+    TranscriptionBackend *m_stt = nullptr;
 };
 
 } // namespace surr

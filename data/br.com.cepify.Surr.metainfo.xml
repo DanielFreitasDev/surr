@@ -90,6 +90,22 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.8.0" date="2026-12-03">
+      <description>
+        <p>Cloud transcription with the provider of your choice: pick the provider, paste the key and choose the model.</p>
+        <p xml:lang="pt_BR">Transcrição na nuvem com o provedor que você escolher: escolha o provedor, cole a chave e escolha o modelo.</p>
+        <ul>
+          <li>The Transcription page has two modes, Local and Cloud. Cloud offers Groq, OpenAI, OpenRouter, Mistral, xAI, Together, DeepInfra, Deepgram, ElevenLabs, your own Whisper server and any OpenAI-compatible server, including one running on this computer</li>
+          <li xml:lang="pt_BR">A página Transcrição tem duas modalidades, Local e Nuvem. A Nuvem oferece Groq, OpenAI, OpenRouter, Mistral, xAI, Together, DeepInfra, Deepgram, ElevenLabs, o seu servidor Whisper e qualquer servidor compatível com a OpenAI, inclusive um rodando neste computador</li>
+          <li>One key per provider: a key saved for post-processing also works for transcription, and vice versa, on the provider's official address; save another one to keep them apart</li>
+          <li xml:lang="pt_BR">Uma chave por provedor: a chave salva no Pós-processamento vale na Transcrição, e vice-versa, no endereço oficial do provedor; salve outra para separar</li>
+          <li>The model list comes from the provider itself, any model name works, and models with an announced shutdown date show a warning</li>
+          <li xml:lang="pt_BR">A lista de modelos vem do próprio provedor, qualquer nome de modelo funciona, e modelo com desligamento anunciado mostra aviso</li>
+          <li>API keys only travel encrypted: a self-hosted server on the local network over plain http stops receiving the key until it moves to https. File transcription uses the chosen model and vocabulary</li>
+          <li xml:lang="pt_BR">A chave só viaja cifrada: um servidor próprio na rede local em http para de receber a chave até passar para https. A transcrição de arquivos usa o modelo e o Vocabulário escolhidos</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-12-02">
       <description>
         <p>Visual refinement: the capsule follows the light or dark Plasma theme, and the capsule and the settings window are sharp at every size.</p>

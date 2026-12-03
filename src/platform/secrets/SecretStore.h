@@ -38,6 +38,10 @@ public:
 
     /// Chave de API do provedor de LLM @p provider (`llm.<provedor>.apiKey`).
     static QString llmKeyName(const QString &provider);
+    /// Chave de API do provedor de transcrição @p provider. Groq e servidor
+    /// próprio guardam onde sempre guardaram (`groq.apiKey`, `cepify.apiKey`);
+    /// os da 0.8, em `stt.<provedor>.apiKey`.
+    static QString transcriptionKeyName(const QString &provider);
 
     explicit SecretStore(QObject *parent = nullptr);
     ~SecretStore() override;

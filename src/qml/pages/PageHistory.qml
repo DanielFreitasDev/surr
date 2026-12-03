@@ -66,11 +66,8 @@ SurrPage {
             id: retranscribeProvider
             textRole: "label"
             valueRole: "id"
-            model: [
-                { id: "local", label: "Local (modelo escolhido em Modelos locais)" },
-                { id: "groq", label: "Groq" },
-                { id: "cepify", label: "Servidor Whisper próprio" }
-            ]
+            // O local e os provedores da nuvem já configurados (0.8).
+            model: stt.serviceOptions(stt.keysRevision)
             Accessible.name: "Serviço para retranscrever"
         }
         onAccepted: history.retranscribe(entryId, retranscribeProvider.currentValue, "")
