@@ -760,6 +760,17 @@ c_atualizacao() {
     grep -Fxq '#DEBHELPER#' debian/surr.postinst 2>/dev/null \
         && grep -Eq '^[[:space:]]*systemctl --system daemon-reload' debian/surr.postinst \
         || { echo "o debian/surr.postinst não recarrega o systemd depois de trocar a unidade de boot"; return 1; }
+    # A release sai como pré-release, fora do releases/latest que os surrs
+    # consultam, e o workflow só a promove depois de anexar os arquivos e as
+    # assinaturas. Publicada direto, o latest apontava para ela 15 a 17 min
+    # antes do manifesto (0.9.2).
+    local fluxo=.github/workflows/pacote-deb.yml anexa promove
+    anexa="$(grep -n -F 'gh release upload "$RELEASE_TAG"' "$fluxo" | head -1 | cut -d: -f1)"
+    promove="$(grep -n -E 'gh release edit "\$RELEASE_TAG" .*--prerelease=false.*--latest' "$fluxo" | head -1 | cut -d: -f1)"
+    if [ -z "$anexa" ] || [ -z "$promove" ] || [ "$promove" -le "$anexa" ]; then
+        echo "o workflow não promove a release a mais nova depois de anexar os arquivos"
+        return 1
+    fi
 }
 
 # ---------------------------------------------------------------------------
@@ -793,7 +804,7 @@ check cores            "toda cor da janela é token do Brand.js (ou fixa, com mo
 check nome-do-app      "nome do app definido antes do QApplication (tema ao vivo)"  c_nome_do_app
 check icone            "ícone do app é o do icone.py, na grade de cada tamanho"      c_icone
 check ajudante-isolado "ajudante root da atualização só com Qt6::Core"              c_ajudante_isolado
-check atualizacao      "chave, endereço, polkit e unidade de boot da atualização"    c_atualizacao
+check atualizacao      "chave, endereço, polkit, unidade de boot e publicação da atualização" c_atualizacao
 
 echo
 if [ ${#FALHOU_LISTA[@]} -eq 0 ]; then

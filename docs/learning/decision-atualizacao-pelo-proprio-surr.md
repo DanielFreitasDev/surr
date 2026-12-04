@@ -46,10 +46,13 @@ subiu: processo do `startDetached` não avisa quando morre, e sem isso a volta
 esperava o prazo inteiro. Cancelar o diálogo da senha faz o `pkexec` sair com
 **127** ("Not authorized"; o polkit anota "This incident has been reported"
 no log do sistema), não 126: o supervisor trata os dois como cancelamento.
-Entre publicar a release e o CI anexar os arquivos (15 a 17 min), o
-`releases/latest` aponta para a release sem manifesto: a verificação dá
-`not_published` ("ainda não terminou de ser publicada"), sem notificação, e a
-seguinte vem 2 h depois (`docs/EMPACOTAMENTO.md`).
+Até a 0.9.1, entre publicar a release e o CI anexar os arquivos (15 a
+17 min), o `releases/latest` apontava para a release sem manifesto: a
+verificação dava `not_published` ("ainda não terminou de ser publicada"), sem
+notificação, e a seguinte vinha 2 h depois. Desde a 0.9.2 (pedido do
+Daniel), a release sai como pré-release, que fica fora do `latest`, e o
+workflow só a promove depois de anexar tudo (check `atualizacao`;
+`docs/EMPACOTAMENTO.md`).
 Prova humana completa em 2026-12-03, neste PC: cinco atualizações
 confirmadas, três voltas e um cancelamento, com pacotes de teste
 (`docs/plano/0.9-ATUALIZACAO.md`). A primeira de verdade, 0.9.0 → 0.9.1

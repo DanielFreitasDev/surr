@@ -43,16 +43,29 @@ com essas dependências. Por fim, o workflow testa a remoção pelo APT.
 Publicar uma nova release com a tag `v<versão do aplicativo>` aciona esse
 fluxo e anexa o `.deb`, o fonte completo, `SHA256SUMS`, o manifesto da
 atualização `surr-atualizacao.json` e as assinaturas `SHA256SUMS.sig` e
-`surr-atualizacao.json.sig`, depois da validação.
+`surr-atualizacao.json.sig`, depois da validação. Desde a 0.9.2, a release
+sai como **pré-release**, e o próprio fluxo a promove a mais nova no fim:
 
-Entre a publicação e o fim desse fluxo (15 min na 0.9.0 e 17 na 0.9.1), o
-`releases/latest` do GitHub já aponta para a release nova, ainda sem os
-arquivos. Um surr que procure versões nesse intervalo recebe 404: a página
-Aplicativo mostra "A consulta não deu certo", com "A versão mais nova ainda
-não terminou de ser publicada.", nenhuma notificação aparece e a próxima
-verificação vem 2 h depois. Se o fluxo da release falhar, todas as
-instalações ficam nesse estado até os arquivos serem anexados: acompanhe a
-execução até o passo de anexar.
+```bash
+gh release create v<versão> --prerelease --target <commit do merge> \
+    --title "surr <versão>" --notes-file <notas>
+```
+
+A pré-release fica fora do `releases/latest`, o endereço que os surrs
+instalados consultam: nenhum deles enxerga a versão nova antes do pacote, do
+manifesto e das assinaturas. O último passo do fluxo (`gh release edit
+--prerelease=false --latest`) a torna a mais nova. Se o fluxo falhar antes
+disso, a release continua pré-release e as instalações seguem na versão
+anterior, sem erro; o conserto (rodar de novo, ou apagar a pré-release e a tag
+e publicar outra) não tem pressa. Se só a promoção falhar, rode o mesmo
+`gh release edit v<versão> --prerelease=false --latest`.
+
+Até a 0.9.1, a release saía publicada direto, e o `releases/latest` apontava
+para ela 15 a 17 min antes dos arquivos. Quem procurasse versões nesse
+intervalo recebia 404: a página Aplicativo mostrava "A consulta não deu
+certo", com "A versão mais nova ainda não terminou de ser publicada.", e a
+próxima verificação vinha 2 h depois. Publicada sem o `--prerelease`, a
+release ainda passa por isso, e o fluxo avisa logo no começo.
 
 Antes de publicar, ensaie no branch da versão, já com o commit de versão:
 
@@ -61,10 +74,10 @@ gh workflow run pacote-deb.yml --ref <branch>
 ```
 
 É a mesma compilação, a mesma suíte e o mesmo teste de instalação no Ubuntu
-limpo, sem publicar nada; só o passo de anexar à release fica de fora. Na
-0.3.0, o teste de instalação pegou um travamento só depois de a release estar
-publicada, e a versão ficou sem pacote. Na 0.4.0, o ensaio passou antes do
-merge, e a release saiu de primeira.
+limpo, sem publicar nada; só os passos de anexar e de promover a release
+ficam de fora. Na 0.3.0, o teste de instalação pegou um travamento só depois
+de a release estar publicada, e a versão ficou sem pacote. Na 0.4.0, o ensaio
+passou antes do merge, e a release saiu de primeira.
 Desde a 0.9, uma correção só de empacotamento sai como **release nova** (a
 versão seguinte do aplicativo), e não como revisão trocada dentro de uma
 release publicada. A atualização pelo próprio surr precisa do manifesto
@@ -80,7 +93,7 @@ qual commit gerou o arquivo.
 
 ```bash
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify surr_0.9.1-1_amd64.deb --repo DanielFreitasDev/surr
+gh attestation verify surr_0.9.2-1_amd64.deb --repo DanielFreitasDev/surr
 ```
 
 ## Assinatura das versões (0.9)

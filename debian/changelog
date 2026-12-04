@@ -1,3 +1,13 @@
+surr (0.9.2-1) resolute; urgency=medium
+
+  * A versão nova só aparece para os Surrs instalados depois de o pacote, o
+    manifesto e as assinaturas estarem anexados: a release sai como
+    pré-release, e o CI a promove no fim. Antes, por 15 a 17 minutos depois
+    de cada publicação, quem procurasse versões via "A versão mais nova ainda
+    não terminou de ser publicada." e só tentava de novo 2 h depois.
+
+ -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Fri, 04 Dec 2026 08:53:43 -0300
+
 surr (0.9.1-1) resolute; urgency=medium
 
   * O pacote recarrega o systemd depois de trocar a unidade que desfaz no

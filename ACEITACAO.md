@@ -321,5 +321,12 @@ Atualizado para a 0.9.1 em 2026-12-03, por escolha explícita do Daniel
 unidade de recuperação do boot, e a atualização seguinte não avisa mais
 "changed on disk". Nenhuma opção saiu. O congelamento continua valendo.
 
+Atualizado para a 0.9.2 em 2026-12-04, por pedido explícito do Daniel
+("faça a melhoria da pré-release na próxima versão"): a release sai como
+pré-release e só vira a mais nova depois de o pacote, o manifesto e as
+assinaturas estarem anexados, e a consulta não diz mais, logo depois de cada
+publicação, que a versão mais nova ainda não terminou de ser publicada.
+Nenhuma opção saiu. O congelamento continua valendo.
+
 Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).

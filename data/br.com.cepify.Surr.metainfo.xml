@@ -90,6 +90,16 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.9.2" date="2026-12-04">
+      <description>
+        <p>Release publishing fix for the update.</p>
+        <p xml:lang="pt_BR">Correção da publicação das versões.</p>
+        <ul>
+          <li>A new version is only offered once its package, manifest and signatures are attached: each release goes out as a pre-release and is promoted at the end, so the check no longer says, for 15 to 17 minutes after each release, that the newest version has not finished publishing</li>
+          <li xml:lang="pt_BR">A versão nova só é oferecida com o pacote, o manifesto e as assinaturas já anexados: cada release sai como pré-release e é promovida no fim, e a consulta não diz mais, por 15 a 17 minutos depois de cada publicação, que a versão mais nova ainda não terminou de ser publicada</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.1" date="2026-12-03">
       <description>
         <p>Packaging fix for the update.</p>
