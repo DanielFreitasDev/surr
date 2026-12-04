@@ -52,13 +52,15 @@ verificação dava `not_published` ("ainda não terminou de ser publicada"), sem
 notificação, e a seguinte vinha 2 h depois. Desde a 0.9.2 (pedido do
 Daniel), a release sai como pré-release, que fica fora do `latest`, e o
 workflow só a promove depois de anexar tudo (check `atualizacao`;
-`docs/EMPACOTAMENTO.md`).
+`docs/EMPACOTAMENTO.md`). Provado na release 0.9.2: o Surr deste PC
+verificou no meio da janela e deu "up-to-date", e o endereço do `latest`
+seguiu a promoção uns 2 min depois da API (cache do GitHub).
 Prova humana completa em 2026-12-03, neste PC: cinco atualizações
 confirmadas, três voltas e um cancelamento, com pacotes de teste
 (`docs/plano/0.9-ATUALIZACAO.md`). A primeira de verdade, 0.9.0 → 0.9.1
 pelo GitHub e com a chave oficial, em 2026-12-04: 29 s do clique à
 confirmação, com o segundo aviso do dia na primeira verificação depois de
-12 h.
+12 h; a segunda, 0.9.1 → 0.9.2, também em 29 s.
 
 **Evidência:** plano `docs/plano/0.9-ATUALIZACAO.md` (escolhas do Daniel:
 chave no GitHub Actions, senha a cada atualização, verificação a cada 1 h,
