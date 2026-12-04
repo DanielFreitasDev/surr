@@ -149,6 +149,12 @@ qualquer atualizacao && prova atualizacao-polkit c_atualizacao "polkit liberando
 qualquer atualizacao && prova atualizacao-postinst c_atualizacao "postinst sem o daemon-reload" \
     'sed -i "/systemctl --system daemon-reload/d" debian/surr.postinst' \
     'git checkout -- debian/surr.postinst'
+qualquer atualizacao && prova atualizacao-promocao c_atualizacao "workflow que não promove a release" \
+    'sed -i "/gh release edit \"\$RELEASE_TAG\"/d" .github/workflows/pacote-deb.yml' \
+    'git checkout -- .github/workflows/pacote-deb.yml'
+qualquer atualizacao && prova atualizacao-ordem c_atualizacao "release promovida antes de anexar os arquivos" \
+    'sed -i "s|gh release upload \"\$RELEASE_TAG\"|gh release edit \"\$RELEASE_TAG\" --prerelease=false --latest\n          &|" .github/workflows/pacote-deb.yml' \
+    'git checkout -- .github/workflows/pacote-deb.yml'
 
 echo
 echo "| Check | Defeito plantado | rc no real | rc com o defeito | rc desfeito | sabe ficar vermelho |"

@@ -26,6 +26,9 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - Gerar o `.deb` no Kubuntu 26.04: `dpkg-buildpackage -b -us -uc` com as
   dependências de `debian/control`. Validação em instalação limpa, origem dos
   binários e publicação estão em [docs/EMPACOTAMENTO.md](docs/EMPACOTAMENTO.md).
+  Release nova sai como pré-release (`gh release create v<versão> --prerelease …`):
+  o workflow a promove a mais nova só depois de anexar o pacote e as
+  assinaturas (desde a 0.9.2; check `atualizacao`).
 - Juiz do "pronto": `out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX"); ./verificar.sh > "$out" 2>&1; rc=$?`
   (arquivo só seu: outra sessão pode rodar o juiz em outro checkout ao mesmo tempo).
   **Nunca canalize** o script: no zsh o `PIPESTATUS` não existe e o veredito some.
