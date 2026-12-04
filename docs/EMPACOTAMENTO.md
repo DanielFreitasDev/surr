@@ -54,10 +54,13 @@ gh release create v<versão> --prerelease --target <commit do merge> \
 A pré-release fica fora do `releases/latest`, o endereço que os surrs
 instalados consultam: nenhum deles enxerga a versão nova antes do pacote, do
 manifesto e das assinaturas. O último passo do fluxo (`gh release edit
---prerelease=false --latest`) a torna a mais nova. Se o fluxo falhar antes
-disso, a release continua pré-release e as instalações seguem na versão
-anterior, sem erro; o conserto (rodar de novo, ou apagar a pré-release e a tag
-e publicar outra) não tem pressa. Se só a promoção falhar, rode o mesmo
+--prerelease=false --latest`) a torna a mais nova; o endereço
+`releases/latest/download/…` passa a servi-la uns 2 min depois da API (cache
+do GitHub, medido na 0.9.2) e, até lá, serve a anterior, inteira e assinada.
+Se o fluxo falhar antes disso, a release continua pré-release e as
+instalações seguem na versão anterior, sem erro; o conserto (rodar de novo,
+ou apagar a pré-release e a tag e publicar outra) não tem pressa. Se só a
+promoção falhar, rode o mesmo
 `gh release edit v<versão> --prerelease=false --latest`.
 
 Até a 0.9.1, a release saía publicada direto, e o `releases/latest` apontava
