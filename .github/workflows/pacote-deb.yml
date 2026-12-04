@@ -20,6 +20,13 @@ jobs:
       id-token: write
       attestations: write
     steps:
+      - name: Conferir que a release saiu como pré-release
+        if: github.event_name == 'release' && !github.event.release.prerelease
+        # Publicada direto, a release vira na hora o releases/latest que os
+        # surrs instalados consultam, ainda sem os arquivos: até o fim deste
+        # fluxo, quem procurar versões recebe 404 (docs/EMPACOTAMENTO.md).
+        run: echo "::warning title=Release publicada sem --prerelease::Ela já é a mais nova, ainda sem os arquivos; até o fim deste fluxo, quem procurar versões vê 'ainda não terminou de ser publicada'."
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
@@ -151,3 +158,12 @@ jobs:
           sha256sum --check SHA256SUMS
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" *.deb *-fonte.tar.xz SHA256SUMS \
             SHA256SUMS.sig surr-atualizacao.json surr-atualizacao.json.sig
+      - name: Promover a release a mais nova
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        # A release sai como pré-release, que fica fora do releases/latest: os
+        # surrs instalados só a enxergam agora, com o pacote, o manifesto e as
+        # assinaturas já anexados. Se algo falhou antes, ela continua
+        # pré-release, e eles seguem na versão anterior sem erro (0.9.2).
+        run: gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest

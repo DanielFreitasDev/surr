@@ -207,7 +207,9 @@ a chave do projeto não assinou.
   environment `assinatura` (tags `v*`) lê. A chave pública vem no pacote, e a
   impressão digital fica fixa no binário. Quem confere é o `gpgv`, o mesmo do
   APT. O daemon confere para não avisar à toa; o ajudante confere de novo, do
-  lado do root, e é essa conferência que vale.
+  lado do root, e é essa conferência que vale. O daemon pergunta ao
+  `releases/latest`; a release sai como pré-release, que fica fora dele, e o
+  workflow só a promove a mais nova depois de anexar tudo (desde a 0.9.2).
 - **Três processos, um papel cada.** O **daemon** verifica (a cada hora),
   avisa e, quando a pessoa pede, procura de novo (o Atualizar instala a mais
   nova publicada naquele instante) e baixa o `.deb` novo e o da versão
