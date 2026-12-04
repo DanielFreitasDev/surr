@@ -45,6 +45,15 @@ fluxo e anexa o `.deb`, o fonte completo, `SHA256SUMS`, o manifesto da
 atualização `surr-atualizacao.json` e as assinaturas `SHA256SUMS.sig` e
 `surr-atualizacao.json.sig`, depois da validação.
 
+Entre a publicação e o fim desse fluxo (15 min na 0.9.0 e 17 na 0.9.1), o
+`releases/latest` do GitHub já aponta para a release nova, ainda sem os
+arquivos. Um surr que procure versões nesse intervalo recebe 404: a página
+Aplicativo mostra "A consulta não deu certo", com "A versão mais nova ainda
+não terminou de ser publicada.", nenhuma notificação aparece e a próxima
+verificação vem 2 h depois. Se o fluxo da release falhar, todas as
+instalações ficam nesse estado até os arquivos serem anexados: acompanhe a
+execução até o passo de anexar.
+
 Antes de publicar, ensaie no branch da versão, já com o commit de versão:
 
 ```bash
