@@ -4,6 +4,7 @@ description: com --no-start, o postinst gerado não tem daemon-reload, e o syste
 type: project
 category: gotcha
 date: 2026-12-03
+updated: 2026-12-04
 ---
 Unidade do systemd instalada com `dh_installsystemd --no-start` precisa de um
 `systemctl --system daemon-reload` explícito no postinst, depois do
@@ -33,4 +34,7 @@ gerou: `dpkg-deb -e <pacote>.deb <pasta>`.
 
 **Evidência:** `dpkg-deb -e` da 0.9.0 (postinst só com o
 `deb-systemd-helper`), `/var/lib/dpkg/info/systemd.triggers` e o aviso do
-`apt install` da 0.9.0, em 2026-12-03. Corrigido na 0.9.1.
+`apt install` da 0.9.0, em 2026-12-03. Corrigido na 0.9.1: na atualização
+0.9.0 → 0.9.1 pelo próprio surr, em 2026-12-04, o log do sistema mostra o
+`Reloading...` do `systemctl` do postinst, e o `NeedDaemonReload` passou de
+`yes` a `no`.
