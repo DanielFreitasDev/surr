@@ -4,6 +4,7 @@ description: manifesto assinado na release, ajudante root mínimo pelo pkexec qu
 type: project
 category: decision
 date: 2026-12-03
+updated: 2026-12-04
 ---
 O surr 0.9 se atualiza pelo próprio `.deb`: avisa, deixa a pessoa decidir e
 instala numa transação que volta sozinha à versão anterior em qualquer falha.
@@ -45,18 +46,25 @@ subiu: processo do `startDetached` não avisa quando morre, e sem isso a volta
 esperava o prazo inteiro. Cancelar o diálogo da senha faz o `pkexec` sair com
 **127** ("Not authorized"; o polkit anota "This incident has been reported"
 no log do sistema), não 126: o supervisor trata os dois como cancelamento.
+Entre publicar a release e o CI anexar os arquivos (15 a 17 min), o
+`releases/latest` aponta para a release sem manifesto: a verificação dá
+`not_published` ("ainda não terminou de ser publicada"), sem notificação, e a
+seguinte vem 2 h depois (`docs/EMPACOTAMENTO.md`).
 Prova humana completa em 2026-12-03, neste PC: cinco atualizações
 confirmadas, três voltas e um cancelamento, com pacotes de teste
-(`docs/plano/0.9-ATUALIZACAO.md`).
+(`docs/plano/0.9-ATUALIZACAO.md`). A primeira de verdade, 0.9.0 → 0.9.1
+pelo GitHub e com a chave oficial, em 2026-12-04: 29 s do clique à
+confirmação, com o segundo aviso do dia na primeira verificação depois de
+12 h.
 
 **Evidência:** plano `docs/plano/0.9-ATUALIZACAO.md` (escolhas do Daniel:
 chave no GitHub Actions, senha a cada atualização, verificação a cada 1 h,
 aviso no máximo duas vezes por dia); testes `releasemanifest` (58),
 `updatehelper` (43, queda simulada em cada etapa), `updatechecker` (39),
-`updatesupervisor` (21), `updaterecovery` (9); `tools/atualizacao/e2e-ajudante.sh`
-com 16 cenários como root (apt e dpkg reais, postinst quebrado, `kill -9` com
-a versão nova instalada, chaveiro trocado, `dpkg --audit` limpo em todos), em
-2026-12-03. A revisão de contexto limpo (Opus) achou cinco defeitos
+`updatesupervisor` (23), `updatemanager` (6), `updaterecovery` (9);
+`tools/atualizacao/e2e-ajudante.sh` com 16 cenários como root (apt e dpkg
+reais, postinst quebrado, `kill -9` com a versão nova instalada, chaveiro
+trocado, `dpkg --audit` limpo em todos), em 2026-12-03. A revisão de contexto limpo (Opus) achou cinco defeitos
 importantes, todos na volta, no histórico e no CI, e nenhum que deixasse a
 sessão fazer o root instalar algo não assinado; os riscos que ficam estão no
 `docs/EMPACOTAMENTO.md`.
