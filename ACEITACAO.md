@@ -71,19 +71,19 @@ O Wayland não deixa simular a tecla Pause, então nenhum script vai testar isto
       nela.** Borda e botões de fechar/minimizar/maximizar, nada encostando na
       barra de rolagem, *Aplicar* acendendo ao mudar e apagando ao desfazer, e
       o daemon adotando o valor novo sem reiniciar. *Confirmado por mim em
-      2026-08-31, sobre o commit `38014bc`.*
+      2026-08-31, sobre o commit `894d6c7`.*
 - [ ] A cápsula não rouba foco (o cursor continua piscando no Kate durante a
       gravação) e aparece no monitor certo em setup multi-monitor.
 - [ ] A colagem funciona nos aplicativos que eu uso — inclusive um app
       XWayland — com acentuação, emoji e múltiplas linhas.
 - [x] **Reiniciar o app não faz reaparecer o diálogo de permissão**
       (`restore_token` persistido). *Confirmado por mim em 2026-08-31, sobre o
-      commit `4eb07bc`: boot completo da máquina, nenhuma caixa de diálogo, e a
+      commit `40fbd6b`: boot completo da máquina, nenhuma caixa de diálogo, e a
       carteira regravada 3 s depois do `EIS conectado` — o token novo entrando
       no lugar do usado.*
 - [x] **Autostart: depois de logout/login o ditado funciona sem abrir
       terminal** — inclusive o proxy, que **não** é herdado do `.zshrc` nesse
-      cenário. *Confirmado por mim em 2026-08-31, sobre o commit `4eb07bc`:
+      cenário. *Confirmado por mim em 2026-08-31, sobre o commit `40fbd6b`:
       boot completo, Pause → falar → soltar → texto colado, com o log trazendo
       `surr.net: proxy: do kioslaverc`.*
 - [ ] **O ditado de ponta a ponta pelo Whisper próprio.** Pause → falar →
@@ -328,5 +328,5 @@ assinaturas estarem anexados, e a consulta não diz mais, logo depois de cada
 publicação, que a versão mais nova ainda não terminou de ser publicada.
 Nenhuma opção saiu. O congelamento continua valendo.
 
-Histórico: congelado em d645df9 — 2026-08-31 (0.1.0); descongelado em
+Histórico: congelado em 27d27aa — 2026-08-31 (0.1.0); descongelado em
 2026-11-30 por pedido explícito do Daniel (plano 0.2, `docs/plano/PEDIDO.md`).

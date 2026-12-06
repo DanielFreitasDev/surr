@@ -31,7 +31,7 @@ subpixel) e fica limpo em qualquer tela.
 - Nada de dado pessoal: o `surr-snapshot` roda em XDG temporário, e as frases do
   Histórico são inventadas.
 
-**Evidência:** `d3dc805` (o gerador); medidas e alternativas na F6.2 do
+**Evidência:** `a1e21d2` (o gerador); medidas e alternativas na F6.2 do
 `docs/design/PLANO.md`.
 
 ## Antes (até a 0.5), preservado

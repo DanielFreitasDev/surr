@@ -22,5 +22,5 @@ desenha o mesmo disco (raio 6 em 16, diâmetro par) na cor pedida. Ícone novo d
 página ou de linha se confere por software e na GPU
 (`tools/design/retrato.sh`); ícone colorido do tema passa pelo `PageGlyph`.
 
-**Evidência:** `645e4b6`; `ls -la /usr/share/icons/breeze/actions/16/media-record-symbolic.svg`
+**Evidência:** `5458fd6`; `ls -la /usr/share/icons/breeze/actions/16/media-record-symbolic.svg`
 → `media-record.svg` (Breeze desta máquina, 2026-12-02).

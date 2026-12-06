@@ -50,5 +50,5 @@ pixels na borda do brilho.
 **Evidência:** `tst_componentes.qml`, caso
 `brilhoChegaNaBordaERespeitaOCanto`. Ele fica vermelho com o recorte de 6 px
 (lia 0 logo abaixo da borda) e com cantos retos (lia 0,996 fora do canto).
-O do cabeçalho: `5f8f82a`, caso `brilhoDoCabecalhoSegueOIcone`, e as
+O do cabeçalho: `7ba3816`, caso `brilhoDoCabecalhoSegueOIcone`, e as
 alternativas em `build-design/f7/brilho/`.

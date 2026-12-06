@@ -40,7 +40,7 @@ andamento na §5 e o diário (§6) antes de continuar.**
   achado. Toda mudança: claro e escuro renderizados, diff de pixels provando o
   que não devia mudar, 2–3 alternativas quando a escolha é de desenho.
 - O retrato `build-design/antes/` nunca é sobrescrito (binário e QML do commit
-  `fdece7a` congelados em `build-design/antes-bin/` e num `git archive`).
+  `b9d7c59` congelados em `build-design/antes-bin/` e num `git archive`).
 - Repositório público: nada de chave, endereço, transcrição real ou caminho com
   nome de usuário em captura, texto ou script.
 - Subagentes: `model` e `effort` explícitos, nunca Fable; no máximo 10.
@@ -107,7 +107,7 @@ feito, prova depende do Daniel (vira caixinha em "Só eu julgo") · `[!]`
 bloqueado, com motivo no diário.
 
 ### F0 — Preparação
-- [x] F0.1 Branch `feat/refino-visual`; pedido em `docs/design/PEDIDO.md` (`fdece7a`).
+- [x] F0.1 Branch `feat/refino-visual`; pedido em `docs/design/PEDIDO.md` (`b9d7c59`).
 - [x] F0.2 `verificar.sh` verde antes de qualquer mudança (20/20, `rc=0`).
 - [x] F0.3 Tela, fontes e renderizadores medidos (§3); Playwright disponível.
 
@@ -181,7 +181,7 @@ bloqueado, com motivo no diário.
   falhou); `git submodule update --init third_party/transcribe.cpp` resolveu.
   Linha de base 20/20.
 - **2026-12-02 · F1.** O retrato do antes roda com o binário copiado para
-  `build-design/antes-bin/` e o QML de um `git archive` de `fdece7a`, para
+  `build-design/antes-bin/` e o QML de um `git archive` de `b9d7c59`, para
   nenhuma mudança minha contaminá-lo. Componentes capturados à parte
   (`build-design/antes-componentes/`) e juntados depois.
 - **2026-12-02 · decisão (texto), revista pela medida.** A hipótese era pôr
@@ -258,7 +258,7 @@ bloqueado, com motivo no diário.
   Terminal e o piscar do Neon.
 - **achado (qmllint).** A propriedade nova `info` da miniatura colidia com o id
   `info` da coluna de texto, e o id vence a busca de nomes: a conta do tamanho
-  usava a largura da coluna. Renomeada para `drawn` (`af97276`).
+  usava a largura da coluna. Renomeada para `drawn` (`7c32936`).
 - **orquestração F4.3 (N2).** Declarada com atraso: os quatro agentes foram
   lançados antes de a tabela ser escrita (desvio da política, registrado). Os
   quatro rodam em opus com effort high, cada um dono de dois estilos e de
@@ -269,8 +269,8 @@ bloqueado, com motivo no diário.
   existiam: `FileTranscriber.cpp:72/81` (`-Wmissing-field-initializers`) e
   `main.cpp:316` (`useLayerShell` obsoleto).
 - **F4.3 (oito estilos), com as releituras.** Feitos pelos quatro agentes e
-  conferidos por mim antes de cada commit (`4cc54e3`, `f7a65c1`, `0f816f4`,
-  `8864b01`): testes, qmllint, folhas por software e na GPU
+  conferidos por mim antes de cada commit (`057836c`, `c8428b6`, `bb07642`,
+  `4ef90de`): testes, qmllint, folhas por software e na GPU
   (`build-design/f4/<par>/`) e lupas (`f4/ref/`).
   - Ilha clara, "porcelana": marfim `#faf9f6`, esmalte sutil no lugar do
     brilho do vidro preto, fio quente por dentro (é ele que separa a ilha do
@@ -295,7 +295,7 @@ bloqueado, com motivo no diário.
     sem aura, clarão nem halo (LCD não emite luz).
   - Achado na conferência: glifo branco sobre tom claro, no escuro (turquesa
     1,77:1, âmbar 1,54:1), na Aurora, no Orbe, na Onda e no Espectro. Virou
-    `Tokens.onTone` (`c10c960`, `8864b01`). A cunha do reflexo de meia altura
+    `Tokens.onTone` (`90c2172`, `4ef90de`). A cunha do reflexo de meia altura
     (F4.2) também aparecia no Espectro e no Orbe; mesma correção.
 - **relatório da orquestração (F4.3).** Quatro agentes, todos opus com
   effort high, cada um dono de dois estilos e de nenhum outro arquivo; nenhum
@@ -305,7 +305,7 @@ bloqueado, com motivo no diário.
   a tabela de orquestração foi declarada depois do lançamento (registrado
   acima).
 - **F3.5 concluída.** Sem estilo pendente, o `scalesItself` saiu e o teste
-  exige `designWidth`/`designHeight` de todo estilo (`e8b76b0`, provado
+  exige `designWidth`/`designHeight` de todo estilo (`fb5e69a`, provado
   vermelho zerando a largura da Clássica). Medido no palco da janela de
   760 px: as barras da Clássica, de 3 px a cada 4, 5, 5, 4 px, passam a 2 px
   a cada 4 (`f5/lupa-palco-760.png`). Texto, revisto pela medida: a franja do
@@ -321,51 +321,51 @@ bloqueado, com motivo no diário.
   animação do Plasma (o dobro no lento, zero com as animações desligadas).
   Teste novo, vermelho antes do `motionAt` existir.
 - **F4.4 (contraste medido).** `tools/capsulas/tst_contraste.qml`
-  (`ca0e397`): a cor declarada do texto contra o que está desenhado atrás
+  (`4cab75b`): a cor declarada do texto contra o que está desenhado atrás
   dele, fileira por fileira, em 10 estilos × 2 temas × 4 papéis (os do
   laboratório e os extremos preto e branco, onde um corpo translúcido mais
   perde) × as fases com texto, por software e na GPU: 1552 medidas, tabela no
   SISTEMA-VISUAL. Pior texto 4,58:1 (Vidro claro sobre preto, erro), pior
   sinal 3,49:1 (Aurora clara). Achou um defeito: no Terminal claro, as linhas
   do cristal escureciam a fileira atrás das etiquetas e das mensagens de
-  erro e aviso (4,3–4,4:1); corrigido (`0eaf392`) e provado vermelho com a
+  erro e aviso (4,3–4,4:1); corrigido (`723001b`) e provado vermelho com a
   ferramenta. Medir texto em imagem tem quatro armadilhas, todas no
   cabeçalho da ferramenta: borda suavizada e franja de subpixel parecem
   fundo, cópias de brilho parecem texto apagado, e um piscar captura a
   metade apagada. A07–A09: resolvidos pela espera de 650 ms por estado no
   `surr-snapshot` (F3.6).
-- **F5 até aqui.** Elevação na escala nomeada (`33c404f`): cartão, cartão do
+- **F5 até aqui.** Elevação na escala nomeada (`e9e61b2`): cartão, cartão do
   atalho e miniaturas no degrau "card"; barra de ações, aviso e lista no
   "floating"; diálogo no "overlay". Contato na superfície, ambiente no
   `ShadowLayer` novo, fio de luz no escuro pelo `Sheen` novo
   (`f5/lupa-elevacao-janela.png`: no claro, contato nítido e ambiente mais
   leve, no lugar da mancha difusa). Borda de campo sob o mouse
-  (`ce6d105`): o hover usava o `borderStrong`, mais fraco que o repouso desde
+  (`b21ef54`): o hover usava o `borderStrong`, mais fraco que o repouso desde
   antes do refino (18 % contra 22 %), e a borda clareava quando o mouse
   chegava; agora `fieldBorderHover`, 5,5:1 nos dois temas. Interruptor
-  desligado (`4e86679`), entre três desenhos (`f5/interruptor-alternativas.png`):
+  desligado (`ee6808e`), entre três desenhos (`f5/interruptor-alternativas.png`):
   A, contorno só no trilho (a bolinha branca continua a 1,45:1 no claro);
   B, contorno no trilho e um fio na bolinha; C, bolinha escura sobre trilho
   claro, à moda do Material. Fica o B: lê sem sombra (software) e mantém a
   cara do controle; o C trocava a identidade.
-- **F5.1 concluída.** Chips "Fixar uma fase" (A17, `8e457a5`): o
+- **F5.1 concluída.** Chips "Fixar uma fase" (A17, `b53980e`): o
   `T.AbstractButton` não tira tamanho do conteúdo, e os chips mediam 0×0;
   agora declaram `implicitWidth`/`implicitHeight` (`f5/chips/chips-par.png`).
-  Estado sem salto (`e58d07e`): marcar um chip ou o "Só favoritos" engrossava
+  Estado sem salto (`ced617f`): marcar um chip ou o "Só favoritos" engrossava
   o texto e alargava a pílula 3–4 px, empurrando as vizinhas; o
   `ToggleLabel` reserva a largura do negrito (teste novo, provado vermelho).
   Os outros negritos de estado (barra lateral, combo, segmentado, botão)
-  não mudam a largura de ninguém. Ícone da Cápsula (A14, `645e4b6`): o
+  não mudam a largura de ninguém. Ícone da Cápsula (A14, `5458fd6`): o
   `media-record-symbolic` do Breeze é o colorido, sem classe de cor; o
   `PageGlyph` desenha o mesmo disco na cor pedida (`f5/marca/antes-depois.png`,
-  última linha). Borda dos quadrados de cor (A20, `7a4a919`), entre três
+  última linha). Borda dos quadrados de cor (A20, `977e3e6`), entre três
   desenhos (`f5/marca/alternativas.png`): sem borda; o fio 1 px para dentro;
   luz só no alto. Fica a luz do alto, a regra de uma luz só do `Sheen`.
-  Botão cheio desligado (A18, `e70b2e2`), entre quatro
+  Botão cheio desligado (A18, `013a85d`), entre quatro
   (`f5/botao/alternativas.png`): neutro com contorno parecia um secundário
   ligado, o acento suave parecia o botão tonal do Material, e a opacidade
   por tema não resolvia o peso; fica o neutro sem contorno, a superfície do
-  campo com o texto em `text3`. Apagar de cada item (A21, `fb5b957`), entre
+  campo com o texto em `text3`. Apagar de cada item (A21, `3258163`), entre
   três (`f5/apagar/alternativas.png`): fica o tom `dangerQuiet`, texto dos
   vizinhos e lixeira vermelha, todo vermelho no hover e no foco; vale para
   o Histórico e o catálogo de Modelos, e os apagar que aparecem uma vez só
@@ -374,23 +374,23 @@ bloqueado, com motivo no diário.
 - **F5.2 (páginas).** As 11 páginas, claro e escuro lado a lado na GPU
   (`f5/paginas/`), e a janela no tamanho mínimo (`f5/paginas/min-a.png`: a
   barra de ações flutua sobre o conteúdo que rola, nada se sobrepõe).
-  - A19 (`3d88a5c`): 87 cores escritas à mão em 21 arquivos viram tokens com
+  - A19 (`bf47ae5`): 87 cores escritas à mão em 21 arquivos viram tokens com
     nome no `Brand.js`, com o mesmo valor (nas 11 páginas, nos dois temas,
     nenhum pixel muda mais de 2 níveis). Ficam três "cor fixa:" com o motivo:
-    o plano HSV do seletor e a máscara da janela. O check `cores` (`5b28c6b`,
+    o plano HSV do seletor e a máscara da janela. O check `cores` (`0bf5dde`,
     o 21º) reprova cor solta; provado vermelho com dois defeitos plantados.
-  - A23, escala de texto (`75b9fa7`): a fonte pequena e o rótulo de grupo
+  - A23, escala de texto (`c28e0af`): a fonte pequena e o rótulo de grupo
     abaixo do corpo; acima, terça maior (1,25, 1,55 e 1,9, que são 1,25¹,
     1,25² e 1,25³ arredondados). O nome do app fica igual nos dois lugares e o
     título do diálogo sobe meio ponto (`f5/tipos/`). Número que muda na tela
     usa algarismos de mesma largura (`tnum`): a Noto Sans já os tem, nada muda
     nela; a regra protege quem usa outra fonte de sistema.
-  - A22, ícone de linha (`e1a5264`), entre três regras
+  - A22, ícone de linha (`889eae7`), entre três regras
     (`f5/icone-linha/alternativas.png`): piso de 3:1 no claro e de 4,5:1 no
     escuro, mesmo matiz, só a luminosidade movida (o `legibleOn` da
     cápsula). Com 3:1 nos dois, o escuro seguia apagado; com 4,5:1 nos dois,
     o claro escurecia sem precisar. No claro, só o âmbar muda.
-  - A24, diálogo (`26b190e`), entre três (`f5/dialogo-alternativas.png`): A,
+  - A24, diálogo (`c763d93`), entre três (`f5/dialogo-alternativas.png`): A,
     o de antes; B, um passo só (o `padding` do diálogo, 22 px, no topo, nos
     lados, no vão até os botões e embaixo); C, o B com mais um
     `largeSpacing` embaixo. Fica o B: recuos iguais são a regra de um passo
@@ -398,7 +398,7 @@ bloqueado, com motivo no diário.
     GPU, 21 px embaixo e 20 px à direita até a borda (a borda suavizada come
     1 a 2 px dos 22), nos dois temas; antes, −1 px. O teste novo mede os três
     recuos com o diálogo aberto e ficou vermelho na versão antiga.
-  - Ferramenta (`59866d9`): o laboratório fotografava o estado "aberto"
+  - Ferramenta (`2babc96`): o laboratório fotografava o estado "aberto"
     depois de 400 ms fixos e, no Xvfb, às vezes pegava o diálogo no meio da
     entrada: duas fotos da mesma versão diferiam em 67 % dos pixels, e uma
     medida de recuo saiu errada por isso. Agora espera o `opened`; duas fotos
@@ -416,7 +416,7 @@ bloqueado, com motivo no diário.
   ler, o ícone de linha da Cápsula a 2,45:1 no claro, a regra do A22
   resolveu sem mexer no par.
 - **F5.3 (sombra da janela).** Roteiro `tools/design/janela-kwin.sh`
-  (`755e864`): a janela de um build, num tema, sobre um papel de parede,
+  (`43b1f3b`): a janela de um build, num tema, sobre um papel de parede,
   dentro do KWin aninhado, com um barramento D-Bus só dela e sem ativação de
   serviço (KWallet, portal e daemon falham na hora). A lupa da captura
   mostrou o A25: o ladrilho de canto entra por baixo da janela, e a barra
@@ -426,7 +426,7 @@ bloqueado, com motivo no diário.
   menos o papel puro): com o ambiente a 30 px, a 10 px da borda a sombra
   dava 2 a 6 pontos, e o Breeze 9 a 14 (A26). Três alcances lado a lado
   (`f5/sombra-janela/alternativas-canto-100.png`, `alt-B-inteira.png`): fica
-  o de 56 px, o do Breeze. Agora (`a026a7b`) a sombra é o degrau `window` do
+  o de 56 px, o do Breeze. Agora (`ba85b52`) a sombra é o degrau `window` do
   `Brand.js` (contato 2/8, ambiente 10/56), na tinta do tema, zero por dentro
   da forma da janela, refeita quando o tema ou a escala mudam
   (`f5/sombra-janela/lupa-cantos-antes-depois.png`). O teste `windowshadow`
@@ -438,7 +438,7 @@ bloqueado, com motivo no diário.
   tema, a janela inteira não trocava: o Kirigami ficava no tema antigo até a
   janela ser reaberta. O nome do app mudava depois do `QApplication` ("surr"
   → "Surr"), e o `KColorScheme` do Kirigami passava a ler outra
-  configuração, que ninguém relê. Correção (`bbdb469`): nome e domínio antes
+  configuração, que ninguém relê. Correção (`f7e2375`): nome e domínio antes
   do `QApplication`; check `nome-do-app` (o 22º), provado vermelho com
   `tools/plano/vermelhos.sh nome-do-app`. No KWin aninhado, a janela trocada
   ao vivo sai igual à aberta já no tema novo: 0 de 200 704 pixels da sombra
@@ -449,7 +449,7 @@ bloqueado, com motivo no diário.
 - **F6.1 (ícones).** Folha dos ícones nos tamanhos em que o Plasma os pede
   (16, 22, 24, 32 e 48), carregados como o Plasma carrega (tema de plataforma
   do KDE, hicolor por tamanho), nos dois temas e nas escalas 1 e 2
-  (`tools/design/icones.sh`, `5821e70`). Dois achados:
+  (`tools/design/icones.sh`, `3a81926`). Dois achados:
   - o ícone do app era o microfone em `currentColor` sem a folha
     `current-color-scheme`: o KIconLoader só pinta as classes `ColorScheme-*`,
     e ele saía preto nos dois temas (1,33:1 sobre o painel escuro);
@@ -463,11 +463,11 @@ bloqueado, com motivo no diário.
   C, o microfone violeta sem o quadrado, fraco no escuro. Fica o B: é a
   identidade aprovada, e o banner já o chama de "o mesmo microfone do app".
   Desenhado na grade de cada tamanho por `tools/design/icone.py`
-  (`5b9f420`), com o microfone maior nos pequenos (tamanho óptico). Pixels
+  (`3c67f2b`), com o microfone maior nos pequenos (tamanho óptico). Pixels
   de meia-tinta nos cortes das bordas retas, escalado → na grade: 16: 12 → 6,
   22: 11 → 4, 24: 13 → 4, 32: 11 → 2, 48: 9 → 1
   (`f6/icone/escalado-grade-x6.png`, `f6/icone/escala2-antes-depois.png`). A
-  janela passa a mandar o ícone do app (`15b0d9f`; a mesma sonda:
+  janela passa a mandar o ícone do app (`b49c04b`; a mesma sonda:
   `set_name("br.com.cepify.Surr")`). Os ícones da bandeja ficam os do Breeze,
   monocromáticos, como pede o Plasma: na folha, legíveis nos dois temas. O
   check `icone` (o 23º) gera de novo e compara com o `data/icons/`; o
@@ -481,7 +481,7 @@ bloqueado, com motivo no diário.
   2800×1800). Nenhuma prova anterior dependia disso (o diário não cita foto
   do KWin aninhado na escala 2). Agora a escala vai por dentro, pelo
   `kscreen-doctor`, e o mesmo caso de teste lê 2 numa tela de 1400×900
-  (`5f252c7`). O `surr-snapshot --segurar` (`67370a3`) deixa a janela na
+  (`2205fa6`). O `surr-snapshot --segurar` (`5308680`) deixa a janela na
   tela para o KWin fotografá-la com a sombra e o desfoque.
 - **F6.2 (imagens do README).** Um comando gera as cinco
   (`tools/design/readme.sh`), tudo no KWin aninhado na escala 2, com o texto
@@ -568,11 +568,11 @@ bloqueado, com motivo no diário.
     já era `#ff7a88`/`#c0283c` (conferido com `git show main:…/Brand.js`): a
     cápsula passou a usar os tons que a janela já tinha, como pede o §5
     ("viram parentes das da janela"). Nenhuma cor nova na paleta.
-  - **Subtítulo da página Cápsula ganhou "o tema"** (`2d3e8ce`): acréscimo que
+  - **Subtítulo da página Cápsula ganhou "o tema"** (`17e51e0`): acréscimo que
     acompanha a opção nova; nenhuma palavra saiu. Fica no relatório.
   - **"Apagar" do Histórico e dos Modelos em `dangerQuiet`, botão cheio
     desligado sem os 45 %, rodapé do diálogo:** refinos de estado e cor
-    (`fb5b957`, `e70b2e2`, `26b190e`); a função não mudou.
+    (`3258163`, `013a85d`, `c763d93`); a função não mudou.
   - **Lacuna do `contrato-preservado`:** não cobre texto visível, ordem de
     páginas e controles, catálogo de estilos nem ícones. Fora do escopo do
     refino; vai como sugestão no relatório final.
@@ -580,36 +580,36 @@ bloqueado, com motivo no diário.
   high; leu só a §1 do pedido e as folhas de contato).** Onze achados; cada
   escolha de desenho com alternativas vistas em imagem, nos dois temas, e
   medida. Antes e depois de cada um em `build-design/f7/`.
-  - **Neon: "pronto" com a cor de gravando** (`51f3507`). O `success` (184°
+  - **Neon: "pronto" com a cor de gravando** (`798cd5a`). O `success` (184°
     no OKLCH) está a 25° do ciano do Neon e a 0° da Turquesa da paleta.
     Nesses casos o pronto vai para o verde irmão do `success` (mesma L e C,
     matiz 154°): 9,0:1 e 5,0:1 sobre o corpo. Teste vermelho antes ("neon:
     pronto a 25° de gravando").
-  - **Sombra em "laje" na Aurora, na Onda e no Espectro** (`32055f0`). A,
+  - **Sombra em "laje" na Aurora, na Onda e no Espectro** (`f31d753`). A,
     as duas camadas dos tokens (a da Clássica e da Ilha), com corpo
     transparente sob o vidro; B, só a ambiente, deixava a pílula solta. Fica
     A: degrau logo abaixo da pílula de 11,6 para 3,2 níveis (claro) e de 6,5
     para 3,4 (escuro); a sombra se apaga dentro da folga. No software, o anel
     e os fios separam do papel, como na Clássica.
-  - **Brilho do cabeçalho cortado em reta** (`5f8f82a`). A, menor (vira um
+  - **Brilho do cabeçalho cortado em reta** (`7ba3816`). A, menor (vira um
     contorno fino); B, descido (vira sombra colorida); F, o mesmo brilho
     desenhado pela janela atrás da página, fora do recorte. Fica F: degrau na
     borda de cima de 10,6 para 1,6 (escuro) e de 14,7 para 2,0 (claro).
     Teste do contrato de posição, vermelho sem a mudança.
-  - **Barra de ações suja no claro** (`84ad5be`). A 0,86; B 0,92; C 0,68 com
+  - **Barra de ações suja no claro** (`7ac8ee2`). A 0,86; B 0,92; C 0,68 com
     o fundo clareado e dessaturado. Variação do fundo da barra sobre o palco
     escuro: 59,6 níveis hoje, 26,2 (A), 14,9 (B), 39,9 (C, e a cápsula
     branca brilhava). Fica B, só no claro.
-  - **Âmbar do aviso vira bronze no claro** (`a67129c`). A `#9f6b06` (4,4:1,
+  - **Âmbar do aviso vira bronze no claro** (`3b68ab3`). A `#9f6b06` (4,4:1,
     sinal branco) quase não mudava; B `#be8104`, o mesmo matiz no piso de
     forma (3,2:1), com o sinal na tinta escura (5,5:1). Fica B. A medição de
     contraste achou o sinal do Vidro a 2,69:1 (selo tingido no papel preto,
     na GPU): o tom vai ao piso contra o pior fundo do selo (3,05:1). Tabela de
     contraste refeita (1552 medidas, as duas passam).
-  - **Hover e foco do segmentado iguais ao repouso** (`aa29878`): era o
+  - **Hover e foco do segmentado iguais ao repouso** (`2949594`): era o
     laboratório (mouse na opção marcada, foco na raiz). Corrigido o
     laboratório; o componente mostra os dois.
-  - **Palavra sozinha na última linha** (`f06e008`): `Brand.typeset`
+  - **Palavra sozinha na última linha** (`97cc88e`): `Brand.typeset`
     (espaço inseparável antes da última palavra e depois de palavra de uma
     letra) no subtítulo e nas descrições; "lugar." e "coloridas." não ficam
     mais sozinhas.
@@ -620,42 +620,42 @@ bloqueado, com motivo no diário.
     microfone colorido do Breeze em 48 e 64 px (a bandeja usa os pequenos, e
     o pedido não troca ícones); "3.2 s" com ponto na cápsula e "4,2 s" com
     vírgula na janela (texto, já era assim no `main`).
-- **F8.1 (documentação).** A versão sobe para 0.6.0 em `ad1528d`: README
+- **F8.1 (documentação).** A versão sobe para 0.6.0 em `52c85d2`: README
   (o `.deb` da 0.6.0 e o tema da cápsula), ACEITACAO (a linha do pedido, os
   três checks novos e a caixa da 0.6 em "Só eu julgo"), changelog, metainfo
   (nota da versão; `appstreamcli validate` passa, com a mesma nota pedante
   do `main`) e as cinco imagens do README. Depois da F7.2: as quatro imagens
-  que mudaram (`a971fa4`; a `capsula-estados` saiu idêntica); "parentes das
+  que mudaram (`9dc9cdf`; a `capsula-estados` saiu idêntica); "parentes das
   da janela" no changelog e no metainfo, e as duas exceções de cor no item
-  da cápsula do "Só eu julgo" (`ebd0fba`); o aprendizado da revisão, um
+  da cápsula do "Só eu julgo" (`525d5b3`); o aprendizado da revisão, um
   tópico novo e seis atualizados, índice com 101 linhas e 70 links, nenhum
-  quebrado, e o AGENTS com 23 checks e ~7 min (`bc9910f`).
+  quebrado, e o AGENTS com 23 checks e ~7 min (`cf62347`).
 - **F8.2 (verificar e mesa de luz).**
-  - Retrato depois sobre `a971fa4` (depois dele, só documentação): 48
+  - Retrato depois sobre `9dc9cdf` (depois dele, só documentação): 48
     partes, nenhuma falha e nenhum aviso do QML, em 48 min 34 s. Os ícones
     são os das 16:10, porque nenhum arquivo de ícone mudou depois.
-  - `verificar.sh`: 23 de 23, rc 0, em 7 min 22 s, sobre `92cc859`. Os
+  - `verificar.sh`: 23 de 23, rc 0, em 7 min 22 s, sobre `6a0cd12`. Os
     commits seguintes mexem só em ferramentas e documentação, fora do que
     ele checa.
   - O `main` andou: o PR #14 (ajuste fino do E2B, só documentação e
-    ferramentas) entrou depois que o branch saiu e veio em `92cc859`; o
+    ferramentas) entrou depois que o branch saiu e veio em `6a0cd12`; o
     conflito do índice do LEARNING.md se resolveu juntando os dois lados.
-    Ensaio do pacote verde antes (46960323211, `ebd0fba`) e depois
-    (46963805724, `92cc859`). README do branch renderizado pelo GitHub: os
+    Ensaio do pacote verde antes (46960323211, `525d5b3`) e depois
+    (46963805724, `6a0cd12`). README do branch renderizado pelo GitHub: os
     33 links internos têm destino.
   - `tools/design/papel_de_parede.qml` tinha aviso do qmllint (acesso não
-    qualificado no delegate): corrigido em `a006e65`, fotografado nos cinco
+    qualificado no delegate): corrigido em `d325595`, fotografado nos cinco
     tipos, nenhum pixel muda.
   - **Achado do resumo da mesa:** por software em escala 2, os dois
     laboratórios guardavam só o quarto de cima à esquerda da cena (o
     `grabImage` do QtTest sem a razão de pixels), no antes e no depois; 55
     pares pareciam iguais porque a cápsula ficava fora da foto. Corrigido em
-    `8e90094` (`tools/design/captura.js`): 1520 × 480 com a cápsula
+    `96700d2` (`tools/design/captura.js`): 1520 × 480 com a cápsula
     inteira, e em escala 1 as fotos saem idênticas. O depois foi refeito
     nessa variante (`build-design/depois/retrato-sw-x2.log`); o antes não se
     sobrescreve e fica recortado nela. A cápsula por software em escala 2 se
     compara pelo `surr-snapshot` (160 pares, tamanho certo dos dois lados).
-    Tópico: `gotcha-grabimage-por-software-em-escala-2.md` (`14d8a72`).
+    Tópico: `gotcha-grabimage-por-software-em-escala-2.md` (`a0f3ce4`).
   - **Mesa final:** `build-design/mesa/index.html`, 2112 linhas (antes,
     depois e diferença, no claro e no escuro; o laboratório de antes, sempre
     escuro, na coluna do escuro), vista no Playwright
@@ -677,7 +677,7 @@ bloqueado, com motivo no diário.
     - ícones: 8 de 8 mudam (a marca);
     - de um lado só: 920 imagens da versão clara do laboratório, 80 casos
       novos de erro nos tamanhos Pequeno e Grande, o erro longo que mudou de
-      nome em `8caf1c7` (40 de cada lado: antes só no fundo escuro, agora
+      nome em `b2f44fb` (40 de cada lado: antes só no fundo escuro, agora
       por tema), 48 componentes novos (o botão de perigo discreto e o
       diálogo de apagar, A21) e 4 folhas de ícone no Plasma.
 - **F8.3 (entrega), até o PR.**
@@ -685,39 +685,39 @@ bloqueado, com motivo no diário.
     Hugging Face e o modelo do surr instalado no Ollama por um botão)
     enquanto este branch estava em revisão. Pela regra do pedido (§10.9, a
     próxima versão menor), o refino sai como **0.7.0**. O `main` veio em
-    `f211aaf`: nos conflitos (changelog, metainfo, ACEITACAO e LEARNING), a
+    `2eef133`: nos conflitos (changelog, metainfo, ACEITACAO e LEARNING), a
     0.6.0 publicada ficou intacta e o refino entrou como 0.7.0 por cima. Em
-    `26a4540`, a versão passa a 0.7.0, e o que o refino chamava de "0.6"
+    `e5e9b9c`, a versão passa a 0.7.0, e o que o refino chamava de "0.6"
     passa a "0.7"; o que fala da 0.6.0 publicada fica.
   - A seção nova do Pós-processamento ("Modelo treinado para o surr") usa só
     componentes do sistema (cartão, linha, chip, barra de progresso, faixa,
     texto de apoio e botões) e sai no visual do refino, nos dois temas, por
     software e na GPU, sem aviso (`surr-snapshot --exemplos`). `ctest`: 31
     de 31, com o teste novo do instalador.
-  - `verificar.sh`: 23 de 23, rc 0, em 7 min 5 s, sobre `26a4540`, num
+  - `verificar.sh`: 23 de 23, rc 0, em 7 min 5 s, sobre `e5e9b9c`, num
     arquivo próprio, como pede a regra nova do AGENTS.
-  - Ensaio do pacote sobre `26a4540`: verde (46977934238), como os dois
-    anteriores, sobre `ebd0fba` e `92cc859`.
-  - Imagens do README de novo, com a 0.7.0 (`7afe9e5`): mudam só a versão na
+  - Ensaio do pacote sobre `e5e9b9c`: verde (46977934238), como os dois
+    anteriores, sobre `525d5b3` e `6a0cd12`.
+  - Imagens do README de novo, com a 0.7.0 (`c762e65`): mudam só a versão na
     barra lateral, o quadro das animações e os horários dos exemplos; a
     galeria e a faixa de estados saem idênticas. No README do branch
     renderizado pelo GitHub, os 33 links internos têm destino, e o download
     aponta para a v0.7.0.
-  - Retrato da janela refeito sobre a 0.7.0 (`7afe9e5`): 28 partes, nenhuma
+  - Retrato da janela refeito sobre a 0.7.0 (`c762e65`): 28 partes, nenhuma
     falha, em 6 min 16 s; o log da rodada anterior fica em
-    `build-design/depois/retrato-a971fa4.log`. Mesa refeita, 2112 linhas, com
+    `build-design/depois/retrato-9dc9cdf.log`. Mesa refeita, 2112 linhas, com
     o mesmo resumo; na janela, além do refino, aparecem a versão 0.7.0 e o
     que veio do `main` no Pós-processamento (o texto do modelo e a seção
     nova).
   - O `main` andou mais uma vez (PR #16, só `docs/plano/0.6-DOWNLOADS.md`),
     sem conflito; entra no merge do PR #17.
-- **F8.3 (release).** PR #17 com merge em `f23248d`. Release v0.7.0
+- **F8.3 (release).** PR #17 com merge em `f558ddc`. Release v0.7.0
   publicada nesse commit e marcada como a mais recente; o fluxo do pacote
   (46982886334) passou nos dois jobs e anexou o `.deb` (8,1 MB), o fonte
   (46,5 MB) e o `SHA256SUMS`. Baixados numa pasta à parte, sem instalar: a
   soma confere, e o `gh attestation verify` aceita o `.deb` com duas
-  atestações, a da tag v0.7.0 (`f23248d`) e a do ensaio no branch
-  (`26a4540`). O pacote saiu idêntico byte a byte nos dois builds, porque
+  atestações, a da tag v0.7.0 (`f558ddc`) e a do ensaio no branch
+  (`e5e9b9c`). O pacote saiu idêntico byte a byte nos dois builds, porque
   entre um commit e o outro só mudou documentação. A instalação fica com o
   Daniel.
 - **F8.4.** Relatório final do §12 entregue na conversa, com as mudanças por

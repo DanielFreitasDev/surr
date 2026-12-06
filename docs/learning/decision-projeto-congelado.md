@@ -27,7 +27,7 @@ abaixo volta a valer inteira; o que ficou para depois está no
 **Problema/Contexto:** O `ACEITACAO.md` termina com a linha
 
 ```
-CONGELADO em d645df9 — 2026-08-31. Só mexer com pedido explícito meu ou defeito
+CONGELADO em 27d27aa — 2026-08-31. Só mexer com pedido explícito meu ou defeito
 real de uso.
 ```
 

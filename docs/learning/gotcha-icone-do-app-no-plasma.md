@@ -30,4 +30,4 @@ num KWin aninhado (`tools/design/kwin-aninhado.sh`).
 
 **Evidência:** sonda no KWin aninhado (2026-12-02):
 `set_name("audio-input-microphone")` antes e `set_name("br.com.cepify.Surr")`
-depois de `15b0d9f`; folhas antes e depois em `5821e70` e `5b9f420`.
+depois de `b49c04b`; folhas antes e depois em `3a81926` e `3c67f2b`.

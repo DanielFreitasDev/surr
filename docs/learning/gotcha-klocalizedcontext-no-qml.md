@@ -19,4 +19,4 @@ funções só existem no motor QML depois de
 KDE precisa do mesmo; o check `qml` (instantâneos sem aviso) pega a falta.
 
 **Evidência:** `surr-snapshot` falhava com o aviso; passou depois da linha
-(`9f75cd8`).
+(`1886673`).

@@ -26,6 +26,6 @@ tudo com `px()`; nada de `scale` nem `transform: Scale` na cápsula ou na
 miniatura. O teste das medidas inteiras (`tests/qml/tst_capsulas.qml`) exige os
 dois de todo estilo.
 
-**Evidência:** `0e08cb8` (`unit` e `px()` no contrato), `ed0cbed` (Clássica,
-medidas acima), `e8b76b0` (sai o recurso provisório; teste vermelho zerando a
+**Evidência:** `50e07b6` (`unit` e `px()` no contrato), `23debbc` (Clássica,
+medidas acima), `fb5e69a` (sai o recurso provisório; teste vermelho zerando a
 largura da Clássica).

@@ -50,4 +50,4 @@ na sessão real: `tools/design/kwin-aninhado.sh [--escala 2] -- <roteiro>` com
 barra lateral: ligado`, nos temas claro e escuro; `spectacle -b -n -f` recusado.
 Em 2026-12-02: capturas do `ScreenShot2` no KWin aninhado (F1 e F5.3 do
 `docs/design/PLANO.md`), e o caso de teste da escala, 1 antes e 2 depois do
-`kscreen-doctor` (`5f252c7`).
+`kscreen-doctor` (`2205fa6`).
