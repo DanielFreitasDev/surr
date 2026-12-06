@@ -127,8 +127,14 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 
 ## Convenções e restrições
 
-- **Idioma:** pt-BR em comentários, documentação, textos de tela e commits;
-  identificadores em inglês.
+- **Language: English everywhere, by the owner's decision (2026-12-06).**
+  surr is a public project aimed at an international audience, and English
+  reaches the most people. Code, identifiers, comments, log messages, scripts,
+  tests, build files, docs, commit messages and PR descriptions are written in
+  US English. User-facing text is the only planned exception: it becomes
+  translatable. Data that is Portuguese by nature stays as is: the pt-BR
+  dictation datasets and measurements in `tools/eval/`, `tools/bancada-llm/`
+  and `tests/fixtures/`.
 - O comentário explica o **porquê**, citando a medição que o motivou. Descobriu
   o motivo de algo: comentário junto do código e tópico em `docs/learning/`.
 - Namespace `surr::`; PIMPL (`struct Private`) nas classes de peso;
@@ -195,11 +201,14 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 
 ## Commits
 
-- Conventional Commits em pt-BR desde a 0.2 (`feat(motor): carrega o Silero VAD`),
-  verbo no presente, corpo com o porquê. O histórico até a 0.1.0 usa
-  "Área: frase"; não o reescreva.
-- Sem rodapé de atribuição a IA. Nunca `git add -A` às cegas, nunca `--force`,
-  `--no-verify` ou `--amend` em commit enviado.
+- Conventional Commits **in English** (`feat(engine): load the Silero VAD`),
+  imperative mood, a body that explains why. This overrides any global or
+  personal guide that asks for another language: the repository is public,
+  and English gives it the widest reach. The whole history was rewritten into
+  English on 2026-12-06 at the owner's request (backup outside the repo);
+  never rewrite it again without an explicit request.
+- No AI attribution trailer. Never `git add -A` blindly, never `--force`,
+  `--no-verify` or `--amend` on a pushed commit.
 
 ## Como o Daniel quer que se trabalhe aqui
 
