@@ -3,9 +3,9 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Um atalho desenhado tecla por tecla: "Ctrl+Alt+D" vira três teclas e
- * "Ctrl++" vira Ctrl e "+" (o "+" que é tecla não é separador). De várias
- * alternativas ("Pause, Meta+D"), mostra a primeira.
+ * A shortcut drawn key by key: "Ctrl+Alt+D" becomes three keys and
+ * "Ctrl++" becomes Ctrl and "+" (the "+" that is a key is not a separator).
+ * Of several alternatives ("Pause, Meta+D"), it shows the first.
  */
 Row {
     id: combo

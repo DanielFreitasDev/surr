@@ -11,9 +11,9 @@ namespace surr {
 namespace {
 constexpr double kPi = 3.14159265358979323846;
 
-/// Frequência de corte do passa-baixa: um pouco abaixo de Nyquist do alvo
-/// (8 kHz), com folga para o filtro simples de 2 polos não deixar passar
-/// energia que voltaria rebatida.
+/// Low-pass cutoff frequency: a little below the target's Nyquist (8 kHz),
+/// with margin so the simple 2-pole filter does not let through energy that
+/// would fold back.
 constexpr double kCutoffHz = 7200.0;
 
 int16_t clampToInt16(float value)
@@ -50,10 +50,10 @@ PcmConverter::PcmConverter(const InputFormat &format) : m_format(format)
         if (format.sampleRate % kTargetRate == 0) {
             m_decimation = format.sampleRate / kTargetRate;
         } else {
-            m_decimation = 0; // razão fracionária: usa interpolação linear
+            m_decimation = 0; // fractional ratio: uses linear interpolation
         }
 
-        // Passa-baixa RC de 1 polo aplicado duas vezes.
+        // 1-pole RC low-pass applied twice.
         const double dt = 1.0 / format.sampleRate;
         const double rc = 1.0 / (2.0 * kPi * kCutoffHz);
         m_alpha = dt / (rc + dt);
@@ -93,7 +93,7 @@ float PcmConverter::readFrameMono(const char *frame) const
         }
         }
     }
-    // Média, não soma: somar dois canais idênticos estouraria em 2,0.
+    // Average, not sum: summing two identical channels would overflow at 2.0.
     return static_cast<float>(sum / m_format.channels);
 }
 
@@ -104,7 +104,7 @@ QByteArray PcmConverter::convert(const char *data, qint64 size)
     }
 
     if (m_passthrough) {
-        // Ainda assim mede o pico, que alimenta a animação do overlay.
+        // Still measures the peak, which feeds the overlay animation.
         float peak = 0.0f;
         const qint64 samples = size / 2;
         for (qint64 i = 0; i < samples; ++i) {
@@ -115,7 +115,7 @@ QByteArray PcmConverter::convert(const char *data, qint64 size)
         return QByteArray(data, size);
     }
 
-    // Junta o quadro parcial que sobrou da chamada anterior.
+    // Join the partial frame left over from the previous call.
     QByteArray buffer;
     const char *cursor = data;
     qint64 available = size;
@@ -140,13 +140,13 @@ QByteArray PcmConverter::convert(const char *data, qint64 size)
         const float mono = readFrameMono(cursor + i * frameSize);
         peak = std::max(peak, std::fabs(mono));
 
-        // Passa-baixa antes de reduzir a taxa.
+        // Low-pass before reducing the rate.
         m_lp1 += m_alpha * (mono - m_lp1);
         m_lp2 += m_alpha * (m_lp1 - m_lp2);
         const float filtered = static_cast<float>(m_lp2);
 
         if (m_decimation > 0) {
-            // Razão inteira: pega uma amostra a cada N.
+            // Integer ratio: take one sample out of every N.
             m_phase += 1.0;
             if (m_phase >= m_decimation) {
                 m_phase -= m_decimation;
@@ -154,7 +154,7 @@ QByteArray PcmConverter::convert(const char *data, qint64 size)
                 out.append(reinterpret_cast<const char *>(&s), 2);
             }
         } else {
-            // Razão fracionária: interpolação linear entre vizinhos.
+            // Fractional ratio: linear interpolation between neighbors.
             m_phase += 1.0;
             while (m_phase >= m_ratio) {
                 m_phase -= m_ratio;

@@ -4,10 +4,10 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Linha de configuração: título e descrição à esquerda e o controle à direita
- * (`trailing`, o conteúdo padrão), ou embaixo, na largura toda (`below`), para
- * campos, listas e controles segmentados. Linha clicável inteira é
- * SwitchRow (interruptor) ou ActionRow (ação).
+ * Settings row: title and description on the left and the control on the
+ * right (`trailing`, the default content), or below, at full width (`below`),
+ * for fields, lists and segmented controls. A fully clickable row is
+ * SwitchRow (switch) or ActionRow (action).
  */
 Item {
     id: row

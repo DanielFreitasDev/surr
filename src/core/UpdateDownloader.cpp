@@ -3,6 +3,8 @@
 #include "ModelDownloader.h"
 #include "SurrDebug.h"
 
+#include <KLocalizedString>
+
 #include <QDir>
 #include <QFile>
 
@@ -42,7 +44,7 @@ UpdateDownloader::UpdateDownloader(QNetworkAccessManager *nam, QObject *parent)
     setSource(UpdateSource::builtin());
 
     connect(d->downloader, &ModelDownloader::progress, this, [this](const QString &id, qint64 received, qint64) {
-        // O anterior vem primeiro; o total é a soma dos dois.
+        // The previous one comes first; the total is the sum of the two.
         const qint64 done = (id == kNext ? d->previous.manifest.bytes : 0) + received;
         Q_EMIT progress(done, d->previous.manifest.bytes + d->next.manifest.bytes);
     });
@@ -57,14 +59,14 @@ UpdateDownloader::UpdateDownloader(QNetworkAccessManager *nam, QObject *parent)
             return;
         }
         d->active = false;
-        qCInfo(SURR_APP) << "atualização preparada:" << d->next.manifest.packageVersion << "e a volta"
+        qCInfo(SURR_APP) << "update prepared:" << d->next.manifest.packageVersion << "and the rollback"
                          << d->previous.manifest.packageVersion;
         Q_EMIT prepared(d->directory);
     });
     connect(d->downloader, &ModelDownloader::failed, this, [this](const QString &, const QString &code, const QString &) {
         if (d->active) {
-            fail(code, code == QLatin1String("cancelled") ? QStringLiteral("O download da atualização foi cancelado.")
-                                                          : QStringLiteral("O download da atualização falhou (%1).").arg(code));
+            fail(code, code == QLatin1String("cancelled") ? i18n("The update download was cancelled.")
+                                                          : i18n("The update download failed (%1).", code));
         }
     });
 }
@@ -104,7 +106,7 @@ void UpdateDownloader::fail(const QString &code, const QString &message)
     d->downloader->cancel(kPrevious);
     d->downloader->cancel(kNext);
     if (wasActive) {
-        qCWarning(SURR_APP) << "a preparação da atualização falhou:" << code;
+        qCWarning(SURR_APP) << "update preparation failed:" << code;
         Q_EMIT failed(code, message);
     }
 }
@@ -120,17 +122,18 @@ void UpdateDownloader::prepare(const VerifiedRelease &release, const QString &in
     d->previous = {};
 
     if (!ReleaseFormat::isValidVersion(installedPackageVersion) || !installedPackageVersion.contains(QLatin1Char('-'))) {
-        fail(QStringLiteral("rollback_unavailable"), QStringLiteral("A versão instalada não veio do pacote; não há como voltar."));
+        fail(QStringLiteral("rollback_unavailable"), i18n("The installed version did not come from the package; there is no way to roll back."));
         return;
     }
-    // Pasta só do usuário: o ajudante exige que os arquivos sejam dele.
+    // User-only folder: the helper requires the files to belong to the user.
     if (!QDir().mkpath(directory)
         || !QFile::setPermissions(directory, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner)) {
-        fail(QStringLiteral("io"), QStringLiteral("Não foi possível criar a pasta da atualização."));
+        fail(QStringLiteral("io"), i18n("Could not create the update folder."));
         return;
     }
-    // Os .deb completos de uma tentativa anterior saem (o .part fica, para a
-    // retomada); os manifestos são regravados com os bytes conferidos agora.
+    // The complete .deb files from a previous attempt are removed (the .part
+    // stays, for resuming); the manifests are rewritten with the bytes
+    // verified now.
     for (const QString &name : {QStringLiteral("novo.deb"), QStringLiteral("anterior.deb"), QStringLiteral("novo.json"),
                                 QStringLiteral("novo.json.sig"), QStringLiteral("anterior.json"),
                                 QStringLiteral("anterior.json.sig")}) {
@@ -138,11 +141,11 @@ void UpdateDownloader::prepare(const VerifiedRelease &release, const QString &in
     }
     if (!writeFile(directory + QStringLiteral("/novo.json"), release.manifestBytes)
         || !writeFile(directory + QStringLiteral("/novo.json.sig"), release.signatureBytes)) {
-        fail(QStringLiteral("io"), QStringLiteral("Não foi possível gravar o manifesto da versão nova."));
+        fail(QStringLiteral("io"), i18n("Could not write the manifest of the new version."));
         return;
     }
 
-    // Primeiro o que garante a volta: o manifesto assinado da versão instalada.
+    // First what guarantees the rollback: the signed manifest of the installed version.
     const QString installed = installedPackageVersion;
     d->checker->fetchRelease(ReleaseFormat::upstreamVersion(installed), [this, installed](const UpdateCheck &r) {
         if (!d->active) {
@@ -153,9 +156,10 @@ void UpdateDownloader::prepare(const VerifiedRelease &release, const QString &in
             : r.release.manifest.packageVersion != installed;
         if (missing) {
             fail(QStringLiteral("rollback_unavailable"),
-                 QStringLiteral("A versão instalada (%1) não tem o pacote publicado na release dela. Sem ele não há como "
-                                "voltar se algo falhar, então a atualização não começa; instale a versão nova à mão.")
-                     .arg(installed));
+                 i18n("The installed version (%1) does not have its package published in its release. Without it there "
+                      "is no way to roll back if something fails, so the update does not start; install the new "
+                      "version by hand.",
+                      installed));
             return;
         }
         if (r.outcome != UpdateCheck::Outcome::Available) {
@@ -165,7 +169,7 @@ void UpdateDownloader::prepare(const VerifiedRelease &release, const QString &in
         d->previous = r.release;
         if (!writeFile(d->directory + QStringLiteral("/anterior.json"), r.release.manifestBytes)
             || !writeFile(d->directory + QStringLiteral("/anterior.json.sig"), r.release.signatureBytes)) {
-            fail(QStringLiteral("io"), QStringLiteral("Não foi possível gravar o manifesto da versão instalada."));
+            fail(QStringLiteral("io"), i18n("Could not write the manifest of the installed version."));
             return;
         }
         downloadPackages();
@@ -177,7 +181,7 @@ void UpdateDownloader::downloadPackages()
     const ReleaseManifest &m = d->previous.manifest;
     if (!d->downloader->start({kPrevious, d->source.packageUrl(m), d->directory, kPrevious + QStringLiteral(".deb"),
                                m.bytes, m.sha256})) {
-        // O start já emitiu failed, que virou fail().
+        // start() already emitted failed, which became fail().
         return;
     }
 }

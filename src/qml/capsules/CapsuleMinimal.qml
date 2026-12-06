@@ -3,33 +3,34 @@ import QtQuick.Shapes
 import "CapsuleTokens.js" as Tokens
 
 /*
- * Mínima: só o essencial, quase invisível. Uma pílula pequena de vidro com
- * borda de um pixel, um ponto e o tempo. O ponto tem uma aura que cresce de
- * leve com a voz: é o único sinal de que o microfone ouve.
+ * Minimal: only the essentials, almost invisible. A small glass pill with a
+ * one-pixel border, a dot and the time. The dot has an aura that grows
+ * slightly with the voice: it is the only sign that the microphone is
+ * listening.
  *
- *   gravando     ~104 × 30  ponto com aura + tempo (algarismos tabulares)
- *   preparando   o texto    anel vazado que respira + "Preparando…"
- *   trabalhando  o texto    o ponto vira um arco pequeno que gira
- *   pronto       o texto    visto pequeno que se desenha
- *   erro/aviso   até 320    "!" ou "i" num anel fino + a mensagem (elide)
+ *   recording    ~104 × 30  dot with aura + time (tabular digits)
+ *   preparing    the text   hollow ring that breathes + "Preparing…"
+ *   working      the text   the dot becomes a small spinning arc
+ *   done         the text   small check mark that draws itself
+ *   error/notice up to 320  "!" or "i" in a thin ring + the message (elided)
  *
- * Escura: o vidro escuro de sempre (76 %). Clara: vidro branco fosco, com o
- * mesmo branco-violeta do corpo claro da cápsula (CapsuleTokens.body), que
- * some num papel de parede claro e deixa a borda desenhar a pílula; tinta do
- * texto da janela.
+ * Dark: the usual dark glass (76 %). Light: frosted white glass, with the
+ * same violet-white as the capsule's light body (CapsuleTokens.body), which
+ * disappears on a light wallpaper and lets the border draw the pill; ink in
+ * the window's text color.
  *
- * O corpo é translúcido, então o contraste se mede no corpo já composto
- * sobre o papel de parede mais desfavorável: o vidro escuro sobre branco
- * (#474748) e o claro sobre preto (#d8d7db). O claro precisa de 86 %: a 76 %
- * (o mesmo peso do escuro), o texto de apoio caía a 3,9:1 sobre o azul-noite
- * do laboratório. O ponto e os sinais de estado passam por legible(), que
- * move só a luminosidade até 3:1 sobre esse corpo composto.
+ * The body is translucent, so the contrast is measured on the body already
+ * composited over the least favorable wallpaper: dark glass over white
+ * (#474748) and light over black (#d8d7db). The light one needs 86 %: at 76 %
+ * (the same weight as the dark one), the secondary text fell to 3.9:1 over the
+ * lab's night blue. The dot and the state signs go through legible(), which
+ * moves only the lightness until 3:1 over that composited body.
  *
- * A pílula só cresce o necessário para o texto, com uma curva rápida e sem
- * mola: aqui o movimento é preciso, não brincalhão (por isso ela aparece com
- * a subida da tabela comum, sem o exagero do pop). O conteúdo troca com fade
- * cruzado. Medidas por px(). Nada de MultiEffect: forma, gradiente e cor
- * chapada aparecem iguais no renderizador por software.
+ * The pill grows only as much as the text needs, with a fast curve and no
+ * spring: here the motion is precise, not playful (so it appears with the
+ * rise of the shared table, without the exaggeration of the pop). The content
+ * switches with a cross-fade. Measurements through px(). No MultiEffect:
+ * shapes, gradients and flat colors look the same on the software renderer.
  */
 CapsuleStyle {
     id: s
@@ -37,40 +38,40 @@ CapsuleStyle {
     designWidth: 320
     designHeight: 32
 
-    // ---- Medidas e cores ----------------------------------------------------
+    // ---- Measurements and colors -------------------------------------------
     readonly property int maxWidth: s.px(320)
     readonly property int pad: s.px(14)
 
-    /// A opacidade do vidro (veja o cabeçalho: 86 % no claro, pelo contraste).
+    /// The glass opacity (see the header: 86 % in the light theme, for the contrast).
     readonly property real glass: s.dark ? 0.76 : 0.86
     readonly property color bodyColor: s.dark ? Qt.rgba(0.05, 0.05, 0.06, s.glass) : Qt.rgba(0.984, 0.98, 1, s.glass)
-    /// A borda tem o mesmo alfa do corpo, só mais clara (escuro) ou mais
-    /// escura (claro): no papel de parede de mesmo tom ela não vira um anel
-    /// lavado, e no oposto desenha o contorno com precisão.
+    /// The border has the same alpha as the body, just lighter (dark) or
+    /// darker (light): on a wallpaper of the same tone it does not become a
+    /// washed-out ring, and on the opposite one it draws the outline precisely.
     readonly property color edgeColor: s.dark ? Qt.rgba(0.34, 0.34, 0.38, s.glass) : Qt.rgba(0.80, 0.788, 0.863, s.glass)
-    // Sobre o corpo composto no papel de parede mais desfavorável: escuro
-    // 7,9:1 e 4,8:1; claro 12,0:1 e 4,7:1.
+    // Over the body composited on the least favorable wallpaper: dark
+    // 7.9:1 and 4.8:1; light 12.0:1 and 4.7:1.
     readonly property color ink: s.dark ? "#ececf0" : Tokens.ink(false)
     readonly property color inkSoft: s.dark ? "#b9b9c2" : Tokens.inkSoft(false)
-    /// Erro: escuro 6,6:1. Claro: o vermelho da janela (#c0283c) dava 4,0:1
-    /// sobre o vidro composto no preto; este, o mesmo matiz mais fundo, 5,2:1.
+    /// Error: dark 6.6:1. Light: the window's red (#c0283c) gave 4.0:1
+    /// over the glass composited on black; this one, the same hue but deeper, 5.2:1.
     readonly property color inkError: s.dark ? "#ffcdc9" : "#a51d31"
 
-    /// O corpo como ele fica sobre o papel de parede mais desfavorável
-    /// (escuro sobre branco, claro sobre preto), em sRGB: é assim que o
-    /// compositor mistura.
+    /// The body as it ends up over the least favorable wallpaper
+    /// (dark over white, light over black), in sRGB: that is how the
+    /// compositor blends it.
     readonly property var worstBody: {
         const back = s.dark ? 1 : 0
         const a = s.glass
         return [s.bodyColor.r * a + back * (1 - a), s.bodyColor.g * a + back * (1 - a),
                 s.bodyColor.b * a + back * (1 - a)]
     }
-    /// A cor de uma forma de estado (ponto, arco, visto, sinal) que lê a
-    /// 3:1 sobre o vidro em qualquer papel de parede: o mesmo matiz, com a
-    /// luminosidade (OKLCH) movida só o necessário (Tokens.legibleOn), como
-    /// Tokens.adapt faz contra o corpo opaco. O vermelho padrão no escuro sai
-    /// de 2,4:1 para 3:1 sobre o vidro no branco (um pouco mais claro); no
-    /// claro, escurece.
+    /// The color of a state shape (dot, arc, check, sign) that reads at
+    /// 3:1 over the glass on any wallpaper: the same hue, with the
+    /// lightness (OKLCH) moved only as much as needed (Tokens.legibleOn), as
+    /// Tokens.adapt does against the opaque body. The default red in the dark
+    /// theme goes from 2.4:1 to 3:1 over the glass on white (a little
+    /// lighter); in the light theme, it darkens.
     function legible(c) {
         return Tokens.legibleOn(c, Tokens.hex(s.worstBody), 3.0, s.dark)
     }
@@ -84,11 +85,11 @@ CapsuleStyle {
         : (s.error || s.notice) ? Math.min(s.maxWidth, alertRow.implicitWidth + 2 * s.pad)
         : s.px(84))
 
-    // ---- Tempo e nível suavizado ------------------------------------------
+    // ---- Time and smoothed level -------------------------------------------
     property real t: 0
-    /// O nível sobe rápido e desce devagar: a aura não pisca entre sílabas.
+    /// The level rises fast and falls slowly: the aura does not flicker between syllables.
     property real lv: 0
-    /// Ângulo do arco de "trabalhando", integrado: velocidade sem saltos.
+    /// Angle of the "working" arc, integrated: speed without jumps.
     property real arcAngle: -90
     FrameAnimation {
         running: s.animating
@@ -102,14 +103,14 @@ CapsuleStyle {
             }
         }
     }
-    // Parada (miniatura): a aura num nível fixo e representativo.
+    // Still (thumbnail): the aura at a fixed, representative level.
     readonly property real shownLevel: s.live ? lv : (s.listening ? s.level : 0)
 
-    // ---- A pílula -----------------------------------------------------------
+    // ---- The pill -----------------------------------------------------------
     Item {
         id: pill
         anchors.centerIn: parent
-        // Altura par: o conteúdo centrado fica simétrico em volta do meio.
+        // Even height: the centered content is symmetric around the middle.
         height: s.even(30)
         property real bodyWidth: s.targetWidth
         Behavior on bodyWidth { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
@@ -124,7 +125,7 @@ CapsuleStyle {
             Behavior on y { NumberAnimation { duration: s.motion.rise; easing.type: Easing.OutCubic } }
         }
 
-        // O vidro e a borda de 1 px físico (não escala: é um fio).
+        // The glass and the 1 physical px border (it does not scale: it is a hairline).
         Rectangle {
             anchors.fill: parent
             radius: height / 2
@@ -133,10 +134,10 @@ CapsuleStyle {
             border.color: s.edgeColor
         }
 
-        // Cada painel congela o próprio texto quando sai de cena: o rótulo
-        // muda junto com a fase, e o painel que some não mostra o do outro.
+        // Each pane freezes its own text when it leaves the scene: the label
+        // changes with the phase, and the pane that is going away does not show the other's.
 
-        // Gravando: ponto com aura + tempo.
+        // Recording: dot with aura + time.
         Item {
             id: recPane
             readonly property bool on: s.recording
@@ -156,9 +157,9 @@ CapsuleStyle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: s.px(7)
                     height: width
-                    // Aura: gradiente que zera no círculo inscrito do
-                    // quadrado (nunca mostra borda); cresce com o nível. No
-                    // claro, mais leve: sobre o branco, luz vira mancha.
+                    // Aura: a gradient that reaches zero at the circle inscribed
+                    // in the square (it never shows an edge); it grows with the
+                    // level. Lighter in the light theme: over white, light turns into a stain.
                     Shape {
                         id: aura
                         readonly property real d: s.px(24)
@@ -196,13 +197,13 @@ CapsuleStyle {
                     font.pixelSize: s.px(12)
                     font.weight: Font.Medium
                     font.letterSpacing: 0.2 * s.unit
-                    // Algarismos de largura igual: o tempo não treme a cada décimo.
+                    // Digits of equal width: the time does not jitter every tenth.
                     font.features: { "tnum": 1 }
                 }
             }
         }
 
-        // Preparando: anel vazado que respira (o microfone ainda não abriu).
+        // Preparing: hollow ring that breathes (the microphone has not opened yet).
         Item {
             id: prepPane
             readonly property bool on: s.preparing
@@ -253,7 +254,7 @@ CapsuleStyle {
             }
         }
 
-        // Trabalhando: o ponto vira um arco pequeno que gira.
+        // Working: the dot becomes a small spinning arc.
         Item {
             id: workPane
             readonly property bool on: s.working
@@ -261,8 +262,8 @@ CapsuleStyle {
             property color tint: s.tone
             Binding on text { when: workPane.on; value: s.label; restoreMode: Binding.RestoreNone }
             Binding on tint { when: workPane.on; value: s.tone; restoreMode: Binding.RestoreNone }
-            /// Escuro: o tom clareado, como sempre; claro: o tom pleno. Os
-            /// dois passam por legible() contra o vidro composto.
+            /// Dark: the lightened tone, as always; light: the full tone. Both
+            /// go through legible() against the composited glass.
             readonly property color ink: s.legible(s.dark ? Qt.lighter(tint, 1.2) : tint)
 
             anchors.fill: parent
@@ -320,13 +321,13 @@ CapsuleStyle {
             }
         }
 
-        // Pronto: visto pequeno que se desenha.
+        // Done: small check mark that draws itself.
         Item {
             id: donePane
             readonly property bool on: s.success
             property string text: ""
             Binding on text { when: donePane.on; value: s.label; restoreMode: Binding.RestoreNone }
-            /// Quanto do visto já foi desenhado (0 a 1).
+            /// How much of the check has been drawn so far (0 to 1).
             property real draw: 1
 
             anchors.fill: parent
@@ -352,9 +353,9 @@ CapsuleStyle {
                 anchors.centerIn: parent
                 spacing: s.px(7)
 
-                // Shapes não tem "trim" de traço: o fim anda pelo caminho.
-                // O desenho foi feito em 11 × 10; kx e ky o levam ao tamanho
-                // inteiro de agora.
+                // Shapes has no stroke "trim": the end walks along the path.
+                // The drawing was made at 11 × 10; kx and ky take it to the
+                // current full size.
                 Shape {
                     id: check
                     readonly property real kx: check.width / 11
@@ -392,7 +393,7 @@ CapsuleStyle {
             }
         }
 
-        // Erro e aviso: "!" ou "i" num anel fino + a mensagem, que elide.
+        // Error and notice: "!" or "i" in a thin ring + the message, which elides.
         Item {
             id: alertPane
             readonly property bool on: s.error || s.notice
@@ -412,11 +413,11 @@ CapsuleStyle {
                 anchors.centerIn: parent
                 spacing: s.px(7)
 
-                // O sinal é feito de formas, não de fonte: centro exato
-                // e nítido em qualquer tamanho. O anel tem lado par, para o
-                // centro cair entre dois pixels nos dois eixos; o traço do
-                // sinal fica fracionário, como o de um glifo (1,4 px num anel
-                // de 12 não cabe inteiro sem engordar).
+                // The sign is made of shapes, not of a font: exact, crisp
+                // center at any size. The ring has an even side, so the
+                // center falls between two pixels on both axes; the sign's
+                // stroke stays fractional, like a glyph's (1.4 px in a ring
+                // of 12 does not fit whole without fattening).
                 Item {
                     id: sign
                     anchors.verticalCenter: parent.verticalCenter
@@ -431,9 +432,9 @@ CapsuleStyle {
                         border.color: sign.glyph
                         border.width: 1.2 * s.unit
                     }
-                    // Forma, não Rectangle: no renderizador por software o
-                    // Rectangle cai na grade de pixels, e o ponto colava na
-                    // haste (o "i" virava um "l").
+                    // A Shape, not a Rectangle: on the software renderer the
+                    // Rectangle snaps to the pixel grid, and the dot stuck to the
+                    // stem (the "i" became an "l").
                     Shape {
                         anchors.fill: parent
                         preferredRendererType: Shape.CurveRenderer
@@ -464,7 +465,7 @@ CapsuleStyle {
                     font.pixelSize: s.px(12)
                     font.weight: Font.Medium
                     font.letterSpacing: 0.1 * s.unit
-                    // Mensagem longa elide: a pílula para em 320.
+                    // A long message elides: the pill stops at 320.
                     elide: Text.ElideRight
                     width: Math.min(implicitWidth, s.maxWidth - 2 * s.pad - sign.width - alertRow.spacing)
                 }

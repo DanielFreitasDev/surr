@@ -3,6 +3,8 @@
 #include "EngineClient.h"
 #include "SurrDebug.h"
 
+#include <KLocalizedString>
+
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -25,42 +27,42 @@ qint64 wavDurationMs(const QString &path)
     return size > kWavHeaderBytes ? (size - kWavHeaderBytes) / kBytesPerMs : 0;
 }
 
-/// Frase para o usuário a partir do código do motor (F.12 do plano): diz o
-/// que aconteceu e o que fazer, sem código nem nome de classe.
+/// A sentence for the user from the engine's code (F.12 of the plan): says
+/// what happened and what to do, with no code or class name.
 TranscriptionFailure failureFor(const QString &code, const QString &technical)
 {
     TranscriptionFailure f;
     f.detail = code + QStringLiteral(": ") + technical;
     if (code == QLatin1String("model_not_found") || code == QLatin1String("not_configured")) {
         f.kind = TranscriptionError::NotConfigured;
-        f.message = QStringLiteral("O modelo ainda não foi baixado. Abra Configurações → Modelos locais.");
+        f.message = i18n("The model has not been downloaded yet. Open Settings → Local models.");
     } else if (code == QLatin1String("model_invalid")) {
         f.kind = TranscriptionError::NotConfigured;
-        f.message = QStringLiteral("O arquivo do modelo é inválido. Apague e baixe de novo em Configurações → Modelos locais.");
+        f.message = i18n("The model file is invalid. Delete it and download it again in Settings → Local models.");
     } else if (code == QLatin1String("out_of_memory")) {
         f.kind = TranscriptionError::ServerError;
-        f.message = QStringLiteral("Faltou memória para o modelo local. Escolha um modelo menor ou use a CPU.");
+        f.message = i18n("Not enough memory for the local model. Choose a smaller model or use the CPU.");
     } else if (code == QLatin1String("backend")) {
         f.kind = TranscriptionError::ServerError;
-        f.message = QStringLiteral("A placa de vídeo não conseguiu rodar o modelo. Tente de novo ou escolha a CPU.");
+        f.message = i18n("The graphics card could not run the model. Try again or choose the CPU.");
     } else if (code == QLatin1String("timeout")) {
         f.kind = TranscriptionError::Timeout;
-        f.message = QStringLiteral("O modelo local demorou demais. Tente de novo ou use um modelo mais leve.");
+        f.message = i18n("The local model took too long. Try again or use a lighter model.");
     } else if (code == QLatin1String("cancelled")) {
         f.kind = TranscriptionError::Cancelled;
-        f.message = QStringLiteral("Transcrição cancelada.");
+        f.message = i18n("Transcription cancelled.");
     } else if (code == QLatin1String("not_started")) {
         f.kind = TranscriptionError::NotConfigured;
-        f.message = QStringLiteral("O motor local não foi encontrado. Reinstale o surr.");
+        f.message = i18n("The local engine was not found. Reinstall surr.");
     } else if (code == QLatin1String("audio_invalid")) {
         f.kind = TranscriptionError::BadRequest;
-        f.message = QStringLiteral("O áudio gravado não pôde ser lido.");
+        f.message = i18n("The recorded audio could not be read.");
     } else if (code == QLatin1String("unsupported_language")) {
         f.kind = TranscriptionError::BadRequest;
-        f.message = QStringLiteral("Este modelo não transcreve o idioma escolhido. Troque o idioma ou o modelo.");
+        f.message = i18n("This model does not transcribe the chosen language. Change the language or the model.");
     } else {
         f.kind = TranscriptionError::ServerError;
-        f.message = QStringLiteral("O motor local parou de responder. Tente de novo.");
+        f.message = i18n("The local engine stopped responding. Try again.");
     }
     return f;
 }
@@ -77,15 +79,15 @@ struct LocalProvider::Private {
     int unloadMinutes = 5;
     QStringList vocabulary;
 
-    // Estado do modelo no motor.
+    // State of the model in the engine.
     bool loaded = false;
     bool loading = false;
-    QString loadedKey;  ///< caminho+acelerador do que está carregado
+    QString loadedKey;  ///< path+accelerator of what is loaded
     QString backend;
-    bool forceCpu = false; ///< recuo em curso: a próxima carga é na CPU
+    bool forceCpu = false; ///< fallback in progress: the next load is on the CPU
     QList<std::function<void(bool, const QString &)>> waitingLoad;
 
-    // Transcrição em curso.
+    // Transcription in progress.
     bool busy = false;
     bool cycleActive = false;
     bool retriedOnCpu = false;
@@ -93,8 +95,8 @@ struct LocalProvider::Private {
     Options options;
     QElapsedTimer clock;
     QString notice;
-    /// Aviso da carga (GPU indisponível), guardado à parte: a pré-carga
-    /// acontece antes do transcribe(), que limpa o aviso do ditado.
+    /// Notice from the load (GPU unavailable), kept apart: the preload happens
+    /// before transcribe(), which clears the dictation's notice.
     QString loadNotice;
 
     QTimer *idle = nullptr;
@@ -107,7 +109,7 @@ LocalProvider::LocalProvider(QObject *parent) : ITranscriptionProvider(parent), 
     d->idle->setSingleShot(true);
     connect(d->idle, &QTimer::timeout, this, [this] {
         if (!d->busy && !d->cycleActive && !d->loading) {
-            qCInfo(SURR_ENGINE) << "modelo local ocioso; descarregando";
+            qCInfo(SURR_ENGINE) << "local model idle; unloading";
             unload();
         }
     });
@@ -124,7 +126,7 @@ LocalProvider::LocalProvider(QObject *parent) : ITranscriptionProvider(parent), 
 LocalProvider::~LocalProvider() { delete d; }
 
 QString LocalProvider::id() const { return QString::fromLatin1(kId); }
-QString LocalProvider::displayName() const { return QStringLiteral("Local (neste computador)"); }
+QString LocalProvider::displayName() const { return i18n("Local (this computer)"); }
 
 bool LocalProvider::isConfigured() const
 {
@@ -133,8 +135,8 @@ bool LocalProvider::isConfigured() const
 
 qint64 LocalProvider::maxUploadBytes() const
 {
-    // Não há envio: o limite é o da memória do motor, e o arquivo vai por
-    // caminho. Uma hora de áudio em 16 kHz mono ocupa 115 MB.
+    // There is no upload: the limit is the engine's memory, and the file goes
+    // by path. An hour of 16 kHz mono audio takes 115 MB.
     return 4LL * 1024 * 1024 * 1024;
 }
 
@@ -205,8 +207,8 @@ void LocalProvider::ensureLoaded(std::function<void(bool ok, const QString &code
         return;
     }
     d->loading = true;
-    // Argumentos diferentes (outro acelerador) fazem o cliente subir um motor
-    // novo: a máscara de backends é fixada na partida do processo.
+    // Different arguments (another accelerator) make the client start a new
+    // engine: the backend mask is fixed when the process starts.
     d->engine->setArguments(engineArguments(cpu));
     const QJsonObject req{{QStringLiteral("op"), QStringLiteral("load")},
                           {QStringLiteral("model"), d->modelPath},
@@ -226,23 +228,23 @@ void LocalProvider::ensureLoaded(std::function<void(bool ok, const QString &code
             d->backend = r.data.value(QStringLiteral("backend")).toString();
             const QString fallback = r.data.value(QStringLiteral("fallback")).toString();
             if (!fallback.isEmpty()) {
-                qCWarning(SURR_ENGINE) << "carregado na CPU em vez da GPU:" << fallback;
-                d->loadNotice = QStringLiteral("A GPU não estava disponível; o modelo rodou na CPU.");
+                qCWarning(SURR_ENGINE) << "loaded on the CPU instead of the GPU:" << fallback;
+                d->loadNotice = i18n("The GPU was not available; the model ran on the CPU.");
             }
-            qCInfo(SURR_ENGINE) << "modelo" << d->modelId << "carregado em"
-                                << r.data.value(QStringLiteral("loadMs")).toInteger() << "ms no backend"
+            qCInfo(SURR_ENGINE) << "model" << d->modelId << "loaded in"
+                                << r.data.value(QStringLiteral("loadMs")).toInteger() << "ms on backend"
                                 << d->backend;
             Q_EMIT self->loadedChanged(true, d->backend);
         } else {
-            // O motor descarrega o modelo anterior antes de carregar outro:
-            // depois de uma falha, nada está carregado (achado da revisão da 0.2).
+            // The engine unloads the previous model before loading another: after
+            // a failure, nothing is loaded (0.2 review finding).
             const bool was = d->loaded;
             d->loaded = false;
             d->loadedKey.clear();
             if (was) {
                 Q_EMIT self->loadedChanged(false, QString());
             }
-            qCWarning(SURR_ENGINE) << "falha ao carregar o modelo local:" << r.code << r.message;
+            qCWarning(SURR_ENGINE) << "failed to load the local model:" << r.code << r.message;
         }
         const auto waiting = std::move(d->waitingLoad);
         d->waitingLoad.clear();
@@ -257,12 +259,12 @@ void LocalProvider::transcribe(const QString &wavPath, const Options &options)
     if (d->busy) {
         TranscriptionFailure f;
         f.kind = TranscriptionError::BadRequest;
-        f.message = QStringLiteral("Já há uma transcrição em andamento.");
+        f.message = i18n("A transcription is already in progress.");
         Q_EMIT failed(f);
         return;
     }
     if (!isConfigured()) {
-        Q_EMIT failed(failureFor(QStringLiteral("not_configured"), QStringLiteral("modelo ausente")));
+        Q_EMIT failed(failureFor(QStringLiteral("not_configured"), QStringLiteral("model missing")));
         return;
     }
     d->idle->stop();
@@ -283,7 +285,7 @@ void LocalProvider::startTranscription()
             return;
         }
         if (!ok) {
-            self->finishFailure(code, QStringLiteral("carregar"));
+            self->finishFailure(code, QStringLiteral("load"));
             return;
         }
         auto *d = self->d;
@@ -318,10 +320,10 @@ void LocalProvider::startTranscription()
                                             s.value(QStringLiteral("text")).toString()});
                 }
                 if (!r.data.value(QStringLiteral("fallback")).toString().isEmpty()) {
-                    d->notice = QStringLiteral("A GPU falhou; este ditado foi transcrito na CPU.");
-                    // O motor recarregou o modelo na CPU por conta própria: o
-                    // próximo ditado manda um load de novo, que tenta a GPU
-                    // (sem isto ele seguia na CPU até o descarregamento ocioso).
+                    d->notice = i18n("The GPU failed; this dictation was transcribed on the CPU.");
+                    // The engine reloaded the model on the CPU on its own: the
+                    // next dictation sends a load again, which tries the GPU
+                    // (without this it stayed on the CPU until the idle unloading).
                     d->loaded = false;
                     d->loadedKey.clear();
                     Q_EMIT self->loadedChanged(false, QString());
@@ -329,29 +331,29 @@ void LocalProvider::startTranscription()
                 result.notice = !d->notice.isEmpty() ? d->notice : d->loadNotice;
                 d->loadNotice.clear();
                 d->busy = false;
-                d->forceCpu = false; // a GPU é tentada de novo no próximo carregamento
-                qCInfo(SURR_ENGINE) << "transcrição local em" << result.latency.count() << "ms;"
-                                    << result.text.size() << "caracteres";
+                d->forceCpu = false; // the GPU is tried again on the next load
+                qCInfo(SURR_ENGINE) << "local transcription in" << result.latency.count() << "ms;"
+                                    << result.text.size() << "characters";
                 self->armIdleTimer();
                 if (result.text.isEmpty()) {
                     TranscriptionFailure f;
                     f.kind = TranscriptionError::EmptyResult;
-                    f.message = QStringLiteral("Nada foi reconhecido no áudio.");
+                    f.message = i18n("Nothing was recognized in the audio.");
                     Q_EMIT self->failed(f);
                     return;
                 }
                 Q_EMIT self->finished(result);
                 return;
             }
-            // O motor morreu ou travou com a GPU: refaz este áudio na CPU,
-            // uma vez. É o driver de vídeo, não o áudio, o suspeito mais comum.
+            // The engine died or hung on the GPU: redo this audio on the CPU,
+            // once. The video driver, not the audio, is the most common suspect.
             if (onGpu && !d->retriedOnCpu
                 && (r.code == QLatin1String("crashed") || r.code == QLatin1String("backend"))) {
-                qCWarning(SURR_ENGINE) << "o motor falhou na GPU (" << r.code << "); refazendo na CPU";
+                qCWarning(SURR_ENGINE) << "the engine failed on the GPU (" << r.code << "); redoing on the CPU";
                 d->retriedOnCpu = true;
                 d->forceCpu = true;
                 d->loaded = false;
-                d->notice = QStringLiteral("A GPU falhou; este ditado foi transcrito na CPU.");
+                d->notice = i18n("The GPU failed; this dictation was transcribed on the CPU.");
                 self->startTranscription();
                 return;
             }
@@ -364,7 +366,7 @@ void LocalProvider::finishFailure(const QString &code, const QString &technical)
 {
     d->busy = false;
     d->forceCpu = false;
-    qCWarning(SURR_ENGINE) << "transcrição local falhou:" << code << technical;
+    qCWarning(SURR_ENGINE) << "local transcription failed:" << code << technical;
     armIdleTimer();
     Q_EMIT failed(failureFor(code, technical));
 }
@@ -377,8 +379,8 @@ void LocalProvider::cancel()
     d->engine->cancel();
     d->busy = false;
     d->forceCpu = false;
-    // Responde já: o motor confirma o cancelamento em seguida, mas quem
-    // cancelou não precisa esperar por isso.
+    // Answer right away: the engine confirms the cancellation afterwards, but
+    // whoever cancelled does not need to wait for that.
     TranscriptionFailure f = failureFor(QStringLiteral("cancelled"), QString());
     armIdleTimer();
     Q_EMIT failed(f);
@@ -399,8 +401,8 @@ void LocalProvider::armIdleTimer()
         d->idle->stop();
         return;
     }
-    // 0 = descarrega logo depois de transcrever; o atraso mínimo deixa o
-    // sinal de fim chegar antes de o processo sair.
+    // 0 = unload right after transcribing; the minimal delay lets the end
+    // signal arrive before the process exits.
     d->idle->start(d->unloadMinutes == 0 ? 100 : d->unloadMinutes * 60'000);
 }
 

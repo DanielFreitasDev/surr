@@ -7,23 +7,23 @@
 namespace surr {
 
 /**
- * Uma chamada ao portal que devolve um objeto Request.
+ * A call to the portal that returns a Request object.
  *
- * A ordem aqui é a razão de a classe existir: o construtor gera o
- * `handle_token`, prevê o caminho do Request, **conecta o sinal `Response`**
- * e só então dispara a chamada assíncrona. Conectar depois perde o sinal
- * quando o portal responde rápido — falha que se manifesta como travamento,
- * não como erro.
+ * The order here is the reason the class exists: the constructor generates
+ * the `handle_token`, predicts the Request path, **connects the `Response`
+ * signal** and only then fires the asynchronous call. Connecting afterwards
+ * loses the signal when the portal answers quickly: a failure that shows up
+ * as a hang, not as an error.
  */
 class PortalRequest : public QObject
 {
     Q_OBJECT
 public:
     /**
-     * @param interface  ex.: "org.freedesktop.portal.GlobalShortcuts"
-     * @param method     ex.: "CreateSession"
-     * @param args       argumentos anteriores ao dicionário de opções
-     * @param options    opções; `handle_token` é acrescentado aqui
+     * @param interface  e.g. "org.freedesktop.portal.GlobalShortcuts"
+     * @param method     e.g. "CreateSession"
+     * @param args       arguments before the options dictionary
+     * @param options    options; `handle_token` is added here
      */
     static PortalRequest *call(const QString &interface,
                                const QString &method,
@@ -31,17 +31,17 @@ public:
                                QVariantMap options,
                                QObject *parent = nullptr);
 
-    /// Timeout de segurança; padrão 120 s (diálogos esperam o usuário).
+    /// Safety timeout; default 120 s (dialogs wait for the user).
     void setTimeout(int ms);
 
 Q_SIGNALS:
-    /// @p response: 0 = sucesso, 1 = cancelado pelo usuário, 2 = outro erro.
+    /// @p response: 0 = success, 1 = canceled by the user, 2 = other error.
     void finished(uint response, const QVariantMap &results);
     void failed(const QString &error);
 
 private Q_SLOTS:
-    // Conectado pela sintaxe antiga (SLOT macro) porque o sinal vem de um
-    // caminho de objeto conhecido só em runtime.
+    // Connected with the old syntax (SLOT macro) because the signal comes from
+    // an object path known only at runtime.
     void onResponse(uint response, const QVariantMap &results);
 
 private:

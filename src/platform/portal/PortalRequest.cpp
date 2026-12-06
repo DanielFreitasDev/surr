@@ -3,6 +3,8 @@
 #include "PortalPaths.h"
 #include "SurrDebug.h"
 
+#include <KLocalizedString>
+
 #include <QDBusConnection>
 #include <QDBusPendingCall>
 #include <QDBusPendingCallWatcher>
@@ -42,8 +44,8 @@ PortalRequest *PortalRequest::call(const QString &interface,
     options.insert(QStringLiteral("handle_token"), token);
     self->d->predictedPath = PortalPaths::requestPath(bus.baseService(), token);
 
-    // Conectar ANTES de chamar. O portal pode emitir Response antes de a
-    // chamada retornar, e o D-Bus não entrega sinais retroativamente.
+    // Connect BEFORE calling. The portal may emit Response before the call
+    // returns, and D-Bus does not deliver signals retroactively.
     bus.connect(QString::fromLatin1(kService), self->d->predictedPath,
                 QString::fromLatin1(kRequestIface), QStringLiteral("Response"), self,
                 SLOT(onResponse(uint, QVariantMap)));
@@ -54,7 +56,7 @@ PortalRequest *PortalRequest::call(const QString &interface,
     connect(self->d->timeout, &QTimer::timeout, self, [self] {
         if (!self->d->done) {
             self->d->done = true;
-            Q_EMIT self->failed(QStringLiteral("O portal não respondeu a tempo."));
+            Q_EMIT self->failed(i18n("The portal did not respond in time."));
             self->deleteLater();
         }
     });
@@ -75,18 +77,18 @@ PortalRequest *PortalRequest::call(const QString &interface,
                     if (!self->d->done) {
                         self->d->done = true;
                         qCWarning(SURR_PORTAL)
-                            << method << "falhou:" << reply.error().name();
+                            << method << "failed:" << reply.error().name();
                         Q_EMIT self->failed(reply.error().message());
                         self->deleteLater();
                     }
                     return;
                 }
 
-                // Se o portal devolveu um caminho diferente do previsto,
-                // conecta também nele em vez de apostar na previsão.
+                // If the portal returned a path different from the predicted
+                // one, connect to it as well instead of betting on the prediction.
                 self->d->actualPath = reply.value().path();
                 if (self->d->actualPath != self->d->predictedPath) {
-                    qCDebug(SURR_PORTAL) << "caminho de Request divergiu do previsto";
+                    qCDebug(SURR_PORTAL) << "Request path differed from the predicted one";
                     QDBusConnection::sessionBus().connect(
                         QString::fromLatin1(kService), self->d->actualPath,
                         QString::fromLatin1(kRequestIface), QStringLiteral("Response"), self,
@@ -100,7 +102,7 @@ PortalRequest *PortalRequest::call(const QString &interface,
 void PortalRequest::onResponse(uint response, const QVariantMap &results)
 {
     if (d->done) {
-        return; // pode chegar duas vezes se os dois caminhos foram conectados
+        return; // may arrive twice if both paths were connected
     }
     d->done = true;
     d->timeout->stop();

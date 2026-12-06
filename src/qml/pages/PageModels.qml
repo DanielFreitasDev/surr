@@ -2,52 +2,53 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "../components"
 import "../components/Brand.js" as Brand
 
 /*
- * Modelos locais: o que está baixado, o que dá para baixar e qual usar.
- * Quem baixa é o daemon, então fechar a janela não interrompe um download;
- * o modelo escolhido, o acelerador e o descarregamento seguem o rascunho
- * (Aplicar/OK) como o resto da janela.
+ * Local models: what is downloaded, what can be downloaded and which one to
+ * use. The daemon does the downloading, so closing the window does not
+ * interrupt a download; the chosen model, the accelerator and the unloading
+ * follow the draft (Apply/OK) like the rest of the window.
  */
 SurrPage {
     id: page
-    title: "Modelos locais"
-    subtitle: "Transcrição neste computador, sem internet: o áudio nunca sai da máquina."
+    title: KI18n.i18n("Local models")
+    subtitle: KI18n.i18n("Transcription on this computer, without internet: the audio never leaves the machine.")
 
-    SectionTitle { title: "Modelo em uso" }
+    SectionTitle { title: KI18n.i18n("Model in use") }
     Card {
         SettingRow {
-            title: "Modelo"
-            description: "Só aparecem os modelos baixados e conferidos. Para usar, escolha \"Local\" na página Transcrição."
+            title: KI18n.i18n("Model")
+            description: KI18n.i18n("Only models that are downloaded and verified appear. To use one, choose \"Local\" on the Transcription page.")
             below: Select {
                 id: modelCombo
                 textRole: "name"
                 valueRole: "id"
                 model: models.entries.filter(function (e) { return e.state === "ready" })
-                displayText: currentIndex < 0 ? "Nenhum modelo baixado" : currentText
+                displayText: currentIndex < 0 ? KI18n.i18n("No model downloaded") : currentText
                 function sync() { currentIndex = indexOfValue(backend.v("Local/model", backend.revision)) }
                 Component.onCompleted: sync()
                 onModelChanged: sync()
                 onActivated: backend.setV("Local/model", currentValue)
-                Accessible.name: "Modelo"
+                Accessible.name: KI18n.i18n("Model")
             }
         }
         SettingRow {
-            title: "Acelerador"
+            title: KI18n.i18n("Accelerator")
             description: {
                 const a = backend.v("Local/accelerator", backend.revision)
-                const base = a === "gpu" ? "Sempre a placa de vídeo."
-                           : a === "cpu" ? "Sempre o processador."
-                           : "Automático: a placa de vídeo dedicada, senão o processador."
-                return base + " Se a placa de vídeo falhar, o surr repete no processador e avisa."
+                const base = a === "gpu" ? KI18n.i18n("Always the graphics card.")
+                           : a === "cpu" ? KI18n.i18n("Always the processor.")
+                           : KI18n.i18n("Automatic: the dedicated graphics card, otherwise the processor.")
+                return KI18n.i18n("%1 If the graphics card fails, surr retries on the processor and tells you.", base)
             }
             below: Segmented {
                 options: [
-                    { value: "auto", label: "Automático" },
-                    { value: "gpu", label: "Placa de vídeo" },
-                    { value: "cpu", label: "Processador" }
+                    { value: "auto", label: KI18n.i18nc("@option accelerator", "Automatic") },
+                    { value: "gpu", label: KI18n.i18nc("@option accelerator", "Graphics card") },
+                    { value: "cpu", label: KI18n.i18nc("@option accelerator", "Processor") }
                 ]
                 value: backend.v("Local/accelerator", backend.revision)
                 onActivated: (value) => backend.setV("Local/accelerator", value)
@@ -55,40 +56,40 @@ SurrPage {
         }
         SettingRow {
             visible: models.devices.length > 1
-            title: "Placa de vídeo"
+            title: KI18n.i18n("Graphics card")
             below: Select {
                 textRole: "name"
                 valueRole: "uuid"
-                model: [{ uuid: "", name: "A de mais memória (padrão)" }].concat(models.devices)
+                model: [{ uuid: "", name: KI18n.i18n("The one with the most memory (default)") }].concat(models.devices)
                 Component.onCompleted: currentIndex = Math.max(0, indexOfValue(backend.v("Local/gpuDevice", 0)))
                 onActivated: backend.setV("Local/gpuDevice", currentValue)
-                Accessible.name: "Placa de vídeo"
+                Accessible.name: KI18n.i18n("Graphics card")
             }
         }
         SettingRow {
-            title: "Descarregar da memória"
-            description: "Minutos parado até liberar a memória; 0 = logo após cada ditado."
+            title: KI18n.i18n("Unload from memory")
+            description: KI18n.i18n("Minutes idle until the memory is freed; 0 = right after each dictation.")
             Stepper {
                 from: 0
                 to: 240
                 value: backend.v("Local/unloadMinutes", backend.revision)
-                unit: "min"
-                accessibleName: "Descarregar da memória depois de (minutos)"
+                unit: KI18n.i18nc("@item:valuesuffix minutes", "min")
+                accessibleName: KI18n.i18n("Unload from memory after (minutes)")
                 onValueModified: backend.setV("Local/unloadMinutes", value)
             }
         }
         ActionRow {
             iconName: "media-playback-start-symbolic"
-            text: models.testing ? "Testando…" : "Testar com o clipe de exemplo"
+            text: models.testing ? KI18n.i18n("Testing…") : KI18n.i18n("Test with the sample clip")
             busy: models.testing
             enabled: !models.testing && modelCombo.currentIndex >= 0
             description: models.testResult !== "" ? models.testResult
-                       : "Carrega o modelo escolhido, com o acelerador escolhido, e transcreve 7 s de português."
+                       : KI18n.i18n("Loads the chosen model, with the chosen accelerator, and transcribes 7 s of Portuguese.")
             onClicked: models.test()
         }
     }
 
-    SectionTitle { title: "Catálogo" }
+    SectionTitle { title: KI18n.i18n("Catalog") }
     Repeater {
         model: models.entries
         delegate: Card {
@@ -139,7 +140,7 @@ SurrPage {
                             }
                             Chip {
                                 visible: entry.modelData.isDefault === true
-                                text: "recomendado"
+                                text: KI18n.i18n("recommended")
                                 tone: "accent"
                                 iconName: "starred-symbolic"
                             }
@@ -156,10 +157,10 @@ SurrPage {
                         Layout.alignment: Qt.AlignTop
                         text: {
                             switch (entry.modelState) {
-                            case "ready": return "Baixado"
-                            case "downloading": return "Baixando " + Math.round(entry.modelData.progress * 100) + "%"
-                            case "verifying": return "Conferindo…"
-                            case "corrupt": return "Arquivo corrompido"
+                            case "ready": return KI18n.i18n("Downloaded")
+                            case "downloading": return KI18n.i18n("Downloading %1%", Math.round(entry.modelData.progress * 100))
+                            case "verifying": return KI18n.i18n("Verifying…")
+                            case "corrupt": return KI18n.i18n("Corrupted file")
                             default: return entry.modelData.size
                             }
                         }
@@ -179,15 +180,16 @@ SurrPage {
                     spacing: Kirigami.Units.smallSpacing
                     Chip { text: entry.modelData.size || ""; visible: text !== "" }
                     Chip { text: entry.modelData.languages || ""; visible: text !== ""; iconName: "globe-symbolic" }
-                    Chip { visible: entry.modelData.recommendedCpu === true; text: "bom também no processador"; tone: "success" }
+                    Chip { visible: entry.modelData.recommendedCpu === true; text: KI18n.i18n("good on the processor too"); tone: "success" }
                 }
                 HelpText {
                     visible: !entry.modelData.custom && !!entry.modelData.wer
-                    text: "Taxa de erro: " + (entry.modelData.wer || "")
+                    text: KI18n.i18n("Error rate: %1", entry.modelData.wer || "")
                 }
                 HelpText {
                     visible: !entry.modelData.custom && entry.modelData.license !== undefined
-                    text: "Licença " + entry.modelData.license + (entry.modelData.attribution ? " · " + entry.modelData.attribution : "")
+                    text: entry.modelData.attribution ? KI18n.i18n("License %1 · %2", entry.modelData.license, entry.modelData.attribution)
+                                                   : KI18n.i18n("License %1", entry.modelData.license)
                     opacity: 0.85
                 }
                 ProgressLine {
@@ -198,27 +200,27 @@ SurrPage {
                 RowLayout {
                     Layout.topMargin: Kirigami.Units.smallSpacing
                     spacing: Kirigami.Units.smallSpacing
-                    visible: baixar.visible || cancelar.visible || apagar.visible
+                    visible: downloadButton.visible || cancelButton.visible || deleteButton.visible
                     ActionButton {
-                        id: baixar
+                        id: downloadButton
                         visible: !entry.modelData.custom && (entry.modelState === "absent" || entry.modelState === "corrupt")
-                        text: "Baixar"
+                        text: KI18n.i18nc("@action:button", "Download")
                         icon.name: "download-symbolic"
                         tone: "primary"
                         onClicked: models.download(entry.modelData.id)
                     }
                     ActionButton {
-                        id: cancelar
+                        id: cancelButton
                         visible: entry.modelState === "downloading"
-                        text: "Cancelar"
+                        text: KI18n.i18nc("@action:button", "Cancel")
                         icon.name: "dialog-cancel-symbolic"
                         tone: "secondary"
                         onClicked: models.cancelDownload(entry.modelData.id)
                     }
                     ActionButton {
-                        id: apagar
+                        id: deleteButton
                         visible: entry.modelState === "ready" || entry.modelState === "corrupt"
-                        text: "Apagar"
+                        text: KI18n.i18nc("@action:button", "Delete")
                         icon.name: "edit-delete-symbolic"
                         tone: "dangerQuiet"
                         onClicked: {
@@ -243,9 +245,9 @@ SurrPage {
         id: confirmDelete
         property string modelId
         property string modelName
-        title: "Apagar o modelo?"
-        message: "\"" + modelName + "\" sai do disco. Para usar de novo, será preciso baixar outra vez."
-        confirmText: "Apagar"
+        title: KI18n.i18n("Delete the model?")
+        message: KI18n.i18n("\"%1\" is removed from the disk. To use it again, you will have to download it again.", modelName)
+        confirmText: KI18n.i18nc("@action:button", "Delete")
         onAccepted: models.remove(modelId)
     }
 }

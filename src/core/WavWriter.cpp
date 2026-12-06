@@ -1,5 +1,7 @@
 #include "WavWriter.h"
 
+#include <KLocalizedString>
+
 #include <QFile>
 #include <QFileDevice>
 #include <QtEndian>
@@ -28,8 +30,8 @@ void appendLE16(QByteArray &out, quint16 value)
 
 bool WavWriter::Format::isValid() const
 {
-    // 8 bits não é suportado: o WAV o define como unsigned, e todo o resto
-    // do aplicativo trabalha com PCM signed.
+    // 8 bits is not supported: WAV defines it as unsigned, and the rest of
+    // the application works with signed PCM.
     const bool depthOk = bitsPerSample == 16 || bitsPerSample == 24 || bitsPerSample == 32;
     return sampleRate > 0 && channels > 0 && channels <= 8 && depthOk;
 }
@@ -63,12 +65,12 @@ QByteArray WavWriter::buildHeader(const Format &format, quint32 dataSize)
     header.reserve(kHeaderSize);
 
     header.append("RIFF", 4);
-    // Tamanho do RIFF = tudo depois deste campo = 36 + dados.
+    // RIFF size = everything after this field = 36 + data.
     appendLE32(header, 36u + dataSize);
     header.append("WAVE", 4);
 
     header.append("fmt ", 4);
-    appendLE32(header, 16u);        // tamanho do bloco fmt (PCM)
+    appendLE32(header, 16u);        // size of the fmt block (PCM)
     appendLE16(header, 1);          // WAVE_FORMAT_PCM
     appendLE16(header, channels);
     appendLE32(header, rate);
@@ -86,11 +88,11 @@ QByteArray WavWriter::buildHeader(const Format &format, quint32 dataSize)
 bool WavWriter::open(const QString &path, const Format &format)
 {
     if (!format.isValid()) {
-        d->error = QStringLiteral("Formato de áudio inválido para WAV.");
+        d->error = i18n("Invalid audio format for WAV.");
         return false;
     }
     if (d->file.isOpen()) {
-        d->error = QStringLiteral("O arquivo já está aberto.");
+        d->error = i18n("The file is already open.");
         return false;
     }
 
@@ -100,7 +102,7 @@ bool WavWriter::open(const QString &path, const Format &format)
         return false;
     }
 
-    // O áudio do usuário não deve ser legível por outras contas.
+    // The user's audio must not be readable by other accounts.
     d->file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
 
     d->format = format;
@@ -120,7 +122,7 @@ bool WavWriter::open(const QString &path, const Format &format)
 bool WavWriter::write(const char *data, qint64 size)
 {
     if (!d->file.isOpen() || d->finalized) {
-        d->error = QStringLiteral("Escrita em arquivo WAV fechado.");
+        d->error = i18n("Write to a closed WAV file.");
         return false;
     }
     if (size <= 0) {
@@ -140,18 +142,18 @@ bool WavWriter::finalize()
         return true;
     }
     if (!d->file.isOpen()) {
-        d->error = QStringLiteral("Nada a finalizar.");
+        d->error = i18n("Nothing to finalize.");
         return false;
     }
 
     d->finalized = true;
 
-    // O WAV usa campos de 32 bits sem sinal; acima de 4 GiB o header não
-    // consegue descrever o arquivo. Na prática inatingível para um ditado,
-    // mas truncar em silêncio produziria um arquivo corrompido.
+    // WAV uses unsigned 32-bit fields; above 4 GiB the header cannot describe
+    // the file. Practically unreachable for a dictation, but silently
+    // truncating would produce a corrupted file.
     bool ok = true;
     if (d->dataBytes > std::numeric_limits<quint32>::max()) {
-        d->error = QStringLiteral("Gravação longa demais para o formato WAV.");
+        d->error = i18n("Recording too long for the WAV format.");
         ok = false;
     } else {
         const QByteArray header = buildHeader(d->format, static_cast<quint32>(d->dataBytes));

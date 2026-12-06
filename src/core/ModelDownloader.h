@@ -9,7 +9,7 @@ class QNetworkAccessManager;
 
 namespace surr {
 
-/// O que baixar: endereço, destino e a soma que o arquivo precisa ter.
+/// What to download: address, destination and the checksum the file must have.
 struct DownloadSpec {
     QString id;
     QUrl url;
@@ -20,22 +20,24 @@ struct DownloadSpec {
 };
 
 /**
- * Baixa um modelo com retomada, conferência de SHA-256 e lista de hosts.
+ * Downloads a model with resume, SHA-256 verification and a host list.
  *
- * Um caminho só para todo download (o Handy tem três, um deles sem conferir a
- * soma). As regras:
+ * A single path for every download (Handy has three, one of them without
+ * checking the checksum). The rules:
  *
- *  - só HTTPS e só hosts permitidos, inclusive em cada redirecionamento;
- *  - o arquivo cresce como `<nome>.part`; uma queda deixa o `.part`, e o
- *    próximo `start()` continua dali com `Range` (o que já existe é somado de
- *    novo, fora da thread principal, para a soma final cobrir o arquivo todo);
- *  - a soma é calculada enquanto os bytes chegam; só com tamanho e soma certos
- *    o `.part` vira o arquivo final, por `rename` (atômico);
- *  - prazo para conectar (20 s) e para estagnar (60 s sem bytes);
- *  - espaço em disco conferido antes de começar;
- *  - o proxy é o da aplicação (o `ProxyResolver` já o aplicou).
+ *  - HTTPS only and allowed hosts only, including on every redirect;
+ *  - the file grows as `<name>.part`; a drop leaves the `.part`, and the next
+ *    `start()` continues from there with `Range` (what already exists is
+ *    hashed again, off the main thread, so the final checksum covers the whole
+ *    file);
+ *  - the checksum is computed as the bytes arrive; only with the right size
+ *    and checksum does the `.part` become the final file, by `rename`
+ *    (atomic);
+ *  - timeouts to connect (20 s) and to stall (60 s without bytes);
+ *  - disk space checked before starting;
+ *  - the proxy is the application's (`ProxyResolver` already applied it).
  *
- * Códigos de falha (estáveis): `bad_request`, `insecure`, `host_not_allowed`,
+ * Failure codes (stable): `bad_request`, `insecure`, `host_not_allowed`,
  * `redirect_refused`, `no_space`, `timeout`, `stalled`, `http`, `network`,
  * `size_mismatch`, `hash_mismatch`, `io`, `cancelled`.
  */
@@ -49,21 +51,21 @@ public:
     void setAllowedHosts(const QStringList &hosts);
     void setConnectTimeoutMs(int ms);
     void setStallTimeoutMs(int ms);
-    /// Só para os testes: aceita `http://127.0.0.1` no endereço **inicial**.
-    /// Redirecionamento continua exigindo HTTPS.
+    /// For tests only: accepts `http://127.0.0.1` as the **initial** address.
+    /// Redirects still require HTTPS.
     void setAllowLoopbackHttpForTesting(bool allow);
-    /// Extensão aceita no nome do arquivo (padrão `.gguf`). A atualização
-    /// (0.9) baixa `.deb` pelo mesmo caminho, com as mesmas regras.
+    /// Extension accepted in the file name (default `.gguf`). The update
+    /// (0.9) downloads `.deb` through the same path, with the same rules.
     void setFileSuffix(const QString &suffix);
 
-    /// Falso (com `failed` emitido) se a validação recusar antes de começar.
+    /// False (with `failed` emitted) if validation refuses before starting.
     bool start(const DownloadSpec &spec);
     void cancel(const QString &id);
     bool isActive(const QString &id) const;
 
 Q_SIGNALS:
     void progress(const QString &id, qint64 received, qint64 total);
-    /// Também avisa a retomada: @p offset > 0 quando um `.part` foi aproveitado.
+    /// Also signals a resume: @p offset > 0 when a `.part` was reused.
     void started(const QString &id, qint64 offset);
     void finished(const QString &id, const QString &path);
     void failed(const QString &id, const QString &code, const QString &message);

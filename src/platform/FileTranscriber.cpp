@@ -16,6 +16,8 @@
 #include "TextReplacer.h"
 #include "VadAnalyzer.h"
 
+#include <KLocalizedString>
+
 #include <QFileInfo>
 #include <QNetworkAccessManager>
 
@@ -69,7 +71,7 @@ QString FileTranscriber::render(const FileTranscription &r, const QString &forma
 void FileTranscriber::start(const FileRequest &request, std::function<void(const FileTranscription &)> done)
 {
     if (d->job) {
-        done({false, QStringLiteral("Já há um arquivo sendo transcrito.")});
+        done({false, i18n("A file is already being transcribed.")});
         return;
     }
     delete d->provider;
@@ -92,7 +94,7 @@ void FileTranscriber::start(const FileRequest &request, std::function<void(const
         d->job->deleteLater();
         d->job = nullptr;
         if (r.ok) {
-            // As mesmas correções de grafia do ditado, em cada trecho.
+            // The same spelling corrections as dictation, on each segment.
             const CustomWords words(d->settings->customWords(), d->settings->customWordsThreshold());
             const TextReplacer replacer(d->settings->replacements());
             auto fix = [&](const QString &t) { return replacer.apply(words.apply(t)); };
@@ -111,7 +113,7 @@ void FileTranscriber::start(const FileRequest &request, std::function<void(const
                     e.finalText = r.text;
                     e.provider = r.provider;
                     e.model = r.model;
-                    e.language = language; // o pedido (--language) vale sobre o surrrc
+                    e.language = language; // the request (--language) overrides the surrrc
                     e.durationMs = r.durationMs;
                     e.latencyMs = r.elapsedMs;
                     e.status = QStringLiteral("ok");
@@ -119,8 +121,8 @@ void FileTranscriber::start(const FileRequest &request, std::function<void(const
                 }
             }
         }
-        qCInfo(SURR_APP) << "arquivo transcrito:" << (r.ok ? "ok" : "falhou") << r.durationMs << "ms de áudio em"
-                         << r.elapsedMs << "ms;" << r.text.size() << "caracteres";
+        qCInfo(SURR_APP) << "file transcribed:" << (r.ok ? "ok" : "failed") << r.durationMs << "ms of audio in"
+                         << r.elapsedMs << "ms;" << r.text.size() << "characters";
         done(r);
     });
 }

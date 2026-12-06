@@ -3,8 +3,8 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * O "−" e o "+" do Stepper, desenhados com dois traços (nítidos em qualquer
- * escala, sem depender do tema de ícones).
+ * The "−" and the "+" of the Stepper, drawn with two strokes (sharp at any
+ * scale, without depending on the icon theme).
  */
 Item {
     id: button

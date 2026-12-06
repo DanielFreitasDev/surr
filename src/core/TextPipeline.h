@@ -5,54 +5,54 @@
 
 namespace surr {
 
-/// O que as etapas de texto precisam saber do ciclo.
+/// What the text stages need to know about the cycle.
 struct TextContext {
-    QString vocabulary;      ///< o campo "Vocabulário" (o que vai como prompt/hotwords)
-    QString customWords;     ///< palavras personalizadas, uma por linha
+    QString vocabulary;      ///< the "Vocabulary" field (what goes as prompt/hotwords)
+    QString customWords;     ///< custom words, one per line
     double customWordsThreshold = 0.18;
     bool removeFillers = false;
-    QString replacements;    ///< regras do TextReplacer ("a, b = C")
-    qint64 speechMs = -1;    ///< fala medida pelo VAD; −1 = VAD desligado
+    QString replacements;    ///< TextReplacer rules ("a, b = C")
+    qint64 speechMs = -1;    ///< speech measured by the VAD; −1 = VAD off
 };
 
 struct TextOutcome {
     QString text;
-    /// A guarda concluiu que o texto foi inventado (eco do vocabulário,
-    /// frase-fantasma): o ciclo vira "sem fala".
+    /// The guard concluded the text was made up (vocabulary echo,
+    /// phantom phrase): the cycle becomes "no speech".
     bool noSpeech = false;
-    QString reason;          ///< técnico, para log (sem o texto)
+    QString reason;          ///< technical, for the log (without the text)
 };
 
 /**
- * As etapas de texto do ciclo, em ordem fixa (Apêndice F.4, passo 5):
+ * The text stages of the cycle, in fixed order (Appendix F.4, step 5):
  *
- *   guardas → hesitações (se ligado) → palavras personalizadas → substituições
+ *   guards → fillers (if enabled) → custom words → replacements
  *
- * Depois do pós-processamento, as palavras personalizadas e as substituições
- * rodam de novo (`afterPostProcess`): a garantia de grafia do usuário vale
- * também para o que o LLM devolve.
+ * After post-processing, the custom words and the replacements run again
+ * (`afterPostProcess`): the user's spelling guarantee also holds for what the
+ * LLM returns.
  */
 namespace TextPipeline {
 
 TextOutcome process(const QString &raw, const TextContext &context);
 QString afterPostProcess(const QString &text, const TextContext &context);
-/// Os termos de grafia fixa do usuário: Vocabulário (por vírgula) e palavras
-/// personalizadas (por linha), sem repetidos, na ordem cadastrada. É o que o
-/// pós-processamento manda ao LLM como grafia fixa.
+/// The user's fixed-spelling terms: Vocabulary (comma-separated) and custom
+/// words (one per line), without duplicates, in the registered order. This is
+/// what post-processing sends to the LLM as fixed spelling.
 QStringList fixedTerms(const QString &vocabulary, const QString &customWords);
 
-/// Guarda de eco: a saída tem 3 ou mais termos do vocabulário, na mesma
-/// ordem, cobrindo 75% ou mais das palavras (F.10).
+/// Echo guard: the output has 3 or more vocabulary terms, in the same order,
+/// covering 75% or more of the words (F.10).
 bool isVocabularyEcho(const QString &text, const QStringList &terms);
-/// Frase-fantasma do Whisper, só quando o VAD mediu menos de 600 ms de fala
-/// (ou está desligado) (F.10).
+/// Whisper phantom phrase, only when the VAD measured less than 600 ms of
+/// speech (or is off) (F.10).
 bool isPhantomPhrase(const QString &text, qint64 speechMs);
-/// Remove hesitações ("hã", "ahn", "hum", "éé…") e colapsa três ou mais
-/// repetições seguidas da mesma palavra. Nunca toca em "é", "né" ou "então".
+/// Removes hesitations ("hã", "ahn", "hum", "éé…") and collapses three or more
+/// consecutive repetitions of the same word. Never touches "é", "né" or "então".
 QString removeFillers(const QString &text);
-/// Opção "espaço ao final" (F10.3): acrescenta um espaço para emendar o
-/// próximo ditado, a menos que o texto esteja vazio ou já termine em espaço
-/// ou quebra de linha.
+/// "Trailing space" option (F10.3): appends a space to join the next
+/// dictation, unless the text is empty or already ends in a space or line
+/// break.
 QString withTrailingSpace(const QString &text, bool enabled);
 
 } // namespace TextPipeline

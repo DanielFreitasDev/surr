@@ -9,28 +9,28 @@ import "../components/Brand.js" as Brand
 import "../capsules"
 
 /*
- * Um estilo da galeria: a cápsula de verdade (o mesmo CapsuleView do daemon),
- * parada num quadro de gravação sobre um papel de parede. Com o mouse em
- * cima ela ganha vida com a voz simulada da página — as outras ficam paradas,
- * para dez cápsulas não animarem ao mesmo tempo à toa.
+ * One style of the gallery: the real capsule (the same CapsuleView as the
+ * daemon), frozen on a recording frame over a wallpaper. With the mouse over
+ * it, it comes alive with the page's simulated voice; the others stay still,
+ * so ten capsules do not animate at the same time for no reason.
  *
- * O escolhido ganha borda no acento e o selo de marcado. Semântica de botão
- * de opção para o leitor de tela, como o ChoiceCard.
+ * The chosen one gets an accent border and the checked badge. Radio button
+ * semantics for the screen reader, like the ChoiceCard.
  */
 T.AbstractButton {
     id: control
 
-    property string styleId: "classica"
+    property string styleId: "classic"
     property string description
     property string colorChoice
     property string themeChoice: "auto"
     property bool systemDark: true
     property bool selected: false
     property bool lightWallpaper: false
-    /// Voz simulada da página (vale com o mouse em cima).
+    /// The page's simulated voice (applies with the mouse over it).
     property real level: 0.7
     property real seconds: 3.2
-    /// A janela está ativa e animando (o `ambient` do Settings.qml).
+    /// The window is active and animating (the `ambient` of Settings.qml).
     property bool ambient: true
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
     readonly property bool lively: hovered && ambient
@@ -44,7 +44,7 @@ T.AbstractButton {
     contentItem: ColumnLayout {
         spacing: 0
 
-        // ---- Mini palco ---------------------------------------------------
+        // ---- Mini stage ---------------------------------------------------
         Item {
             id: preview
             Layout.fillWidth: true
@@ -95,19 +95,22 @@ T.AbstractButton {
                 seconds: control.lively ? control.seconds : 3.2
                 live: control.lively
 
-                // O tamanho do estilo na escala 1 (constante: medir o desenho
-                // já encolhido faria a conta depender dela mesma).
-                // (Não chame isto de "info": é o id da coluna de nome e frase,
-                // e o id venceria a propriedade na busca de nomes.)
+                // The size of the style at scale 1 (constant: measuring the
+                // drawing already shrunk would make the computation depend on
+                // itself).
+                // (Do not call this "info": it is the id of the name and
+                // sentence column, and the id would win over the property in
+                // the name lookup.)
                 readonly property CapsuleStyle drawn: styleItem as CapsuleStyle
                 readonly property real designW: drawn ? drawn.designWidth : 344
                 readonly property real designH: drawn ? drawn.designHeight : 60
-                // A miniatura é a cápsula desenhada pequena, em pixels
-                // inteiros (antes era a grande encolhida por uma escala
-                // fracionária: barras de 3, 2, 2, 2 px e texto borrado).
+                // The thumbnail is the capsule drawn small, in whole pixels
+                // (it used to be the large one shrunk by a fractional scale:
+                // bars of 3, 2, 2, 2 px and blurry text).
                 unit: Math.min(0.9, (preview.width - 16) / (designW + 36), (preview.height - 10) / (designH + 28))
-                // A cápsula fica no pé da janela dela; o centro do desenho
-                // (não o da janela) vai para o centro do mini palco.
+                // The capsule sits at the foot of its window; the center of the
+                // drawing (not that of the window) goes to the center of the
+                // mini stage.
                 readonly property real drawnH: designH * unit
                 width: canvasWidth
                 height: canvasHeight
@@ -116,7 +119,7 @@ T.AbstractButton {
             }
         }
 
-        // ---- Nome e frase ---------------------------------------------------
+        // ---- Name and sentence ---------------------------------------------------
         ColumnLayout {
             id: info
             Layout.fillWidth: true
@@ -133,7 +136,7 @@ T.AbstractButton {
                     elide: Text.ElideRight
                     textFormat: Text.PlainText
                 }
-                // Selo: anel vazio ou bolinha cheia com o visto.
+                // Badge: an empty ring or a filled dot with the check mark.
                 Rectangle {
                     implicitWidth: Math.round(Kirigami.Units.gridUnit * 1.05)
                     implicitHeight: implicitWidth
@@ -178,9 +181,10 @@ T.AbstractButton {
                  : control.hovered ? Brand.cardHover(control.dark) : Brand.card(control.dark)
             border.width: control.selected ? 2 : 1
             border.color: control.selected ? Brand.accent(control.dark) : Brand.border(control.dark)
-            // Degrau "card" da escala; sob o mouse, a camada ambiente sobe ao
-            // "floating" (o cartão levanta). Selecionada, a ambiente vira o
-            // brilho do acento: luz emitida em volta, quase sem deslocamento.
+            // The "card" step of the scale; under the mouse, the ambient layer
+            // rises to "floating" (the card lifts). When selected, the ambient
+            // layer becomes the accent glow: light emitted all around, almost
+            // without offset.
             shadow.size: Brand.shadowShape("card", "contact")[1]
             shadow.yOffset: Brand.shadowShape("card", "contact")[0]
             shadow.color: Brand.shadowTint("card", "contact", control.dark)

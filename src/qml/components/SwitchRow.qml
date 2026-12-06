@@ -5,9 +5,9 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Linha com interruptor. A linha inteira é o interruptor (T.Switch): clicar
- * em qualquer ponto dela, ou Espaço com o foco nela, liga e desliga. Alvo
- * grande, e o leitor de tela anuncia título, descrição e estado juntos.
+ * Row with a switch. The whole row is the switch (T.Switch): clicking
+ * anywhere on it, or Space with focus on it, toggles it. A large target,
+ * and the screen reader announces title, description and state together.
  */
 T.Switch {
     id: control

@@ -5,10 +5,10 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Botão da janela sem moldura (minimizar, maximizar, restaurar, fechar),
- * desenhado com traços: nítido em qualquer escala e sem depender do tema de
- * ícones. Fechar acende em vermelho. Fica fora do Tab, como os botões da
- * moldura do sistema; Alt+F4 e os atalhos do KWin continuam valendo.
+ * Frameless window button (minimize, maximize, restore, close), drawn with
+ * strokes: sharp at any scale and independent of the icon theme. Close lights
+ * up red. It stays out of the Tab order, like the buttons of the system
+ * frame; Alt+F4 and KWin's shortcuts still work.
  */
 T.Button {
     id: control

@@ -24,6 +24,8 @@
 #include "TranscriptionProfiles.h"
 #include "surr_config.h"
 
+#include <KLocalizedString>
+
 #include <QClipboard>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -51,7 +53,7 @@ const QString kService = QStringLiteral(SURR_APP_ID);
 const QString kPath = QStringLiteral("/Control");
 const QString kIface = QStringLiteral("br.com.cepify.Surr.Control");
 
-/// Chamada ao daemon sem esperar e sem subir daemon nenhum.
+/// Call to the daemon without waiting and without starting any daemon.
 void callDaemon(QObject *context, const QString &method, const QVariantList &args,
                 std::function<void(bool ok)> done = nullptr)
 {
@@ -81,15 +83,15 @@ QString sizeText(qint64 bytes)
 } // namespace
 
 // ===========================================================================
-// Modelos locais
+// Local models
 // ===========================================================================
 
 struct ModelsBackend::Private {
     SettingsBackend *settings = nullptr;
     ModelStore *store = nullptr;
     QHash<QString, double> progress;
-    /// O que o daemon disse de cada modelo: download e conferência acontecem
-    /// lá, e o arquivo local sozinho não conta isso.
+    /// What the daemon said about each model: the download and the check happen
+    /// there, and the local file alone does not tell that.
     QHash<QString, QString> remote;
     QVariantList devices;
     QString testResult;
@@ -103,7 +105,7 @@ ModelsBackend::ModelsBackend(SettingsBackend *settings, QObject *parent) : QObje
     d->store = new ModelStore(ModelCatalog::builtin(), ModelStore::defaultDirectory(), this);
     connect(d->store, &ModelStore::stateChanged, this, [this] { Q_EMIT changed(); });
     d->store->refresh();
-    // Downloads já em curso quando a janela abre.
+    // Downloads already in progress when the window opens.
     {
         QDBusMessage m = QDBusMessage::createMethodCall(kService, kPath, kIface, QStringLiteral("modelStates"));
         m.setAutoStartService(false);
@@ -127,7 +129,7 @@ ModelsBackend::ModelsBackend(SettingsBackend *settings, QObject *parent) : QObje
     bus.connect(kService, kPath, kIface, QStringLiteral("modelDownloadProgress"), this,
                 SLOT(onProgress(QString, qlonglong, qlonglong)));
 
-    // Dispositivos: o próprio motor diz o que enxerga (sem bloquear a janela).
+    // Devices: the engine itself says what it sees (without blocking the window).
     const QString engine = EnginePaths::engine();
     if (!engine.isEmpty()) {
         auto *p = new QProcess(this);
@@ -177,22 +179,22 @@ QVariantList ModelsBackend::entries() const
         }
         QString wer;
         if (!e.benchWer.isEmpty()) {
-            wer = QStringLiteral("FLEURS %1% · MuPe %2% · CORAA %3% · média %4%")
-                      .arg(QLocale().toString(e.benchWer.value(QStringLiteral("fleurs")).toDouble(), 'f', 2),
-                           QLocale().toString(e.benchWer.value(QStringLiteral("mupe")).toDouble(), 'f', 2),
-                           QLocale().toString(e.benchWer.value(QStringLiteral("coraa")).toDouble(), 'f', 2),
-                           QLocale().toString(e.benchWer.value(QStringLiteral("media")).toDouble(), 'f', 2));
+            wer = i18n("FLEURS %1% · MuPe %2% · CORAA %3% · average %4%",
+                       QLocale().toString(e.benchWer.value(QStringLiteral("fleurs")).toDouble(), 'f', 2),
+                       QLocale().toString(e.benchWer.value(QStringLiteral("mupe")).toDouble(), 'f', 2),
+                       QLocale().toString(e.benchWer.value(QStringLiteral("coraa")).toDouble(), 'f', 2),
+                       QLocale().toString(e.benchWer.value(QStringLiteral("media")).toDouble(), 'f', 2));
         }
         out.append(QVariantMap{
             {QStringLiteral("id"), e.id},
-            {QStringLiteral("name"), e.name},
-            {QStringLiteral("description"), e.description},
+            {QStringLiteral("name"), e.displayName()},
+            {QStringLiteral("description"), e.displayDescription()},
             {QStringLiteral("size"), sizeText(e.bytes)},
-            {QStringLiteral("languages"), e.languages.size() > 8 ? QStringLiteral("%1 idiomas").arg(e.languages.size())
+            {QStringLiteral("languages"), e.languages.size() > 8 ? i18n("%1 languages", e.languages.size())
                                                                   : e.languages.join(QStringLiteral(", "))},
             {QStringLiteral("license"), e.license},
             {QStringLiteral("licenseUrl"), e.licenseUrl},
-            {QStringLiteral("attribution"), e.attribution},
+            {QStringLiteral("attribution"), e.displayAttribution()},
             {QStringLiteral("wer"), wer},
             {QStringLiteral("state"), state},
             {QStringLiteral("progress"), d->progress.value(e.id, 0.0)},
@@ -201,13 +203,13 @@ QVariantList ModelsBackend::entries() const
             {QStringLiteral("custom"), false},
         });
     }
-    // O avulso tem os mesmos campos que a página lê dos do catálogo. Sem o
-    // "progress", a barra de download (escondida, mas ligada ao valor) fazia o
-    // QML avisar "Unable to assign [undefined] to double" a cada abertura da
-    // página — visto no log do surr instalado, com um modelo posto à mão.
+    // The standalone one has the same fields that the page reads from the catalog ones. Without
+    // "progress", the download bar (hidden, but bound to the value) made the
+    // QML warn "Unable to assign [undefined] to double" every time the
+    // page opened — seen in the installed surr log, with a model placed by hand.
     for (const QString &c : d->store->customModels()) {
         out.append(QVariantMap{{QStringLiteral("id"), c}, {QStringLiteral("name"), c},
-                               {QStringLiteral("description"), QStringLiteral("Modelo avulso posto na pasta de modelos.")},
+                               {QStringLiteral("description"), i18n("Custom model placed in the models folder.")},
                                {QStringLiteral("size"), sizeText(QFileInfo(d->store->filePath(c)).size())},
                                {QStringLiteral("state"), QStringLiteral("ready")},
                                {QStringLiteral("progress"), 0.0},
@@ -221,7 +223,7 @@ QVariantList ModelsBackend::entries() const
 QVariantList ModelsBackend::devices() const { return d->devices; }
 QString ModelsBackend::testResult() const { return d->testResult; }
 bool ModelsBackend::testing() const { return d->testing; }
-QString ModelsBackend::benchNote() const { return d->store->catalog().benchNote(); }
+QString ModelsBackend::benchNote() const { return d->store->catalog().displayBenchNote(); }
 
 void ModelsBackend::download(const QString &id)
 {
@@ -232,7 +234,7 @@ void ModelsBackend::download(const QString &id)
         if (!ok) {
             d->remote.remove(id);
             Q_EMIT changed();
-            d->settings->showStatus(QStringLiteral("O surr precisa estar rodando para baixar modelos (o download continua mesmo com esta janela fechada)."));
+            d->settings->showStatus(i18n("surr must be running to download models (the download continues even with this window closed)."));
         }
     });
 }
@@ -241,8 +243,8 @@ void ModelsBackend::cancelDownload(const QString &id) { callDaemon(this, QString
 
 void ModelsBackend::remove(const QString &id)
 {
-    // Pelo daemon, que descarrega o modelo antes se ele estiver em uso; sem
-    // daemon, apaga daqui mesmo.
+    // Through the daemon, which unloads the model first if it is in use; without
+    // the daemon, deletes it from here.
     callDaemon(this, QStringLiteral("deleteModel"), {id}, [this, id](bool ok) {
         if (!ok) {
             d->store->remove(id);
@@ -264,8 +266,8 @@ void ModelsBackend::test()
     const QString model = d->settings->v(QStringLiteral("Local/model")).toString();
     const QString path = d->store->readyPath(model);
     if (clip.isEmpty() || path.isEmpty()) {
-        d->testResult = path.isEmpty() ? QStringLiteral("Baixe o modelo escolhido antes de testar.")
-                                       : QStringLiteral("O clipe de teste não foi encontrado.");
+        d->testResult = path.isEmpty() ? i18n("Download the chosen model before testing.")
+                                       : i18n("The test clip was not found.");
         Q_EMIT testChanged();
         return;
     }
@@ -277,19 +279,19 @@ void ModelsBackend::test()
     d->tester->setGpuDevice(d->settings->v(QStringLiteral("Local/gpuDevice")).toString());
     d->tester->setUnloadMinutes(0);
     d->testing = true;
-    d->testResult = QStringLiteral("Carregando o modelo e transcrevendo o clipe de teste…");
+    d->testResult = i18n("Loading the model and transcribing the test clip…");
     Q_EMIT testChanged();
     connect(d->tester, &LocalProvider::loadedChanged, this, [this](bool loaded, const QString &backend) {
         if (loaded) {
-            d->testResult = QStringLiteral("Modelo carregado (%1); transcrevendo…").arg(backend);
+            d->testResult = i18n("Model loaded (%1); transcribing…", backend);
             Q_EMIT testChanged();
         }
     });
     connect(d->tester, &ITranscriptionProvider::finished, this, [this](const TranscriptionResult &r) {
         d->testing = false;
-        d->testResult = QStringLiteral("Funcionou em %1 ms (com o carregamento): \"%2\"%3")
-                            .arg(r.latency.count())
-                            .arg(r.text, r.notice.isEmpty() ? QString() : QStringLiteral(" — ") + r.notice);
+        d->testResult = r.notice.isEmpty()
+            ? i18n("It worked in %1 ms (including loading): \"%2\"", r.latency.count(), r.text)
+            : i18n("It worked in %1 ms (including loading): \"%2\" — %3", r.latency.count(), r.text, r.notice);
         Q_EMIT testChanged();
     });
     connect(d->tester, &ITranscriptionProvider::failed, this, [this](const TranscriptionFailure &f) {
@@ -303,7 +305,7 @@ void ModelsBackend::test()
 }
 
 // ===========================================================================
-// Histórico
+// History
 // ===========================================================================
 
 namespace {
@@ -362,7 +364,7 @@ QVariant HistoryModel::data(const QModelIndex &index, int role) const
     case IdRole:
         return e.id;
     case WhenRole:
-        // Gravado em UTC; mostrado no fuso do usuário.
+        // Stored in UTC; shown in the user's time zone.
         return QLocale().toString(e.createdAt.toLocalTime(), QLocale::ShortFormat);
     case SourceRole:
         return e.source;
@@ -440,7 +442,7 @@ void HistoryModel::reload()
         d->opened = d->store.open();
         if (!d->opened) {
             d->state = QStringLiteral("error");
-            d->error = QStringLiteral("Não foi possível abrir o histórico.");
+            d->error = i18n("Could not open the history.");
             Q_EMIT loaded();
             return;
         }
@@ -470,7 +472,7 @@ void HistoryModel::copy(qlonglong id, bool raw)
     const HistoryEntry e = d->store.get(id);
     if (auto *cb = QGuiApplication::clipboard()) {
         cb->setText(raw ? e.rawText : e.finalText);
-        Q_EMIT notice(QStringLiteral("Copiado para a área de transferência."));
+        Q_EMIT notice(i18n("Copied to the clipboard."));
     }
 }
 
@@ -490,7 +492,7 @@ void HistoryModel::remove(qlonglong id)
 {
     if (d->store.remove(id)) {
         reload();
-        Q_EMIT notice(QStringLiteral("Registro apagado, com a gravação."));
+        Q_EMIT notice(i18n("Record deleted, along with the recording."));
     }
 }
 
@@ -498,7 +500,7 @@ void HistoryModel::removeAll()
 {
     if (d->store.removeAll()) {
         reload();
-        Q_EMIT notice(QStringLiteral("Histórico apagado, com todas as gravações."));
+        Q_EMIT notice(i18n("History deleted, along with all the recordings."));
     }
 }
 
@@ -508,19 +510,19 @@ bool HistoryModel::exportEntry(qlonglong id, const QString &fileUrl)
     const QString path = localPath(fileUrl);
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        Q_EMIT notice(QStringLiteral("Não foi possível gravar o arquivo."));
+        Q_EMIT notice(i18n("Could not write the file."));
         return false;
     }
     const QString when = QLocale().toString(e.createdAt.toLocalTime(), QLocale::LongFormat);
     const QString content = path.endsWith(QLatin1String(".md"))
-        ? QStringLiteral("# Ditado de %1\n\n%2\n").arg(when, e.finalText)
+        ? i18n("# Dictation from %1\n\n%2\n", when, e.finalText)
         : e.finalText + QLatin1Char('\n');
     const QByteArray bytes = content.toUtf8();
     if (f.write(bytes) != bytes.size() || !f.flush()) {
-        Q_EMIT notice(QStringLiteral("Não foi possível gravar o arquivo."));
+        Q_EMIT notice(i18n("Could not write the file."));
         return false;
     }
-    Q_EMIT notice(QStringLiteral("Exportado para %1.").arg(QFileInfo(path).fileName()));
+    Q_EMIT notice(i18n("Exported to %1.", QFileInfo(path).fileName()));
     return true;
 }
 
@@ -529,7 +531,7 @@ void HistoryModel::retranscribe(qlonglong id, const QString &provider, const QSt
     const HistoryEntry e = d->store.get(id);
     const QString wav = d->store.recordingPath(e.audioFile);
     if (wav.isEmpty() || !QFile::exists(wav)) {
-        Q_EMIT notice(QStringLiteral("Este registro não tem gravação para retranscrever."));
+        Q_EMIT notice(i18n("This record has no recording to re-transcribe."));
         return;
     }
     delete d->retranscriber;
@@ -539,7 +541,7 @@ void HistoryModel::retranscribe(qlonglong id, const QString &provider, const QSt
         Q_EMIT notice(problem);
         return;
     }
-    d->busy = QStringLiteral("Retranscrevendo…");
+    d->busy = i18n("Re-transcribing…");
     Q_EMIT busyChanged();
     connect(d->retranscriber, &ITranscriptionProvider::finished, this, [this, id](const TranscriptionResult &r) {
         HistoryEntry e = d->store.get(id);
@@ -556,7 +558,7 @@ void HistoryModel::retranscribe(qlonglong id, const QString &provider, const QSt
         d->busy.clear();
         Q_EMIT busyChanged();
         reload();
-        Q_EMIT notice(QStringLiteral("Retranscrito por %1.").arg(r.provider));
+        Q_EMIT notice(i18n("Re-transcribed by %1.", r.provider));
     });
     connect(d->retranscriber, &ITranscriptionProvider::failed, this, [this](const TranscriptionFailure &f) {
         d->busy.clear();
@@ -572,7 +574,7 @@ void HistoryModel::reprocess(qlonglong id)
 {
     const PostProcessConfig c = Services::postProcessConfig(*d->settings, *d->secrets);
     if (c.providerId.isEmpty()) {
-        Q_EMIT notice(QStringLiteral("Escolha um provedor na página Pós-processamento."));
+        Q_EMIT notice(i18n("Choose a provider on the Post-processing page."));
         return;
     }
     if (!d->post) {
@@ -580,18 +582,17 @@ void HistoryModel::reprocess(qlonglong id)
     }
     const HistoryEntry e = d->store.get(id);
     const QString source = e.rawText.isEmpty() ? e.finalText : e.rawText;
-    d->busy = QStringLiteral("Refinando…");
+    d->busy = i18n("Refining…");
     Q_EMIT busyChanged();
     d->post->run(c, source, [this, id, c](const PostProcessOutcome &o) {
         d->busy.clear();
         Q_EMIT busyChanged();
         if (!o.ok) {
-            Q_EMIT notice(PostProcessor::noticeFor(o.failure).replace(QStringLiteral("colado sem refinar"),
-                                                                      QStringLiteral("o texto ficou como estava")));
+            Q_EMIT notice(PostProcessor::noticeFor(o.failure, PostProcessor::NoticeContext::History));
             return;
         }
         HistoryEntry e = d->store.get(id);
-        // As mesmas garantias de grafia do ditado depois do LLM.
+        // The same spelling guarantees as dictation, after the LLM.
         TextContext context;
         context.customWords = d->settings->customWords();
         context.customWordsThreshold = d->settings->customWordsThreshold();
@@ -603,12 +604,12 @@ void HistoryModel::reprocess(qlonglong id)
         e.llmModel = o.model;
         d->store.update(e);
         reload();
-        Q_EMIT notice(QStringLiteral("Refinado em %1 ms.").arg(o.latencyMs));
+        Q_EMIT notice(i18n("Refined in %1 ms.", o.latencyMs));
     });
 }
 
 // ===========================================================================
-// Arquivo
+// File
 // ===========================================================================
 
 struct FileBackend::Private {
@@ -651,16 +652,16 @@ void FileBackend::start(const QString &fileUrl, const QString &provider, const Q
     d->error.clear();
     d->result = {};
     d->running = true;
-    d->stage = QStringLiteral("Começando…");
+    d->stage = i18n("Starting…");
     d->fraction = 0;
     Q_EMIT changed();
     d->transcriber->start({path, provider, model, QString()}, [this](const FileTranscription &r) {
         d->running = false;
         d->result = r;
         d->error = r.ok ? QString() : r.error;
-        d->stage = r.ok ? QStringLiteral("Pronto: %1 s de áudio em %2 s")
-                              .arg(QLocale().toString(r.durationMs / 1000.0, 'f', 1),
-                                   QLocale().toString(r.elapsedMs / 1000.0, 'f', 1))
+        d->stage = r.ok ? i18n("Done: %1 s of audio in %2 s",
+                               QLocale().toString(r.durationMs / 1000.0, 'f', 1),
+                               QLocale().toString(r.elapsedMs / 1000.0, 'f', 1))
                         : QString();
         Q_EMIT changed();
     });
@@ -680,13 +681,13 @@ bool FileBackend::save(const QString &fileUrl)
     const QString path = localPath(fileUrl);
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        d->error = QStringLiteral("Não foi possível gravar o arquivo.");
+        d->error = i18n("Could not write the file.");
         Q_EMIT changed();
         return false;
     }
     const QByteArray bytes = FileTranscriber::render(d->result, FileTranscriber::formatFromPath(path), d->fileName).toUtf8();
     if (f.write(bytes) != bytes.size() || !f.flush()) {
-        d->error = QStringLiteral("Não foi possível gravar o arquivo.");
+        d->error = i18n("Could not write the file.");
         Q_EMIT changed();
         return false;
     }
@@ -694,7 +695,7 @@ bool FileBackend::save(const QString &fileUrl)
 }
 
 // ===========================================================================
-// Pós-processamento
+// Post-processing
 // ===========================================================================
 
 struct PostProcessBackend::Private {
@@ -709,14 +710,14 @@ struct PostProcessBackend::Private {
     bool testing = false;
     int keys = 0;
 
-    // 0.6: os modelos do surr. Quem instala é o daemon; aqui só o que a
-    // página mostra.
+    // 0.6: the surr models. The daemon does the installing; here only what the
+    // page shows.
     QNetworkAccessManager *nam = nullptr;
     ModelCatalog catalog;
     QHash<QString, QString> surrState;
     QHash<QString, QString> surrMessage;
     QHash<QString, double> surrProgress;
-    /// Os nomes que o Ollama do rascunho diz ter (`/api/tags`).
+    /// The names that the draft's Ollama says it has (`/api/tags`).
     QStringList ollamaModels;
 };
 
@@ -736,7 +737,7 @@ PostProcessBackend::PostProcessBackend(SettingsBackend *settings, Settings *stor
 
     d->nam = nam;
     d->catalog = ModelCatalog::builtin();
-    // Uma instalação já em curso (ou terminada) quando a janela abre.
+    // An installation already in progress (or finished) when the window opens.
     {
         QDBusMessage m = QDBusMessage::createMethodCall(kService, kPath, kIface, QStringLiteral("postProcessModelStates"));
         m.setAutoStartService(false);
@@ -789,7 +790,7 @@ QVariantList PostProcessBackend::prompts() const
         const bool edited = !d->store->userPromptText(p.id).isEmpty();
         out.append(QVariantMap{{QStringLiteral("id"), p.id},
                                {QStringLiteral("name"), edited && !d->store->userPromptName(p.id).isEmpty()
-                                                            ? d->store->userPromptName(p.id) : p.name},
+                                                            ? d->store->userPromptName(p.id) : p.displayName()},
                                {QStringLiteral("builtin"), true},
                                {QStringLiteral("edited"), edited}});
         seen << p.id;
@@ -831,13 +832,13 @@ QString PostProcessBackend::keySource(const QString &provider, int) const
 void PostProcessBackend::saveKey(const QString &provider, const QString &key)
 {
     const bool ok = d->secrets->write(SecretStore::llmKeyName(provider), key.trimmed());
-    d->draft->notifyChanged(ok ? QStringLiteral("Chave salva no KWallet.") : QStringLiteral("Não foi possível salvar a chave."));
+    d->draft->notifyChanged(ok ? i18n("Key saved in KWallet.") : i18n("Could not save the key."));
 }
 
 void PostProcessBackend::clearKey(const QString &provider)
 {
     d->secrets->remove(SecretStore::llmKeyName(provider));
-    d->draft->notifyChanged(QStringLiteral("Chave removida."));
+    d->draft->notifyChanged(i18n("Key removed."));
 }
 
 void PostProcessBackend::listModels(const QString &providerId)
@@ -847,7 +848,7 @@ void PostProcessBackend::listModels(const QString &providerId)
         return;
     }
     d->models.clear();
-    d->modelsError = QStringLiteral("Consultando…");
+    d->modelsError = i18n("Querying…");
     Q_EMIT modelsChanged();
     const QString base = d->draft->v(QStringLiteral("PostProcess.%1/baseUrl").arg(providerId)).toString();
     QString key = d->secrets->read(SecretStore::llmKeyName(providerId));
@@ -859,7 +860,7 @@ void PostProcessBackend::listModels(const QString &providerId)
                               d->models = models;
                               d->models.sort();
                               d->modelsError = err.isEmpty() ? QString()
-                                                             : QStringLiteral("Não deu para listar (%1); digite o nome à mão.").arg(err);
+                                                             : i18n("Could not list (%1); type the name by hand.", err);
                               Q_EMIT modelsChanged();
                           });
 }
@@ -878,7 +879,7 @@ void PostProcessBackend::savePrompt(const QString &id, const QString &name, cons
 {
     QString pid = id.trimmed();
     if (pid.isEmpty()) {
-        // Prompt novo: id a partir do nome, só letras e dígitos.
+        // New prompt: id from the name, only letters and digits.
         pid = CustomWords::comparisonKey(name);
         if (pid.isEmpty()) {
             pid = QStringLiteral("meu");
@@ -890,7 +891,7 @@ void PostProcessBackend::savePrompt(const QString &id, const QString &name, cons
     }
     d->store->setUserPrompt(pid, name, text);
     d->store->save();
-    d->draft->notifyChanged(QStringLiteral("Prompt salvo."));
+    d->draft->notifyChanged(i18n("Prompt saved."));
     Q_EMIT promptsChanged();
 }
 
@@ -898,8 +899,8 @@ void PostProcessBackend::resetPrompt(const QString &id)
 {
     d->store->removeUserPrompt(id);
     d->store->save();
-    d->draft->notifyChanged(PromptLibrary::builtin(id) ? QStringLiteral("Prompt de fábrica restaurado.")
-                                                       : QStringLiteral("Prompt apagado."));
+    d->draft->notifyChanged(PromptLibrary::builtin(id) ? i18n("Factory prompt restored.")
+                                                       : i18n("Prompt deleted."));
     Q_EMIT promptsChanged();
 }
 
@@ -909,12 +910,12 @@ QVariantList PostProcessBackend::surrModels() const
     for (const PostProcessModelEntry &e : d->catalog.postProcessModels()) {
         out.append(QVariantMap{
             {QStringLiteral("id"), e.id},
-            {QStringLiteral("name"), e.name},
-            {QStringLiteral("description"), e.description},
+            {QStringLiteral("name"), e.displayName()},
+            {QStringLiteral("description"), e.displayDescription()},
             {QStringLiteral("ollamaName"), e.ollamaName},
             {QStringLiteral("size"), sizeText(e.bytes)},
             {QStringLiteral("license"), e.license},
-            {QStringLiteral("attribution"), e.attribution},
+            {QStringLiteral("attribution"), e.displayAttribution()},
             {QStringLiteral("state"), d->surrState.value(e.id, QStringLiteral("idle"))},
             {QStringLiteral("message"), d->surrMessage.value(e.id)},
             {QStringLiteral("progress"), d->surrProgress.value(e.id, 0.0)},
@@ -926,7 +927,7 @@ QVariantList PostProcessBackend::surrModels() const
 
 void PostProcessBackend::installSurrModel(const QString &id)
 {
-    // O endereço do rascunho, não o aplicado: é o Ollama que está na tela.
+    // The draft's address, not the applied one: it is the Ollama that is on screen.
     const QString base = d->draft->v(QStringLiteral("PostProcess.ollama/baseUrl")).toString();
     d->surrState.insert(id, QStringLiteral("checking"));
     d->surrMessage.remove(id);
@@ -935,8 +936,8 @@ void PostProcessBackend::installSurrModel(const QString &id)
     callDaemon(this, QStringLiteral("installPostProcessModel"), {id, base}, [this, id](bool ok) {
         if (!ok) {
             d->surrState.insert(id, QStringLiteral("failed"));
-            d->surrMessage.insert(id, QStringLiteral("O surr precisa estar rodando para baixar o modelo (o download "
-                                                     "continua mesmo com esta janela fechada)."));
+            d->surrMessage.insert(id, i18n("surr must be running to download the model (the download "
+                                           "continues even with this window closed)."));
             Q_EMIT surrModelsChanged();
         }
     });
@@ -956,8 +957,8 @@ void PostProcessBackend::refreshSurrModels()
     QNetworkReply *r = d->nam->get(req);
     connect(r, &QNetworkReply::finished, this, [this, r] {
         r->deleteLater();
-        // Sem resposta, nada se afirma: o botão de instalar continua lá, e a
-        // instalação é quem explica que o Ollama não respondeu.
+        // Without a response, nothing is claimed: the install button stays there, and the
+        // installation is what explains that Ollama did not answer.
         QStringList names;
         const QJsonArray models =
             QJsonDocument::fromJson(r->readAll()).object().value(QStringLiteral("models")).toArray();
@@ -993,14 +994,14 @@ void PostProcessBackend::onSurrModelProgress(const QString &id, qlonglong done, 
 
 void PostProcessBackend::test(const QString &text)
 {
-    // Testa o que está na tela (o rascunho), não o gravado.
+    // Tests what is on screen (the draft), not what was saved.
     PostProcessConfig c;
     c.providerId = d->draft->v(QStringLiteral("PostProcess/provider")).toString();
     c.baseUrl = d->draft->v(QStringLiteral("PostProcess.%1/baseUrl").arg(c.providerId)).toString();
     c.model = d->draft->v(QStringLiteral("PostProcess.%1/model").arg(c.providerId)).toString();
     c.apiKey = d->secrets->read(SecretStore::llmKeyName(c.providerId));
-    // Como o ditado (Services::postProcessConfig): sem chave própria, vale a
-    // da Transcrição do mesmo provedor, só no endereço oficial.
+    // Like dictation (Services::postProcessConfig): without its own key, the
+    // Transcription one of the same provider applies, only on the official address.
     if (c.apiKey.isEmpty() && c.baseUrl.trimmed().isEmpty()) {
         c.apiKey = Services::transcriptionKeyForLlm(c.providerId, *d->store, *d->secrets);
     }
@@ -1021,7 +1022,7 @@ void PostProcessBackend::test(const QString &text)
                               {QStringLiteral("after"), o.ok ? o.text : text},
                               {QStringLiteral("ok"), o.ok},
                               {QStringLiteral("latencyMs"), o.latencyMs},
-                              {QStringLiteral("message"), o.ok ? QStringLiteral("Refinado em %1 ms por %2.").arg(o.latencyMs).arg(o.model)
+                              {QStringLiteral("message"), o.ok ? i18n("Refined in %1 ms by %2.", o.latencyMs, o.model)
                                                                : PostProcessor::noticeFor(o.failure)}};
         Q_EMIT testChanged();
     });
@@ -1038,8 +1039,8 @@ struct TranscriptionBackend::Private {
     QString modelsStatus;
     bool modelsFailed = false;
     int keys = 0;
-    /// Só a resposta do último pedido de lista vale: trocar de provedor no
-    /// meio da consulta não pode encher a lista com os modelos do anterior.
+    /// Only the response to the last list request counts: switching provider in the
+    /// middle of the query must not fill the list with the previous one's models.
     int listRequest = 0;
 };
 
@@ -1065,13 +1066,13 @@ QVariantList TranscriptionBackend::providers() const
     for (const TranscriptionProfile &p : TranscriptionProfiles::all()) {
         QVariantList models;
         for (const TranscriptionProfile::Model &m : p.models) {
-            models.append(QVariantMap{{QStringLiteral("id"), m.id}, {QStringLiteral("note"), m.note}});
+            models.append(QVariantMap{{QStringLiteral("id"), m.id}, {QStringLiteral("note"), m.displayNote()}});
         }
         out.append(QVariantMap{{QStringLiteral("id"), p.id},
-                               {QStringLiteral("name"), p.name},
-                               {QStringLiteral("description"), p.description},
-                               {QStringLiteral("privacy"), p.privacy},
-                               {QStringLiteral("vocabularyNote"), p.vocabularyNote},
+                               {QStringLiteral("name"), p.displayName()},
+                               {QStringLiteral("description"), p.displayDescription()},
+                               {QStringLiteral("privacy"), p.displayPrivacy()},
+                               {QStringLiteral("vocabularyNote"), p.displayVocabularyNote()},
                                {QStringLiteral("custom"), p.custom},
                                {QStringLiteral("needsKey"), p.needsKey},
                                {QStringLiteral("keyUrl"), p.keyUrl},
@@ -1108,15 +1109,15 @@ void TranscriptionBackend::saveKey(const QString &provider, const QString &key)
 {
     const TranscriptionProfile p = TranscriptionProfiles::get(provider);
     const bool ok = d->secrets->write(SecretStore::transcriptionKeyName(provider), key.trimmed());
-    d->draft->notifyChanged(ok ? QStringLiteral("Chave de %1 salva no KWallet.").arg(p.name)
-                               : QStringLiteral("Não foi possível salvar a chave."));
+    d->draft->notifyChanged(ok ? i18n("%1 key saved in KWallet.", p.displayName())
+                               : i18n("Could not save the key."));
 }
 
 void TranscriptionBackend::clearKey(const QString &provider)
 {
     const TranscriptionProfile p = TranscriptionProfiles::get(provider);
     d->secrets->remove(SecretStore::transcriptionKeyName(provider));
-    d->draft->notifyChanged(QStringLiteral("Chave de %1 removida.").arg(p.name));
+    d->draft->notifyChanged(i18n("%1 key removed.", p.displayName()));
 }
 
 void TranscriptionBackend::listModels(const QString &provider)
@@ -1128,9 +1129,9 @@ void TranscriptionBackend::listModels(const QString &provider)
     const int request = ++d->listRequest;
     d->models.clear();
     d->modelsFailed = false;
-    d->modelsStatus = QStringLiteral("Consultando…");
+    d->modelsStatus = i18n("Querying…");
     Q_EMIT modelsChanged();
-    // O endereço do rascunho: listar testa o que está na tela.
+    // The draft's address: listing tests what is on screen.
     const QString base = d->draft->v(QStringLiteral("Transcription.%1/baseUrl").arg(provider)).toString();
     const QString key = Services::transcriptionKey(provider, *d->store, *d->secrets).key;
     CloudProvider::listModels(*p, base, key, d->nam, this,
@@ -1141,12 +1142,10 @@ void TranscriptionBackend::listModels(const QString &provider)
                                   d->models = models;
                                   d->modelsFailed = !error.isEmpty();
                                   d->modelsStatus = !error.isEmpty()
-                                      ? QStringLiteral("Não deu para listar (%1); digite o nome à mão.").arg(error)
+                                      ? i18n("Could not list (%1); type the name by hand.", error)
                                       : models.isEmpty()
-                                      ? QStringLiteral("O provedor respondeu, mas sem modelos de transcrição na lista.")
-                                      : models.size() == 1
-                                      ? QStringLiteral("1 modelo na lista do provedor.")
-                                      : QStringLiteral("%1 modelos na lista do provedor.").arg(models.size());
+                                      ? i18n("The provider answered, but with no transcription models in the list.")
+                                      : i18np("%1 model in the provider's list.", "%1 models in the provider's list.", models.size());
                                   Q_EMIT modelsChanged();
                               });
 }
@@ -1162,9 +1161,9 @@ QString TranscriptionBackend::modelNote(const QString &provider, const QString &
     QString note = m->note;
     if (!m->retires.isEmpty()) {
         const QDate date = QDate::fromString(m->retires, Qt::ISODate);
-        const QString when = QLocale(QLocale::Portuguese, QLocale::Brazil).toString(date, QStringLiteral("dd/MM/yyyy"));
+        const QString when = QLocale().toString(date, QLocale::ShortFormat);
         note = (note.isEmpty() ? QString() : note + QLatin1Char(' '))
-            + QStringLiteral("Sai do ar em %1; prefira %2.").arg(when, p.defaultModel);
+            + i18n("Goes offline on %1; prefer %2.", when, p.defaultModel);
     }
     return note;
 }
@@ -1173,25 +1172,25 @@ QString TranscriptionBackend::privacyFor(const QString &provider, const QString 
 {
     const TranscriptionProfile p = TranscriptionProfiles::get(provider);
     if (!p.custom) {
-        return p.privacy.isEmpty() ? QStringLiteral("O áudio de cada ditado vai para o provedor %1.").arg(p.name)
-                                   : p.privacy;
+        return p.privacy.isEmpty() ? i18n("The audio of each dictation is sent to the provider %1.", p.displayName())
+                                   : p.displayPrivacy();
     }
     const QUrl url = CloudProvider::endpointFor(p, baseUrl);
     if (!url.isValid() || url.host().isEmpty()) {
-        return QStringLiteral("O áudio vai para o servidor deste endereço.");
+        return i18n("The audio goes to the server at this address.");
     }
     if (LlmClient::isLoopback(url)) {
-        return QStringLiteral("O servidor roda neste computador: o áudio não sai daqui.");
+        return i18n("The server runs on this computer: the audio does not leave here.");
     }
-    return QStringLiteral("O áudio de cada ditado vai para o servidor em %1.").arg(url.host());
+    return i18n("The audio of each dictation is sent to the server at %1.", url.host());
 }
 
 QVariantList TranscriptionBackend::serviceOptions(int) const
 {
     QVariantList out{QVariantMap{{QStringLiteral("id"), QStringLiteral("local")},
-                                 {QStringLiteral("label"), QStringLiteral("Local (modelo escolhido em Modelos locais)")}}};
-    // Só o que já funciona: com endereço, chave e modelo gravados. O provedor
-    // ativo da nuvem vem primeiro.
+                                 {QStringLiteral("label"), i18n("Local (model chosen in Local models)")}}};
+    // Only what already works: with address, key and model saved. The active
+    // cloud provider comes first.
     const QString active = Services::cloudProviderId(*d->store);
     QVariantList cloud;
     for (const TranscriptionProfile &p : TranscriptionProfiles::all()) {
@@ -1200,7 +1199,7 @@ QVariantList TranscriptionBackend::serviceOptions(int) const
         if (!probe.isConfigured()) {
             continue;
         }
-        const QVariantMap entry{{QStringLiteral("id"), p.id}, {QStringLiteral("label"), p.name}};
+        const QVariantMap entry{{QStringLiteral("id"), p.id}, {QStringLiteral("label"), p.displayName()}};
         if (p.id == active) {
             cloud.prepend(entry);
         } else {

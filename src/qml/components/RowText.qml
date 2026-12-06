@@ -6,18 +6,18 @@ import "Brand.js" as Brand
 import "../capsules/CapsuleTokens.js" as CapsuleTokens
 
 /*
- * O texto de uma linha: ícone opcional num quadradinho tingido, o título e a
- * descrição logo abaixo. A descrição fica sempre à vista: dica escondida em
- * tooltip some justamente para quem mais precisa dela.
+ * The text of a row: optional icon in a small tinted square, the title and
+ * the description right below. The description is always in view: a hint
+ * hidden in a tooltip vanishes precisely for whoever needs it most.
  *
- * O ícone tem o matiz da página, com a luminosidade (OKLCH) movida só o
- * necessário para ler sobre o quadradinho: 3:1 no claro (o mínimo de
- * componente) e 4,5:1 no escuro. Antes ele era a ponta escura do par da
- * página nos dois temas, e no escuro o violeta da Transcrição e do
- * Aplicativo ficava a 2,46:1, sumindo (build-design/f5/icone-linha/). O piso
- * é maior no escuro porque a razão do WCAG 2 superestima o contraste de cor
- * escura sobre fundo escuro: o mesmo 3:1 parece mais fraco ali. No claro,
- * só o âmbar da Cápsula (2,45:1) muda.
+ * The icon has the page's hue, with the lightness (OKLCH) moved only as much
+ * as needed to read on the little square: 3:1 in light (the component
+ * minimum) and 4.5:1 in dark. Before, it was the dark end of the page's pair
+ * in both themes, and in dark the violet of Transcription and App sat at
+ * 2.46:1, vanishing (build-design/f5/icone-linha/). The floor is higher in
+ * dark because WCAG 2's ratio overstates the contrast of dark color on a dark
+ * background: the same 3:1 looks weaker there. In light, only the Capsule's
+ * amber (2.45:1) changes.
  */
 RowLayout {
     id: rowText
@@ -27,9 +27,9 @@ RowLayout {
     property string iconName
     property color tint: Brand.accent(dark)
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
-    /// O quadradinho, já composto sobre o cartão.
+    /// The little square, already composited over the card.
     readonly property color tile: Qt.tint(Brand.card(dark), Qt.alpha(tint, dark ? 0.16 : 0.11))
-    /// O ícone: o matiz do tint, legível sobre o quadradinho.
+    /// The icon: the tint's hue, legible over the little square.
     readonly property color glyph: CapsuleTokens.legibleOn(tint, tile, dark ? Brand.rowIconContrast.dark
                                                                          : Brand.rowIconContrast.light, dark)
 

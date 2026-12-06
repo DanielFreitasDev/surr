@@ -1,40 +1,41 @@
 import QtQuick
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "Styles.js" as Styles
 import "CapsuleTokens.js" as Tokens
 
 /*
- * Terminal: um pedaço de monitor de fósforo verde. Retângulo preto
- * esverdeado de cantos pouco arredondados, borda fina na cor da cápsula,
- * letra de máquina e um cursor de bloco piscando no fim da linha.
+ * Terminal: a piece of a green phosphor monitor. A greenish-black rectangle
+ * with slightly rounded corners, a thin border in the capsule's color,
+ * typewriter lettering and a blinking block cursor at the end of the line.
  *
- * Cada fase é uma linha de console, no jeito do boot do Linux:
- *   INIT mic |              preparando (o caractere gira)
- *   ● REC 00:03.2 ▂▅▇█▆▃…   gravando, com medidor de nível em células
- *   / transcrevendo...      trabalhando (gira, e as reticências andam)
- *   [ OK ] Pronto           [ERRO] mensagem           [AVISO] mensagem
+ * Each phase is a console line, in the style of the Linux boot:
+ *   INIT mic |              preparing (the character spins)
+ *   ● REC 00:03.2 ▂▅▇█▆▃…   recording, with a level meter in cells
+ *   / transcribing...       working (it spins, and the ellipsis walks)
+ *   [ OK ] Done             [ERROR] message           [NOTICE] message
  *
- * O CRT é sugerido, nunca às custas da leitura: linhas de varredura a cada
- * 3 px com 6 % de alfa, um clarão no centro do vidro, brilho de fósforo
- * feito de cópias do texto deslocadas 1 px com alfa baixo (sem MultiEffect
- * nem layer: o texto continua vetorial e nítido no tamanho Grande) e a
- * entrada de televisão velha, que abre de uma linha para o quadro inteiro.
+ * The CRT is suggested, never at the expense of reading: scan lines every
+ * 3 px at 6 % alpha, a flash in the center of the glass, a phosphor glow made
+ * of copies of the text shifted 1 px at low alpha (no MultiEffect or layer:
+ * the text stays vector and crisp at the Large size) and the old television's
+ * power-on, which opens from a line to the whole frame.
  *
- * Escura: o CRT de sempre. Clara: a releitura "LCD", um painel de cristal
- * líquido refletivo (verde-acinzentado pálido) com a tinta em verde-escuro,
- * a mesma letra, o mesmo cursor piscando e o mesmo "liga". LCD não emite
- * luz: no claro não há aura, clarão nem halo do fósforo, só uma sombra
- * interna sutil no alto do vidro (o painel fica um pouco para dentro da
- * moldura) e as linhas, agora as fileiras de pixels do cristal. As cores de
- * estado são as da janela (s.tone), como num terminal ANSI: pronto em
- * verde-água, erro em vermelho, aviso em âmbar, trabalhando em azul.
+ * Dark: the usual CRT. Light: the "LCD" rereading, a reflective liquid
+ * crystal panel (pale grayish green) with ink in dark green, the same
+ * lettering, the same blinking cursor and the same "power-on". An LCD does
+ * not emit light: in the light theme there is no aura, flash or phosphor
+ * halo, only a subtle inner shadow at the top of the glass (the panel sits
+ * slightly inside the frame) and the lines, now the rows of pixels of the
+ * crystal. The state colors are the window's (s.tone), as in an ANSI
+ * terminal: done in aqua green, error in red, notice in amber, working in blue.
  *
- * Grade de pixels: toda medida passa por px(); as células do medidor acendem
- * em alturas inteiras, e as linhas de varredura são fios de 1 px físico.
+ * Pixel grid: every measurement goes through px(); the meter's cells light up
+ * at whole heights, and the scan lines are hairlines of 1 physical px.
  *
- * Tudo funciona no renderizador por software: só Text, Rectangle, Shapes e
- * o ShadowedRectangle.
+ * Everything works on the software renderer: only Text, Rectangle, Shapes and
+ * the ShadowedRectangle.
  */
 CapsuleStyle {
     id: s
@@ -42,48 +43,48 @@ CapsuleStyle {
     designWidth: 360
     designHeight: 56
 
-    // ---- Paleta -----------------------------------------------------------
-    /// O fundo da tela: o preto esverdeado do CRT, ou o cristal do LCD
-    /// (#e2e8d8, verde-acinzentado pálido: 1,25:1 contra o branco, por isso
-    /// a moldura e a sombra é que o separam de um papel de parede claro).
+    // ---- Palette ----------------------------------------------------------
+    /// The screen background: the CRT's greenish black, or the LCD's crystal
+    /// (#e2e8d8, pale grayish green: 1.25:1 against white, so the frame and
+    /// the shadow are what separate it from a light wallpaper).
     readonly property color screen: s.dark ? "#07100a" : "#e2e8d8"
-    /// O vidro do CRT deixa 6 % do papel de parede passar; o LCD é opaco.
+    /// The CRT glass lets 6 % of the wallpaper through; the LCD is opaque.
     readonly property color glassColor: s.dark ? Qt.rgba(0.027, 0.063, 0.039, 0.94) : s.screen
-    /// O pior fundo do texto: a fileira de varredura sobre o pior vidro. A
-    /// linha passa a cada 3 px por trás das letras: no CRT acende 6 % (sobre
-    /// o vidro composto no papel branco, #161e19), no LCD escurece 4 %. A
-    /// conta usa a tinta mais forte que a linha pode ter (branco no CRT,
-    /// preto no LCD), que nenhuma fase passa. Medido em
-    /// tools/capsulas/tst_contraste.qml: com o cristal liso, "[ERRO]" e
-    /// "[ OK ]" ficavam a 4,3:1 nas fileiras da linha.
+    /// The worst text background: the scan row over the worst glass. The
+    /// line passes every 3 px behind the letters: on the CRT it lights up 6 %
+    /// (over the glass composited on a white wallpaper, #161e19), on the LCD it
+    /// darkens 4 %. The computation uses the strongest ink the line can have
+    /// (white on the CRT, black on the LCD), which no phase reaches. Measured in
+    /// tools/capsulas/tst_contraste.qml: with a smooth crystal, "[ERROR]" and
+    /// "[ OK ]" were at 4.3:1 on the line's rows.
     readonly property color worstScreen: s.dark ? Styles.mix("#161e19", "#ffffff", 0.06)
                                                 : Styles.mix(s.screen, "#000000", 0.04)
-    /// A cor que manda em cada fase (borda, brilho, etiqueta e cursor): o tom
-    /// do estado, a 4,5:1 sobre a tela (é texto: "REC", "[ OK ]"). O verde
-    /// do catálogo sai igual no escuro e #007726 no LCD.
+    /// The color that rules each phase (border, glow, tag and cursor): the state
+    /// tone, at 4.5:1 over the screen (it is text: "REC", "[ OK ]"). The catalog's
+    /// green comes out the same in the dark theme and #007726 on the LCD.
     readonly property color lineColor: s.atLeast(s.tone, s.worstScreen, 4.5)
-    /// O texto comum. Escuro: a cor da cápsula clareada, como o fósforo
-    /// aceso (pura, #33ff66, ela ofusca em blocos grandes de texto). Claro: o
-    /// mesmo verde mais fundo que a etiqueta, a 7:1 até na fileira da linha,
-    /// como o segmento escuro do cristal.
+    /// The plain text. Dark: the capsule's color lightened, like lit
+    /// phosphor (pure, #33ff66, it dazzles in large blocks of text). Light: the
+    /// same green, deeper than the tag, at 7:1 even on the line's row, like the
+    /// crystal's dark segment.
     readonly property color phosphor: s.dark ? s.atLeast(Styles.mix(s.accent, "#ffffff", 0.32), s.worstScreen, 4.5)
                                              : s.atLeast(s.accent, s.worstScreen, 7.0)
-    /// O LCD não emite luz: sem brilho em volta do texto e das células.
+    /// The LCD does not emit light: no glow around the text and the cells.
     readonly property bool glows: s.dark
     readonly property string monoFamily: "monospace"
 
-    /// A cor `c` com contraste `target` sobre `bg`: o mesmo matiz, a
-    /// luminosidade movida só o necessário, para cima no escuro e para baixo
-    /// no claro (Tokens.legibleOn).
+    /// The color `c` with contrast `target` over `bg`: the same hue, the
+    /// lightness moved only as much as needed, upward in the dark theme and
+    /// downward in the light one (Tokens.legibleOn).
     function atLeast(c, bg, target) {
         return Tokens.legibleOn(c, bg, target, s.dark)
     }
 
-    // ---- Relógio ------------------------------------------------------------
-    /// Um tique a cada 90 ms move tudo que anda em passos (como um terminal
-    /// de verdade, nada aqui desliza): o caractere que gira, as reticências,
-    /// o cursor e o ponto do REC. Parado (miniatura), o tique fica em 0: cursor
-    /// aceso, ponto aceso.
+    // ---- Clock --------------------------------------------------------------
+    /// A tick every 90 ms moves everything that walks in steps (like a real
+    /// terminal, nothing here glides): the spinning character, the ellipsis,
+    /// the cursor and the REC dot. When still (thumbnail), the tick stays at 0:
+    /// cursor lit, dot lit.
     property int tick: 0
     Timer {
         interval: 90
@@ -91,16 +92,16 @@ CapsuleStyle {
         running: s.animating
         onTriggered: s.tick = (s.tick + 1) % 1200
     }
-    /// O tique que vale: parado, sempre 0 (o relógio guarda o último valor
-    /// da prévia animada, e a miniatura sairia com o cursor apagado).
+    /// The tick that counts: when still, always 0 (the clock keeps the last value
+    /// of the animated preview, and the thumbnail would come out with the cursor off).
     readonly property int shownTick: s.live ? s.tick : 0
     readonly property var spinFrames: ["|", "/", "-", "\\"]
     readonly property string spin: spinFrames[s.shownTick % 4]
-    /// Reticências de largura fixa (monoespaçada): o cursor não pula.
+    /// Fixed-width ellipsis (monospaced): the cursor does not jump.
     readonly property string dots: ["   ", ".  ", ".. ", "..."][Math.floor(s.shownTick / 4) % 4]
     readonly property bool blinkOn: Math.floor(s.shownTick / 6) % 2 === 0
 
-    /// "00:03.2", a partir de `seconds` (o rótulo pronto vem como "3.2 s").
+    /// "00:03.2", from `seconds` (the finished label comes as "3.2 s").
     function clock(sec) {
         const v = Math.max(0, sec)
         const m = Math.floor(v / 60)
@@ -110,10 +111,11 @@ CapsuleStyle {
         return (m < 10 ? "0" : "") + m + ":" + (ss < 10 ? "0" : "") + ss + "." + d
     }
 
-    readonly property string workName: s.work === "loading" ? "carregando modelo"
-                                      : (s.work === "refining" ? "refinando" : "transcrevendo")
+    readonly property string workName: s.work === "loading" ? KI18n.i18nc("@info:progress console line of the Terminal capsule, lowercase", "loading model")
+                                      : (s.work === "refining" ? KI18n.i18nc("@info:progress console line of the Terminal capsule, lowercase", "refining")
+                                                               : KI18n.i18nc("@info:progress console line of the Terminal capsule, lowercase", "transcribing"))
 
-    // ---- Nível do medidor -------------------------------------------------
+    // ---- Meter level ----------------------------------------------------
     property real t: 0
     property real lv: 0
     FrameAnimation {
@@ -128,9 +130,9 @@ CapsuleStyle {
     readonly property real shownTime: s.live ? t : 1.6
 
     /*
-     * Um trecho de texto com brilho de fósforo: quatro cópias deslocadas
-     * 1 px, com alfa baixo, embaixo do texto nítido. Componente sem acesso
-     * aos ids do arquivo, por isso recebe tudo por propriedade.
+     * A piece of text with a phosphor glow: four copies shifted 1 px, at low
+     * alpha, underneath the crisp text. A component with no access to the
+     * file's ids, so it receives everything through properties.
      */
     component Phosphor: Item {
         id: g
@@ -139,9 +141,9 @@ CapsuleStyle {
         property string family
         property bool bold: false
         property int pixelSize: 13
-        /// Largura máxima: passou disso, elide.
+        /// Maximum width: past it, it elides.
         property real maxWidth: 10000
-        /// Alfa das cópias de brilho; 0 no LCD, que não brilha.
+        /// Alpha of the glow copies; 0 on the LCD, which does not glow.
         property real glowAlpha: 0.16
 
         implicitWidth: Math.min(core.implicitWidth, maxWidth)
@@ -174,15 +176,15 @@ CapsuleStyle {
         }
     }
 
-    // ---- Corpo --------------------------------------------------------------
+    // ---- Body ---------------------------------------------------------------
     Item {
         id: body
         anchors.fill: parent
 
-        // Entrada de televisão velha: abre de uma linha fina para o quadro.
-        // É a identidade do estilo (o tubo que liga) e fica, no lugar do
-        // "pop" comum; só os tempos vêm da tabela (a altura abre no "rise",
-        // a largura termina no "pop", sem passar do ponto).
+        // Old-television power-on: opens from a thin line to the frame.
+        // It is the style's identity (the tube that turns on) and stays, in place
+        // of the common "pop"; only the timings come from the table (the height
+        // opens on "rise", the width ends on "pop", without overshooting).
         opacity: s.shown ? 1 : 0
         transform: Scale {
             origin.x: body.width / 2
@@ -194,10 +196,11 @@ CapsuleStyle {
         }
         Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
 
-        // Brilho do fósforo vazando em volta do vidro, na cor da fase. Gradiente
-        // num quadrado que zera no círculo inscrito, achatado na elipse: numa
-        // forma achatada ele acabaria antes de zerar e a borda apareceria reta.
-        // Passa 18 px em cima e embaixo, dentro da folga de 24 px. Só no CRT.
+        // Phosphor glow leaking around the glass, in the phase's color. A gradient
+        // on a square that reaches zero at the inscribed circle, flattened into the
+        // ellipse: on a flattened shape it would end before reaching zero and the
+        // edge would show as a straight line. It extends 18 px above and below,
+        // within the 24 px margin. CRT only.
         Shape {
             id: aura
             readonly property real d: s.px(200)
@@ -228,9 +231,9 @@ CapsuleStyle {
             }
         }
 
-        // Sombra ambiente, em camada própria por baixo, de corpo transparente
-        // (o CRT é translúcido, e um segundo corpo o deixaria opaco). Uma luz
-        // só, de cima, na tinta violeta dos tokens: era preto chapado a 50 %.
+        // Ambient shadow, in its own layer underneath, with a transparent body
+        // (the CRT is translucent, and a second body would make it opaque). A
+        // single light, from above, in the tokens' violet ink: it was flat black at 50 %.
         Kirigami.ShadowedRectangle {
             anchors.fill: parent
             radius: glass.radius
@@ -239,9 +242,9 @@ CapsuleStyle {
             shadow.yOffset: s.px(Tokens.shadowY(s.dark, "ambient"))
             shadow.color: Tokens.shadowColor(s.dark, "ambient")
         }
-        // O vidro, a moldura e a sombra de contato. A borda vem opaca, já
-        // misturada à tela (o ShadowedRectangle a pinta sobre a sombra, e
-        // translúcida ela deixaria o fundo vazar).
+        // The glass, the frame and the contact shadow. The border comes opaque,
+        // already mixed with the screen (the ShadowedRectangle paints it over the
+        // shadow, and translucent it would let the background leak).
         Kirigami.ShadowedRectangle {
             id: glass
             anchors.fill: parent
@@ -255,9 +258,9 @@ CapsuleStyle {
             Behavior on border.color { ColorAnimation { duration: s.motion.fade } }
         }
 
-        // LCD: o cristal fica um pouco para dentro da moldura, e a moldura
-        // faz uma sombra interna curta no alto (luz de cima). A forma é a do
-        // vidro inteira, um pixel para dentro, e quem para é o gradiente.
+        // LCD: the crystal sits slightly inside the frame, and the frame casts
+        // a short inner shadow at the top (light from above). The shape is the
+        // whole glass, one pixel inside, and what stops is the gradient.
         Shape {
             anchors.fill: parent
             visible: !s.dark
@@ -282,7 +285,7 @@ CapsuleStyle {
             }
         }
 
-        // Clarão no centro do tubo: o meio do CRT é mais aceso que os cantos.
+        // Flash in the center of the tube: the middle of the CRT is brighter than the corners.
         Shape {
             id: bloom
             readonly property real d: s.px(100)
@@ -312,15 +315,15 @@ CapsuleStyle {
             }
         }
 
-        // Linhas de varredura (no LCD, as fileiras de pixels do cristal): um
-        // fio de 1 px físico a cada 3 px, 6 % de alfa (4 % no LCD, onde a
-        // tinta é escura e pesa mais). Perto dos cantos o traço encolhe para
-        // acompanhar o arredondado (um clip seria retangular e o traço
-        // sairia pelo canto); as pontas caem em pixel inteiro.
+        // Scan lines (on the LCD, the crystal's rows of pixels): a hairline of
+        // 1 physical px every 3 px, 6 % alpha (4 % on the LCD, where the ink is
+        // dark and weighs more). Near the corners the stroke shrinks to follow
+        // the rounding (a clip would be rectangular and the stroke would stick
+        // out of the corner); the ends land on whole pixels.
         Repeater {
             id: scan
             readonly property int pitch: Math.max(2, s.px(3))
-            // Antes do layout a altura é 0: o modelo não pode ficar negativo.
+            // Before the layout the height is 0: the model must not go negative.
             model: Math.max(0, Math.floor((body.height - 4) / pitch))
             Rectangle {
                 required property int index
@@ -336,7 +339,7 @@ CapsuleStyle {
             }
         }
 
-        // ---- A linha do console ---------------------------------------------
+        // ---- The console line -----------------------------------------------
         Row {
             id: line
             x: s.px(16)
@@ -345,7 +348,7 @@ CapsuleStyle {
 
             readonly property real room: body.width - s.px(32)
 
-            // Ponto do REC (pisca em passos) ou o caractere que gira.
+            // The REC dot (blinks in steps) or the spinning character.
             Phosphor {
                 id: lead
                 anchors.verticalCenter: parent.verticalCenter
@@ -366,7 +369,8 @@ CapsuleStyle {
                 bold: true
                 color: s.lineColor
                 text: s.preparing ? "INIT" : s.recording ? "REC" : s.success ? "[ OK ]"
-                      : s.error ? "[ERRO]" : s.notice ? "[AVISO]" : ""
+                      : s.error ? KI18n.i18nc("@label console tag of the Terminal capsule, keep the brackets", "[ERROR]")
+                      : s.notice ? KI18n.i18nc("@label console tag of the Terminal capsule, keep the brackets", "[NOTICE]") : ""
             }
             Phosphor {
                 id: msg
@@ -374,34 +378,34 @@ CapsuleStyle {
                 family: s.monoFamily
                 pixelSize: s.px(13)
                 glowAlpha: s.glows ? 0.16 : 0
-                // Erro e aviso nos tons de texto da janela (no escuro, os
-                // claros: #ffb4b4 e #ffe2a6 leem a 10:1 no CRT). No LCD, o
-                // vermelho e o âmbar da janela ficavam a 4,4 e 4,5:1 na
-                // fileira da linha do cristal: escurecem só o necessário.
+                // Error and notice in the window's text tones (in the dark theme, the
+                // light ones: #ffb4b4 and #ffe2a6 read at 10:1 on the CRT). On the LCD,
+                // the window's red and amber were at 4.4 and 4.5:1 on the crystal's
+                // line row: they darken only as much as needed.
                 color: s.error ? s.atLeast(Tokens.inkError(s.dark), s.worstScreen, 4.5)
                                : (s.notice ? s.atLeast(Tokens.inkNotice(s.dark), s.worstScreen, 4.5) : s.phosphor)
-                text: s.preparing ? "mic " + s.spin
+                text: s.preparing ? KI18n.i18nc("@info:progress console line of the Terminal capsule, %1 is a spinning character", "mic %1", s.spin)
                       : s.recording ? s.clock(s.seconds)
                       : s.working ? s.workName + s.dots
                       : s.label
-                // O que sobra da linha depois das outras peças: mensagem
-                // longa elide, nunca estica o terminal.
+                // What is left of the line after the other pieces: a long
+                // message elides, it never stretches the terminal.
                 maxWidth: Math.max(s.px(40), line.room - (lead.visible ? lead.width + line.spacing : 0)
                                    - (tag.visible ? tag.width + line.spacing : 0)
                                    - (meter.visible ? meter.width + line.spacing : 0)
                                    - cursor.width - line.spacing)
             }
 
-            // Medidor em células: 16 colunas, cada uma com 8 degraus (como os
-            // blocos ▁▂▃▄▅▆▇█), sobre um trilho apagado.
+            // Meter in cells: 16 columns, each with 8 steps (like the blocks
+            // ▁▂▃▄▅▆▇█), over a dimmed track.
             Row {
                 id: meter
                 anchors.verticalCenter: parent.verticalCenter
                 visible: s.recording
                 spacing: s.px(2)
                 readonly property int cells: 16
-                /// Altura par: as células se alinham pela base, e o medidor
-                /// fica centrado na linha do texto.
+                /// Even height: the cells align at the base, and the meter
+                /// stays centered on the text line.
                 readonly property int cellHeight: s.even(18)
 
                 Repeater {
@@ -417,23 +421,23 @@ CapsuleStyle {
                                     + 0.14 * Math.sin(tt * 3.1 + index * 0.33)
                                     + 0.06 * Math.sin(tt * 13.0 - index * 1.1)
                         }
-                        /// Degraus acesos, de 1 a 8 (sempre um aceso: o
-                        /// medidor nunca some, só baixa).
+                        /// Lit steps, from 1 to 8 (always one lit: the
+                        /// meter never disappears, it only lowers).
                         readonly property int steps: Math.max(1, Math.min(8, Math.round(s.shownLevel * 13 * envelope * speech)))
 
-                        /// A altura acesa, em pixels inteiros (eram degraus de
-                        /// 2,25 px, que caíam entre pixels).
+                        /// The lit height, in whole pixels (they were steps of
+                        /// 2.25 px, which fell between pixels).
                         readonly property int lit: Math.round(cell.steps * meter.cellHeight / 8)
 
                         width: s.px(6)
                         height: meter.cellHeight
 
-                        // Trilho apagado: no LCD, o segmento que não acendeu.
+                        // Dimmed track: on the LCD, the segment that did not light up.
                         Rectangle {
                             anchors.fill: parent
                             color: Qt.alpha(s.lineColor, 0.10)
                         }
-                        // Halo da célula acesa (fósforo; o LCD não brilha).
+                        // Halo of the lit cell (phosphor; the LCD does not glow).
                         Rectangle {
                             visible: s.glows
                             x: -s.px(1)
@@ -453,7 +457,7 @@ CapsuleStyle {
                 }
             }
 
-            // Cursor de bloco: pisca em passos só animando; parado, aceso.
+            // Block cursor: blinks in steps only while animating; still, lit.
             Rectangle {
                 id: cursor
                 anchors.verticalCenter: parent.verticalCenter

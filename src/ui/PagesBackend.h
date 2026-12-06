@@ -20,9 +20,9 @@ class Settings;
 class SecretStore;
 
 /**
- * Página "Modelos locais": o catálogo, o estado de cada modelo e as ações.
- * Quem baixa é o daemon (o download sobrevive ao fechamento da janela); a
- * janela só pede por D-Bus e escuta o progresso.
+ * "Local models" page: the catalog, the state of each model and the actions.
+ * The daemon does the downloading (the download survives the window being
+ * closed); the window only asks over D-Bus and listens to the progress.
  */
 class ModelsBackend : public QObject
 {
@@ -45,7 +45,7 @@ public:
     Q_INVOKABLE void download(const QString &id);
     Q_INVOKABLE void cancelDownload(const QString &id);
     Q_INVOKABLE void remove(const QString &id);
-    /// Transcreve o clipe embutido com o modelo e o acelerador do rascunho.
+    /// Transcribes the embedded clip with the draft's model and accelerator.
     Q_INVOKABLE void test();
     Q_INVOKABLE void refresh();
 
@@ -63,7 +63,7 @@ private:
     Private *d;
 };
 
-/// Página "Histórico": lista paginada, busca, filtros e ações por item.
+/// "History" page: paged list, search, filters and per-item actions.
 class HistoryModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -72,7 +72,7 @@ class HistoryModel : public QAbstractListModel
     Q_PROPERTY(bool favoritesOnly READ favoritesOnly WRITE setFavoritesOnly NOTIFY queryChanged)
     Q_PROPERTY(int total READ total NOTIFY loaded)
     Q_PROPERTY(bool canLoadMore READ canLoadMore NOTIFY loaded)
-    /// `loading`, `ready`, `empty` ou `error` — os estados da página.
+    /// `loading`, `ready`, `empty` or `error` — the page states.
     Q_PROPERTY(QString state READ state NOTIFY loaded)
     Q_PROPERTY(QString errorText READ errorText NOTIFY loaded)
     Q_PROPERTY(QString busyText READ busyText NOTIFY busyChanged)
@@ -108,18 +108,18 @@ public:
     Q_INVOKABLE void toggleFavorite(qlonglong id);
     Q_INVOKABLE void remove(qlonglong id);
     Q_INVOKABLE void removeAll();
-    /// Grava o texto do registro em @p fileUrl (.txt ou .md).
+    /// Writes the record's text to @p fileUrl (.txt or .md).
     Q_INVOKABLE bool exportEntry(qlonglong id, const QString &fileUrl);
-    /// Transcreve de novo a gravação com outro serviço ou modelo.
+    /// Transcribes the recording again with another service or model.
     Q_INVOKABLE void retranscribe(qlonglong id, const QString &provider, const QString &model);
-    /// Passa o texto pelo pós-processamento configurado.
+    /// Runs the text through the configured post-processing.
     Q_INVOKABLE void reprocess(qlonglong id);
 
 Q_SIGNALS:
     void queryChanged();
     void loaded();
     void busyChanged();
-    /// Mensagem curta para a barra de status da janela.
+    /// Short message for the window's status bar.
     void notice(const QString &message);
 
 private Q_SLOTS:
@@ -130,7 +130,7 @@ private:
     Private *d;
 };
 
-/// Página "Arquivo": transcreve um arquivo escolhido ou arrastado.
+/// "File" page: transcribes a chosen or dragged file.
 class FileBackend : public QObject
 {
     Q_OBJECT
@@ -156,7 +156,7 @@ public:
     Q_INVOKABLE void start(const QString &fileUrl, const QString &provider, const QString &model);
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void copy();
-    /// Salva no formato da extensão (.txt, .md, .srt, .vtt).
+    /// Saves in the format of the extension (.txt, .md, .srt, .vtt).
     Q_INVOKABLE bool save(const QString &fileUrl);
 
 Q_SIGNALS:
@@ -167,7 +167,7 @@ private:
     Private *d;
 };
 
-/// Página "Pós-processamento": provedores, chaves, modelos, prompts e teste.
+/// "Post-processing" page: providers, keys, models, prompts and test.
 class PostProcessBackend : public QObject
 {
     Q_OBJECT
@@ -178,8 +178,8 @@ class PostProcessBackend : public QObject
     Q_PROPERTY(QVariantMap testResult READ testResult NOTIFY testChanged)
     Q_PROPERTY(bool testing READ testing NOTIFY testChanged)
     Q_PROPERTY(int keysRevision READ keysRevision NOTIFY keysChanged)
-    /// 0.6: os modelos treinados para o surr (catálogo), com o estado da
-    /// instalação no Ollama, que acontece no daemon.
+    /// 0.6: the models trained for surr (catalog), with the state of the
+    /// installation in Ollama, which happens in the daemon.
     Q_PROPERTY(QVariantList surrModels READ surrModels NOTIFY surrModelsChanged)
 public:
     PostProcessBackend(SettingsBackend *settings, Settings *store, SecretStore *secrets, QNetworkAccessManager *nam,
@@ -195,30 +195,30 @@ public:
     int keysRevision() const;
 
     Q_INVOKABLE bool hasKey(const QString &provider, int revision = 0) const;
-    /// De onde vem a chave em uso: "own" (salva aqui), "borrowed" (a da
-    /// Transcrição, do mesmo provedor, no endereço oficial) ou "".
+    /// Where the key in use comes from: "own" (saved here), "borrowed" (the
+    /// Transcription one, from the same provider, on the official address) or "".
     Q_INVOKABLE QString keySource(const QString &provider, int revision = 0) const;
     Q_INVOKABLE void saveKey(const QString &provider, const QString &key);
     Q_INVOKABLE void clearKey(const QString &provider);
     Q_INVOKABLE void listModels(const QString &provider);
-    /// Texto efetivo do prompt (o do usuário, se houver; senão o de fábrica).
+    /// Effective prompt text (the user's, if any; otherwise the factory one).
     Q_INVOKABLE QString promptText(const QString &id) const;
-    /// Grava o prompt do usuário na hora (como as chaves, fora do rascunho).
+    /// Saves the user's prompt right away (like the keys, outside the draft).
     Q_INVOKABLE void savePrompt(const QString &id, const QString &name, const QString &text);
-    /// Volta o prompt de fábrica (apaga a edição do usuário) ou apaga o criado.
+    /// Restores the factory prompt (deletes the user's edit) or deletes the created one.
     Q_INVOKABLE void resetPrompt(const QString &id);
     Q_INVOKABLE void test(const QString &text);
 
     QVariantList surrModels() const;
-    /// Pede ao daemon que baixe o modelo e o instale no Ollama do rascunho.
+    /// Asks the daemon to download the model and install it in the draft's Ollama.
     Q_INVOKABLE void installSurrModel(const QString &id);
     Q_INVOKABLE void cancelSurrModel(const QString &id);
-    /// Pergunta ao Ollama do rascunho quais modelos ele já tem.
+    /// Asks the draft's Ollama which models it already has.
     Q_INVOKABLE void refreshSurrModels();
 
 Q_SIGNALS:
     void surrModelsChanged();
-    /// A instalação pedida terminou: a página escolhe o modelo no campo.
+    /// The requested installation finished: the page selects the model in the field.
     void surrModelInstalled(const QString &ollamaName);
     void promptsChanged();
     void modelsChanged();
@@ -236,11 +236,11 @@ private:
 };
 
 /**
- * Página "Transcrição" (0.8): o catálogo da nuvem, as chaves (a própria ou a
- * emprestada do Pós-processamento), a lista de modelos do provedor e os
- * serviços que as páginas Arquivo e Histórico oferecem. Modelo e endereço
- * ficam no rascunho (`Transcription.<id>/model` e `/baseUrl`); as chaves,
- * como sempre, vão para o KWallet na hora, fora do Aplicar.
+ * "Transcription" page (0.8): the cloud catalog, the keys (its own or the
+ * one borrowed from Post-processing), the provider's model list and the
+ * services that the File and History pages offer. Model and address
+ * stay in the draft (`Transcription.<id>/model` and `/baseUrl`); the keys,
+ * as always, go to KWallet right away, outside Apply.
  */
 class TranscriptionBackend : public QObject
 {
@@ -261,18 +261,18 @@ public:
     bool modelsFailed() const;
     int keysRevision() const;
 
-    /// De onde vem a chave de @p provider: "own", "env", "borrowed" ou "".
+    /// Where the key of @p provider comes from: "own", "env", "borrowed" or "".
     Q_INVOKABLE QString keySource(const QString &provider, int revision = 0) const;
     Q_INVOKABLE void saveKey(const QString &provider, const QString &key);
     Q_INVOKABLE void clearKey(const QString &provider);
-    /// Pede a lista de modelos ao provedor, com o endereço do rascunho.
+    /// Asks the provider for the model list, with the draft's address.
     Q_INVOKABLE void listModels(const QString &provider);
-    /// A nota do modelo no catálogo e o aviso de desligamento, se houver.
+    /// The model's note in the catalog and the shutdown notice, if any.
     Q_INVOKABLE QString modelNote(const QString &provider, const QString &model) const;
-    /// Para onde o áudio vai, dito pelo endereço (os personalizados).
+    /// Where the audio goes, told by the address (the custom ones).
     Q_INVOKABLE QString privacyFor(const QString &provider, const QString &baseUrl) const;
-    /// "local" e os provedores da nuvem já configurados (o ativo primeiro),
-    /// para as páginas Arquivo e Histórico.
+    /// "local" and the cloud providers already configured (the active one first),
+    /// for the File and History pages.
     Q_INVOKABLE QVariantList serviceOptions(int revision = 0) const;
 
 Q_SIGNALS:

@@ -9,6 +9,8 @@
 #include "HistoryStore.h"
 #include "surr_config.h"
 
+#include <KLocalizedString>
+
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDesktopServices>
@@ -30,11 +32,11 @@
 namespace surr {
 
 namespace {
-/// Ao religar a verificação nas Configurações, a primeira vem logo.
+/// When the check is turned back on in the Settings, the first one comes soon.
 constexpr int kAfterEnableMs = 10'000;
-/// Progresso do download no D-Bus: no máximo um aviso a cada 250 ms.
+/// Download progress on D-Bus: at most one notice every 250 ms.
 constexpr qint64 kProgressEveryMs = 250;
-// De quanto em quanto o daemon olha se o supervisor ainda está vivo.
+// How often the daemon checks whether the supervisor is still alive.
 constexpr int kSupervisorWatchMs = 1000;
 } // namespace
 
@@ -49,11 +51,11 @@ struct UpdateManager::Private {
     bool checking = false;
     int failures = 0;
 
-    // Como este surr foi instalado (descoberto uma vez, na partida).
+    // How this surr was installed (found out once, at startup).
     bool probed = false;
     bool packaged = false;
-    QString package; ///< versão Debian instalada
-    QString reason;  ///< por que não se instala sozinho
+    QString package; ///< installed Debian version
+    QString reason;  ///< why it cannot install itself
 
     QString state = QStringLiteral("idle");
     QString available;
@@ -65,10 +67,10 @@ struct UpdateManager::Private {
     qint64 total = 0;
     qint64 lastProgressMs = 0;
 
-    // O supervisor que este daemon subiu (0: nenhum) e quem o vigia.
+    // The supervisor this daemon started (0: none) and the timer watching it.
     qint64 supervisorPid = 0;
     QTimer *supervisorWatch = nullptr;
-    QString supervisorProgram; ///< vazio: este mesmo binário (o teste troca)
+    QString supervisorProgram; ///< empty: this very binary (the test swaps it)
 };
 
 UpdateManager::UpdateManager(Settings *settings, TrayIcon *tray, QNetworkAccessManager *nam, QObject *parent)
@@ -96,33 +98,34 @@ UpdateManager::UpdateManager(Settings *settings, TrayIcon *tray, QNetworkAccessM
         d->code = code;
         d->message = message;
         setState(QStringLiteral("failed"));
-        // Foi pedido pela pessoa: a falha vira aviso, e a versão atual segue.
-        d->tray->notify(QStringLiteral("Surr"), message + QStringLiteral(" O Surr continua na versão atual."), true);
+        // The user asked for it: the failure becomes a notice, and the current version carries on.
+        d->tray->notify(QStringLiteral("Surr"), i18n("%1 Surr stays on the current version.", message), true);
         scheduleNext();
     });
     d->supervisorWatch = new QTimer(this);
     d->supervisorWatch->setInterval(kSupervisorWatchMs);
     connect(d->supervisorWatch, &QTimer::timeout, this, [this] {
         if (d->supervisorPid > 0 && !(::kill(pid_t(d->supervisorPid), 0) != 0 && errno == ESRCH)) {
-            return; // ainda conduzindo
+            return; // still driving
         }
-        // O supervisor terminou e este daemon continua de pé: a troca não
-        // aconteceu (senha cancelada, ajudante recusou, atualização adiada), e
-        // o aviso disso é dele. A versão volta a ser oferecida e o horário
-        // recomeça. Sem isso, o estado ficava em "installing" até o próximo
-        // login, com o Atualizar e o "Procurar agora" mudos (achado na prova
-        // humana da 0.9, 2026-12-03).
+        // The supervisor finished and this daemon is still up: the swap did
+        // not happen (password canceled, helper refused, update postponed),
+        // and the notice about it is the supervisor's. The version is offered
+        // again and the schedule restarts. Without this, the state stayed at
+        // "installing" until the next login, with Update and "Check now"
+        // dead (found in the 0.9 human test, 2026-12-03).
         d->supervisorWatch->stop();
         d->supervisorPid = 0;
-        qCInfo(SURR_APP) << "o supervisor terminou e a versão não mudou; a atualização volta a ser oferecida";
+        qCInfo(SURR_APP) << "the supervisor finished and the version did not change; the update is offered again";
         setState(d->available.isEmpty() ? QStringLiteral("idle") : QStringLiteral("available"));
         scheduleNext();
     });
 
     connect(d->downloader, &UpdateDownloader::prepared, this, [this](const QString &dir) {
-        // O supervisor nasce do binário que está no disco agora, o desta
-        // versão: é ele que conduz a troca e a volta, mesmo que a versão nova
-        // não suba. Daqui em diante este daemon só sai, quando ele pedir.
+        // The supervisor is born from the binary that is on disk right now,
+        // this version's: it is the one that drives the swap and the
+        // rollback, even if the new version does not come up. From here on
+        // this daemon only exits, when it asks.
         const QStringList args{QStringLiteral("--update-apply"), dir, QStringLiteral("--from"), d->package,
                                QStringLiteral("--to"), d->release.manifest.packageVersion};
         const QString program =
@@ -130,12 +133,12 @@ UpdateManager::UpdateManager(Settings *settings, TrayIcon *tray, QNetworkAccessM
         qint64 pid = 0;
         if (!QProcess::startDetached(program, args, QString(), &pid)) {
             d->code = QStringLiteral("supervisor");
-            d->message = QStringLiteral("Não foi possível iniciar a instalação.");
+            d->message = i18n("Could not start the installation.");
             setState(QStringLiteral("failed"));
             d->tray->notify(QStringLiteral("Surr"), d->message, true);
             return;
         }
-        qCInfo(SURR_APP) << "atualização entregue ao supervisor:" << d->package << "→"
+        qCInfo(SURR_APP) << "update handed to the supervisor:" << d->package << "→"
                          << d->release.manifest.packageVersion;
         d->supervisorPid = pid;
         d->supervisorWatch->start();
@@ -149,8 +152,8 @@ void UpdateManager::start()
 {
     d->started = true;
     d->automatic = d->settings->updateCheckAutomatically();
-    // Downloads de tentativas antigas (com a cópia do histórico, que tem texto
-    // ditado) saem; só não quando uma troca está em andamento (a marca existe).
+    // Downloads of old attempts (with the history copy, which holds dictated
+    // text) are removed; except when a swap is in progress (the marker exists).
     if (!QFileInfo::exists(pendingMarkerPath())) {
         const QDir root(cacheRoot());
         for (const QString &entry : root.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -195,32 +198,31 @@ QString UpdateManager::resolvePendingUpdate()
     file.close();
     const qint64 supervisor = marker.value(QLatin1String("supervisorPid")).toInteger();
     if (supervisor > 0 && ::kill(pid_t(supervisor), 0) == 0) {
-        return {}; // o supervisor ainda está cuidando desta troca
+        return {}; // the supervisor is still taking care of this swap
     }
     const QString from = ReleaseFormat::upstreamVersion(marker.value(QLatin1String("from")).toString());
     const QString to = ReleaseFormat::upstreamVersion(marker.value(QLatin1String("to")).toString());
     const QString snapshot = marker.value(QLatin1String("snapshot")).toString();
-    // Só se apaga o que é da atualização: a marca é do usuário e poderia
-    // apontar para qualquer lugar.
+    // Only what belongs to the update is deleted: the marker is the user's
+    // and could point anywhere.
     const QString transaction = QFileInfo(snapshot).path();
     const bool ours = !snapshot.isEmpty() && QFileInfo(transaction).path() == cacheRoot();
 
     QString message;
     if (from == QLatin1String(SURR_VERSION_STRING)) {
-        // A volta aconteceu sem o supervisor terminar (a unidade de boot, ou ele
-        // morreu): se a versão nova migrou o histórico, a cópia volta, ou esta
-        // versão o abriria só para leitura.
+        // The rollback happened without the supervisor finishing (the boot
+        // unit, or it died): if the new version migrated the history, the
+        // copy comes back, or this version would open it read-only.
         const QString db = HistoryStore::defaultDirectory() + QLatin1Char('/') + HistoryStore::databaseFileName();
         if (ours && HistoryStore::schemaVersionAt(db) > HistoryStore::kSchemaVersion) {
             const bool restored = restoreHistorySnapshot(snapshot);
-            qCInfo(SURR_APP) << "atualização interrompida: histórico devolvido à cópia de antes da troca:" << restored;
+            qCInfo(SURR_APP) << "update interrupted: history restored to the pre-swap copy:" << restored;
         }
-        message = QStringLiteral("A atualização para a versão %1 foi interrompida e desfeita. O Surr continua na versão %2.")
-                      .arg(to, from);
+        message = i18n("The update to version %1 was interrupted and undone. Surr stays on version %2.", to, from);
     } else if (to == QLatin1String(SURR_VERSION_STRING)) {
-        message = QStringLiteral("Surr atualizado para a versão %1.").arg(to);
+        message = i18n("Surr updated to version %1.", to);
     }
-    qCInfo(SURR_APP) << "marca de atualização resolvida:" << from << "→" << to << "na versão" << SURR_VERSION_STRING;
+    qCInfo(SURR_APP) << "update marker resolved:" << from << "→" << to << "on version" << SURR_VERSION_STRING;
     QFile::remove(pendingMarkerPath());
     if (ours) {
         QDir(transaction).removeRecursively();
@@ -230,26 +232,27 @@ QString UpdateManager::resolvePendingUpdate()
 
 void UpdateManager::probe()
 {
-    // Só o surr do pacote se instala sozinho: o binário em /usr/bin, as peças
-    // do ajudante no lugar e o dpkg dizendo a mesma versão deste binário.
+    // Only the packaged surr installs itself: the binary in /usr/bin, the
+    // helper's pieces in place and dpkg reporting the same version as this
+    // binary.
     const QString exe = QCoreApplication::applicationFilePath();
     auto finish = [this] {
         d->probed = true;
-        qCInfo(SURR_APP) << "atualização:" << (d->packaged ? QStringLiteral("pacote ") + d->package : d->reason);
+        qCInfo(SURR_APP) << "update:" << (d->packaged ? QStringLiteral("package ") + d->package : d->reason);
         Q_EMIT statusChanged(statusJson());
         if (d->automatic) {
             d->timer->start(int(UpdatePolicy::kFirstCheckDelayMs));
         }
     };
     if (exe != QLatin1String(SURR_UPDATE_PACKAGED_BINARY)) {
-        d->reason = QStringLiteral("Este Surr não veio do pacote .deb; atualize pelo mesmo caminho em que instalou.");
+        d->reason = i18n("This Surr did not come from the .deb package; update it the same way you installed it.");
         finish();
         return;
     }
     if (!QFileInfo::exists(QStringLiteral(SURR_UPDATE_HELPER_INSTALLED))
         || !QFileInfo::exists(QStringLiteral(SURR_UPDATE_POLKIT_POLICY_INSTALLED))
         || !QFileInfo::exists(QStringLiteral("/usr/bin/pkexec"))) {
-        d->reason = QStringLiteral("Faltam peças do pacote para instalar sozinho (o ajudante, o polkit ou o pkexec).");
+        d->reason = i18n("Package parts needed for self-installation are missing (the helper, polkit or pkexec).");
         finish();
         return;
     }
@@ -264,14 +267,14 @@ void UpdateManager::probe()
             d->packaged = true;
             d->package = version;
         } else {
-            d->reason = QStringLiteral("O dpkg não confirma este Surr como o pacote instalado.");
+            d->reason = i18n("dpkg does not confirm this Surr as the installed package.");
         }
         finish();
     });
     connect(query, &QProcess::errorOccurred, this, [this, query, finish](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
             query->deleteLater();
-            d->reason = QStringLiteral("Sem dpkg-query, não dá para conferir o pacote.");
+            d->reason = i18n("Without dpkg-query, the package cannot be checked.");
             finish();
         }
     });
@@ -293,7 +296,7 @@ void UpdateManager::startForTest(const UpdateSource &source, const QString &pack
 
 QString UpdateManager::installedVersion() const
 {
-    // Pacote: a versão Debian (a revisão conta). Compilado: a do aplicativo.
+    // Package: the Debian version (the revision counts). Built from source: the application's.
     return d->packaged ? d->package : QStringLiteral(SURR_VERSION_STRING);
 }
 
@@ -309,14 +312,14 @@ void UpdateManager::setAutomatic(bool enabled)
     } else if (d->probed) {
         d->timer->start(kAfterEnableMs);
     }
-    qCInfo(SURR_APP) << "verificação automática de atualização" << (enabled ? "ligada" : "desligada");
+    qCInfo(SURR_APP) << "automatic update check" << (enabled ? "on" : "off");
     Q_EMIT statusChanged(statusJson());
 }
 
 void UpdateManager::checkNow()
 {
     if (!d->probed) {
-        return; // a partida ainda está descobrindo a instalação
+        return; // startup is still discovering the installation
     }
     d->timer->stop();
     runCheck(true);
@@ -355,7 +358,7 @@ void UpdateManager::runCheck(bool manual)
             d->message.clear();
             const bool skipped = d->settings->updateSkippedVersion() == d->available;
             d->tray->setUpdateAvailable(skipped || !d->automatic ? QString() : d->available);
-            // "Procurar agora" mostra na própria página; o aviso é do automático.
+            // "Check now" shows on the page itself; the notice belongs to the automatic check.
             const QDateTime now = QDateTime::currentDateTimeUtc();
             if (!manual && d->automatic
                 && UpdatePolicy::shouldNotify(d->available, d->settings->updateSkippedVersion(),
@@ -365,7 +368,7 @@ void UpdateManager::runCheck(bool manual)
                 d->settings->setUpdateNotifiedAt(now);
                 d->settings->save();
             }
-            qCInfo(SURR_APP) << "versão nova disponível:" << d->available;
+            qCInfo(SURR_APP) << "new version available:" << d->available;
             setState(QStringLiteral("available"));
             break;
         }
@@ -373,8 +376,8 @@ void UpdateManager::runCheck(bool manual)
             ++d->failures;
             d->code = r.code;
             d->message = r.message;
-            qCInfo(SURR_APP) << "verificação de atualização falhou:" << r.code;
-            // Uma falha passageira não apaga a versão nova já encontrada.
+            qCInfo(SURR_APP) << "update check failed:" << r.code;
+            // A transient failure does not erase the new version already found.
             setState(d->available.isEmpty() ? QStringLiteral("failed") : QStringLiteral("available"));
             break;
         }
@@ -400,25 +403,26 @@ void UpdateManager::install()
         return;
     }
     d->timer->stop();
-    // Uma verificação de fundo em andamento perde a vez: o check abaixo a
-    // substitui, e a resposta dela nunca chega. Sem soltar a marca, o runCheck
-    // acharia que ainda há uma em andamento e o horário pararia de vez.
+    // A background check in progress loses its turn: the check below replaces
+    // it, and its reply never arrives. Without clearing the flag, runCheck
+    // would think one is still in progress and the schedule would stop for
+    // good.
     d->checking = false;
     d->code.clear();
     d->message.clear();
     d->received = 0;
     d->total = 0;
     setState(QStringLiteral("preparing"));
-    // Procura de novo antes de baixar: entre a última verificação (de hora em
-    // hora) e o clique pode ter saído uma versão mais nova, e o Atualizar
-    // instala sempre a mais nova publicada naquele instante (escolha do
-    // Daniel na prova humana da 0.9, 2026-12-03).
+    // Checks again before downloading: between the last check (hourly) and the
+    // click a newer version may have come out, and Update always installs the
+    // newest one published at that moment (Daniel's choice in the 0.9 human
+    // test, 2026-12-03).
     d->checker->check(installedVersion(), [this](const UpdateCheck &r) {
         d->checkedAt = QDateTime::currentDateTimeUtc();
         switch (r.outcome) {
         case UpdateCheck::Outcome::Available:
             if (r.latestVersion != d->available) {
-                qCInfo(SURR_APP) << "na hora do clique, a mais nova é" << r.latestVersion << "(era" << d->available
+                qCInfo(SURR_APP) << "at click time, the newest is" << r.latestVersion << "(was" << d->available
                                  << ")";
             }
             d->available = r.latestVersion;
@@ -426,11 +430,11 @@ void UpdateManager::install()
             d->tray->setUpdateAvailable(d->available);
             break;
         case UpdateCheck::Outcome::UpToDate:
-            // A versão avisada saiu do ar: nada a instalar.
-            qCInfo(SURR_APP) << "na hora do clique, nenhuma versão mais nova publicada";
+            // The announced version was taken down: nothing to install.
+            qCInfo(SURR_APP) << "at click time, no newer version published";
             d->tray->notify(QStringLiteral("Surr"),
-                            QStringLiteral("A versão %1 não está mais publicada. O Surr continua na versão atual.")
-                                .arg(d->available));
+                            i18n("Version %1 is no longer published. Surr stays on the current version.",
+                                 d->available));
             d->available.clear();
             d->release = {};
             d->tray->setUpdateAvailable(QString());
@@ -438,14 +442,15 @@ void UpdateManager::install()
             scheduleNext();
             return;
         case UpdateCheck::Outcome::Failed:
-            // Sem a confirmação de agora, vale a versão já conferida (assinada,
-            // com SHA-256 fixo no manifesto); se a rede caiu, o download diz.
-            qCInfo(SURR_APP) << "na hora do clique, a verificação falhou:" << r.code << "; segue com a"
+            // Without the confirmation from now, the version already checked
+            // stands (signed, with the SHA-256 pinned in the manifest); if the
+            // network is down, the download will say so.
+            qCInfo(SURR_APP) << "at click time, the check failed:" << r.code << "; carrying on with"
                              << d->available;
             break;
         }
         const QString dir = cacheRoot() + QLatin1Char('/') + d->release.manifest.version;
-        qCInfo(SURR_APP) << "preparando a atualização para" << d->release.manifest.packageVersion;
+        qCInfo(SURR_APP) << "preparing the update to" << d->release.manifest.packageVersion;
         d->downloader->prepare(d->release, d->package, dir);
     });
 }

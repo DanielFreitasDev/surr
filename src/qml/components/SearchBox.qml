@@ -1,10 +1,11 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "Brand.js" as Brand
 
 /*
- * Busca: lupa à esquerda, limpar à direita quando há texto, e Ctrl+F leva o
- * foco para ela (como o Kirigami.SearchField que ela substitui).
+ * Search: magnifier on the left, clear on the right when there is text, and
+ * Ctrl+F moves focus to it (like the Kirigami.SearchField it replaces).
  */
 Field {
     id: control
@@ -31,16 +32,16 @@ Field {
         implicitWidth: Math.round(Kirigami.Units.gridUnit * 1.6)
         visible: control.length > 0
         icon.name: "edit-clear-symbolic"
-        tip: "Limpar a busca"
+        tip: KI18n.i18n("Clear the search")
         dark: control.dark
         onClicked: {
             control.clear()
             control.forceActiveFocus()
         }
     }
-    // `sequences`, não `sequence`: fora do tema do KDE (o contêiner do CI), a
-    // tecla padrão "Buscar" tem mais de uma combinação, e `sequence` liga só
-    // uma e avisa no log.
+    // `sequences`, not `sequence`: outside the KDE theme (the CI container),
+    // the default "Find" key has more than one combination, and `sequence`
+    // binds only one and warns in the log.
     Shortcut {
         sequences: [StandardKey.Find]
         onActivated: control.forceActiveFocus()

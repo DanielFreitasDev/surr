@@ -11,86 +11,87 @@ class QApplication;
 namespace surr {
 
 /**
- * O supervisor da atualização (0.9): o processo `surr --update-apply`, que o
- * daemon inicia do próprio binário (o da versão atual) antes de qualquer
- * instalação. Conduz a transação com o ajudante root e decide confirmar ou
- * voltar:
+ * The update supervisor (0.9): the `surr --update-apply` process, which the
+ * daemon starts from its own binary (the current version's) before any
+ * installation. It drives the transaction with the root helper and decides
+ * whether to confirm or roll back:
  *
- *  1. inicia `pkexec surr-update-helper apply …` (o diálogo de senha) e
- *     espera o `ready` (tudo conferido do lado do root);
- *  2. pede ao daemon atual que saia depois do ditado em curso e espera o
- *     nome dele sumir do barramento; copia o histórico; manda `install`;
- *  3. com `installed`, confere os arquivos (`surr --version`, autoteste do
- *     motor), sobe o daemon novo e exige `health()` pronto, a versão certa e o
- *     atalho sem falha, e de novo depois de 10 s;
- *  4. só então manda `commit` e avisa "atualizado".
+ *  1. starts `pkexec surr-update-helper apply …` (the password dialog) and
+ *     waits for `ready` (everything checked on the root side);
+ *  2. asks the current daemon to quit after the dictation in progress and
+ *     waits for its name to vanish from the bus; copies the history; sends
+ *     `install`;
+ *  3. with `installed`, checks the files (`surr --version`, engine selftest),
+ *     starts the new daemon and requires `health()` ready, the right version
+ *     and the shortcut without failure, and again after 10 s;
+ *  4. only then sends `commit` and announces "updated".
  *
- * Qualquer outra coisa (resposta ruim, prazo, morte do ajudante) leva à
- * volta: o ajudante reinstala a versão anterior, o histórico volta à cópia e o
- * daemon anterior sobe de novo. Se o ajudante morrer sem conseguir voltar, o
- * supervisor chama o `recover` (o mesmo da unidade de boot).
+ * Anything else (bad reply, deadline, helper death) leads to the rollback: the
+ * helper reinstalls the previous version, the history goes back to the copy
+ * and the previous daemon comes up again. If the helper dies without managing
+ * to roll back, the supervisor calls `recover` (the same as the boot unit).
  *
- * A lógica não faz efeito nenhum sozinha: tudo passa pelo `Backend`, que o
- * teste troca por um falso. Nenhuma espera bloqueia: cada passo é uma
- * resposta assíncrona.
+ * The logic has no effect on its own: everything goes through the `Backend`,
+ * which the test swaps for a fake. No wait blocks: each step is an
+ * asynchronous reply.
  */
 class UpdateSupervisor : public QObject
 {
     Q_OBJECT
 public:
-    /// O que o `health()` do daemon disse.
+    /// What the daemon's `health()` said.
     struct Health {
         bool reachable = false;
         bool ready = false;
         QString version;
         QString shortcut;
-        /// O processo que `startDaemon` subiu já saiu: não há mais o que esperar.
+        /// The process `startDaemon` started has already exited: nothing left to wait for.
         bool exited = false;
     };
 
-    /// O mundo de fora.
+    /// The outside world.
     class Backend
     {
     public:
         virtual ~Backend() = default;
-        /// `pkexec surr-update-helper` com @p args; linhas e fim voltam por
-        /// `helperLine` e `helperFinished`.
+        /// `pkexec surr-update-helper` with @p args; lines and the end come
+        /// back through `helperLine` and `helperFinished`.
         virtual void startHelper(const QStringList &args) = 0;
         virtual void writeToHelper(const QString &line) = 0;
-        /// Pede ao daemon que saia; o sumiço do nome volta por `daemonGone`
-        /// (na hora, se ele nem estiver rodando).
+        /// Asks the daemon to quit; the name vanishing comes back through
+        /// `daemonGone` (right away, if it is not even running).
         virtual void askDaemonToQuit() = 0;
-        /// Pede ao daemon que fique (o prazo venceu); resposta por
-        /// `daemonQuitCancelled`: verdadeiro se ele confirmou que fica.
+        /// Asks the daemon to stay (the deadline expired); reply through
+        /// `daemonQuitCancelled`: true if it confirmed it stays.
         virtual void cancelDaemonQuit() = 0;
         virtual void startDaemon() = 0;
-        /// Para o daemon que `startDaemon` subiu e chama @p then quando ele saiu.
+        /// Stops the daemon that `startDaemon` started and calls @p then when it has exited.
         virtual void stopStartedDaemon(std::function<void()> then) = 0;
-        /// Resposta por `healthAnswered`.
+        /// Reply through `healthAnswered`.
         virtual void queryHealth() = 0;
-        /// `surr --version` e o autoteste do motor; resposta por `filesChecked`.
+        /// `surr --version` and the engine selftest; reply through `filesChecked`.
         virtual void checkInstalledFiles(const QString &expectedVersion) = 0;
-        /// Copia o histórico e grava a marca de transação pendente.
+        /// Copies the history and writes the pending-transaction marker.
         virtual bool snapshotHistory() = 0;
-        /// Devolve a cópia, só se a versão nova migrou o banco.
+        /// Puts the copy back, only if the new version migrated the database.
         virtual bool restoreHistory() = 0;
-        /// `pkexec surr-update-helper recover`; resposta por `recoverFinished`.
+        /// `pkexec surr-update-helper recover`; reply through `recoverFinished`.
         virtual void runRecover() = 0;
         virtual void notify(const QString &title, const QString &text, bool error) = 0;
         virtual void finish(int exitCode) = 0;
     };
 
-    /// Prazos; o teste encurta.
+    /// Deadlines; the test shortens them.
     struct Timing {
-        int quitWaitMs = 5 * 60 * 1000;   ///< o ditado em curso terminar
-        int quitCancelGraceMs = 30 * 1000; ///< o daemon que já saía sumir do barramento
+        int quitWaitMs = 5 * 60 * 1000;   ///< the dictation in progress to finish
+        int quitCancelGraceMs = 30 * 1000; ///< the daemon that was already quitting to vanish from the bus
         int healthPollMs = 500;
-        int healthDeadlineMs = 60 * 1000; ///< o daemon subir e responder
-        int probationMs = 10 * 1000;      ///< de pé depois de pronto
+        int healthDeadlineMs = 60 * 1000; ///< the daemon to come up and answer
+        int probationMs = 10 * 1000;      ///< standing after ready
         int commitWaitMs = 2 * 60 * 1000;
     };
 
-    /// Códigos de saída do supervisor.
+    /// Exit codes of the supervisor.
     enum Exit : int { Updated = 0, NothingChanged = 2, Cancelled = 3, RolledBack = 4, Broken = 5 };
 
     explicit UpdateSupervisor(Backend *backend, QObject *parent = nullptr);
@@ -99,7 +100,7 @@ public:
     void setTiming(const Timing &timing);
     void start(const QString &sourceDir, const QString &from, const QString &to);
 
-    // Entradas que o Backend entrega.
+    // Inputs the Backend delivers.
     void helperLine(const QString &line);
     void helperFinished(int exitCode);
     void daemonGone();
@@ -108,7 +109,7 @@ public:
     void filesChecked(bool ok, const QString &problem);
     void recoverFinished(int exitCode);
 
-    /// A etapa em curso, em texto (log e testes).
+    /// The step in progress, as text (log and tests).
     QString step() const;
 
 private:
@@ -122,8 +123,8 @@ private:
     Private *d;
 };
 
-/// `surr --update-apply <pasta> --from <versão> --to <versão>`: monta o
-/// backend de verdade e roda o supervisor até o fim. Devolve o código de saída.
+/// `surr --update-apply <folder> --from <version> --to <version>`: builds the
+/// real backend and runs the supervisor to the end. Returns the exit code.
 int runUpdateSupervisor(QApplication &app, const QString &dir, const QString &from, const QString &to);
 
 } // namespace surr

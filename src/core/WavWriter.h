@@ -9,13 +9,13 @@ class QIODevice;
 namespace surr {
 
 /**
- * Escreve um WAV PCM válido de forma incremental.
+ * Writes a valid PCM WAV incrementally.
  *
- * O header RIFF carrega dois campos de tamanho que só se conhecem no fim.
- * `open()` grava um header provisório, `write()` acrescenta amostras e
- * `finalize()` volta ao início e corrige os tamanhos. Se o processo morrer
- * antes do `finalize()`, o arquivo fica com tamanhos zerados — por isso
- * `finalize()` é chamado no caminho de erro também.
+ * The RIFF header carries two size fields that are only known at the end.
+ * `open()` writes a provisional header, `write()` appends samples and
+ * `finalize()` goes back to the start and fixes the sizes. If the process dies
+ * before `finalize()`, the file is left with zeroed sizes — which is why
+ * `finalize()` is also called on the error path.
  */
 class WavWriter
 {
@@ -35,17 +35,17 @@ public:
     WavWriter(const WavWriter &) = delete;
     WavWriter &operator=(const WavWriter &) = delete;
 
-    /// Cria @p path com permissão 0600 e grava o header provisório.
+    /// Creates @p path with 0600 permissions and writes the provisional header.
     bool open(const QString &path, const Format &format);
 
-    /// Acrescenta amostras PCM já no formato declarado em `open()`.
+    /// Appends PCM samples already in the format declared in `open()`.
     bool write(const char *data, qint64 size);
     bool write(const QByteArray &data) { return write(data.constData(), data.size()); }
 
-    /// Corrige os tamanhos no header e fecha. Idempotente.
+    /// Fixes the sizes in the header and closes. Idempotent.
     bool finalize();
 
-    /// Remove o arquivo, fechando antes se preciso.
+    /// Removes the file, closing it first if needed.
     void discard();
 
     qint64 bytesWritten() const;
@@ -54,7 +54,7 @@ public:
     QString errorString() const;
     bool isOpen() const;
 
-    /// Header de 44 bytes para @p dataSize amostras. Exposto para os testes.
+    /// 44-byte header for @p dataSize bytes of samples. Exposed for tests.
     static QByteArray buildHeader(const Format &format, quint32 dataSize);
 
 private:

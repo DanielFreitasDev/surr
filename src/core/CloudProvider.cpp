@@ -5,6 +5,8 @@
 #include "SurrDebug.h"
 #include "surr_config.h"
 
+#include <KLocalizedString>
+
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -26,7 +28,7 @@ namespace surr {
 namespace {
 constexpr int kDefaultTimeoutMs = 90'000;
 constexpr int kListTimeoutMs = 15'000;
-/// O `prompt` passa disso e a OpenAI recusa o pedido inteiro.
+/// Past this, the `prompt` makes OpenAI refuse the whole request.
 constexpr int kPromptMaxChars = 1000;
 
 using Profile = TranscriptionProfile;
@@ -40,9 +42,9 @@ QHttpPart textPart(const QString &name, const QString &value)
     return part;
 }
 
-/// Nunca começa com "OpenAI/": a proteção anti-bot da Cloudflare casa esse
-/// prefixo e devolve 403 antes de o pedido chegar ao servidor (o USO.md do
-/// servidor próprio marca isso como obrigatório).
+/// Never starts with "OpenAI/": Cloudflare's anti-bot protection matches that
+/// prefix and returns 403 before the request reaches the server (the USO.md of
+/// the own server marks this as mandatory).
 QByteArray userAgent()
 {
     return QByteArrayLiteral("surr/") + QByteArrayLiteral(SURR_VERSION_STRING);
@@ -68,15 +70,16 @@ QNetworkRequest requestFor(const QUrl &url, const Profile &p, const QString &key
     for (const auto &[name, value] : p.headers) {
         req.setRawHeader(name, value);
     }
-    // Só na mesma origem: o cabeçalho com a chave não segue um redirecionamento
-    // para outro host (a regra do LlmClient desde a revisão da 0.2).
+    // Same origin only: the header with the key does not follow a redirect to
+    // another host (the LlmClient rule since the 0.2 review).
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
     return req;
 }
 
-/// O Vocabulário como `prompt`. O ponto final não é enfeite — medido na Groq
-/// com "GETRAN": prompt "GETRAN" devolveu "GTRAN", prompt "GETRAN." acertou.
-/// Mesmo assim é só um empurrão; quem garante é o TextReplacer, na volta.
+/// The Vocabulary as `prompt`. The trailing period is not decoration: measured
+/// on Groq with "GETRAN", prompt "GETRAN" returned "GTRAN", prompt "GETRAN."
+/// got it right. Even so it is only a nudge; the TextReplacer guarantees it on
+/// the way back.
 QString promptText(QString text)
 {
     text = text.trimmed();
@@ -86,8 +89,8 @@ QString promptText(QString text)
     return text.left(kPromptMaxChars);
 }
 
-/// Parâmetros na URL, um a um: `QUrlQuery` deixaria o "+" de "C++" passar
-/// cru, e a Deepgram lê "+" como espaço.
+/// URL parameters, one by one: `QUrlQuery` would let the "+" in "C++" through
+/// raw, and Deepgram reads "+" as a space.
 QString queryItem(const QString &name, const QString &value)
 {
     return QString::fromLatin1(QUrl::toPercentEncoding(name) + '=' + QUrl::toPercentEncoding(value));
@@ -97,7 +100,7 @@ QString queryItem(const QString &name, const QString &value)
 struct CloudProvider::Private {
     Profile profile;
     QNetworkAccessManager *nam = nullptr;
-    /// Sem proxy, para o próprio computador; nasce na primeira vez.
+    /// No proxy, for the local computer; created on first use.
     QNetworkAccessManager *direct = nullptr;
     QString apiKey;
     QString baseUrl;
@@ -110,8 +113,9 @@ struct CloudProvider::Private {
     QNetworkReply *reply = nullptr;
     QTimer *timeout = nullptr;
     QElapsedTimer clock;
-    /// O que foi pedido: a resposta é lida pelo dialeto do pedido e registrada
-    /// com o provedor do pedido, mesmo que o daemon reconfigure no meio.
+    /// What was requested: the response is read by the request's dialect and
+    /// recorded with the request's provider, even if the daemon reconfigures
+    /// in the middle.
     Profile::Dialect sentDialect = Profile::Dialect::Multipart;
     QString sentId;
     QString sentName;
@@ -128,9 +132,9 @@ CloudProvider::CloudProvider(const TranscriptionProfile &profile, QNetworkAccess
     d->timeout->setSingleShot(true);
     connect(d->timeout, &QTimer::timeout, this, [this] {
         if (d->reply) {
-            // `abort()` produz OperationCanceledError; marcar antes para que
-            // o handler saiba que foi estouro de tempo, não cancelamento.
-            qCInfo(SURR_NET) << "requisição abortada por timeout";
+            // `abort()` produces OperationCanceledError; mark it first so the
+            // handler knows it was a timeout, not a cancellation.
+            qCInfo(SURR_NET) << "request aborted by timeout";
             d->reply->setProperty("surrTimedOut", true);
             d->reply->abort();
         }
@@ -170,7 +174,7 @@ void CloudProvider::setVocabulary(const QString &text, const QStringList &terms)
 void CloudProvider::setTimeoutMs(int ms) { d->timeoutMs = qMax(1000, ms); }
 
 QString CloudProvider::id() const { return d->profile.id; }
-QString CloudProvider::displayName() const { return d->profile.name; }
+QString CloudProvider::displayName() const { return d->profile.displayName(); }
 qint64 CloudProvider::maxUploadBytes() const { return d->profile.maxUploadBytes; }
 bool CloudProvider::isBusy() const { return d->reply != nullptr; }
 bool CloudProvider::isConfigured() const { return configurationProblem().isEmpty(); }
@@ -179,20 +183,20 @@ QString CloudProvider::configurationProblem() const
 {
     const QUrl url = endpoint();
     if (d->profile.custom && !d->endpointOverride.isValid() && d->baseUrl.isEmpty()) {
-        return QStringLiteral("Falta o endereço do servidor.");
+        return i18n("The server address is missing.");
     }
     if (!url.isValid() || url.host().isEmpty()) {
-        return QStringLiteral("O endereço de %1 não é válido.").arg(displayName());
+        return i18n("The address for %1 is not valid.", displayName());
     }
     if (d->profile.needsKey && d->apiKey.isEmpty()) {
-        return QStringLiteral("A chave de %1 não está configurada.").arg(displayName());
+        return i18n("The key for %1 is not set.", displayName());
     }
     if (model().isEmpty()) {
-        return QStringLiteral("Falta o modelo de %1.").arg(displayName());
+        return i18n("The model for %1 is missing.", displayName());
     }
     if (!d->apiKey.isEmpty() && !keyMayTravel(url)) {
-        return QStringLiteral("O endereço usa http: a chave não vai sem criptografia para outro "
-                              "computador. Use https.");
+        return i18n("The address uses http: the key is not sent unencrypted to another computer. "
+                    "Use https.");
     }
     return {};
 }
@@ -203,9 +207,9 @@ QString CloudProvider::normalizeBaseUrl(const QString &input)
     if (value.isEmpty()) {
         return {};
     }
-    // Quem digita o endereço raramente digita o esquema. O padrão é https; o
-    // próprio computador quase nunca tem certificado (speaches, Ollama e
-    // vLLM servem http), e lá a chave pode ir em http.
+    // People rarely type the scheme. The default is https; the local computer
+    // almost never has a certificate (speaches, Ollama and vLLM serve http),
+    // and there the key may go over http.
     if (!value.contains(QStringLiteral("://"))) {
         const bool loopback = LlmClient::isLoopback(QUrl(QStringLiteral("http://") + value));
         value.prepend(loopback ? QStringLiteral("http://") : QStringLiteral("https://"));
@@ -213,8 +217,8 @@ QString CloudProvider::normalizeBaseUrl(const QString &input)
     while (value.endsWith(QLatin1Char('/'))) {
         value.chop(1);
     }
-    // A documentação dos servidores mostra a base com `/v1`; o caminho
-    // completo é montado aqui, então um `/v1` colado viraria `/v1/v1/...`.
+    // The servers' documentation shows the base with `/v1`; the full path is
+    // built here, so a pasted `/v1` would become `/v1/v1/...`.
     if (value.endsWith(QStringLiteral("/v1"))) {
         value.chop(3);
     }
@@ -256,9 +260,9 @@ QUrl CloudProvider::modelsUrl(const TranscriptionProfile &profile, const QString
 
 QStringList CloudProvider::sanitizeTerms(const QStringList &terms, int max, int maxChars, int maxWords)
 {
-    // `<` e `>` (OpenAI), chaves, colchetes e barra invertida (ElevenLabs),
-    // quebra de linha (as duas): qualquer um deles faz o pedido inteiro voltar
-    // recusado, e o ditado se perderia por causa de um termo.
+    // `<` and `>` (OpenAI), braces, brackets and backslash (ElevenLabs), line
+    // breaks (both): any of them makes the whole request come back refused,
+    // and the dictation would be lost because of one term.
     static const QRegularExpression refused(QStringLiteral("[<>{}\\[\\]\\\\]"));
     QStringList out;
     for (QString t : terms) {
@@ -290,7 +294,7 @@ void CloudProvider::transcribe(const QString &wavPath, const Options &options)
     };
 
     if (isBusy()) {
-        failLater(TranscriptionError::BadRequest, QStringLiteral("Já há uma transcrição em andamento."));
+        failLater(TranscriptionError::BadRequest, i18n("A transcription is already in progress."));
         return;
     }
     const QString problem = configurationProblem();
@@ -303,16 +307,16 @@ void CloudProvider::transcribe(const QString &wavPath, const Options &options)
     if (!file->open(QIODevice::ReadOnly)) {
         const QString detail = file->errorString();
         delete file;
-        failLater(TranscriptionError::BadRequest, QStringLiteral("Não foi possível ler o áudio gravado."), detail);
+        failLater(TranscriptionError::BadRequest, i18n("Could not read the recorded audio."), detail);
         return;
     }
     const qint64 size = file->size();
     if (size > maxUploadBytes()) {
         delete file;
         failLater(TranscriptionError::PayloadTooLarge,
-                  QStringLiteral("A gravação (%1 MB) passa do limite de %2 MB do serviço.")
-                      .arg(size / (1024.0 * 1024.0), 0, 'f', 1)
-                      .arg(maxUploadBytes() / (1024 * 1024)));
+                  i18n("The recording (%1 MB) exceeds the service limit of %2 MB.",
+                       QString::number(size / (1024.0 * 1024.0), 'f', 1),
+                       QString::number(maxUploadBytes() / (1024 * 1024))));
         return;
     }
 
@@ -323,8 +327,8 @@ void CloudProvider::transcribe(const QString &wavPath, const Options &options)
     d->sentId = p.id;
     d->sentName = p.name;
     const QString language = options.language;
-    // O texto do Vocabulário vem do provedor; o `prompt` das opções, quando
-    // vem, é o da sonda e tem a palavra final.
+    // The Vocabulary text comes from the provider; the options' `prompt`, when
+    // present, is the probe's and has the final word.
     const QString text = options.prompt.isEmpty() ? d->vocabularyText : options.prompt;
     const QStringList terms = p.vocabulary == Profile::Vocabulary::TermList
         ? sanitizeTerms(d->vocabularyTerms, p.vocabularyMax, p.termMaxChars, p.termMaxWords)
@@ -341,7 +345,7 @@ void CloudProvider::transcribe(const QString &wavPath, const Options &options)
     }
 
     if (p.dialect == Profile::Dialect::Deepgram) {
-        // Deepgram: o áudio cru no corpo, o resto na URL.
+        // Deepgram: raw audio in the body, the rest in the URL.
         QStringList query{queryItem(QStringLiteral("model"), d->sentModel)};
         for (const auto &[name, value] : p.extra) {
             query << queryItem(name, value);
@@ -365,10 +369,10 @@ void CloudProvider::transcribe(const QString &wavPath, const Options &options)
         file->setParent(d->reply);
     } else {
         auto *multiPart = new QHttpMultiPart(QHttpMultiPart::FormDataType);
-        file->setParent(multiPart); // o multipart passa a ser dono do arquivo
+        file->setParent(multiPart); // the multipart now owns the file
         multiPart->append(textPart(p.modelField, d->sentModel));
-        // Idioma vazio = detecção automática: o campo é omitido, não enviado
-        // em branco. Os provedores esperam ISO-639-1 ("pt"), nunca "pt-BR".
+        // Empty language = automatic detection: the field is omitted, not sent
+        // blank. Providers expect ISO-639-1 ("pt"), never "pt-BR".
         if (!language.isEmpty() && !p.languageField.isEmpty()) {
             multiPart->append(textPart(p.languageField, language));
             for (const auto &[name, value] : p.extraWithLanguage) {
@@ -404,7 +408,7 @@ void CloudProvider::transcribe(const QString &wavPath, const Options &options)
         for (const auto &[name, value] : p.extra) {
             multiPart->append(textPart(name, value));
         }
-        // Por último: a xAI recusa campo depois do arquivo.
+        // Last: xAI refuses a field after the file.
         QHttpPart filePart;
         filePart.setHeader(QNetworkRequest::ContentTypeHeader, QVariant(QStringLiteral("audio/wav")));
         filePart.setHeader(QNetworkRequest::ContentDispositionHeader,
@@ -421,7 +425,7 @@ void CloudProvider::transcribe(const QString &wavPath, const Options &options)
 
     connect(d->reply, &QNetworkReply::finished, this, &CloudProvider::handleReply);
     d->timeout->start(d->timeoutMs);
-    qCDebug(SURR_NET) << "transcrição enviada" << id() << d->sentModel << size << "bytes";
+    qCDebug(SURR_NET) << "transcription sent" << id() << d->sentModel << size << "bytes";
 }
 
 void CloudProvider::cancel()
@@ -435,7 +439,7 @@ void CloudProvider::cleanup()
 {
     d->timeout->stop();
     if (d->reply) {
-        d->reply->deleteLater(); // o corpo (multipart ou arquivo) é filho do reply
+        d->reply->deleteLater(); // the body (multipart or file) is a child of the reply
         d->reply = nullptr;
     }
 }
@@ -480,7 +484,7 @@ void CloudProvider::handleReply()
     if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
         TranscriptionFailure f;
         f.kind = TranscriptionError::MalformedResponse;
-        f.message = QStringLiteral("O serviço devolveu uma resposta que não pôde ser lida.");
+        f.message = i18n("The service returned a response that could not be read.");
         f.detail = parseError.errorString();
         f.httpStatus = status;
         finishWithFailure(f);
@@ -505,7 +509,7 @@ void CloudProvider::handleReply()
     if (!textValue.isString()) {
         TranscriptionFailure f;
         f.kind = TranscriptionError::MalformedResponse;
-        f.message = QStringLiteral("O serviço respondeu sem o texto transcrito.");
+        f.message = i18n("The service responded without the transcribed text.");
         f.httpStatus = status;
         finishWithFailure(f);
         return;
@@ -514,7 +518,7 @@ void CloudProvider::handleReply()
     if (text.isEmpty()) {
         TranscriptionFailure f;
         f.kind = TranscriptionError::EmptyResult;
-        f.message = QStringLiteral("Nada foi reconhecido no áudio.");
+        f.message = i18n("Nothing was recognized in the audio.");
         f.httpStatus = status;
         finishWithFailure(f);
         return;
@@ -528,8 +532,8 @@ void CloudProvider::handleReply()
     result.audioBytes = d->audioBytes;
 
     cleanup();
-    // Nunca registrar o texto transcrito: é fala do usuário.
-    qCDebug(SURR_NET) << "transcrição concluída" << d->sentId << latency.count() << "ms" << text.size() << "caracteres";
+    // Never log the transcribed text: it is the user's speech.
+    qCDebug(SURR_NET) << "transcription finished" << d->sentId << latency.count() << "ms" << text.size() << "characters";
     Q_EMIT finished(result);
 }
 
@@ -539,12 +543,12 @@ void CloudProvider::listModels(const TranscriptionProfile &profile, const QStrin
 {
     const QUrl url = modelsUrl(profile, baseUrl);
     if (!url.isValid() || url.host().isEmpty()) {
-        done({}, profile.modelsPath.isEmpty() ? QStringLiteral("este provedor não publica a lista")
-                                              : QStringLiteral("falta o endereço"));
+        done({}, profile.modelsPath.isEmpty() ? i18n("this provider does not publish a list")
+                                              : i18n("the address is missing"));
         return;
     }
     if (!apiKey.isEmpty() && !keyMayTravel(url)) {
-        done({}, QStringLiteral("endereço sem https: a chave não é enviada"));
+        done({}, i18n("address without https: the key is not sent"));
         return;
     }
     QNetworkRequest req = requestFor(url, profile, apiKey);
@@ -565,7 +569,7 @@ void CloudProvider::listModels(const TranscriptionProfile &profile, const QStrin
         }
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (status < 200 || status >= 300) {
-            done({}, status == 401 || status == 403 ? QStringLiteral("a chave foi recusada")
+            done({}, status == 401 || status == 403 ? i18n("the key was refused")
                      : status != 0                  ? QStringLiteral("HTTP %1").arg(status)
                                                     : reply->errorString());
             return;

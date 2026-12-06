@@ -3,13 +3,13 @@
 #include <QLoggingCategory>
 
 /**
- * Categorias de log.
+ * Log categories.
  *
- * Regra de privacidade, válida para todas elas: nunca registrar o texto
- * transcrito, amostras de áudio, chaves de API nem restore tokens. Tamanhos,
- * durações e códigos de erro são o que se pode registrar.
+ * Privacy rule, valid for all of them: never log the transcribed text, audio
+ * samples, API keys or restore tokens. Sizes, durations and error codes are
+ * what can be logged.
  *
- * Ligar em desenvolvimento com:
+ * Enable in development with:
  *   QT_LOGGING_RULES="surr.*.debug=true" ./surr
  */
 Q_DECLARE_LOGGING_CATEGORY(SURR_APP)

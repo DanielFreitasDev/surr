@@ -5,6 +5,8 @@
 #include "PortalTypes.h"
 #include "SurrDebug.h"
 
+#include <KLocalizedString>
+
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
@@ -27,8 +29,8 @@ struct GlobalShortcutManager::Private {
     bool postProcessKeyDown = false;
     bool postProcessShortcut = false;
     bool cancelShortcut = false;
-    // Assinatura de sinal do barramento é match rule por nome de serviço:
-    // sobrevive ao reinício do portal e só se faz uma vez.
+    // A bus signal subscription is a match rule by service name:
+    // it survives a portal restart and is only done once.
     bool signalsConnected = false;
 };
 
@@ -47,7 +49,7 @@ QString GlobalShortcutManager::triggerDescription() const { return d->triggerDes
 void GlobalShortcutManager::bind()
 {
     if (!QDBusConnection::sessionBus().isConnected()) {
-        Q_EMIT unavailable(QStringLiteral("O barramento de sessão não está disponível."));
+        Q_EMIT unavailable(i18n("The session bus is not available."));
         return;
     }
     createSession();
@@ -57,12 +59,12 @@ void GlobalShortcutManager::createSession()
 {
     auto bus = QDBusConnection::sessionBus();
 
-    // Assinar antes de a sessão existir; o filtro por handle é feito nos slots.
+    // Subscribe before the session exists; filtering by handle is done in the slots.
     //
-    // E uma vez só: o Qt recusa assinatura duplicada devolvendo `false`, então
-    // um segundo bind() imprimia um aviso de falha que não era falha nenhuma —
-    // foi o que apareceu no log do boot de 2026-08-31, ao lado do reinício
-    // falso do portal.
+    // And only once: Qt refuses a duplicate subscription by returning `false`,
+    // so a second bind() printed a failure warning that was no failure at
+    // all; that is what showed up in the 2026-08-31 boot log, next to the
+    // false portal restart.
     if (!d->signalsConnected) {
         const bool okActivated = bus.connect(
             QString::fromLatin1(kService), QString::fromLatin1(kObject),
@@ -78,7 +80,7 @@ void GlobalShortcutManager::createSession()
 
         if (!okActivated || !okDeactivated) {
             qCWarning(SURR_SHORTCUT)
-                << "falha ao conectar sinais do portal: Activated=" << okActivated
+                << "failed to connect portal signals: Activated=" << okActivated
                 << "Deactivated=" << okDeactivated;
         } else {
             d->signalsConnected = true;
@@ -92,7 +94,7 @@ void GlobalShortcutManager::createSession()
                                     {}, options, this);
     connect(req, &PortalRequest::finished, this, [this](uint code, const QVariantMap &r) {
         if (code != 0) {
-            Q_EMIT unavailable(QStringLiteral("Não foi possível criar a sessão de atalhos."));
+            Q_EMIT unavailable(i18n("Could not create the shortcuts session."));
             return;
         }
         d->session = r.value(QStringLiteral("session_handle")).toString();
@@ -110,23 +112,23 @@ PortalShortcutList GlobalShortcutManager::buildShortcutList(const QString &prefe
 {
     PortalShortcut dictate;
     dictate.id = QString::fromLatin1(kDictateId);
-    dictate.meta.insert(QStringLiteral("description"), QStringLiteral("Segurar para ditar"));
+    dictate.meta.insert(QStringLiteral("description"), i18n("Hold to dictate"));
     if (!preferredTrigger.isEmpty()) {
         dictate.meta.insert(QStringLiteral("preferred_trigger"), preferredTrigger);
     }
     PortalShortcutList list{dictate};
-    // Sem gatilho sugerido de propósito: o KDE pede ao usuário para escolher,
-    // e uma tecla sugerida podia roubar a de outro aplicativo.
+    // No suggested trigger on purpose: KDE asks the user to choose, and a
+    // suggested key could steal another application's.
     if (postProcessShortcut) {
         PortalShortcut s;
         s.id = QString::fromLatin1(kPostProcessId);
-        s.meta.insert(QStringLiteral("description"), QStringLiteral("Ditar com pós-processamento"));
+        s.meta.insert(QStringLiteral("description"), i18n("Dictate with post-processing"));
         list.append(s);
     }
     if (cancelShortcut) {
         PortalShortcut s;
         s.id = QString::fromLatin1(kCancelId);
-        s.meta.insert(QStringLiteral("description"), QStringLiteral("Cancelar o ditado"));
+        s.meta.insert(QStringLiteral("description"), i18n("Cancel dictation"));
         list.append(s);
     }
     return list;
@@ -140,11 +142,11 @@ void GlobalShortcutManager::setOptionalShortcuts(bool postProcess, bool cancel)
     d->postProcessShortcut = postProcess;
     d->cancelShortcut = cancel;
     if (d->session.isEmpty()) {
-        return; // o próximo bind() já leva a lista nova
+        return; // the next bind() already carries the new list
     }
-    // Uma sessão aceita um BindShortcuts só: refaz a sessão com a lista nova.
-    // O aviso de "Closed" da sessão velha é desligado antes, senão ele
-    // chegaria depois e apagaria a sessão nova.
+    // A session accepts only one BindShortcuts: redo the session with the new list.
+    // The old session's "Closed" notice is switched off first, otherwise it
+    // would arrive later and delete the new session.
     QDBusConnection::sessionBus().disconnect(QString::fromLatin1(kService), d->session,
                                              QString::fromLatin1(kSessionIface), QStringLiteral("Closed"),
                                              this, SLOT(onSessionClosed(QVariantMap)));
@@ -173,15 +175,15 @@ void GlobalShortcutManager::bindShortcuts()
     connect(req, &PortalRequest::finished, this, [this](uint code, const QVariantMap &r) {
         if (code != 0) {
             Q_EMIT unavailable(code == 1
-                                   ? QStringLiteral("O atalho global não foi autorizado.")
-                                   : QStringLiteral("Não foi possível registrar o atalho."));
+                                   ? i18n("The global shortcut was not authorized.")
+                                   : i18n("Could not register the shortcut."));
             return;
         }
         d->bound = true;
         PortalShortcutList bound;
         r.value(QStringLiteral("shortcuts")).value<QDBusArgument>() >> bound;
         applyShortcutList(bound);
-        qCInfo(SURR_SHORTCUT) << "atalho registrado; gatilho:" << d->triggerDescription;
+        qCInfo(SURR_SHORTCUT) << "shortcut registered; trigger:" << d->triggerDescription;
         Q_EMIT boundChanged(true);
     });
     connect(req, &PortalRequest::failed, this,
@@ -206,7 +208,7 @@ void GlobalShortcutManager::configure(const QString &parentWindow)
     if (d->session.isEmpty()) {
         return;
     }
-    // Sem objeto Request: é "dispare e esqueça" (novidade da v2 da interface).
+    // No Request object: it is "fire and forget" (new in v2 of the interface).
     QDBusMessage msg = QDBusMessage::createMethodCall(
         QString::fromLatin1(kService), QString::fromLatin1(kObject),
         QString::fromLatin1(kIface), QStringLiteral("ConfigureShortcuts"));
@@ -218,9 +220,9 @@ void GlobalShortcutManager::configure(const QString &parentWindow)
 void GlobalShortcutManager::onActivated(const QDBusObjectPath &session, const QString &id,
                                         qulonglong, const QVariantMap &)
 {
-    qCDebug(SURR_SHORTCUT) << "Activated recebido: id=" << id
-                           << "sessão do sinal=" << session.path()
-                           << "sessão nossa=" << d->session << "keyDown=" << d->keyDown;
+    qCDebug(SURR_SHORTCUT) << "Activated received: id=" << id
+                           << "signal session=" << session.path()
+                           << "our session=" << d->session << "keyDown=" << d->keyDown;
     if (session.path() != d->session) {
         return;
     }
@@ -238,8 +240,8 @@ void GlobalShortcutManager::onActivated(const QDBusObjectPath &session, const QS
     if (id != QLatin1String(kDictateId)) {
         return;
     }
-    // Guarda contra repetição: se o compositor um dia passar a repassar o
-    // auto-repeat, ele não pode virar várias gravações.
+    // Guard against repetition: if the compositor ever starts forwarding the
+    // auto-repeat, it must not turn into several recordings.
     if (d->keyDown) {
         return;
     }
@@ -250,9 +252,9 @@ void GlobalShortcutManager::onActivated(const QDBusObjectPath &session, const QS
 void GlobalShortcutManager::onDeactivated(const QDBusObjectPath &session, const QString &id,
                                           qulonglong, const QVariantMap &)
 {
-    qCDebug(SURR_SHORTCUT) << "Deactivated recebido: id=" << id
-                           << "sessão do sinal=" << session.path()
-                           << "sessão nossa=" << d->session << "keyDown=" << d->keyDown;
+    qCDebug(SURR_SHORTCUT) << "Deactivated received: id=" << id
+                           << "signal session=" << session.path()
+                           << "our session=" << d->session << "keyDown=" << d->keyDown;
     if (session.path() != d->session) {
         return;
     }
@@ -267,7 +269,7 @@ void GlobalShortcutManager::onDeactivated(const QDBusObjectPath &session, const 
         return;
     }
     if (!d->keyDown) {
-        return; // release sem press correspondente
+        return; // release with no matching press
     }
     d->keyDown = false;
     Q_EMIT released();
@@ -284,7 +286,7 @@ void GlobalShortcutManager::onShortcutsChanged(const QDBusObjectPath &session,
 
 void GlobalShortcutManager::onSessionClosed(const QVariantMap &)
 {
-    qCWarning(SURR_SHORTCUT) << "a sessão de atalhos foi encerrada";
+    qCWarning(SURR_SHORTCUT) << "the shortcuts session was closed";
     d->session.clear();
     d->bound = false;
     d->keyDown = false;

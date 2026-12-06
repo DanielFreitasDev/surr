@@ -10,67 +10,69 @@ class QQuickView;
 namespace surr {
 
 /**
- * Como a cápsula aparece: as chaves do grupo `Capsule` do surrrc. Os valores vão
- * crus para o QML (src/qml/capsules), que trata o desconhecido: estilo que não
- * existe vira a Clássica, cor inválida vira a do estilo.
+ * How the capsule appears: the keys of the `Capsule` group of the surrrc. The
+ * values go raw to QML (src/qml/capsules), which handles the unknown: a style
+ * that does not exist becomes Classic, an invalid color becomes the style's.
  */
 struct CapsuleAppearance {
-    QString style = QStringLiteral("classica");
-    /// "" = a cor do estilo; "system" = a de destaque do Plasma; "#rrggbb".
+    QString style = QStringLiteral("classic");
+    /// "" = the style's color; "system" = the Plasma accent; "#rrggbb".
     QString color;
     /// "small" | "medium" | "large"
     QString size = QStringLiteral("medium");
     /// "bottom" | "top"
     QString position = QStringLiteral("bottom");
-    /// "auto" (o tema do Plasma, relido a cada gravação) | "light" | "dark"
+    /// "auto" (the Plasma theme, re-read on every recording) | "light" | "dark"
     QString theme = QStringLiteral("auto");
 
     bool operator==(const CapsuleAppearance &) const = default;
 };
 
 /**
- * A cápsula de gravação.
+ * The recording capsule.
  *
- * Regra que manda em tudo aqui: **a cápsula nunca pode receber foco**. Se
- * receber, o Ctrl+V da entrega chega nela em vez de chegar no aplicativo em
- * que o usuário estava digitando. Daí `KeyboardInteractivityNone`, zona
- * exclusiva zero e transparência a mouse.
+ * The rule that governs everything here: **the capsule can never receive
+ * focus**. If it did, the delivery's Ctrl+V would reach it instead of the
+ * application the user was typing in. Hence `KeyboardInteractivityNone`, zero
+ * exclusive zone and transparency to the mouse.
  *
- * Usa layer-shell porque no Wayland uma janela comum não escolhe onde fica —
- * quem decide é o compositor. O aplicativo anterior, sem binding de
- * layer-shell na sua linguagem, teve de rodar a interface inteira sobre
- * XWayland só para posicionar esta cápsula.
+ * It uses layer-shell because on Wayland an ordinary window does not choose
+ * where it sits — the compositor decides. The previous application, with no
+ * layer-shell binding in its language, had to run the whole interface on
+ * XWayland just to position this capsule.
  *
- * `LayerShellQt::Shell::useLayerShell()` vale para o processo inteiro, então
- * este processo só tem esta janela; as Configurações rodam em outro processo.
+ * `LayerShellQt::Shell::useLayerShell()` applies to the whole process, so this
+ * process only has this window; the Settings run in another process.
  */
 class OverlayController : public QObject
 {
     Q_OBJECT
 public:
-    // Valor novo sempre no FIM: o QML recebe o estado como inteiro cru
-    // (ver decision-estado-da-capsula-como-inteiro.md). Da 0.2: LoadingModel
-    // (o modelo local carregando), Refining (o LLM refinando) e Notice (aviso
-    // neutro, sem a cor de erro: "Não ouvi fala", "Cancelado"). Sem comentário
-    // dentro das chaves: o check qml-enum lê a lista separada por vírgulas.
+    // A new value always goes at the END: QML receives the state as a raw
+    // integer (see decision-estado-da-capsula-como-inteiro.md). From 0.2:
+    // LoadingModel (the local model loading), Refining (the LLM refining) and
+    // Notice (a neutral notice, without the error color: "No speech detected",
+    // "Canceled"). No comment inside the braces: the qml-enum check reads the
+    // comma-separated list.
     enum class State { Hidden, Preparing, Recording, Transcribing, Success, Error, LoadingModel, Refining, Notice };
     Q_ENUM(State)
 
     explicit OverlayController(QObject *parent = nullptr);
     ~OverlayController() override;
 
-    /// Cria a janela. Chamar depois de `Shell::useLayerShell()`.
+    /// Creates the window. Call after `Shell::useLayerShell()`.
     bool initialize();
 
-    /// Estilo, cor, tamanho e posição. Estilo e cor valem na hora; tamanho e
-    /// posição mudam a janela, então esperam a cápsula sumir.
+    /// Style, color, size and position. Style and color take effect right
+    /// away; size and position change the window, so they wait for the
+    /// capsule to disappear.
     void setAppearance(const CapsuleAppearance &appearance);
     CapsuleAppearance appearance() const;
 
 public Q_SLOTS:
-    /// Aparece em "preparando": o microfone ainda não entregou amostras.
+    /// Appears in "preparing": the microphone has not delivered samples yet.
     void beginRecording();
-    /// As amostras começaram a chegar — só agora dizemos "gravando".
+    /// The samples started arriving — only now do we say "recording".
     void markLive();
     void setLevel(float level);
     void showTranscribing();
@@ -78,17 +80,17 @@ public Q_SLOTS:
     void showError(const QString &message);
     void showLoadingModel();
     void showRefining();
-    /// Aviso neutro, sem a cor de erro.
+    /// Neutral notice, without the error color.
     void showNotice(const QString &message);
     void dismiss();
 
 private:
     void applyLayerShell();
-    /// Passa a aparência (e a cor de destaque do Plasma) para a raiz do QML.
+    /// Passes the appearance (and the Plasma accent color) to the QML root.
     void pushAppearance();
-    /// Tamanho, âncora e margem da janela, conforme a aparência.
+    /// Size, anchor and margin of the window, according to the appearance.
     void applyGeometry();
-    /// Pergunta ao KWin qual é a tela ativa e então mostra a cápsula.
+    /// Asks KWin which screen is active and then shows the capsule.
     void showOnActiveScreen();
     void placeOn(QScreen *screen);
     void setState(State state);

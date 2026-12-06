@@ -5,33 +5,33 @@ import "Styles.js" as Styles
 import "CapsuleTokens.js" as Tokens
 
 /*
- * Ilha: uma pílula funda e compacta, como um recorte no vidro da tela.
- * Ela não tem tamanho fixo: estica e encolhe conforme o que tem a dizer, com
- * mola (um leve exagero e o assentamento), e o conteúdo troca por dentro com
- * fade cruzado.
+ * Island: a deep, compact pill, like a cutout in the screen glass.
+ * It has no fixed size: it stretches and shrinks according to what it has to
+ * say, with a spring (a slight overshoot and the settling), and the content
+ * swaps inside with a cross-fade.
  *
- *   preparando  ~150 × 38  ponto que emite um "ping" + "Preparando…"
- *   gravando     300 × 44  ponto com brilho · onda compacta · tempo
- *   trabalhando  o texto   arco que gira e respira + "Transcrevendo…"
- *   pronto      ~170 × 40  visto que se desenha + "Pronto"
- *   erro/aviso  até 460    "!" ou "i" num selo tingido + a mensagem (elide)
+ *   preparing   ~150 × 38  dot that emits a "ping" + "Preparing…"
+ *   recording    300 × 44  glowing dot · compact wave · time
+ *   working      the text  arc that turns and breathes + "Transcribing…"
+ *   done        ~170 × 40  check mark that draws itself + "Done"
+ *   error/notice up to 460 "!" or "i" in a tinted seal + the message (elides)
  *
- * Escura: a ilha preta de sempre, com a linha interna de vidro (mais clara em
- * cima) e a sombra em duas camadas tingidas (CapsuleTokens.js). Clara:
- * "porcelana", uma ilha branco-marfim levemente quente. O brilho do vidro
- * preto vira um esmalte sutil (mais claro em cima, um tom abaixo embaixo) e a
- * linha interna vira um fio quente, mais firme embaixo: é ele que separa a
- * ilha de um papel de parede branco quando não há sombra (software). A tinta
- * é a do texto da janela, e os tons de estado são os da janela no claro.
- * A mesma mola nos dois temas.
+ * Dark: the usual black island, with the inner glass line (lighter at the top)
+ * and the shadow in two tinted layers (CapsuleTokens.js). Light: "porcelain", a
+ * slightly warm ivory-white island. The shine of the black glass becomes a
+ * subtle enamel (lighter at the top, one tone below at the bottom) and the inner
+ * line becomes a warm thread, firmer at the bottom: it is what separates the
+ * island from a white wallpaper when there is no shadow (software). The ink is
+ * the window text one, and the state tones are the window ones in the light
+ * theme. The same spring in both themes.
  *
- * designWidth é o maior formato; o corpo fica centrado e anima a própria
- * largura. Toda medida passa por px(); as alturas do corpo são pares, para o
- * conteúdo centrado cair na grade. Tudo é forma e cor chapada (sem
- * MultiEffect): aparece igual no renderizador por software. A sombra é do
- * ShadowedRectangle (sem borda, que ele pintaria sobre a sombra); a linha
- * interna é um anel em gradiente desenhado POR DENTRO do corpo, opaco sobre
- * opaco, sem vazar o papel de parede.
+ * designWidth is the largest format; the body stays centered and animates its
+ * own width. Every measurement goes through px(); the body heights are even, so
+ * that centered content lands on the grid. Everything is shape and flat color
+ * (no MultiEffect): it looks the same in the software renderer. The shadow
+ * comes from the ShadowedRectangle (without a border, which it would paint over
+ * the shadow); the inner line is a gradient ring drawn INSIDE the body, opaque
+ * over opaque, without leaking the wallpaper.
  */
 CapsuleStyle {
     id: s
@@ -39,19 +39,19 @@ CapsuleStyle {
     designWidth: 460
     designHeight: 48
 
-    // ---- Medidas e cores ----------------------------------------------------
+    // ---- Measurements and colors --------------------------------------------
     readonly property int maxWidth: s.px(460)
-    /// O corpo. Claro: marfim quente (#faf9f6), não o branco-violeta da
-    /// Clássica: a Ilha é um objeto, não uma superfície da janela.
+    /// The body. Light: warm ivory (#faf9f6), not the violet-white of the
+    /// Classic: the Island is an object, not a window surface.
     readonly property color bodyColor: s.dark ? "#050506" : "#faf9f6"
-    // Escuro 18,7:1 e 12,4:1 sobre o preto; claro 16,4:1 e 6,4:1 sobre o marfim.
+    // Dark 18.7:1 and 12.4:1 on the black; light 16.4:1 and 6.4:1 on the ivory.
     readonly property color ink: s.dark ? "#f5f5f7" : Tokens.ink(false)
     readonly property color inkSoft: s.dark ? "#c9c9d0" : Tokens.inkSoft(false)
-    /// Erro: escuro 14,9:1; claro 5,5:1.
+    /// Error: dark 14.9:1; light 5.5:1.
     readonly property color inkError: s.dark ? "#ffd2ce" : Tokens.inkError(false)
 
-    /// O formato de cada fase, em pixels inteiros. Escondida, a ilha se
-    /// recolhe enquanto some.
+    /// The format of each phase, in whole pixels. When hidden, the island
+    /// retracts while it disappears.
     readonly property int targetWidth: Math.round(
         s.preparing ? Math.max(s.px(150), prepPane.implicitWidth + s.px(40))
         : s.recording ? s.px(300)
@@ -59,7 +59,7 @@ CapsuleStyle {
         : s.success ? Math.max(s.px(170), donePane.implicitWidth + s.px(48))
         : (s.error || s.notice) ? Math.min(s.maxWidth, Math.max(s.px(200), alertPane.implicitWidth + s.px(44)))
         : s.px(132))
-    /// Alturas pares: o conteúdo centrado fica simétrico em volta do meio.
+    /// Even heights: the centered content is symmetric around the middle.
     readonly property int targetHeight: {
         if (s.preparing) return s.even(38)
         if (s.recording || s.error || s.notice) return s.even(44)
@@ -67,12 +67,13 @@ CapsuleStyle {
         return s.even(34)
     }
 
-    // ---- Tempo e nível suavizado ------------------------------------------
+    // ---- Time and smoothed level ------------------------------------------
     property real t: 0
-    /// O nível sobe rápido e desce devagar: a onda não pisca entre sílabas.
+    /// The level rises fast and falls slowly: the wave does not flicker between
+    /// syllables.
     property real lv: 0
-    /// Arco do "trabalhando": ângulo integrado (velocidade constante sem
-    /// salto) e abertura que respira.
+    /// "Working" arc: integrated angle (constant speed without jumps) and an
+    /// opening that breathes.
     property real arcAngle: -90
     property real arcSweep: 220
     FrameAnimation {
@@ -88,21 +89,22 @@ CapsuleStyle {
             }
         }
     }
-    // Parada (miniatura): um instante bonito e fixo da onda.
+    // Still (thumbnail): a nice, fixed instant of the wave.
     readonly property real shownLevel: s.live ? lv : (s.listening ? s.level : 0)
     readonly property real shownTime: s.live ? t : 1.3
 
-    // ---- A ilha -------------------------------------------------------------
+    // ---- The island ---------------------------------------------------------
     Item {
         id: island
         anchors.centerIn: parent
 
-        // Mola: com amortecimento ~0,65 a forma passa uns 6 % do alvo e
-        // assenta em ~0,4 s. A SpringAnimation guarda a velocidade quando o
-        // alvo muda no meio do caminho: a troca rápida de fase não dá tranco.
-        // É a identidade do estilo ("estica e encolhe"), por isso fica fora
-        // da tabela de movimento comum (Tokens.motion). A mola não depende da
-        // escala: o deslocamento cresce com `unit`, o tempo é o mesmo.
+        // Spring: with damping ~0.65 the shape overshoots the target by about 6
+        // % and settles in ~0.4 s. The SpringAnimation keeps the velocity when
+        // the target changes midway: a quick phase switch does not jolt. It is
+        // the identity of the style ("stretches and shrinks"), so it stays
+        // outside the common motion table (Tokens.motion). The spring does not
+        // depend on the scale: the displacement grows with `unit`, the time is
+        // the same.
         property real bodyWidth: s.targetWidth
         property real bodyHeight: s.targetHeight
         Behavior on bodyWidth { SpringAnimation { spring: 4.0; damping: 0.32; epsilon: 0.2 } }
@@ -118,7 +120,7 @@ CapsuleStyle {
         }
 
         transform: Translate { id: shake }
-        // Erro: um "não" curtinho, de lado.
+        // Error: a short "no", sideways.
         SequentialAnimation {
             id: nope
             NumberAnimation { target: shake; property: "x"; to: -6 * s.unit; duration: 55; easing.type: Easing.OutQuad }
@@ -135,11 +137,12 @@ CapsuleStyle {
             }
         }
 
-        // Sombra em duas camadas, uma luz só, de cima: dois corpos opacos
-        // empilhados, o de baixo com a ambiente (larga e leve), o de cima com
-        // a de contato (curta e firme). Antes era uma só, preta (16 + 3 px).
-        // A maior (5 + 16 px) se apaga antes da folga de 24 px: o corpo mais
-        // alto (44) fica a 2 px da borda da cápsula (48). Só existe com GPU.
+        // Shadow in two layers, a single light, from above: two stacked opaque
+        // bodies, the bottom one with the ambient (wide and soft), the top one
+        // with the contact (short and firm). Before, it was a single black one
+        // (16 + 3 px). The largest (5 + 16 px) fades out before the 24 px
+        // slack: the tallest body (44) is 2 px from the capsule edge (48). It
+        // only exists with a GPU.
         Kirigami.ShadowedRectangle {
             anchors.fill: parent
             radius: height / 2
@@ -157,8 +160,9 @@ CapsuleStyle {
             shadow.color: Tokens.shadowColor(s.dark, "contact")
         }
 
-        // Claro: o esmalte da porcelana. Um tom mais claro em cima e um
-        // abaixo embaixo (a luz vem de cima); no escuro o preto é chapado.
+        // Light: the porcelain enamel. A lighter tone at the top and one tone
+        // below at the bottom (the light comes from above); in the dark theme
+        // the black is flat.
         Shape {
             id: glaze
             anchors.fill: parent
@@ -179,11 +183,11 @@ CapsuleStyle {
             }
         }
 
-        // Linha interna de 1 px físico (não escala: é um fio). Escuro: luz
-        // branca, mais clara em cima, que descola o preto do papel de parede
-        // escuro sem virar contorno. Claro: um fio marfim-escuro, mais firme
-        // embaixo (a sombra própria da porcelana), que separa a ilha de um
-        // papel de parede branco.
+        // Inner line of 1 physical px (it does not scale: it is a thread).
+        // Dark: white light, lighter at the top, which detaches the black from
+        // the dark wallpaper without becoming an outline. Light: a dark-ivory
+        // thread, firmer at the bottom (the porcelain's own shadow), which
+        // separates the island from a white wallpaper.
         Shape {
             id: rim
             anchors.fill: parent
@@ -205,13 +209,13 @@ CapsuleStyle {
             }
         }
 
-        // ---- Conteúdo: um painel por fase, com fade cruzado -----------------
-        // Cada painel congela o próprio texto quando sai de cena: o rótulo
-        // muda junto com a fase, e o painel que some não pode mostrar o texto
-        // do que entra.
+        // ---- Content: one pane per phase, with cross-fade -------------------
+        // Each pane freezes its own text when it leaves the scene: the label
+        // changes together with the phase, and the pane that is disappearing
+        // must not show the text of the one coming in.
 
-        // Preparando: ponto que emite um "ping" (o microfone ainda não abriu;
-        // dizer "gravando" agora faria o usuário falar no vazio).
+        // Preparing: a dot that emits a "ping" (the microphone has not opened
+        // yet; saying "recording" now would make the user speak into the void).
         Item {
             id: prepPane
             readonly property bool on: s.preparing
@@ -268,7 +272,8 @@ CapsuleStyle {
             }
         }
 
-        // Gravando: ponto com brilho à esquerda, onda no meio, tempo à direita.
+        // Recording: glowing dot on the left, wave in the middle, time on the
+        // right.
         Item {
             id: recPane
             readonly property bool on: s.recording
@@ -288,9 +293,10 @@ CapsuleStyle {
                 width: s.px(11)
                 height: width
 
-                // Brilho: um gradiente que zera no círculo inscrito do
-                // quadrado, então nunca mostra borda; cresce com a voz. No
-                // claro, mais fraco: luz sobre porcelana vira mancha rosada.
+                // Glow: a gradient that reaches zero at the inscribed circle of
+                // the square, so it never shows an edge; it grows with the
+                // voice. In the light theme, weaker: light on porcelain turns
+                // into a pinkish smudge.
                 Shape {
                     id: glow
                     readonly property real d: s.px(34)
@@ -315,8 +321,8 @@ CapsuleStyle {
                         PathRectangle { width: glow.d; height: glow.d }
                     }
                 }
-                // Núcleo: forma, não Rectangle com gradiente (que o
-                // renderizador por software desenha octogonal nesse tamanho).
+                // Core: a shape, not a Rectangle with a gradient (which the
+                // software renderer draws octagonal at this size).
                 Shape {
                     id: core
                     anchors.fill: parent
@@ -337,10 +343,11 @@ CapsuleStyle {
                 }
             }
 
-            // Onda compacta: barras espelhadas na linha do meio, no centro,
-            // numa faixa de altura fixa e par. Ao vivo a altura é contínua (a
-            // onda anda a cada quadro, e degraus de pixel fariam ela tremer);
-            // parada (miniatura), cada barra tem altura par, na grade.
+            // Compact wave: bars mirrored on the middle line, in the center, in
+            // a strip of fixed, even height. Live, the height is continuous
+            // (the wave moves every frame, and pixel steps would make it
+            // jitter); still (thumbnail), each bar has an even height, on the
+            // grid.
             Row {
                 id: wave
                 anchors.centerIn: parent
@@ -354,9 +361,10 @@ CapsuleStyle {
                     Rectangle {
                         required property int index
                         readonly property real u: index / (wave.count - 1)
-                        /// Mais alta no meio, como uma voz.
+                        /// Taller in the middle, like a voice.
                         readonly property real envelope: Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * u)), 1.3)
-                        // Ondas largas e uma fina, para textura: lê como voz.
+                        // Wide waves and a thin one, for texture: it reads as a
+                        // voice.
                         readonly property real speech: {
                             const tt = s.shownTime
                             const a = Math.sin(tt * 6.4 - index * 0.42)
@@ -370,10 +378,10 @@ CapsuleStyle {
                         width: s.px(3)
                         radius: width / 2
                         height: s.live ? exact * s.unit : s.even(exact)
-                        // Escuro: o miolo da onda clareia, a cor do usuário
-                        // com luz. Claro: clarear sobre o marfim apagaria a
-                        // onda (abaixo de 3:1); o miolo fica na cor plena e
-                        // as pontas se apagam pela opacidade.
+                        // Dark: the core of the wave lightens, the user's color
+                        // with light. Light: lightening on the ivory would
+                        // erase the wave (below 3:1); the core stays in the
+                        // full color and the ends fade through opacity.
                         color: s.dark ? Styles.mix(s.accent, "#ffffff", 0.12 + 0.3 * envelope) : s.accent
                         opacity: 0.55 + 0.45 * envelope
                     }
@@ -388,12 +396,12 @@ CapsuleStyle {
                 color: s.ink
                 font.pixelSize: s.px(14)
                 font.weight: Font.DemiBold
-                // Algarismos de largura igual: o tempo não treme a cada décimo.
+                // Equal-width digits: the time does not jitter every tenth.
                 font.features: { "tnum": 1 }
             }
         }
 
-        // Trabalhando: arco que gira e abre/fecha, na cor do trabalho.
+        // Working: an arc that turns and opens/closes, in the working color.
         Item {
             id: workPane
             readonly property bool on: s.working
@@ -422,7 +430,7 @@ CapsuleStyle {
                     width: s.px(16)
                     height: width
                     preferredRendererType: Shape.CurveRenderer
-                    // Trilho apagado: o arco corre sobre um caminho.
+                    // Dimmed track: the arc runs over a path.
                     ShapePath {
                         strokeColor: Qt.alpha(workPane.tint, s.dark ? 0.2 : 0.18)
                         strokeWidth: 2 * s.unit
@@ -436,8 +444,8 @@ CapsuleStyle {
                             sweepAngle: 360
                         }
                     }
-                    // Claro: o tom pleno (já lê sobre o marfim); clarear o
-                    // apagaria.
+                    // Light: the full tone (it already reads on the ivory);
+                    // lightening it would erase it.
                     ShapePath {
                         strokeColor: s.dark ? Qt.lighter(workPane.tint, 1.15) : workPane.tint
                         strokeWidth: 2 * s.unit
@@ -463,13 +471,13 @@ CapsuleStyle {
             }
         }
 
-        // Pronto: o visto se desenha dentro de um círculo verde que salta.
+        // Done: the check mark draws itself inside a green circle that pops.
         Item {
             id: donePane
             readonly property bool on: s.success
             property string text: ""
             Binding on text { when: donePane.on; value: s.label; restoreMode: Binding.RestoreNone }
-            /// Quanto do visto já foi desenhado (0 a 1).
+            /// How much of the check mark has been drawn (0 to 1).
             property real draw: 1
 
             anchors.centerIn: parent
@@ -488,8 +496,8 @@ CapsuleStyle {
                     badge.scale = 1
                 }
             }
-            // O selo pousa como todo selo da cápsula (pop), e o visto se
-            // desenha em seguida.
+            // The seal lands like every capsule seal (pop), and the check mark
+            // draws itself right after.
             SequentialAnimation {
                 id: doneIn
                 ScriptAction { script: { donePane.draw = 0; badge.scale = 0.4 } }
@@ -507,22 +515,23 @@ CapsuleStyle {
 
                 Shape {
                     id: badge
-                    /// O desenho do visto foi feito num selo de 20: k leva
-                    /// as coordenadas para o tamanho de agora.
+                    /// The check mark drawing was made on a 20 seal: k takes
+                    /// the coordinates to the current size.
                     readonly property real k: badge.width / 20
                     anchors.verticalCenter: parent.verticalCenter
                     width: s.even(20)
                     height: width
                     preferredRendererType: Shape.CurveRenderer
-                    // Escuro: o verde de sempre. Claro: o tom de "pronto" da
-                    // janela (o verde claro some no marfim), num fundo leve.
+                    // Dark: the usual green. Light: the window's "done" tone
+                    // (the light green vanishes on the ivory), on a light
+                    // background.
                     ShapePath {
                         strokeColor: "transparent"
                         fillColor: s.dark ? Qt.alpha("#4cd07d", 0.22) : Qt.alpha(s.tone, 0.14)
                         PathRectangle { width: badge.width; height: badge.height; radius: badge.width / 2 }
                     }
-                    // O visto em dois traços; o fim anda pelo caminho
-                    // conforme `draw` (Shapes não tem "trim" de traço).
+                    // The check mark in two strokes; the end moves along the
+                    // path according to `draw` (Shapes has no stroke "trim").
                     ShapePath {
                         id: tick
                         readonly property real l1: Math.hypot(3.2, 3.2)
@@ -551,7 +560,8 @@ CapsuleStyle {
             }
         }
 
-        // Erro e aviso: selo tingido com "!" ou "i" e a mensagem, que elide.
+        // Error and notice: a tinted seal with "!" or "i" and the message,
+        // which elides.
         Item {
             id: alertPane
             readonly property bool on: s.error || s.notice
@@ -575,22 +585,24 @@ CapsuleStyle {
                 anchors.centerIn: parent
                 spacing: s.px(10)
 
-                // O sinal é desenhado com formas, não com fonte: fica no
-                // centro exato do selo e nítido em qualquer tamanho. Selo de
-                // lado par e haste de 2 px: a haste cai inteira na grade.
+                // The sign is drawn with shapes, not a font: it stays at the
+                // exact center of the seal and sharp at any size. Seal with an
+                // even side and a 2 px stem: the stem lands entirely on the
+                // grid.
                 Item {
                     id: sign
                     anchors.verticalCenter: parent.verticalCenter
                     width: s.even(20)
                     height: width
-                    // Escuro: o tom clareado sobre o preto. Claro: o tom
-                    // pleno (4,4 a 4,6:1 sobre o selo no marfim).
+                    // Dark: the lightened tone on the black. Light: the full
+                    // tone (4.4 to 4.6:1 on the seal on the ivory).
                     readonly property color glyph: s.dark ? Qt.lighter(alertPane.tint, alertPane.isError ? 1.3 : 1.2)
                                                           : alertPane.tint
-                    /// As medidas do sinal, em pixels inteiros, a partir do
-                    /// desenho num selo de 20 ("!": haste 4,6–11,4 e ponto
-                    /// 13,2; "i": ponto 4,4 e haste 8,6–15,4). Haste e ponto
-                    /// nunca se encostam: o "i" não vira "l" no Pequeno.
+                    /// The measurements of the sign, in whole pixels, from the
+                    /// drawing on a 20 seal ("!": stem 4.6–11.4 and dot 13.2;
+                    /// "i": dot 4.4 and stem 8.6–15.4). Stem and dot never
+                    /// touch: the "i" does not turn into an "l" in the Small
+                    /// size.
                     readonly property real k: width / 20
                     readonly property int stroke: 2
                     readonly property int cx: (width - stroke) / 2
@@ -609,9 +621,9 @@ CapsuleStyle {
                             PathRectangle { width: sign.width; height: sign.height; radius: sign.width / 2 }
                         }
                     }
-                    // "!": haste em cima, ponto embaixo; "i": o contrário.
-                    // Forma, não Rectangle: no renderizador por software o
-                    // Rectangle cai na grade de pixels e perde o desenho.
+                    // "!": stem on top, dot below; "i": the opposite.
+                    // A shape, not a Rectangle: in the software renderer the
+                    // Rectangle snaps to the pixel grid and loses the drawing.
                     Shape {
                         anchors.fill: parent
                         preferredRendererType: Shape.CurveRenderer
@@ -642,8 +654,8 @@ CapsuleStyle {
                     color: alertPane.isError ? s.inkError : s.ink
                     font.pixelSize: s.px(13)
                     font.weight: Font.Medium
-                    // Mensagem longa elide: a ilha para em 460 e o texto
-                    // cabe no que sobra (margens e selo).
+                    // A long message elides: the island stops at 460 and the
+                    // text fits in what is left (margins and seal).
                     elide: Text.ElideRight
                     width: Math.min(implicitWidth, s.maxWidth - s.px(44) - sign.width - alertRow.spacing)
                 }

@@ -23,7 +23,7 @@ namespace surr {
 namespace {
 constexpr const char *kVerifiedFile = ".verificados.json";
 
-/// Roda @p fn na thread principal, se o dono ainda existir.
+/// Runs @p fn on the main thread, if the owner still exists.
 template <typename Fn>
 void onMainThread(QPointer<QObject> owner, Fn fn)
 {
@@ -54,7 +54,7 @@ struct ModelStore::Private {
     QHash<QString, State> states;
     QSet<QString> downloading;
     QStringList custom;
-    /// arquivo → "tamanho:mtime" já conferido
+    /// file → "size:mtime" already checked
     QJsonObject verified;
 
     QString verifiedPath() const { return dir + QLatin1Char('/') + QLatin1String(kVerifiedFile); }
@@ -146,8 +146,8 @@ QStringList ModelStore::customModels() const { return d->custom; }
 
 void ModelStore::refresh()
 {
-    // 0700: a pasta guarda o que o usuário escolheu baixar, e o histórico mora
-    // ao lado.
+    // 0700: the folder holds what the user chose to download, and the history
+    // lives next to it.
     QDir().mkpath(d->dir);
     QFile::setPermissions(d->dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     d->loadVerified();
@@ -209,7 +209,7 @@ void ModelStore::verifyAsync(const QString &id)
                 d->verified.insert(file, Private::stamp(QFileInfo(path)));
                 d->saveVerified();
             } else {
-                qCWarning(SURR_ENGINE) << "modelo" << id << "com SHA-256 diferente do catálogo";
+                qCWarning(SURR_ENGINE) << "model" << id << "has a SHA-256 different from the catalog";
             }
             const State next = ok ? State::Ready : State::Corrupt;
             d->states.insert(id, next);
@@ -251,12 +251,13 @@ void ModelStore::importFile(const QString &sourcePath)
         }
     }
     if (!match) {
-        // Sempre assíncrono, como o caminho de sucesso: quem chama conecta o
-        // sinal e só depois volta ao event loop (medido na sonda: emitido aqui
-        // mesmo, o aviso chegava antes de o laço existir e ela ficava presa).
+        // Always asynchronous, like the success path: the caller connects the
+        // signal and only then returns to the event loop (measured in the probe:
+        // emitted right here, the notice arrived before the loop existed and the
+        // probe got stuck).
         QPointer<QObject> owner(this);
         onMainThread(owner, [this] {
-            Q_EMIT imported(QString(), false, QStringLiteral("o tamanho não corresponde a nenhum modelo do catálogo"));
+            Q_EMIT imported(QString(), false, QStringLiteral("the size does not match any catalog model"));
         });
         return;
     }
@@ -265,7 +266,7 @@ void ModelStore::importFile(const QString &sourcePath)
     QDir().mkpath(d->dir);
     QPointer<QObject> owner(this);
     std::thread([owner, this, id, expected, file, sourcePath, target] {
-        // Soma antes de copiar: um arquivo errado nunca chega à pasta.
+        // Sum before copying: a wrong file never reaches the folder.
         const QString actual = sha256OfFile(sourcePath);
         bool ok = actual == expected;
         QString message;
@@ -275,9 +276,9 @@ void ModelStore::importFile(const QString &sourcePath)
             ok = QFile::copy(sourcePath, tmp)
                 && QFile::setPermissions(tmp, QFileDevice::ReadOwner | QFileDevice::WriteOwner)
                 && std::rename(QFile::encodeName(tmp).constData(), QFile::encodeName(target).constData()) == 0;
-            message = ok ? QStringLiteral("copiado e conferido") : QStringLiteral("falha ao copiar");
+            message = ok ? QStringLiteral("copied and checked") : QStringLiteral("copy failed");
         } else {
-            message = QStringLiteral("SHA-256 não confere com o catálogo");
+            message = QStringLiteral("SHA-256 does not match the catalog");
         }
         onMainThread(owner, [this, id, ok, message, target, file] {
             if (ok) {
@@ -311,8 +312,8 @@ void ModelStore::markVerified(const QString &id)
     if (!e || !fi.exists()) {
         return;
     }
-    // Quem chama (o downloader) acabou de conferir a soma em fluxo: não há por
-    // que reler o arquivo inteiro.
+    // The caller (the downloader) has just checked the sum while streaming:
+    // there is no reason to reread the whole file.
     d->loadVerified();
     d->verified.insert(e->file, Private::stamp(fi));
     d->saveVerified();

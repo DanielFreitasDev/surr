@@ -4,14 +4,14 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Cartão: a superfície onde moram as linhas de um grupo, no degrau "card" da
- * escala de elevação (Brand.elevations): borda de 1 px, sombra de contato no
- * próprio cartão e a ambiente por baixo (ShadowLayer). No escuro a sombra
- * quase não se vê, então quem separa o cartão do fundo é o degrau de cor, a
- * borda e o fio de luz no topo (Sheen).
+ * Card: the surface where the rows of a group live, at the "card" step of the
+ * elevation scale (Brand.elevations): 1 px border, contact shadow on the card
+ * itself and the ambient one underneath (ShadowLayer). In dark the shadow is
+ * barely visible, so what separates the card from the background is the color
+ * step, the border and the line of light on top (Sheen).
  *
- * A sombra (ShadowedRectangle) é desenhada fora do item e ignora o recorte da
- * área rolável — por isso a página continua com `layer.enabled`
+ * The shadow (ShadowedRectangle) is drawn outside the item and ignores the
+ * scrollable area's clipping — that is why the page keeps `layer.enabled`
  * (gotcha-formcard-pinta-fora-do-recorte.md).
  */
 Kirigami.ShadowedRectangle {

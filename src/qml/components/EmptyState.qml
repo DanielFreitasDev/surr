@@ -5,8 +5,8 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Estado vazio ou de erro de uma lista: o ícone num quadrado com o gradiente
- * da página e um brilho atrás, o título e uma frase dizendo o que fazer.
+ * Empty or error state of a list: the icon in a square with the page's
+ * gradient and a glow behind, the title and a sentence saying what to do.
  */
 ColumnLayout {
     id: empty

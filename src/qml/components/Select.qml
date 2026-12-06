@@ -6,13 +6,13 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Lista de escolha (combo). A roda do mouse não troca o valor
- * (`wheelEnabled` fica no padrão falso do template): ela rola a página, que é
- * o que se quer ao passar por cima de um combo rolando um formulário — o
- * NoWheelComboBox antigo engolia a roda, e a página parava de rolar.
+ * Choice list (combo). The mouse wheel does not change the value
+ * (`wheelEnabled` stays at the template's default of false): it scrolls the
+ * page, which is what you want when passing over a combo while scrolling a
+ * form — the old NoWheelComboBox swallowed the wheel, and the page stopped scrolling.
  *
- * A lista abre logo abaixo, num cartão flutuante com sombra, com o item atual
- * marcado. Aceita `editable` (nome de modelo digitado).
+ * The list opens right below, in a floating card with a shadow, with the
+ * current item marked. Accepts `editable` (a typed model name).
  */
 T.ComboBox {
     id: control
@@ -90,8 +90,8 @@ T.ComboBox {
         }
     }
 
-    // Editável: o campo de verdade. Não editável: o rótulo abaixo, que
-    // abrevia com "…" em vez de cortar o texto no meio.
+    // Editable: the real field. Not editable: the label below, which
+    // abbreviates with "…" instead of cutting the text in the middle.
     contentItem: T.TextField {
         visible: control.editable
         padding: 0
@@ -166,7 +166,7 @@ T.ComboBox {
     popup: T.Popup {
         y: control.height + Kirigami.Units.smallSpacing
         width: control.width
-        // Teto fixo (cabe na janela mínima de 760×520); o resto rola.
+        // Fixed ceiling (fits in the 760×520 minimum window); the rest scrolls.
         height: Math.min(implicitHeight, Kirigami.Units.gridUnit * 18)
         implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
         topMargin: Kirigami.Units.largeSpacing
@@ -194,8 +194,8 @@ T.ComboBox {
             }
         }
 
-        // Degrau "floating" da escala de elevação (como o aviso e a barra de
-        // ações): contato aqui, ambiente por baixo, fio de luz no escuro.
+        // "floating" step of the elevation scale (like the notice and the
+        // action bar): contact here, ambient underneath, thin line of light in dark.
         background: Kirigami.ShadowedRectangle {
             id: popupSurface
             radius: Brand.radiusControl + 2

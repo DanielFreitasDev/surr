@@ -13,23 +13,25 @@ class QNetworkAccessManager;
 namespace surr {
 
 /**
- * Transcrição por um provedor da nuvem do catálogo (`TranscriptionProfiles`).
+ * Transcription through a cloud provider from the catalog (`TranscriptionProfiles`).
  *
- * Uma classe atende todos: o perfil diz o dialeto, o endereço, onde vai a
- * chave e o nome de cada campo. Regras que valem para todos:
+ * One class serves them all: the profile says the dialect, the address, where
+ * the key goes and the name of each field. Rules that hold for every provider:
  *
- *  - **A chave só viaja cifrada.** Com chave, `http://` só para o próprio
- *    computador (a regra do `LlmClient`). Redirecionamento só na mesma origem,
- *    para o cabeçalho da chave não seguir para outro host.
- *  - **O arquivo vai por último** no formulário: a xAI exige, os outros não se
- *    importam.
- *  - **Nada do ditado vai para o log**, nem a chave: só tamanhos e tempos.
- *  - **O próprio computador vai sem proxy:** o proxy da aplicação não alcança
- *    o loopback.
+ *  - **The key only travels encrypted.** With a key, `http://` is allowed only
+ *    for the local computer (the `LlmClient` rule). Redirects only within the
+ *    same origin, so the key header does not follow to another host.
+ *  - **The file goes last** in the form: xAI requires it, the others do not
+ *    care.
+ *  - **Nothing from the dictation goes to the log**, nor the key: only sizes
+ *    and times.
+ *  - **The local computer goes without a proxy:** the application proxy does
+ *    not reach loopback.
  *
- * Uma transcrição por vez, como manda o `ITranscriptionProvider`. Reconfigurar
- * (perfil, chave, modelo) vale para o próximo pedido, nunca para o que está em
- * andamento: o daemon reconfigura o mesmo objeto a cada recarga.
+ * One transcription at a time, as `ITranscriptionProvider` requires.
+ * Reconfiguring (profile, key, model) applies to the next request, never to
+ * the one in progress: the daemon reconfigures the same object on every
+ * reload.
  */
 class CloudProvider : public ITranscriptionProvider
 {
@@ -43,23 +45,23 @@ public:
 
     void setApiKey(const QString &key);
     bool hasApiKey() const;
-    /// Endereço digitado pelo usuário, nos personalizados. Aceita o que se
-    /// digita: sem esquema, com ou sem `/v1`, com barra sobrando.
+    /// Address typed by the user, for custom providers. Accepts whatever gets
+    /// typed: no scheme, with or without `/v1`, with a trailing slash.
     void setBaseUrl(const QString &baseUrl);
     QString baseUrl() const;
-    /// Troca o endereço completo do pedido (testes).
+    /// Overrides the full request address (tests).
     void setEndpoint(const QUrl &url);
     QUrl endpoint() const;
-    /// Modelo escolhido; vazio = o padrão do perfil.
+    /// Chosen model; empty = the profile default.
     void setModel(const QString &model);
     QString model() const;
     /**
-     * O Vocabulário. @p text vai inteiro onde o provedor espera texto (`prompt`,
-     * `hotwords`); @p terms, um a um, onde espera lista (`keyterm`,
-     * `keywords[]`, `context_bias`…).
+     * The Vocabulary. @p text goes whole where the provider expects text
+     * (`prompt`, `hotwords`); @p terms, one by one, where it expects a list
+     * (`keyterm`, `keywords[]`, `context_bias`...).
      */
     void setVocabulary(const QString &text, const QStringList &terms);
-    /// Tempo máximo total da requisição. Padrão 90 s.
+    /// Maximum total request time. Default 90 s.
     void setTimeoutMs(int ms);
 
     QString id() const override;
@@ -70,29 +72,29 @@ public:
     void transcribe(const QString &wavPath, const Options &options) override;
     void cancel() override;
 
-    /// O que falta para transcrever, numa frase para a tela; vazio se nada.
+    /// What is missing to transcribe, as a sentence for the screen; empty if nothing.
     QString configurationProblem() const;
 
     static QString normalizeBaseUrl(const QString &input);
-    /// A chave pode ir para @p url? Por https sempre; por http, só para o
-    /// próprio computador.
+    /// May the key go to @p url? Always over https; over http, only to the
+    /// local computer.
     static bool keyMayTravel(const QUrl &url);
-    /// O endereço do pedido de @p profile com o endereço digitado @p baseUrl.
+    /// The request address of @p profile with the typed address @p baseUrl.
     static QUrl endpointFor(const TranscriptionProfile &profile, const QString &baseUrl);
-    /// O endereço da lista de modelos; inválido se o provedor não lista.
+    /// The model list address; invalid if the provider has no list.
     static QUrl modelsUrl(const TranscriptionProfile &profile, const QString &baseUrl);
     /**
-     * Lista os modelos de transcrição do provedor, filtrados pelo perfil e em
-     * ordem. @p done é chamado uma vez só: com a lista, ou com o erro em
-     * frase curta.
+     * Lists the provider's transcription models, filtered by the profile and
+     * sorted. @p done is called exactly once: with the list, or with the error
+     * as a short phrase.
      */
     static void listModels(const TranscriptionProfile &profile, const QString &baseUrl, const QString &apiKey,
                            QNetworkAccessManager *nam, QObject *context,
                            std::function<void(const QStringList &, const QString &)> done);
-    /// Os termos como o provedor aceita: sem quebra de linha nem os
-    /// caracteres que OpenAI e ElevenLabs recusam, dentro do tamanho e da
-    /// quantidade, sem repetição. Termo grande demais fica de fora em vez de
-    /// cortado: pela metade, ele ensinaria a grafia errada.
+    /// The terms as the provider accepts them: no line breaks or the
+    /// characters that OpenAI and ElevenLabs refuse, within the size and count
+    /// limits, without repeats. A term that is too long is left out instead of
+    /// cut: cut in half, it would teach the wrong spelling.
     static QStringList sanitizeTerms(const QStringList &terms, int max, int maxChars = 0, int maxWords = 0);
 
 private:

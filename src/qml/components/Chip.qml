@@ -5,9 +5,9 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Selo pequeno de estado ("Baixado", "recomendado", "falhou"): pílula tingida
- * no tom, com ponto ou ícone opcional. O texto sempre diz o estado — a cor
- * reforça, nunca é a única pista (WCAG 1.4.1).
+ * Small status badge ("Downloaded", "recommended", "failed"): a pill tinted
+ * in the tone, with an optional dot or icon. The text always states the
+ * status — color reinforces, it is never the only cue (WCAG 1.4.1).
  */
 Rectangle {
     id: chip
@@ -55,7 +55,7 @@ Rectangle {
             color: Brand.tone(chip.tone, chip.dark)
             font.pointSize: Kirigami.Theme.smallFont.pointSize
             font.bold: true
-            // "Baixando 42%", "60%": o número muda sem o texto dançar.
+            // "Downloading 42%", "60%": the number changes without the text jiggling.
             font.features: Brand.tabular
             textFormat: Text.PlainText
         }

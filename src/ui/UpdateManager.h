@@ -13,18 +13,19 @@ class Settings;
 class TrayIcon;
 
 /**
- * A atualização do lado do daemon (0.9): descobre se este surr veio do .deb,
- * verifica a cada hora (`UpdatePolicy`), avisa no máximo duas vezes por dia a
- * mesma versão e, quando a pessoa pede, baixa a versão nova e a da volta
- * (`UpdateDownloader`) e passa a vez ao supervisor (`surr --update-apply`).
+ * The update, daemon side (0.9): finds out whether this surr came from the
+ * .deb, checks every hour (`UpdatePolicy`), notifies the same version at most
+ * twice a day and, when the user asks, downloads the new version and the one
+ * to roll back to (`UpdateDownloader`) and hands over to the supervisor
+ * (`surr --update-apply`).
  *
- * O supervisor nasce do binário que está no disco agora, o desta versão: ele
- * conduz a troca e a volta mesmo que a versão nova não suba. Daqui em diante
- * este daemon só sai, quando o supervisor pedir (`quitForUpdate`) e o ditado
- * em curso terminar.
+ * The supervisor is born from the binary that is on disk right now, this
+ * version's: it drives the swap and the rollback even if the new version does
+ * not come up. From here on this daemon only exits, when the supervisor asks
+ * (`quitForUpdate`) and the dictation in progress finishes.
  *
- * Os estados (`idle`, `checking`, `up-to-date`, `available`, `preparing`,
- * `installing`, `failed`) são texto estável: cruzam o D-Bus até a janela.
+ * The states (`idle`, `checking`, `up-to-date`, `available`, `preparing`,
+ * `installing`, `failed`) are stable text: they cross D-Bus to the window.
  */
 class UpdateManager : public QObject
 {
@@ -33,36 +34,38 @@ public:
     UpdateManager(Settings *settings, TrayIcon *tray, QNetworkAccessManager *nam, QObject *parent = nullptr);
     ~UpdateManager() override;
 
-    /// Descobre como o surr foi instalado e agenda a primeira verificação.
+    /// Finds out how surr was installed and schedules the first check.
     void start();
-    /// `Updates/checkAutomatically`, relido a cada gravação das Configurações.
-    /// Desligado: nenhuma conexão, nenhum aviso, nenhum item na bandeja.
+    /// `Updates/checkAutomatically`, re-read on every save of the Settings.
+    /// Off: no connection, no notice, no item in the tray.
     void setAutomatic(bool enabled);
-    /// "Procurar agora": vale mesmo com a verificação automática desligada.
+    /// "Check now": works even with the automatic check turned off.
     void checkNow();
     void install();
     void skip();
     void openNotes();
-    /// O estado em JSON estável, para o D-Bus.
+    /// The state as stable JSON, for D-Bus.
     QString statusJson() const;
-    /// Para os testes: as releases vêm de @p source, o surr instalado é o
-    /// pacote @p package e o supervisor é o programa @p supervisor, sem a
-    /// descoberta (o binário do teste nunca é o do pacote) e sem nada
-    /// agendado nem avisado: o teste conduz.
+    /// For the tests: the releases come from @p source, the installed surr is
+    /// the package @p package and the supervisor is the program
+    /// @p supervisor, without the discovery (the test binary is never the
+    /// package's) and with nothing scheduled or notified: the test drives.
     void startForTest(const UpdateSource &source, const QString &package, const QString &supervisor);
 
-    /// A marca que o supervisor grava antes de instalar e apaga no fim
-    /// (`~/.local/share/surr/atualizacao-pendente.json`): versões, a cópia do
-    /// histórico e o PID dele. Sobra se a atualização parou no meio.
+    /// The marker the supervisor writes before installing and deletes at the
+    /// end (`~/.local/share/surr/atualizacao-pendente.json`): versions, the
+    /// history copy and its PID. It is left behind if the update stopped
+    /// halfway.
     static QString pendingMarkerPath();
-    /// A pasta dos downloads da atualização (`~/.cache/surr/atualizacao`).
+    /// The folder of the update downloads (`~/.cache/surr/atualizacao`).
     static QString cacheRoot();
-    /// Devolve o histórico à cópia em @p snapshotDir (o banco, o WAL e o SHM).
+    /// Puts the history back to the copy in @p snapshotDir (the database, the WAL and the SHM).
     static bool restoreHistorySnapshot(const QString &snapshotDir);
-    /// Na partida do daemon, antes de abrir o histórico: resolve a marca de uma
-    /// atualização que parou no meio (o boot desfez, ou o supervisor morreu).
-    /// Devolve o aviso para a pessoa, ou vazio. Com o supervisor vivo (o daemon
-    /// novo subindo no meio da troca), não mexe em nada.
+    /// At daemon startup, before opening the history: resolves the marker of
+    /// an update that stopped halfway (the boot undid it, or the supervisor
+    /// died). Returns the notice for the user, or empty. With the supervisor
+    /// alive (the new daemon coming up in the middle of the swap), it touches
+    /// nothing.
     static QString resolvePendingUpdate();
 
 Q_SIGNALS:

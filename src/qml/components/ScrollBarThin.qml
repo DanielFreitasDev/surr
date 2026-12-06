@@ -4,8 +4,8 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Barra de rolagem fina, que só aparece enquanto se rola ou com o mouse por
- * perto, e engorda sob o cursor para ficar fácil de agarrar.
+ * Thin scroll bar, which only appears while scrolling or with the mouse
+ * nearby, and gets fatter under the cursor to be easy to grab.
  */
 T.ScrollBar {
     id: control

@@ -5,31 +5,33 @@ import "Styles.js" as Styles
 import "CapsuleTokens.js" as Tokens
 
 /*
- * Vidro claro: pílula branca e fosca, feita para papéis de parede claros.
- * Corpo branco translúcido com gradiente vertical (o alto pega mais luz),
- * filete interno branco que desenha a espessura do vidro, contorno opaco
- * finíssimo e sombra grande, suave e de alfa baixo — o jeito dos painéis
- * claros do macOS e do Windows 11, sem o desfoque (que a cápsula não tem).
+ * Light glass: a frosted white pill, made for light wallpapers. A translucent
+ * white body with a vertical gradient (the top catches more light), a white
+ * inner hairline that draws the thickness of the glass, a very thin opaque
+ * outline and a large, soft, low-alpha shadow: the way of the light panels of
+ * macOS and Windows 11, without the blur (which the capsule does not have).
  *
- * À esquerda, um selo conta o estado: ponto com halo gravando, arco girando
- * preparando, três pontos que quicam trabalhando, visto, "!" e "i" em selos
- * de cor suave no fim. No meio, barras em cápsula num gradiente da cor
- * escolhida até um tom mais claro; à direita, o tempo em algarismos
- * tabulares.
+ * On the left, a badge tells the state: a dot with a halo while recording, a
+ * spinning arc while preparing, three bouncing dots while working, and at the
+ * end a check mark, "!" and "i" in soft-colored badges. In the middle, capsule
+ * bars in a gradient from the chosen color to a lighter tone; on the right,
+ * the time in tabular digits.
  *
- * Clara: o vidro branco de sempre (é o tema dele). Escura: "vidro fumê", a
- * releitura do mesmo material numa luz baixa: vidro escuro translúcido (93 %,
- * o corpo segura o contraste em qualquer papel de parede), o mesmo fosco, a
- * mesma linha de luz no topo e o mesmo filete da espessura, agora em branco
- * baixo, e tinta clara. Não é o claro invertido: a luz continua vindo de
- * cima, e o que era sombra grande vira contato curto (no escuro a sombra
- * quase some; quem separa é o filete).
+ * Light: the usual white glass (it is its theme). Dark: "smoked glass", a
+ * rereading of the same material in low light: translucent dark glass (93 %,
+ * the body holds the contrast on any wallpaper), the same frosting, the same
+ * highlight line on top and the same thickness hairline, now in low white, and
+ * light ink. It is not the light theme inverted: the light still comes from
+ * above, and what was a large shadow becomes a short contact shadow (in the
+ * dark theme the shadow nearly disappears; what separates it is the hairline).
  *
- * Grade de pixels: toda medida passa por px(); as barras ao vivo têm altura
- * contínua (seguem a voz a cada quadro) e, paradas, ficam na grade.
+ * Pixel grid: every measurement goes through px(); the live bars have a
+ * continuous height (they follow the voice on every frame) and, when still,
+ * sit on the grid.
  *
- * Tudo é forma, gradiente de Shapes ou o ShadowedRectangle: aparece igual no
- * renderizador por software, sem MultiEffect, e o texto nunca vai a textura.
+ * Everything is a shape, a Shapes gradient or the ShadowedRectangle: it looks
+ * the same on the software renderer, with no MultiEffect, and the text never
+ * goes to a texture.
  */
 CapsuleStyle {
     id: s
@@ -37,53 +39,55 @@ CapsuleStyle {
     designWidth: 330
     designHeight: 60
 
-    // ---- Paleta -----------------------------------------------------------
-    /// O vidro. Claro: 91 % de branco (era 87 %; sobre papel de parede escuro
-    /// #0f1d33 o texto de erro caía a 4,2:1, e a 91 % fica em 4,6:1; mais
-    /// que isso some o ar de vidro). Escuro: fumê a 93 %, que sobre papel
-    /// branco ainda deixa o corpo em #282730 (texto 13:1).
+    // ---- Palette ----------------------------------------------------------
+    /// The glass. Light: 91 % white (it was 87 %; over a dark wallpaper
+    /// #0f1d33 the error text fell to 4.2:1, and at 91 % it is 4.6:1; more
+    /// than that and the glassy look is lost). Dark: smoked at 93 %, which over
+    /// a white wallpaper still leaves the body at #282730 (text 13:1).
     readonly property color glassColor: s.dark ? Qt.rgba(0.094, 0.090, 0.129, 0.93)
                                                : Qt.rgba(0.972, 0.970, 0.988, 0.91)
-    /// O corpo no pior papel de parede (medido: o vidro composto sobre
-    /// #0f1d33 no claro e sobre #ffffff no escuro). Contra ele se garante o
-    /// contraste do que o estilo deriva da cor escolhida.
+    /// The body on the worst wallpaper (measured: the glass composited over
+    /// #0f1d33 in the light theme and over #ffffff in the dark one). Against it
+    /// the contrast of whatever the style derives from the chosen color is guaranteed.
     readonly property color worstBody: s.dark ? "#282730" : "#e3e4ea"
-    /// Contorno opaco, já misturado (o ShadowedRectangle o pinta sobre a
-    /// sombra, e translúcido deixaria o papel de parede vazar num anel).
+    /// Opaque outline, already mixed (the ShadowedRectangle paints it over the
+    /// shadow, and a translucent one would let the wallpaper leak into a ring).
     readonly property color rimEdge: s.dark ? "#3b3946" : "#d6d3e4"
-    /// A cor escolhida como forma (ponto, arco, barras): a 3:1 sobre o pior
-    /// corpo. O acento do tema é medido contra o corpo sólido (#212126); o
-    /// fumê sobre papel branco é um pouco mais claro, e o violeta do estilo
-    /// cairia a 2,99:1 (sai #6f57fc, 3,1:1). No claro sai igual.
+    /// The chosen color as a shape (dot, arc, bars): at 3:1 over the worst
+    /// body. The theme's accent is measured against the solid body (#212126);
+    /// the smoked glass over a white wallpaper is a bit lighter, and the style's
+    /// violet would fall to 2.99:1 (it comes out #6f57fc, 3.1:1). In the light
+    /// theme it is unchanged.
     readonly property color mark: s.atLeast(s.accent, s.worstBody, 3.0)
-    /// A ponta clara do gradiente das barras: a cor escolhida, mais clara e
-    /// menos saturada (para não virar néon), mas ainda a 3:1 sobre o pior
-    /// corpo. A mistura de antes (48 % de branco) dava 2,2:1 no claro.
+    /// The light end of the bars' gradient: the chosen color, lighter and
+    /// less saturated (so it does not turn neon), but still at 3:1 over the
+    /// worst body. The earlier mix (48 % white) gave 2.2:1 in the light theme.
     readonly property color accentLight: s.atLeast(Styles.mix(s.mark, "#ffffff", 0.48), s.worstBody, 3.0)
-    /// O tom do estado como forma sobre o corpo (os pontos de trabalhando):
-    /// a 3:1 sobre o pior corpo, como a cor escolhida.
+    /// The state tone as a shape over the body (the "working" dots): at
+    /// 3:1 over the worst body, like the chosen color.
     readonly property color toneMark: s.atLeast(s.tone, s.worstBody, 3.0)
-    /// O fundo do selo (o vidro com o tom por cima, 14 % no claro e 16 % no
-    /// escuro) no pior papel, e o tom a 3:1 sobre ele: o visto e o sinal do
-    /// erro e do aviso. O âmbar do aviso no claro (3,2:1 sobre o corpo
-    /// sólido) caía a 2,69:1 sobre o selo no papel preto, na GPU
-    /// (tst_contraste.qml); os outros tons já passam e saem iguais.
+    /// The badge background (the glass with the tone on top, 14 % in the light
+    /// theme and 16 % in the dark one) on the worst wallpaper, and the tone at
+    /// 3:1 over it: the check mark and the error and notice signs. The notice
+    /// amber in the light theme (3.2:1 over the solid body) fell to 2.69:1 over
+    /// the badge on the black wallpaper, on the GPU (tst_contraste.qml); the
+    /// other tones already pass and come out unchanged.
     readonly property color sealWorst: Styles.mix(s.worstBody, s.tone, s.dark ? 0.16 : 0.14)
     readonly property color toneOnSeal: s.atLeast(s.tone, s.sealWorst, 3.0)
-    /// Legenda por fase: erro e aviso nos tons de texto da janela.
+    /// Caption per phase: error and notice in the window's text tones.
     readonly property color captionColor: s.error ? Tokens.inkError(s.dark)
                                                   : (s.notice ? Tokens.inkNotice(s.dark) : Tokens.ink(s.dark))
 
-    /// A cor `c` com contraste `target` sobre `bg`: o mesmo matiz, a
-    /// luminosidade movida só o necessário, para cima no escuro e para baixo
-    /// no claro (Tokens.legibleOn).
+    /// The color `c` with contrast `target` over `bg`: the same hue, the
+    /// lightness moved only as much as needed, upward in the dark theme and
+    /// downward in the light one (Tokens.legibleOn).
     function atLeast(c, bg, target) {
         return Tokens.legibleOn(c, bg, target, s.dark)
     }
 
-    // ---- Tempo e nível suavizado ------------------------------------------
+    // ---- Time and smoothed level -------------------------------------------
     property real t: 0
-    /// O nível sobe rápido e desce devagar: as barras não piscam entre sílabas.
+    /// The level rises fast and falls slowly: the bars do not flicker between syllables.
     property real lv: 0
     FrameAnimation {
         running: s.animating && (s.listening || s.working)
@@ -94,11 +98,11 @@ CapsuleStyle {
             s.lv += (target - s.lv) * k
         }
     }
-    // Parada (miniatura): um instante fixo e bonito da gravação.
+    // Still (thumbnail): a fixed, pretty instant of the recording.
     readonly property real shownLevel: s.live ? lv : (s.recording ? s.level : 0)
     readonly property real shownTime: s.live ? t : 1.15
 
-    // ---- Corpo --------------------------------------------------------------
+    // ---- Body ---------------------------------------------------------------
     Item {
         id: body
         anchors.fill: parent
@@ -115,7 +119,7 @@ CapsuleStyle {
             NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
         }
 
-        // Erro: um "não" curtinho, de lado.
+        // Error: a quick "no" shake, side to side.
         SequentialAnimation {
             id: nope
             NumberAnimation { target: nudge; property: "x"; to: -4 * s.unit; duration: 55 }
@@ -132,11 +136,11 @@ CapsuleStyle {
             }
         }
 
-        // Sombra ambiente, em camada própria por baixo. Corpo transparente:
-        // o vidro é translúcido, e um segundo corpo por baixo o deixaria
-        // quase opaco. Claro: a sombra grande do vidro (18 + 4 = 22 px, dentro
-        // da folga de 24 px), na tinta violeta da janela. Escuro: a ambiente
-        // dos tokens, que quase some.
+        // Ambient shadow, in its own layer underneath. Transparent body:
+        // the glass is translucent, and a second body underneath would make it
+        // nearly opaque. Light: the glass's large shadow (18 + 4 = 22 px, within
+        // the 24 px margin), in the window's violet ink. Dark: the tokens'
+        // ambient shadow, which nearly disappears.
         Kirigami.ShadowedRectangle {
             anchors.fill: parent
             radius: height / 2
@@ -146,8 +150,8 @@ CapsuleStyle {
             shadow.color: s.dark ? Tokens.shadowColor(true, "ambient") : Qt.rgba(0.165, 0.125, 0.376, 0.16)
         }
 
-        // Vidro, contorno e a sombra de contato (curta, um pouco mais densa:
-        // assenta a pílula).
+        // Glass, outline and the contact shadow (short, a little denser:
+        // it settles the pill).
         Kirigami.ShadowedRectangle {
             id: glass
             anchors.fill: parent
@@ -160,8 +164,9 @@ CapsuleStyle {
             shadow.color: s.dark ? Tokens.shadowColor(true, "contact") : Qt.rgba(0.165, 0.125, 0.376, 0.10)
         }
 
-        // Luz de cima: o alto do vidro mais claro, sumindo até o meio. No
-        // fumê a mesma luz, baixa: branco forte acenderia o vidro escuro.
+        // Light from above: the top of the glass lighter, fading out by the
+        // middle. In the smoked glass the same light, low: strong white would
+        // light up the dark glass.
         Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
@@ -180,9 +185,9 @@ CapsuleStyle {
             }
         }
 
-        // Filete interno: a espessura do vidro. Anel de 1 px (par-ímpar),
-        // forte em cima e quase sumido embaixo, logo dentro do contorno. No
-        // fumê é a linha de luz do topo que diz "isto flutua".
+        // Inner hairline: the thickness of the glass. A 1 px ring (odd-even),
+        // strong on top and nearly gone at the bottom, just inside the outline.
+        // In the smoked glass it is the highlight line on top that says "this floats".
         Shape {
             id: rim
             anchors.fill: parent
@@ -204,7 +209,7 @@ CapsuleStyle {
             }
         }
 
-        // ---- Selo de estado ------------------------------------------------
+        // ---- State badge ---------------------------------------------------
         Item {
             id: badge
             x: s.px(16)
@@ -212,8 +217,8 @@ CapsuleStyle {
             width: s.px(28)
             height: width
 
-            // Halo do ponto de gravação: respira com a voz. Gradiente num
-            // círculo que zera exatamente na borda dele (sem aresta).
+            // Halo of the recording dot: breathes with the voice. A gradient on a
+            // circle that reaches zero exactly at its edge (no hard edge).
             Shape {
                 id: halo
                 readonly property real d: s.px(40)
@@ -240,8 +245,8 @@ CapsuleStyle {
                 }
             }
 
-            // Ponto: forma com gradiente (o Rectangle com gradiente sai
-            // octogonal nesse tamanho no renderizador por software).
+            // Dot: a shape with a gradient (a Rectangle with a gradient comes out
+            // octagonal at this size on the software renderer).
             Shape {
                 id: dot
                 readonly property real d: s.px(11)
@@ -269,7 +274,7 @@ CapsuleStyle {
                 }
             }
 
-            // Preparando: um arco fino gira em volta do ponto.
+            // Preparing: a thin arc spins around the dot.
             Shape {
                 id: arc
                 readonly property real d: s.px(24)
@@ -301,7 +306,7 @@ CapsuleStyle {
                 }
             }
 
-            // Trabalhando: três pontos que quicam, um atrás do outro.
+            // Working: three bouncing dots, one after the other.
             Row {
                 anchors.centerIn: parent
                 spacing: s.px(3.5)
@@ -315,7 +320,7 @@ CapsuleStyle {
                         height: width
                         radius: width / 2
                         color: s.toneMark
-                        // Cada ponto quica meio-seno, defasado do vizinho.
+                        // Each dot bounces half a sine, out of phase with its neighbor.
                         readonly property real phaseT: s.shownTime * 5.2 - index * 0.9
                         readonly property real lift: Math.max(0, Math.sin(phaseT))
                         y: -lift * 5 * s.unit
@@ -324,11 +329,11 @@ CapsuleStyle {
                 }
             }
 
-            // Selo do fim: disco de cor suave, com o sinal na cor forte.
+            // End badge: a soft-colored disc, with the sign in the strong color.
             Shape {
                 id: seal
                 readonly property real d: s.px(26)
-                /// O desenho do visto foi feito num selo de 26 px.
+                /// The check mark was drawn on a 26 px badge.
                 readonly property real k: d / 26
                 anchors.centerIn: parent
                 width: d
@@ -339,14 +344,14 @@ CapsuleStyle {
                 Behavior on scale {
                     NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
                 }
-                // Fio de 1 px físico, no meio do pixel.
+                // A 1 physical px hairline, in the middle of the pixel.
                 ShapePath {
                     strokeColor: Qt.alpha(s.tone, s.dark ? 0.36 : 0.28)
                     strokeWidth: 1
                     fillColor: Qt.alpha(s.tone, s.dark ? 0.16 : 0.14)
                     PathRectangle { x: 0.5; y: 0.5; width: seal.d - 1; height: seal.d - 1; radius: (seal.d - 1) / 2 }
                 }
-                // Visto desenhado (o glifo ✓ muda de fonte para fonte).
+                // Drawn check mark (the ✓ glyph changes from font to font).
                 ShapePath {
                     strokeColor: s.success ? s.toneOnSeal : "transparent"
                     strokeWidth: 2.2 * s.unit
@@ -369,12 +374,12 @@ CapsuleStyle {
             }
         }
 
-        // ---- Barras -----------------------------------------------------------
-        // 26 barras em cápsula, do tom da cor escolhida (esquerda) até o mais
-        // claro (direita), espelhadas na linha do meio. Cor chapada por barra:
-        // o Rectangle com gradiente sairia octogonal no software. 3 px de
-        // largura e 3 de vão, como a Clássica e a Aurora (eram 3,5 px, que
-        // por software caíam em 3 e 4 alternados).
+        // ---- Bars ------------------------------------------------------------
+        // 26 capsule bars, from the tone of the chosen color (left) to the
+        // lightest (right), mirrored on the middle line. A flat color per bar:
+        // a Rectangle with a gradient would come out octagonal in software. 3 px
+        // wide with a 3 px gap, like the Classic and the Aurora (they were 3.5 px,
+        // which in software fell on 3 and 4 alternately).
         Row {
             id: bars
             x: s.px(56)
@@ -382,8 +387,8 @@ CapsuleStyle {
             height: s.even(34)
             spacing: s.px(3)
             readonly property int count: 26
-            // Só gravando: preparando, o texto ocupa o lugar (as barras
-            // apagadas e o "Preparando…" disputavam a mesma faixa).
+            // Recording only: while preparing, the text takes the place (the
+            // dimmed bars and the "Preparing…" competed for the same strip).
             opacity: s.recording ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
@@ -393,7 +398,7 @@ CapsuleStyle {
                 Rectangle {
                     required property int index
                     readonly property real u: index / (bars.count - 1)
-                    /// Mais alta no meio, como uma voz.
+                    /// Taller in the middle, like a voice.
                     readonly property real envelope: Math.pow(Math.sin(Math.PI * (0.1 + 0.8 * u)), 1.2)
                     readonly property real speech: {
                         const tt = s.shownTime
@@ -405,8 +410,8 @@ CapsuleStyle {
                     width: s.px(3)
                     radius: width / 2
                     anchors.verticalCenter: parent.verticalCenter
-                    // Ao vivo, contínua (degraus de pixel fariam a onda
-                    // tremer); parada, na grade.
+                    // Live, continuous (pixel steps would make the wave
+                    // tremble); still, on the grid.
                     height: s.live && s.recording ? exact * s.unit : s.even(exact)
                     color: Styles.mix(s.mark, s.accentLight, u)
                     Behavior on height {
@@ -417,20 +422,20 @@ CapsuleStyle {
             }
         }
 
-        // ---- Texto --------------------------------------------------------------
-        // Gravando, o tempo fica à direita, em algarismos de largura igual
-        // (não treme a cada décimo); nas outras fases o texto vem para perto
-        // do selo e ocupa o resto da pílula, com elide.
+        // ---- Text ----------------------------------------------------------------
+        // While recording, the time stays on the right, in digits of equal width
+        // (it does not jitter every tenth); in the other phases the text comes
+        // close to the badge and takes the rest of the pill, with elide.
         Text {
             id: caption
-            // Meio pixel abaixo do centro (o alinhamento óptico de antes),
-            // arredondado: texto em y fracionário sai borrado.
+            // Half a pixel below center (the optical alignment from before),
+            // rounded: text at a fractional y comes out blurry.
             y: Math.round((body.height - height) / 2 + 0.5 * s.unit)
             readonly property real leftX: s.px(54)
             readonly property real rightMargin: s.px(24)
             x: s.recording ? parent.width - rightMargin - width : leftX
-            // Largura fixa no tempo (alinhado à direita): depender do implicitWidth
-            // dava laço de ligação na troca de fonte entre as fases.
+            // Fixed width for the time (right-aligned): depending on the implicitWidth
+            // caused a binding loop when the font changed between phases.
             width: s.recording ? s.px(100) : parent.width - leftX - rightMargin
             horizontalAlignment: s.recording ? Text.AlignRight : Text.AlignLeft
             text: s.label

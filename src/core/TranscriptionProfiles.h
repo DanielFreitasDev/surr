@@ -8,42 +8,42 @@
 namespace surr {
 
 /**
- * Um provedor de transcrição da nuvem, como o catálogo o descreve.
+ * A cloud transcription provider, as the catalog describes it.
  *
- * O código conhece dois dialetos; todo o resto que muda de um provedor para
- * outro (endereço, caminho, cabeçalho da chave, nome dos campos, Vocabulário,
- * limites, modelos) é dado, em `catalog/transcription.json`. Provedor novo que
- * fala um dos dois dialetos é só uma entrada lá. Cada entrada foi conferida na
- * documentação oficial do provedor (data em `verified`, fontes no tópico
- * `reference-provedores-de-transcricao` de `docs/learning/`).
+ * The code knows two dialects; everything else that changes from one provider
+ * to another (address, path, key header, field names, Vocabulary, limits,
+ * models) is data, in `catalog/transcription.json`. A new provider that speaks
+ * one of the two dialects is just an entry there. Each entry was checked
+ * against the provider's official documentation (date in `verified`, sources
+ * in the `reference-provedores-de-transcricao` topic of `docs/learning/`).
  */
 struct TranscriptionProfile {
-    /// Como o pedido é montado.
+    /// How the request is built.
     enum class Dialect {
-        Multipart, ///< formulário com arquivo, como o `/audio/transcriptions` da OpenAI
-        Deepgram,  ///< áudio cru no corpo, parâmetros na URL (`/v1/listen`)
+        Multipart, ///< form with a file, like OpenAI's `/audio/transcriptions`
+        Deepgram,  ///< raw audio in the body, parameters in the URL (`/v1/listen`)
     };
-    /// Onde vai a chave.
+    /// Where the key goes.
     enum class Auth {
         Bearer, ///< `Authorization: Bearer <chave>`
         Token,  ///< `Authorization: Token <chave>` (Deepgram)
-        Header, ///< cabeçalho próprio, em `authHeader` (ElevenLabs: `xi-api-key`)
+        Header, ///< its own header, in `authHeader` (ElevenLabs: `xi-api-key`)
     };
-    /// Como o Vocabulário vai.
+    /// How the Vocabulary is sent.
     enum class Vocabulary {
         None,
-        Prompt,   ///< texto em `prompt`, com ponto final (medido na Groq com "GETRAN")
-        Hotwords, ///< texto em `hotwords`, sem ponto final (servidor próprio)
-        TermList, ///< um campo (ou parâmetro) por termo, em `vocabularyField`
+        Prompt,   ///< text in `prompt`, with a final period (measured on Groq with "GETRAN")
+        Hotwords, ///< text in `hotwords`, with no final period (own server)
+        TermList, ///< one field (or parameter) per term, in `vocabularyField`
     };
 
-    /// Um modelo do catálogo. O formato do pedido pode mudar por modelo: o
-    /// `gpt-transcribe` da OpenAI troca `language` por `languages[]` e recebe
-    /// termos em `keywords[]`. Sem sobreposição, vale o do provedor.
+    /// A catalog model. The request format can change per model: OpenAI's
+    /// `gpt-transcribe` swaps `language` for `languages[]` and takes terms in
+    /// `keywords[]`. Without an override, the provider's own applies.
     struct Model {
         QString id;
-        QString note;    ///< frase curta para a tela
-        QString retires; ///< data (AAAA-MM-DD) em que o fornecedor desliga o modelo
+        QString note;    ///< short sentence for the screen (display text: use displayNote())
+        QString retires; ///< date (YYYY-MM-DD) on which the vendor retires the model
         bool overridesLanguage = false;
         QString languageField;
         bool overridesVocabulary = false;
@@ -51,58 +51,68 @@ struct TranscriptionProfile {
         QString vocabularyField;
         bool overridesTemperature = false;
         bool temperature = false;
+
+        /// `note` translated into the interface language.
+        QString displayNote() const;
     };
 
     QString id;
-    QString name;
-    QString description;
-    QString privacy;        ///< aviso a mais (o OpenRouter é um intermediário)
-    QString vocabularyNote; ///< custo do Vocabulário, quando o provedor cobra por ele
+    QString name;           ///< display text: use displayName()
+    QString description;    ///< display text: use displayDescription()
+    QString privacy;        ///< extra notice (OpenRouter is an intermediary); display text
+    QString vocabularyNote; ///< cost of the Vocabulary, when the provider charges for it; display text
     Dialect dialect = Dialect::Multipart;
-    QString baseUrl;        ///< vazio nos personalizados: o usuário digita
+    QString baseUrl;        ///< empty in custom ones: the user types it
     QString path;
-    bool custom = false;    ///< endereço digitado pelo usuário
+    bool custom = false;    ///< address typed by the user
     bool needsKey = true;
     Auth auth = Auth::Bearer;
     QByteArray authHeader;
     QString keyUrl;
     QString keyHint;
-    /// Perfil do pós-processamento que usa a mesma chave (chave emprestada).
+    /// Post-processing profile that uses the same key (borrowed key).
     QString sharesKeyWith;
     QList<QPair<QByteArray, QByteArray>> headers;
     qint64 maxUploadBytes = 25LL * 1024 * 1024;
     QString modelField = QStringLiteral("model");
-    QString languageField;  ///< vazio = o idioma não vai
+    QString languageField;  ///< empty = the language is not sent
     Vocabulary vocabulary = Vocabulary::None;
     QString vocabularyField;
     int vocabularyMax = 100;
-    int termMaxChars = 0;   ///< 0 = sem limite
-    int termMaxWords = 0;   ///< 0 = sem limite (a ElevenLabs recusa termo com mais de 5 palavras)
+    int termMaxChars = 0;   ///< 0 = no limit
+    int termMaxWords = 0;   ///< 0 = no limit (ElevenLabs rejects a term with more than 5 words)
     bool temperature = false;
-    QString responseFormat; ///< vazio = o campo não vai
+    QString responseFormat; ///< empty = the field is not sent
     QList<QPair<QString, QString>> extra;
-    /// Campos que só fazem sentido com o idioma (a formatação de números da xAI).
+    /// Fields that only make sense with the language (xAI's number formatting).
     QList<QPair<QString, QString>> extraWithLanguage;
-    QString modelsPath;     ///< vazio = o provedor não lista modelos
-    QString modelsFilter;   ///< expressão regular, sem caixa; vazio = todos
+    QString modelsPath;     ///< empty = the provider does not list models
+    QString modelsFilter;   ///< case-insensitive regular expression; empty = all
     QString defaultModel;
     QList<Model> models;
 
-    /// A entrada de @p model no catálogo: pelo id exato ou por um sufixo de
-    /// versão (`gpt-transcribe-2026-11-01` casa com `gpt-transcribe`).
+    /// The catalog entry of @p model: by exact id or by a version suffix
+    /// (`gpt-transcribe-2026-11-01` matches `gpt-transcribe`).
     const Model *findModel(const QString &model) const;
-    /// O perfil com as sobreposições de @p model aplicadas.
+    /// The profile with the overrides of @p model applied.
     TranscriptionProfile forModel(const QString &model) const;
+
+    /// The catalog's display texts, translated into the interface language at
+    /// the moment they are handed to the UI (the JSON holds the English source).
+    QString displayName() const;
+    QString displayDescription() const;
+    QString displayPrivacy() const;
+    QString displayVocabularyNote() const;
 };
 
 namespace TranscriptionProfiles {
-/// O catálogo embutido no binário.
+/// The catalog embedded in the binary.
 const QList<TranscriptionProfile> &all();
 const TranscriptionProfile *find(const QString &id);
-/// O perfil de @p id, ou um vazio com esse id, que nunca fica configurado.
+/// The profile of @p id, or an empty one with that id, which is never configured.
 TranscriptionProfile get(const QString &id);
-/// Lê um catálogo. Qualquer entrada inválida invalida tudo: lista vazia e o
-/// motivo em @p error (um catálogo pela metade escolheria provedor errado).
+/// Reads a catalog. Any invalid entry invalidates everything: an empty list and
+/// the reason in @p error (a half catalog would pick the wrong provider).
 QList<TranscriptionProfile> fromJson(const QByteArray &json, QString *error = nullptr);
 } // namespace TranscriptionProfiles
 

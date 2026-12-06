@@ -8,13 +8,13 @@
 namespace surr {
 
 /**
- * Converte um arquivo de áudio ou vídeo para WAV de 16 kHz mono, gravando em
- * disco aos poucos: uma hora de áudio nunca vai inteira para a memória (F9.1).
+ * Converts an audio or video file to 16 kHz mono WAV, writing to disk bit by
+ * bit: an hour of audio never goes whole into memory (F9.1).
  *
- * Primeiro pelo `QAudioDecoder` (o backend FFmpeg do Qt lê wav, mp3, m4a, ogg,
- * opus, flac e a trilha de áudio de mp4, mkv e webm). Se ele recusar o
- * arquivo, o plano B é o `ffmpeg` em processo à parte, com lista de argumentos
- * (nunca shell) e prazo.
+ * First through `QAudioDecoder` (Qt's FFmpeg backend reads wav, mp3, m4a, ogg,
+ * opus, flac and the audio track of mp4, mkv and webm). If it refuses the
+ * file, plan B is `ffmpeg` in a separate process, with an argument list
+ * (never a shell) and a deadline.
  */
 class AudioFileDecoder : public QObject
 {
@@ -23,14 +23,14 @@ public:
     explicit AudioFileDecoder(QObject *parent = nullptr);
     ~AudioFileDecoder() override;
 
-    /// Prazo do plano B, por minuto de áudio estimado; padrão generoso.
+    /// Plan B's deadline, per estimated minute of audio; generous default.
     static constexpr int kFfmpegTimeoutMs = 30 * 60'000;
 
-    /// @p done(ok, erro técnico, duração em ms, via) — via é "qt" ou "ffmpeg".
+    /// @p done(ok, technical error, duration in ms, via): via is "qt" or "ffmpeg".
     void decode(const QString &input, const QString &wavOutput,
                 std::function<void(bool, const QString &, qint64, const QString &)> done);
     void cancel();
-    /// Só para os testes: pula o QAudioDecoder e vai direto ao plano B.
+    /// For tests only: skips QAudioDecoder and goes straight to plan B.
     void setForceFfmpeg(bool force);
 
 Q_SIGNALS:

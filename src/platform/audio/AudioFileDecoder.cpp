@@ -71,11 +71,11 @@ void AudioFileDecoder::decode(const QString &input, const QString &wavOutput,
     };
 
     if (!QFile::exists(input)) {
-        finish(false, QStringLiteral("arquivo não encontrado"), QString());
+        finish(false, QStringLiteral("file not found"), QString());
         return;
     }
     if (d->forceFfmpeg) {
-        runFfmpeg(input, wavOutput, QStringLiteral("forçado"));
+        runFfmpeg(input, wavOutput, QStringLiteral("forced"));
         return;
     }
     if (!d->writer.open(wavOutput, WavWriter::Format{})) {
@@ -85,8 +85,8 @@ void AudioFileDecoder::decode(const QString &input, const QString &wavOutput,
 
     delete d->decoder;
     d->decoder = new QAudioDecoder(this);
-    // Pede 16 kHz mono 16 bits; o backend do Qt reamostra. Se ele entregar
-    // outro formato mesmo assim, o PcmConverter do ditado converte.
+    // Asks for 16 kHz mono 16 bits; Qt's backend resamples. If it delivers
+    // another format anyway, the dictation's PcmConverter converts it.
     QAudioFormat fmt;
     fmt.setSampleRate(16000);
     fmt.setChannelCount(1);
@@ -119,10 +119,10 @@ void AudioFileDecoder::decode(const QString &input, const QString &wavOutput,
     });
     connect(d->decoder, &QAudioDecoder::finished, this, [this, finish] {
         if (d->writer.bytesWritten() == 0) {
-            // Terminou sem áudio nenhum (vídeo sem trilha, ou formato que o
-            // backend aceitou mas não decodificou): tenta o ffmpeg.
+            // Finished with no audio at all (a video with no track, or a format
+            // the backend accepted but did not decode): try ffmpeg.
             d->writer.discard();
-            runFfmpeg(d->input, d->output, QStringLiteral("o Qt não entregou áudio"));
+            runFfmpeg(d->input, d->output, QStringLiteral("Qt delivered no audio"));
             return;
         }
         finish(true, QString(), QStringLiteral("qt"));
@@ -130,7 +130,7 @@ void AudioFileDecoder::decode(const QString &input, const QString &wavOutput,
     connect(d->decoder, qOverload<QAudioDecoder::Error>(&QAudioDecoder::error), this,
             [this](QAudioDecoder::Error) {
                 const QString why = d->decoder->errorString();
-                qCInfo(SURR_AUDIO) << "QAudioDecoder recusou o arquivo (" << why << "); tentando o ffmpeg";
+                qCInfo(SURR_AUDIO) << "QAudioDecoder refused the file (" << why << "); trying ffmpeg";
                 d->decoder->stop();
                 d->writer.discard();
                 runFfmpeg(d->input, d->output, why);
@@ -140,10 +140,10 @@ void AudioFileDecoder::decode(const QString &input, const QString &wavOutput,
 
 void AudioFileDecoder::runFfmpeg(const QString &input, const QString &wavOutput, const QString &why)
 {
-    // A partir daqui quem decide é o ffmpeg: o QAudioDecoder às vezes avisa
-    // erro e depois "terminou" do mesmo arquivo, e os dois disparavam o plano
-    // B — o segundo apagava o primeiro processo ainda rodando (medido com um
-    // .mp3 que não é áudio).
+    // From here on ffmpeg decides: QAudioDecoder sometimes reports an error
+    // and then "finished" for the same file, and both triggered plan B; the
+    // second one killed the first process still running (measured with an
+    // .mp3 that is not audio).
     if (d->decoder) {
         d->decoder->disconnect(this);
         d->decoder->stop();
@@ -164,13 +164,13 @@ void AudioFileDecoder::runFfmpeg(const QString &input, const QString &wavOutput,
     };
     const QString exe = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
     if (exe.isEmpty()) {
-        fail(QStringLiteral("formato não suportado (%1) e ffmpeg ausente").arg(why));
+        fail(QStringLiteral("unsupported format (%1) and ffmpeg is missing").arg(why));
         return;
     }
     delete d->ffmpeg;
     d->ffmpeg = new QProcess(this);
     d->ffmpeg->setProgram(exe);
-    // Lista de argumentos, nunca shell: o nome do arquivo é dado, não comando.
+    // Argument list, never a shell: the file name is data, not a command.
     d->ffmpeg->setArguments({QStringLiteral("-nostdin"), QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"),
                              QStringLiteral("error"), QStringLiteral("-y"), QStringLiteral("-i"), input,
                              QStringLiteral("-vn"), QStringLiteral("-ac"), QStringLiteral("1"), QStringLiteral("-ar"),
@@ -180,11 +180,11 @@ void AudioFileDecoder::runFfmpeg(const QString &input, const QString &wavOutput,
     timer->setSingleShot(true);
     connect(timer, &QTimer::timeout, d->ffmpeg, [this, fail] {
         d->ffmpeg->kill();
-        fail(QStringLiteral("o ffmpeg passou do prazo"));
+        fail(QStringLiteral("ffmpeg exceeded the deadline"));
     });
     connect(d->ffmpeg, &QProcess::errorOccurred, this, [fail](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart) {
-            fail(QStringLiteral("o ffmpeg não pôde ser iniciado"));
+            fail(QStringLiteral("ffmpeg could not be started"));
         }
     });
     connect(d->ffmpeg, &QProcess::finished, this, [this, timer, fail, wavOutput](int code, QProcess::ExitStatus st) {
@@ -193,7 +193,7 @@ void AudioFileDecoder::runFfmpeg(const QString &input, const QString &wavOutput,
             return;
         }
         if (st != QProcess::NormalExit || code != 0) {
-            fail(QStringLiteral("o ffmpeg falhou (código %1)").arg(code));
+            fail(QStringLiteral("ffmpeg failed (code %1)").arg(code));
             return;
         }
         d->finished = true;
@@ -201,7 +201,7 @@ void AudioFileDecoder::runFfmpeg(const QString &input, const QString &wavOutput,
         const qint64 size = QFile(wavOutput).size();
         auto cb = std::move(d->done);
         if (cb) {
-            cb(size > 44, size > 44 ? QString() : QStringLiteral("sem áudio"), size > 44 ? (size - 44) / 32 : 0,
+            cb(size > 44, size > 44 ? QString() : QStringLiteral("no audio"), size > 44 ? (size - 44) / 32 : 0,
                QStringLiteral("ffmpeg"));
         }
     });
@@ -223,7 +223,7 @@ void AudioFileDecoder::cancel()
         QFile::remove(d->output);
         auto cb = std::move(d->done);
         if (cb) {
-            cb(false, QStringLiteral("cancelado"), 0, QString());
+            cb(false, QStringLiteral("canceled"), 0, QString());
         }
     }
 }

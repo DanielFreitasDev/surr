@@ -6,9 +6,9 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Número com − e +, em forma de pílula, e a unidade ao lado ("ms", "min").
- * Dá para digitar o valor. A roda do mouse não mexe (`wheelEnabled` fica no
- * padrão falso): ela rola a página.
+ * Number with − and +, pill-shaped, and the unit beside it ("ms", "min").
+ * The value can be typed. The mouse wheel does not change it (`wheelEnabled`
+ * stays at the default of false): it scrolls the page.
  */
 RowLayout {
     id: stepper
@@ -30,7 +30,7 @@ RowLayout {
 
         objectName: "spin"
         editable: true
-        // O valor muda a cada clique: algarismos de mesma largura.
+        // The value changes on every click: digits of the same width.
         font.features: Brand.tabular
         hoverEnabled: true
         onValueModified: stepper.valueModified()

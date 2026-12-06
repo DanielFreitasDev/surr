@@ -34,9 +34,9 @@ struct RemoteDesktopSession::Private {
     bool keyboard = false;
     bool clipboard = false;
     bool active = false;
-    // `active` só vira true no fim da cadeia, quando o EIS conecta; até lá um
-    // segundo open() passaria pela guarda e montaria uma sessão paralela — ver
-    // o comentário do open().
+    // `active` only becomes true at the end of the chain, when EIS connects;
+    // until then a second open() would pass the guard and set up a parallel
+    // session; see the comment in open().
     bool opening = false;
 };
 
@@ -65,13 +65,13 @@ void RemoteDesktopSession::fail(const QString &message, bool userCancelled)
 
 void RemoteDesktopSession::open(const QString &parentWindow, bool interactive)
 {
-    // Duas fontes pedem a sessão na partida: o aquecimento de quem abriu a
-    // carteira e o vigia do portal. `active` sozinho não desempata — ele só
-    // vira true depois de CreateSession → SelectDevices → RequestClipboard →
-    // Start → ConnectToEIS, que no boot de 2026-08-31 levou 6 s. Nesse
-    // intervalo os dois pedidos passaram, e o compositor recusou o EIS do
-    // segundo com "Session is already connected", derrubando a permissão que
-    // o primeiro tinha acabado de conquistar.
+    // Two sources ask for the session at startup: the warm-up by whoever
+    // opened the wallet and the portal watchdog. `active` alone does not
+    // break the tie: it only becomes true after CreateSession → SelectDevices
+    // → RequestClipboard → Start → ConnectToEIS, which took 6 s on the
+    // 2026-08-31 boot. In that interval both requests got through, and the
+    // compositor refused the second one's EIS with "Session is already
+    // connected", bringing down the permission the first had just won.
     if (d->active || d->opening) {
         return;
     }
@@ -82,9 +82,9 @@ void RemoteDesktopSession::open(const QString &parentWindow, bool interactive)
     d->clipboard = false;
 
     if (!interactive && d->restoreToken.isEmpty()) {
-        // Sem token não há como restaurar em silêncio, e abrir o diálogo
-        // sozinho na partida roubaria o foco de quem está digitando.
-        fail(QStringLiteral("Sem autorização salva para colagem automática."));
+        // Without a token there is no way to restore silently, and opening the
+        // dialog by itself at startup would steal focus from whoever is typing.
+        fail(QStringLiteral("No saved authorization for automatic pasting."));
         return;
     }
 
@@ -95,7 +95,7 @@ void RemoteDesktopSession::open(const QString &parentWindow, bool interactive)
                                     QStringLiteral("CreateSession"), {}, options, this);
     connect(req, &PortalRequest::finished, this, [this](uint code, const QVariantMap &r) {
         if (code != 0) {
-            fail(QStringLiteral("Não foi possível criar a sessão de entrada."), code == 1);
+            fail(QStringLiteral("Could not create the input session."), code == 1);
             return;
         }
         d->sessionHandle = r.value(QStringLiteral("session_handle")).toString();
@@ -114,8 +114,8 @@ void RemoteDesktopSession::open(const QString &parentWindow, bool interactive)
 void RemoteDesktopSession::selectDevices()
 {
     QVariantMap options;
-    // `types` PRECISA ser marshalado como `u`. Omitir faz o KDE conceder
-    // devices=0 — uma sessão sem teclado, que só falha lá na frente.
+    // `types` MUST be marshaled as `u`. Omitting it makes KDE grant
+    // devices=0: a session with no keyboard, which only fails further down.
     options.insert(QStringLiteral("types"), QVariant::fromValue(kDeviceKeyboard));
     options.insert(QStringLiteral("persist_mode"), QVariant::fromValue(kPersistUntilRevoked));
     if (!d->restoreToken.isEmpty()) {
@@ -128,7 +128,7 @@ void RemoteDesktopSession::selectDevices()
 
     connect(req, &PortalRequest::finished, this, [this](uint code, const QVariantMap &) {
         if (code != 0) {
-            fail(QStringLiteral("A seleção de dispositivos foi recusada."), code == 1);
+            fail(QStringLiteral("The device selection was refused."), code == 1);
             return;
         }
         requestClipboard();
@@ -138,14 +138,14 @@ void RemoteDesktopSession::selectDevices()
 
 void RemoteDesktopSession::requestClipboard()
 {
-    // Sem objeto Request: é chamada direta, e precisa acontecer entre o
-    // SelectDevices e o Start.
+    // No Request object: it is a direct call, and it must happen between
+    // SelectDevices and Start.
     //
-    // Por que pedir clipboard: um cliente Wayland nativo só consegue definir
-    // a seleção com um serial de input de uma superfície com foco. A cápsula
-    // do surr é layer-shell sem foco nenhum, então QClipboard::setText()
-    // seria descartado em silêncio e o Ctrl+V colaria o conteúdo ANTERIOR.
-    // O portal não tem essa exigência.
+    // Why ask for the clipboard: a native Wayland client can only set the
+    // selection with an input serial from a focused surface. surr's capsule
+    // is a layer-shell with no focus at all, so QClipboard::setText() would
+    // be silently discarded and Ctrl+V would paste the PREVIOUS content.
+    // The portal has no such requirement.
     QDBusMessage msg = QDBusMessage::createMethodCall(
         QString::fromLatin1(kService), QString::fromLatin1(kObject),
         QString::fromLatin1(kClipboard), QStringLiteral("RequestClipboard"));
@@ -156,10 +156,10 @@ void RemoteDesktopSession::requestClipboard()
         w->deleteLater();
         const QDBusPendingReply<> reply = *w;
         if (reply.isError()) {
-            // Não é fatal: dá para seguir sem clipboard pelo portal e cair
-            // no QClipboard, que funciona quando há janela com foco.
+            // Not fatal: we can go on without the portal clipboard and fall
+            // back to QClipboard, which works when a window has focus.
             qCWarning(SURR_PORTAL)
-                << "RequestClipboard recusado:" << reply.error().name();
+                << "RequestClipboard refused:" << reply.error().name();
         } else {
             d->clipboard = true;
         }
@@ -175,14 +175,14 @@ void RemoteDesktopSession::start()
 
     connect(req, &PortalRequest::finished, this, [this](uint code, const QVariantMap &r) {
         if (code != 0) {
-            fail(code == 1 ? QStringLiteral("Permissão para colagem automática recusada.")
-                           : QStringLiteral("Não foi possível iniciar a sessão de entrada."),
+            fail(code == 1 ? QStringLiteral("Permission for automatic pasting refused.")
+                           : QStringLiteral("Could not start the input session."),
                  code == 1);
             return;
         }
 
-        // O token é de uso único: o Start devolve um novo a cada restauração
-        // bem-sucedida. Não gravar o novo perde a permissão na próxima vez.
+        // The token is single-use: Start returns a new one on every successful
+        // restoration. Not saving the new one loses the permission next time.
         const QString token = r.value(QStringLiteral("restore_token")).toString();
         if (!token.isEmpty() && token != d->restoreToken) {
             d->restoreToken = token;
@@ -192,14 +192,14 @@ void RemoteDesktopSession::start()
         const uint devices = r.value(QStringLiteral("devices")).toUInt();
         d->keyboard = (devices & kDeviceKeyboard) != 0;
         if (!d->keyboard) {
-            fail(QStringLiteral("O portal não concedeu acesso ao teclado."));
+            fail(QStringLiteral("The portal did not grant keyboard access."));
             return;
         }
         if (r.contains(QStringLiteral("clipboard_enabled"))) {
             d->clipboard = r.value(QStringLiteral("clipboard_enabled")).toBool();
         }
 
-        qCInfo(SURR_PORTAL) << "sessão RemoteDesktop iniciada; teclado=" << d->keyboard
+        qCInfo(SURR_PORTAL) << "RemoteDesktop session started; keyboard=" << d->keyboard
                             << "clipboard=" << d->clipboard;
         connectToEis();
     });
@@ -218,31 +218,32 @@ void RemoteDesktopSession::connectToEis()
         w->deleteLater();
         const QDBusPendingReply<QDBusUnixFileDescriptor> reply = *w;
         if (reply.isError()) {
-            fail(QStringLiteral("O compositor recusou a conexão de entrada (EIS): %1")
+            fail(QStringLiteral("The compositor refused the input connection (EIS): %1")
                      .arg(reply.error().message()));
             return;
         }
 
-        // O QDBusUnixFileDescriptor só EMPRESTA o descritor e o fecha ao ser
-        // destruído; a libei toma posse do que recebe. Sem o dup() vira
-        // use-after-close — e a falha aparece minutos depois, não na hora.
+        // QDBusUnixFileDescriptor only LENDS the descriptor and closes it when
+        // destroyed; libei takes ownership of what it receives. Without the
+        // dup() it becomes a use-after-close, and the failure shows up
+        // minutes later, not right away.
         const int borrowed = reply.value().fileDescriptor();
         const int owned = ::dup(borrowed);
         if (owned < 0) {
-            fail(QStringLiteral("Não foi possível duplicar o descritor do EIS."));
+            fail(QStringLiteral("Could not duplicate the EIS descriptor."));
             return;
         }
 
         d->opening = false;
         d->active = true;
-        qCInfo(SURR_PORTAL) << "EIS conectado";
+        qCInfo(SURR_PORTAL) << "EIS connected";
         Q_EMIT ready(owned);
     });
 }
 
 void RemoteDesktopSession::onSessionClosed(const QVariantMap &)
 {
-    qCInfo(SURR_PORTAL) << "sessão RemoteDesktop encerrada pelo portal";
+    qCInfo(SURR_PORTAL) << "RemoteDesktop session closed by the portal";
     d->sessionHandle.clear();
     d->opening = false;
     d->active = false;

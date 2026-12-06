@@ -8,44 +8,44 @@
 namespace surr {
 
 /**
- * Contrato comum aos backends de transcrição.
+ * Common contract for transcription backends.
  *
- * Uma transcrição por vez, por instância. `transcribe()` é assíncrono: o
- * resultado chega por `finished()` ou `failed()`, nunca pelos dois.
+ * One transcription at a time, per instance. `transcribe()` is asynchronous:
+ * the result arrives through `finished()` or `failed()`, never both.
  */
 class ITranscriptionProvider : public QObject
 {
     Q_OBJECT
 public:
     struct Options {
-        QString language;   ///< ISO-639-1 ("pt"); vazio = detecção automática.
-        QString prompt;     ///< Contexto opcional para o modelo.
+        QString language;   ///< ISO-639-1 ("pt"); empty = automatic detection.
+        QString prompt;     ///< Optional context for the model.
         QString model;
         double temperature = 0.0;
-        bool verbose = false; ///< response_format=verbose_json (modo debug).
+        bool verbose = false; ///< response_format=verbose_json (debug mode).
     };
 
     using QObject::QObject;
     ~ITranscriptionProvider() override = default;
 
-    /// Identificador estável, usado em configuração e em TranscriptionResult.
+    /// Stable identifier, used in configuration and in TranscriptionResult.
     virtual QString id() const = 0;
-    /// Nome exibido ao usuário.
+    /// Name shown to the user.
     virtual QString displayName() const = 0;
 
-    /// True quando há credenciais suficientes para tentar uma transcrição.
+    /// True when there are enough credentials to attempt a transcription.
     virtual bool isConfigured() const = 0;
 
-    /// Limite de upload aceito pelo serviço, em bytes.
+    /// Upload limit accepted by the service, in bytes.
     virtual qint64 maxUploadBytes() const = 0;
 
     /**
-     * Envia @p wavPath para transcrição.
-     * Falha imediatamente (via `failed()`) se já houver uma em andamento.
+     * Sends @p wavPath for transcription.
+     * Fails immediately (via `failed()`) if one is already in progress.
      */
     virtual void transcribe(const QString &wavPath, const Options &options) = 0;
 
-    /// Cancela a requisição em andamento, se houver. Emite `failed(Cancelled)`.
+    /// Cancels the request in progress, if any. Emits `failed(Cancelled)`.
     virtual void cancel() = 0;
 
     virtual bool isBusy() const = 0;

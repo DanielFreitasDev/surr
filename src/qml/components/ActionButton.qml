@@ -6,23 +6,24 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Botão. Tons:
- *   primary    gradiente da marca com brilho; uma ação principal por área
- *   secondary  superfície com borda (o padrão)
- *   ghost      só texto, fundo aparece no hover
- *   danger     texto vermelho, fundo tingido no hover (apagar)
- *   dangerQuiet o apagar que se repete em cada item de uma lista: texto
- *               com o peso dos vizinhos e só a lixeira vermelha; no hover,
- *               no aperto e no foco, todo vermelho, como o danger. Um
- *               "Apagar" vermelho em cada cartão do Histórico competia com o
- *               texto ditado (build-design/f5/apagar/alternativas.png); quem
- *               protege é o diálogo de confirmação, que segue vermelho.
- *   dangerFill vermelho cheio, para a confirmação de algo irreversível
- * Afunda de leve ao apertar. Desligado: os tons cheios viram uma superfície
- * rebaixada com o texto apagado, sem acento nem brilho (a meia opacidade
- * pesava diferente em cada tema: lavanda que sumia no claro, violeta quase
- * ativo no escuro; build-design/f5/botao/alternativas.png); os outros ficam a
- * meia opacidade. O texto continua em negrito: ligar não muda a largura.
+ * Button. Tones:
+ *   primary    brand gradient with a glow; one main action per area
+ *   secondary  surface with a border (the default)
+ *   ghost      text only, background shows on hover
+ *   danger     red text, tinted background on hover (delete)
+ *   dangerQuiet the delete that repeats on every item of a list: text
+ *               with the weight of its neighbors and only the trash can red;
+ *               on hover, press and focus, all red, like danger. A red
+ *               "Delete" on every History card competed with the dictated
+ *               text (build-design/f5/apagar/alternativas.png); what protects
+ *               is the confirmation dialog, which stays red.
+ *   dangerFill solid red, for confirming something irreversible
+ * Sinks slightly when pressed. Disabled: the solid tones become a lowered
+ * surface with muted text, with no accent or glow (half opacity weighed
+ * differently in each theme: lavender that vanished in light, violet that
+ * looked almost active in dark; build-design/f5/botao/alternativas.png); the
+ * others go to half opacity. The text stays bold: enabling it does not change
+ * the width.
  */
 T.Button {
     id: control
@@ -30,9 +31,9 @@ T.Button {
     property string tone: "secondary"
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
     readonly property bool filled: tone === "primary" || tone === "dangerFill"
-    /// Cheio e desligado: superfície rebaixada, sem acento.
+    /// Solid and disabled: lowered surface, no accent.
     readonly property bool inert: filled && !enabled
-    /// O dangerQuiet acende (todo vermelho) quando a ação está por vir.
+    /// dangerQuiet lights up (all red) when the action is about to happen.
     readonly property bool armed: tone === "dangerQuiet" && (hovered || down || visualFocus)
     readonly property color foreground: {
         if (inert) return Brand.text3(dark)
@@ -85,7 +86,7 @@ T.Button {
             color: control.foreground
             elide: Text.ElideRight
             textFormat: Text.PlainText
-            // Acompanha a camada de estado, que entra em shortDuration.
+            // Follows the state layer, which comes in at shortDuration.
             Behavior on color {
                 ColorAnimation { duration: Kirigami.Units.shortDuration }
             }
@@ -97,7 +98,7 @@ T.Button {
         implicitWidth: Kirigami.Units.gridUnit * 2
         implicitHeight: Math.round(Kirigami.Units.gridUnit * 1.95)
 
-        // Brilho colorido embaixo do botão principal, mais forte no hover.
+        // Colored glow under the main button, stronger on hover.
         Kirigami.ShadowedRectangle {
             anchors.fill: parent
             visible: control.filled && !control.inert
@@ -121,8 +122,8 @@ T.Button {
                 GradientStop { position: 1; color: control.dark ? Brand.orchid : Brand.violet }
             }
         }
-        // Superfície dos tons sem preenchimento, e a do cheio desligado (um
-        // degrau abaixo do cartão, como o campo).
+        // Surface of the tones without fill, and that of the disabled solid
+        // one (a step below the card, like the field).
         Rectangle {
             anchors.fill: parent
             radius: Brand.radiusControl
@@ -132,7 +133,7 @@ T.Button {
             border.width: control.tone === "secondary" ? 1 : 0
             border.color: Brand.borderStrong(control.dark)
         }
-        // Camada de estado: clareia no hover e escurece ao apertar.
+        // State layer: lightens on hover and darkens when pressed.
         Rectangle {
             anchors.fill: parent
             radius: Brand.radiusControl
@@ -146,7 +147,7 @@ T.Button {
                 NumberAnimation { duration: Kirigami.Units.shortDuration }
             }
         }
-        // Fio de luz no topo do botão cheio: dá volume sem sombra pesada.
+        // Thin line of light on top of the solid button: gives volume without a heavy shadow.
         Rectangle {
             visible: control.filled && !control.inert
             x: Brand.radiusControl

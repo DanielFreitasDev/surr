@@ -5,33 +5,33 @@ import "Styles.js" as Styles
 import "CapsuleTokens.js" as Tokens
 
 /*
- * Orbe: uma esfera de luz que respira com a voz. A esfera (52 px) é feita de
- * camadas de gradiente radial — núcleo quase branco, a cor, a luz de borda e
- * um reflexo especular no alto à esquerda —, com um redemoinho interno (dois
- * gradientes cônicos que giram em sentidos opostos) e um halo que cresce e
- * acende com o nível do microfone. Gravando, três partículas orbitam numa
- * elipse inclinada, passando por trás e pela frente da esfera, e uma fita de
- * voz corre na pílula ao lado do tempo.
+ * Orb: a sphere of light that breathes with the voice. The sphere (52 px) is
+ * made of radial-gradient layers (an almost white core, the color, the rim
+ * light and a specular highlight at the top left) with an inner swirl (two
+ * conic gradients turning in opposite directions) and a halo that grows and
+ * lights up with the microphone level. While recording, three particles orbit
+ * on a tilted ellipse, passing behind and in front of the sphere, and a voice
+ * ribbon runs in the pill next to the time.
  *
- * A legenda mora numa pílula à direita; a esfera sobrepõe a ponta dela. Fora
- * da gravação a esfera toma a cor do estado: trabalhando, o redemoinho
- * acelera; pronto, verde com um visto; erro, vermelho com "!" e um tremor
- * curto; aviso, âmbar com "i".
+ * The caption lives in a pill on the right; the sphere overlaps its tip.
+ * Outside recording the sphere takes the state color: working, the swirl speeds
+ * up; done, green with a check mark; error, red with "!" and a short shake;
+ * notice, amber with "i".
  *
- * Escura: a de sempre, com a sombra da pílula em duas camadas tingidas
- * (CapsuleTokens.js). Clara: a esfera numa pílula quase branca. Luz difusa
- * sobre o branco vira mancha, então o halo dá lugar a uma sombra colorida
- * curta, embaixo da esfera (a luz vem de cima), que acende com a voz como o
- * halo acendia; a esfera perde a luz de borda (um contorno claro sumiria no
- * branco) e se aprofunda na borda, para a silhueta ler sobre a pílula e sobre
- * o papel de parede. As partículas e a fita viram cor sólida. A cor chega
- * adaptada ao tema (≥ 3,2:1 sobre o corpo).
+ * Dark: the usual one, with the pill shadow in two tinted layers
+ * (CapsuleTokens.js). Light: the sphere on an almost white pill. Diffuse light
+ * on white turns into a smudge, so the halo gives way to a short colored shadow
+ * below the sphere (the light comes from above), which lights up with the voice
+ * the way the halo did; the sphere loses its rim light (a light outline would
+ * vanish on the white) and deepens at the edge, so the silhouette reads on the
+ * pill and on the wallpaper. The particles and the ribbon become solid color.
+ * The color arrives adapted to the theme (≥ 3.2:1 on the body).
  *
- * Grade de pixels: toda medida passa por px(); a esfera e a pílula têm altura
- * par e o mesmo meio, arredondado; o que anima a cada quadro (órbita, fita,
- * halo) fica contínuo. Tudo é forma e gradiente (QtQuick.Shapes) e os
- * símbolos são traços, não fonte: aparece igual no renderizador por
- * software, sem MultiEffect.
+ * Pixel grid: every measurement goes through px(); the sphere and the pill have
+ * an even height and the same middle, rounded; whatever animates every frame
+ * (orbit, ribbon, halo) stays continuous. Everything is shape and gradient
+ * (QtQuick.Shapes) and the symbols are strokes, not font glyphs: it looks the
+ * same in the software renderer, without MultiEffect.
  */
 CapsuleStyle {
     id: s
@@ -39,29 +39,31 @@ CapsuleStyle {
     designWidth: 300
     designHeight: 76
 
-    // ---- Paleta -----------------------------------------------------------
-    /// Fora da gravação, a esfera toma a cor do estado. Gravando, `tone` já é
-    /// a cor da cápsula; a transição entre as duas é suave. As duas chegam
-    /// adaptadas ao tema.
+    // ---- Palette ----------------------------------------------------------
+    /// Outside recording, the sphere takes the state color. While recording,
+    /// `tone` is already the capsule color; the transition between the two is
+    /// smooth. Both arrive adapted to the theme.
     property color c: s.working || s.success || s.error || s.notice ? s.tone : s.accent
     Behavior on c { ColorAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
     readonly property color cLight: Styles.mix(s.c, "#ffffff", s.dark ? 0.42 : 0.3)
     readonly property color cCore: Styles.mix(s.c, "#ffffff", 0.82)
     readonly property color cDeep: Styles.mix(s.c, "#0b0618", 0.58)
-    /// Claro: a borda da esfera escurece um pouco (tinta violeta da marca, não
-    /// preto), em vez de acender; é o que desenha a silhueta sobre o branco.
+    /// Light: the sphere edge darkens a little (the brand violet ink, not
+    /// black) instead of lighting up; this is what draws the silhouette on the
+    /// white.
     readonly property color cRim: Styles.mix(s.c, "#1b1640", 0.28)
-    /// Os braços escuros do redemoinho.
+    /// The dark arms of the swirl.
     readonly property color swirlDeep: s.dark ? s.cDeep : s.cRim
     readonly property bool marked: s.success || s.error || s.notice
 
-    // ---- Tempo e nível suavizado ------------------------------------------
+    // ---- Time and smoothed level ------------------------------------------
     property real t: 0
-    /// O nível sobe rápido e desce devagar: a esfera não pisca entre sílabas.
+    /// The level rises fast and falls slowly: the sphere does not flicker
+    /// between syllables.
     property real lv: 0
-    /// Ângulo do redemoinho, integrado quadro a quadro: a velocidade muda com
-    /// a fase e com a voz, e mudar a duração de uma animação em curso só
-    /// valeria na volta seguinte.
+    /// Swirl angle, integrated frame by frame: the speed changes with the phase
+    /// and with the voice, and changing the duration of a running animation
+    /// would only take effect on the next lap.
     property real spin: 35
     FrameAnimation {
         running: s.animating
@@ -74,26 +76,26 @@ CapsuleStyle {
             s.spin = (s.spin + frameTime * speed) % 360
         }
     }
-    // Parada (miniatura da galeria): um instante bonito e fixo.
+    // Still (gallery thumbnail): a nice, fixed instant.
     readonly property real shownLevel: s.live ? lv : (s.listening ? s.level : 0)
     readonly property real shownTime: s.live ? t : 1.3
     readonly property real shownSpin: s.live ? spin : 35
 
-    /// Brilho de base do halo por fase; o nível da voz soma por cima.
+    /// Base brightness of the halo per phase; the voice level adds on top.
     property real stateGlow: s.listening ? 0.22 : (s.working ? 0.5 : (s.marked ? 0.75 : 0))
     Behavior on stateGlow { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
     readonly property real glow: Math.min(1, s.stateGlow + 0.85 * s.shownLevel
                                           + (s.working ? 0.12 * Math.sin(s.shownTime * 5) : 0))
 
-    // ---- Geometria ---------------------------------------------------------
-    // A esfera e a pílula têm altura par e o mesmo topo arredondado para
-    // baixo: os dois meios coincidem e caem na grade em qualquer tamanho
-    // (a cápsula Pequena tem 65 px de altura, e height / 2 cairia em 32,5).
+    // ---- Geometry ----------------------------------------------------------
+    // The sphere and the pill have an even height and the same top, rounded
+    // down: the two middles coincide and land on the grid at any size (the
+    // Small capsule is 65 px tall, and height / 2 would land on 32.5).
     readonly property int sphereSize: s.even(52)
     readonly property int cx: s.px(12) + sphereSize / 2
     readonly property int cy: Math.floor((s.height - sphereSize) / 2) + sphereSize / 2
 
-    // ---- Corpo --------------------------------------------------------------
+    // ---- Body ---------------------------------------------------------------
     Item {
         id: body
         anchors.fill: parent
@@ -102,7 +104,7 @@ CapsuleStyle {
         Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
         transform: Translate { id: shake }
 
-        // Erro: um "não" curtinho, de lado.
+        // Error: a short "no", sideways.
         SequentialAnimation {
             id: nope
             NumberAnimation { target: shake; property: "x"; to: -5 * s.unit; duration: 50 }
@@ -120,12 +122,14 @@ CapsuleStyle {
             }
         }
 
-        // ---- Pílula da legenda ---------------------------------------------
-        // Sai de trás da esfera na entrada. Sombra em duas camadas, como a
-        // Clássica: a ambiente vem de uma pílula igual por baixo (a de cima
-        // cobre o miolo), e só existe com GPU. A borda já vem misturada com o
-        // corpo: o ShadowedRectangle pinta a borda sobre a sombra, e uma borda
-        // translúcida deixaria o papel de parede claro vazar num anel.
+        // ---- Caption pill --------------------------------------------------
+        // It slides out from behind the sphere on entry. Shadow in two layers,
+        // like the Classic one: the ambient one comes from an identical pill
+        // underneath (the top one covers the middle), and only exists with a
+        // GPU. The border arrives already blended with the body: the
+        // ShadowedRectangle paints the border over the shadow, and a
+        // translucent border would let the light wallpaper leak through in a
+        // ring.
         Item {
             id: pill
             property real shift: s.shown ? 0 : -34 * s.unit
@@ -135,7 +139,8 @@ CapsuleStyle {
             width: s.width - s.cx
             height: s.even(40)
             readonly property real radius: height / 2
-            /// Escura: o vidro escuro de sempre (93 %); clara: o corpo dos tokens.
+            /// Dark: the usual dark glass (93 %); light: the body from the
+            /// tokens.
             readonly property color fill: s.dark ? Qt.rgba(0.075, 0.063, 0.118, 0.93) : Tokens.body(false)
             opacity: s.shown ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: s.motion.fade; easing.type: Easing.OutCubic } }
@@ -159,11 +164,12 @@ CapsuleStyle {
                 shadow.color: Tokens.shadowColor(s.dark, "contact")
             }
 
-            // Reflexo de cima: a pílula escura é vidro, não um recorte chapado.
-            // A forma é a pílula inteira (1 px para dentro) e quem para na
-            // metade é o gradiente: um retângulo de meia altura teria o raio
-            // do canto limitado à metade da altura e vazaria da curva. No
-            // claro a sombra já diz "isto está acima".
+            // Top reflection: the dark pill is glass, not a flat cutout. The
+            // shape is the whole pill (1 px inward) and what stops at the
+            // halfway point is the gradient: a half-height rectangle would have
+            // its corner radius limited to half the height and would leak out
+            // of the curve. In the light theme the shadow already says "this is
+            // above".
             Shape {
                 anchors.fill: parent
                 visible: s.dark
@@ -183,12 +189,12 @@ CapsuleStyle {
             }
         }
 
-        // ---- Halo (escura) ----------------------------------------------------
-        // Por cima da pílula: a luz da esfera tinge a ponta dela, como luz de
-        // verdade. O gradiente é desenhado num quadrado e zera exatamente no
-        // círculo inscrito; a escala achata e cresce com a voz. No máximo o
-        // raio vertical é 60 px a partir do centro (38 da cápsula + 22 da
-        // folga), então se apaga antes da borda da janela.
+        // ---- Halo (dark) ------------------------------------------------------
+        // Over the pill: the sphere light tints its tip, like real light. The
+        // gradient is drawn in a square and reaches zero exactly at the
+        // inscribed circle; the scale flattens it and grows it with the voice.
+        // At most, the vertical radius is 60 px from the center (38 from the
+        // capsule + 22 of slack), so it fades out before the window edge.
         Shape {
             id: halo
             readonly property real d: 120 * s.unit
@@ -224,12 +230,12 @@ CapsuleStyle {
             }
         }
 
-        // ---- Sombra colorida (clara) ----------------------------------------
-        // A esfera ilumina o que está embaixo dela: uma elipse achatada da
-        // cor, centrada no pé da esfera: a metade de cima fica escondida
-        // atrás dela e só a de baixo aparece (luz de cima). Acende e alarga
-        // com a voz, no lugar do halo. O ponto mais baixo fica 34 px abaixo
-        // do meio (72 de 76): dentro da própria cápsula.
+        // ---- Colored shadow (light) -----------------------------------------
+        // The sphere lights what is below it: a flattened ellipse of the color,
+        // centered on the foot of the sphere: the top half is hidden behind it
+        // and only the bottom half shows (light from above). It lights up and
+        // widens with the voice, in place of the halo. The lowest point is 34
+        // px below the middle (72 of 76): inside the capsule itself.
         Shape {
             id: glowShadow
             readonly property real d: s.sphereSize
@@ -262,12 +268,13 @@ CapsuleStyle {
             }
         }
 
-        // ---- Partículas -----------------------------------------------------
-        // Órbita elíptica inclinada: na metade de baixo da elipse a partícula
-        // passa na frente da esfera (z acima), na de cima, por trás e mais
-        // apagada. Dá profundidade sem 3D nenhum. No claro, uma pérola: borda
-        // na cor (o miolo branco sumiria no branco) e centro claro (um ponto
-        // só da cor, na frente da esfera, parecia uma mancha nela).
+        // ---- Particles ------------------------------------------------------
+        // Tilted elliptical orbit: on the lower half of the ellipse the
+        // particle passes in front of the sphere (higher z); on the upper half,
+        // behind it and dimmer. It gives depth without any 3D. In the light
+        // theme, a pearl: border in the color (the white core would vanish on
+        // the white) and a light center (a dot of just the color, in front of
+        // the sphere, looked like a smudge on it).
         Repeater {
             model: 3
             Shape {
@@ -301,8 +308,8 @@ CapsuleStyle {
                         centerRadius: mote.d / 2
                         GradientStop { position: 0; color: s.dark ? "#ffffff" : Styles.mix(s.c, "#ffffff", 0.6) }
                         GradientStop { position: 0.22; color: s.dark ? Qt.alpha(s.cCore, 0.95) : s.c }
-                        // No escuro esta parada coincide com a seguinte: o
-                        // gradiente de sempre, sem mudar.
+                        // In the dark theme this stop coincides with the next
+                        // one: the usual gradient, unchanged.
                         GradientStop { position: s.dark ? 0.45 : 0.34; color: s.dark ? Qt.alpha(s.cLight, 0.35) : Qt.alpha(s.c, 0.5) }
                         GradientStop { position: 0.45; color: s.dark ? Qt.alpha(s.cLight, 0.35) : Qt.alpha(s.c, 0.08) }
                         GradientStop { position: 1; color: Qt.alpha(s.dark ? s.cLight : s.c, 0) }
@@ -312,7 +319,7 @@ CapsuleStyle {
             }
         }
 
-        // ---- A esfera -------------------------------------------------------
+        // ---- The sphere -----------------------------------------------------
         Item {
             id: sphere
             readonly property real d: s.sphereSize
@@ -322,19 +329,21 @@ CapsuleStyle {
             width: d
             height: d
 
-            /// Entrada: nasce pequena e estoura de leve (o "pop" da tabela).
+            /// Entry: it is born small and pops slightly (the "pop" from the
+            /// table).
             property real pop: s.shown ? 1 : 0.35
             Behavior on pop {
                 NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
             }
-            /// Preparando: respira devagar, à espera da primeira amostra.
+            /// Preparing: it breathes slowly, waiting for the first sample.
             readonly property real breath: s.preparing ? 0.5 + 0.5 * Math.sin(s.shownTime * 4.2) : 0
             scale: pop * ((s.preparing ? 0.9 : 1) + 0.08 * s.shownLevel + 0.03 * breath)
 
-            // Base: a cor com o foco deslocado para o alto à esquerda, de onde
-            // vem a luz; embaixo à direita ela se aprofunda e dá o volume. No
-            // claro o centro é menos branco (a esfera é a cor, não uma luz) e
-            // a borda escurece até cRim, que lê sobre o branco.
+            // Base: the color with the focus shifted to the top left, where the
+            // light comes from; at the bottom right it deepens and gives the
+            // volume. In the light theme the center is less white (the sphere
+            // is the color, not a light) and the edge darkens to cRim, which
+            // reads on the white.
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
@@ -355,12 +364,12 @@ CapsuleStyle {
                 }
             }
 
-            // Redemoinho: dois cônicos em sentidos opostos (braços claros e
-            // escuros). Um só pareceria uma pizza girando; dois cruzados
-            // parecem fluido. O centro, onde os braços convergem, fica sob o
-            // núcleo logo abaixo. No claro, mais leve e com braços na cor da
-            // borda (não quase pretos): sobre o branco, o braço escuro pesava
-            // e o ponto onde os braços convergem aparecia.
+            // Swirl: two conic gradients in opposite directions (light and dark
+            // arms). Just one would look like a spinning pizza; two crossed
+            // look like fluid. The center, where the arms converge, stays under
+            // the core right below. In the light theme, lighter and with arms
+            // in the edge color (not nearly black): on the white, the dark arm
+            // weighed too much and the point where the arms converge showed.
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
@@ -400,9 +409,10 @@ CapsuleStyle {
                 }
             }
 
-            // Núcleo: luz quase branca no meio, que esconde a convergência
-            // dos cônicos e acende com a voz. No claro, mais contido: um miolo
-            // branco forte deixaria a esfera lavada sobre a pílula branca.
+            // Core: an almost white light in the middle, which hides the
+            // convergence of the conic gradients and lights up with the voice.
+            // In the light theme, more restrained: a strong white center would
+            // leave the sphere washed out on the white pill.
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
@@ -423,9 +433,10 @@ CapsuleStyle {
                 }
             }
 
-            // Luz de borda (fresnel), só no escuro: a esfera acende no
-            // contorno, o que a separa do papel de parede escuro e da pílula.
-            // No claro um contorno claro apagaria a silhueta.
+            // Rim light (fresnel), dark theme only: the sphere lights up at the
+            // outline, which separates it from the dark wallpaper and from the
+            // pill. In the light theme a light outline would erase the
+            // silhouette.
             Shape {
                 anchors.fill: parent
                 visible: s.dark
@@ -447,9 +458,9 @@ CapsuleStyle {
                 }
             }
 
-            // Reflexo especular no alto à esquerda: elipse inclinada (o
-            // círculo achatado, pela mesma razão do halo). Nos dois temas: é
-            // a luz de cima batendo na esfera.
+            // Specular highlight at the top left: a tilted ellipse (the
+            // flattened circle, for the same reason as the halo). In both
+            // themes: it is the light from above hitting the sphere.
             Shape {
                 id: spec
                 readonly property real d: 18 * s.unit
@@ -481,9 +492,9 @@ CapsuleStyle {
                 }
             }
 
-            // Preparando: um arco fino gira em volta, à espera do microfone
-            // ("preparando" não pode parecer "gravando"). O arco passa da
-            // pílula para o papel de parede: no claro, a cor cheia.
+            // Preparing: a thin arc turns around it, waiting for the microphone
+            // ("preparing" must not look like "recording"). The arc goes from
+            // the pill to the wallpaper: in the light theme, the full color.
             Shape {
                 id: arc
                 readonly property int d: s.even(66)
@@ -523,10 +534,10 @@ CapsuleStyle {
                 }
             }
 
-            // Símbolo do desfecho: traços, não fonte (nítidos em qualquer
-            // tamanho e iguais em toda máquina), desenhados na grade de 52 e
-            // escalados com a esfera, com um fio de 1 px embaixo (sombra ou
-            // realce, conforme o tema) que dá o relevo.
+            // Outcome symbol: strokes, not a font (sharp at any size and the
+            // same on every machine), drawn on the 52 grid and scaled with the
+            // sphere, with a 1 px line below (shadow or highlight, depending on
+            // the theme) that gives the relief.
             Item {
                 id: mark
                 anchors.fill: parent
@@ -553,15 +564,16 @@ CapsuleStyle {
                         height: mark.height
                         y: shade ? 1.2 * s.unit : 0
                         preferredRendererType: Shape.CurveRenderer
-                        // O sinal na cor que lê sobre o tom (Tokens.onTone): na
-                        // esfera escura (os tons do claro), branco em relevo com
-                        // sombra escura embaixo; na esfera clara (os tons do
-                        // escuro e o âmbar do aviso no claro) o branco não lê,
-                        // então o sinal é escuro e entalhado, com o realce claro
-                        // embaixo (a luz vem de cima nos dois).
+                        // The sign in the color that reads on the tone
+                        // (Tokens.onTone): on the dark sphere (the light theme
+                        // tones), white in relief with a dark shadow below; on
+                        // the light sphere (the dark theme tones and the notice
+                        // amber in the light theme) white does not read, so the
+                        // sign is dark and engraved, with the light highlight
+                        // below (the light comes from above in both).
                         readonly property color ink: shade ? (Tokens.signIsInk(s.dark, s.tone) ? Qt.alpha("#ffffff", 0.45) : Qt.alpha(s.cDeep, 0.7))
                                                            : Tokens.onTone(s.dark, s.tone)
-                        // Visto.
+                        // Check mark.
                         ShapePath {
                             strokeColor: s.success ? glyph.ink : "transparent"
                             strokeWidth: 3.6 * s.unit
@@ -570,7 +582,7 @@ CapsuleStyle {
                             joinStyle: ShapePath.RoundJoin
                             PathPolyline { path: [mark.pt(17, 27), mark.pt(23.5, 33), mark.pt(35.5, 19.5)] }
                         }
-                        // "!" no erro, "i" no aviso: haste e ponto.
+                        // "!" for error, "i" for notice: stem and dot.
                         ShapePath {
                             strokeColor: s.error || s.notice ? glyph.ink : "transparent"
                             strokeWidth: 3.6 * s.unit
@@ -590,34 +602,36 @@ CapsuleStyle {
             }
         }
 
-        // ---- Legenda ----------------------------------------------------------
-        // Gravando, o tempo ocupa uma largura fixa e a fita de voz vem depois:
-        // o começo da fita não pula quando o tempo passa de 9,9 para 10,0 s.
+        // ---- Caption ----------------------------------------------------------
+        // While recording, the time takes a fixed width and the voice ribbon
+        // comes after it: the start of the ribbon does not jump when the time
+        // goes from 9.9 to 10.0 s.
         Text {
             id: caption
             readonly property real textLeft: pill.x + s.px(44)
             x: textLeft
-            // Arredondado: a altura do texto pode ser ímpar, e meio pixel
-            // borraria as letras.
+            // Rounded: the text height can be odd, and half a pixel would blur
+            // the letters.
             y: Math.round(s.cy - height / 2)
             z: 4
             width: s.recording ? s.px(52) : pill.x + pill.width - textLeft - s.px(18)
             opacity: pill.opacity
             text: s.label
-            // Escura: os tons de sempre; clara: os textos da janela (16,9:1
-            // e 5,6:1 sobre o corpo).
+            // Dark: the usual tones; light: the window texts (16.9:1 and 5.6:1
+            // on the body).
             color: s.error ? (s.dark ? "#ffc4cd" : Tokens.inkError(false)) : (s.dark ? "#f4f1ff" : Tokens.ink(false))
             font.pixelSize: s.px(13)
             font.weight: Font.DemiBold
-            // Algarismos de largura igual: o tempo não treme a cada décimo.
+            // Equal-width digits: the time does not jitter every tenth.
             font.features: { "tnum": 1 }
             elide: Text.ElideRight
         }
 
-        // Fita de voz: duas faixas espelhadas sobrepostas, que se apagam nas
-        // pontas por um gradiente horizontal (nunca acabam num corte reto).
-        // No claro, a faixa de fora é a cor cheia, aprofundando no fim, e a de
-        // dentro um realce claro: o volume vem da cor, não do brilho.
+        // Voice ribbon: two mirrored strips stacked, fading out at the ends
+        // through a horizontal gradient (they never end in a straight cut). In
+        // the light theme, the outer strip is the full color, deepening at the
+        // end, and the inner one a light highlight: the volume comes from the
+        // color, not from brightness.
         Shape {
             id: ribbon
             readonly property int n: 36
@@ -638,7 +652,8 @@ CapsuleStyle {
                 const tt = s.shownTime
                 for (let i = 0; i < ribbon.n; ++i) {
                     const u = i / (ribbon.n - 1)
-                    // Mais alta no meio, como uma voz; três senos dão textura.
+                    // Taller in the middle, like a voice; three sines give
+                    // texture.
                     const env = Math.pow(Math.sin(Math.PI * u), 1.6)
                     const w = 0.55 + 0.25 * Math.sin(tt * 5.8 - u * 9 + phase)
                             + 0.14 * Math.sin(tt * 2.6 + u * 5.3 + phase * 2)

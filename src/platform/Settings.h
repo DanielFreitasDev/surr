@@ -8,10 +8,10 @@
 namespace surr {
 
 /**
- * Configuração não secreta, em KConfig (`~/.config/surrrc`).
+ * Non-secret configuration, in KConfig (`~/.config/surrrc`).
  *
- * Chaves de API e o restore token do portal **não** passam por aqui: KConfig
- * grava texto puro. Isso é do `SecretStore`.
+ * API keys and the portal restore token do **not** go through here: KConfig
+ * writes plain text. That is the `SecretStore`'s job.
  */
 class Settings : public QObject
 {
@@ -20,29 +20,30 @@ public:
     explicit Settings(QObject *parent = nullptr);
     ~Settings() override;
 
-    // --- Transcrição ---
-    /// "local" (a modalidade Local) ou o id de um provedor do catálogo da
-    /// nuvem (`TranscriptionProfiles`): "groq", "cepify", "openai"…
+    // --- Transcription ---
+    /// "local" (the Local mode) or the id of a cloud catalog provider
+    /// (`TranscriptionProfiles`): "groq", "cepify", "openai"…
     QString provider() const;
     void setProvider(const QString &id);
 
-    /// `Transcription/cloudProvider` (0.8): o provedor da nuvem que volta quando
-    /// se troca Local por Nuvem. Com a Nuvem ativa, é o próprio `provider()`.
+    /// `Transcription/cloudProvider` (0.8): the cloud provider that comes back
+    /// when switching from Local to Cloud. With Cloud active, it is `provider()` itself.
     QString cloudProvider() const;
     void setCloudProvider(const QString &id);
-    /// Modelo da nuvem escolhido para @p provider; sem escolha, o padrão do
-    /// catálogo. A Groq continua em `Transcription/groqModel`.
+    /// Cloud model chosen for @p provider; with no choice, the catalog default.
+    /// Groq stays in `Transcription/groqModel`.
     QString transcriptionModel(const QString &provider) const;
     void setTranscriptionModel(const QString &provider, const QString &model);
-    /// Endereço digitado para @p provider (só os personalizados usam). O
-    /// servidor próprio continua em `Transcription/cepifyBaseUrl`.
+    /// Address typed for @p provider (only the custom ones use it). The own
+    /// server stays in `Transcription/cepifyBaseUrl`.
     QString transcriptionBaseUrl(const QString &provider) const;
     void setTranscriptionBaseUrl(const QString &provider, const QString &url);
 
     QString groqModel() const;             ///< whisper-large-v3-turbo | whisper-large-v3
     void setGroqModel(const QString &model);
 
-    /// ISO-639-1 ("pt"); vazio = detecção automática.
+    /// ISO-639-1 ("pt"); empty = automatic detection. A new install starts
+    /// with the desktop's language (0.10); an existing one keeps "pt".
     QString language() const;
     void setLanguage(const QString &code);
 
@@ -52,11 +53,11 @@ public:
     QString hotwords() const;
     void setHotwords(const QString &value);
 
-    /// Regras do TextReplacer, uma por linha ("a, b = C"); vazio = nenhuma.
+    /// TextReplacer rules, one per line ("a, b = C"); empty = none.
     QString replacements() const;
     void setReplacements(const QString &value);
 
-    // --- Áudio ---
+    // --- Audio ---
     QString inputDeviceId() const;
     void setInputDeviceId(const QString &id);
 
@@ -66,22 +67,22 @@ public:
     int maximumSeconds() const;
     void setMaximumSeconds(int seconds);
 
-    // --- Atalho ---
+    // --- Shortcut ---
     QString preferredTrigger() const;
     void setPreferredTrigger(const QString &trigger);
 
-    // --- Entrega ---
+    // --- Delivery ---
     bool autoPaste() const;
     void setAutoPaste(bool enabled);
 
-    /// Ctrl+Shift+V em vez de Ctrl+V (colagem em terminais).
+    /// Ctrl+Shift+V instead of Ctrl+V (pasting in terminals).
     bool terminalPasteMode() const;
     void setTerminalPasteMode(bool enabled);
 
     int pasteDelayMs() const;
     void setPasteDelayMs(int ms);
 
-    // --- Aplicativo ---
+    // --- Application ---
     bool onboardingDone() const;
     void setOnboardingDone(bool done);
 
@@ -98,155 +99,155 @@ public:
     void setAutostart(bool enabled);
 
 
-    // --- 0.2 (Apêndice F.1 do plano) ---
-    /// `Local/model`: Identificador do catálogo, ou nome de arquivo .gguf avulso.
+    // --- 0.2 (Appendix F.1 of the plan) ---
+    /// `Local/model`: catalog identifier, or a standalone .gguf file name.
     QString localModel() const;
     void setLocalModel(const QString &value);
     /// `Local/accelerator`: auto, gpu ou cpu.
     QString localAccelerator() const;
     void setLocalAccelerator(const QString &value);
-    /// `Local/gpuDevice`: UUID da GPU; vazio = escolha automática da GPU dedicada.
+    /// `Local/gpuDevice`: GPU UUID; empty = automatic choice of the dedicated GPU.
     QString localGpuDevice() const;
     void setLocalGpuDevice(const QString &value);
-    /// `Local/threads`: 0 = número de núcleos físicos.
+    /// `Local/threads`: 0 = number of physical cores.
     int localThreads() const;
     void setLocalThreads(int value);
-    /// `Local/unloadMinutes`: 0 = descarrega logo após transcrever; −1 = nunca.
+    /// `Local/unloadMinutes`: 0 = unload right after transcribing; −1 = never.
     int localUnloadMinutes() const;
     void setLocalUnloadMinutes(int value);
-    /// `Vad/enabled`: Filtro de silêncio antes de qualquer serviço.
+    /// `Vad/enabled`: silence filter before any service.
     bool vadEnabled() const;
     void setVadEnabled(bool value);
-    /// `Vad/threshold`: Probabilidade mínima de fala.
+    /// `Vad/threshold`: minimum speech probability.
     double vadThreshold() const;
     void setVadThreshold(double value);
-    /// `Vad/paddingMs`: Folga mantida antes e depois da fala.
+    /// `Vad/paddingMs`: margin kept before and after speech.
     int vadPaddingMs() const;
     void setVadPaddingMs(int value);
-    /// `Vad/minSpeechMs`: Fala total abaixo disto é "sem fala".
+    /// `Vad/minSpeechMs`: total speech below this is "no speech".
     int vadMinSpeechMs() const;
     void setVadMinSpeechMs(int value);
     /// `Shortcut/mode`: hold, toggle ou hybrid.
     QString shortcutMode() const;
     void setShortcutMode(const QString &value);
-    /// `Shortcut/hybridTapMs`: No modo híbrido, toque mais curto que isto trava a gravação.
+    /// `Shortcut/hybridTapMs`: in hybrid mode, a tap shorter than this locks the recording.
     int hybridTapMs() const;
     void setHybridTapMs(int value);
-    /// `Shortcut/postProcessShortcutEnabled`: Registra o atalho "ditar com pós-processamento".
+    /// `Shortcut/postProcessShortcutEnabled`: registers the "dictate with post-processing" shortcut.
     bool postProcessShortcutEnabled() const;
     void setPostProcessShortcutEnabled(bool value);
-    /// `Shortcut/cancelShortcutEnabled`: Registra o atalho "cancelar".
+    /// `Shortcut/cancelShortcutEnabled`: registers the "cancel" shortcut.
     bool cancelShortcutEnabled() const;
     void setCancelShortcutEnabled(bool value);
-    /// `History/enabled`: Guarda cada ditado.
+    /// `History/enabled`: stores every dictation.
     bool historyEnabled() const;
     void setHistoryEnabled(bool value);
-    /// `History/keepAudio`: Guarda também a gravação.
+    /// `History/keepAudio`: also stores the recording.
     bool historyKeepAudio() const;
     void setHistoryKeepAudio(bool value);
-    /// `History/paused`: "Pausar histórico" da bandeja.
+    /// `History/paused`: the tray's "Pause history".
     bool historyPaused() const;
     void setHistoryPaused(bool value);
-    /// `History/textRetentionDays`: 0 = nunca apagar.
+    /// `History/textRetentionDays`: 0 = never delete.
     int historyTextRetentionDays() const;
     void setHistoryTextRetentionDays(int value);
-    /// `History/audioRetentionDays`: 0 = nunca apagar.
+    /// `History/audioRetentionDays`: 0 = never delete.
     int historyAudioRetentionDays() const;
     void setHistoryAudioRetentionDays(int value);
-    /// `History/audioMaxMb`: 0 = sem teto.
+    /// `History/audioMaxMb`: 0 = no cap.
     int historyAudioMaxMb() const;
     void setHistoryAudioMaxMb(int value);
-    /// `Text/customWords`: Uma palavra ou expressão por linha.
+    /// `Text/customWords`: one word or phrase per line.
     QString customWords() const;
     void setCustomWords(const QString &value);
-    /// `Text/customWordsThreshold`: Limiar da correção aproximada.
+    /// `Text/customWordsThreshold`: threshold of the approximate correction.
     double customWordsThreshold() const;
     void setCustomWordsThreshold(double value);
-    /// `Text/fillerRemoval`: Remove hesitações.
+    /// `Text/fillerRemoval`: removes hesitations.
     bool fillerRemoval() const;
     void setFillerRemoval(bool value);
-    /// `Text/trailingSpace`: Acrescenta um espaço ao final.
+    /// `Text/trailingSpace`: appends a space at the end.
     bool trailingSpace() const;
     void setTrailingSpace(bool value);
-    /// `Text/hookEnabled`: Liga o gancho do usuário.
+    /// `Text/hookEnabled`: enables the user hook.
     bool hookEnabled() const;
     void setHookEnabled(bool value);
-    /// `Text/hookPath`: Vazio = ~/.config/surr/hooks/transcription.
+    /// `Text/hookPath`: empty = ~/.config/surr/hooks/transcription.
     QString hookPath() const;
     void setHookPath(const QString &value);
-    /// `PostProcess/enabled`: Liga o pós-processamento.
+    /// `PostProcess/enabled`: enables post-processing.
     bool postProcessEnabled() const;
     void setPostProcessEnabled(bool value);
-    /// `PostProcess/always`: Pós-processa todo ditado, sem atalho.
+    /// `PostProcess/always`: post-processes every dictation, with no shortcut.
     bool postProcessAlways() const;
     void setPostProcessAlways(bool value);
-    /// `PostProcess/provider`: Identificador do provedor; vazio = nenhum.
+    /// `PostProcess/provider`: provider identifier; empty = none.
     QString postProcessProvider() const;
     void setPostProcessProvider(const QString &value);
-    /// `PostProcess/prompt`: Identificador do prompt em uso.
+    /// `PostProcess/prompt`: identifier of the prompt in use.
     QString postProcessPrompt() const;
     void setPostProcessPrompt(const QString &value);
-    /// `PostProcess/timeoutSeconds`: Prazo total da chamada.
+    /// `PostProcess/timeoutSeconds`: total deadline of the call.
     int postProcessTimeoutSeconds() const;
     void setPostProcessTimeoutSeconds(int value);
-    /// `PostProcess/minLengthRatio`: Resposta menor que isto (relativo à entrada) é rejeitada.
+    /// `PostProcess/minLengthRatio`: a response shorter than this (relative to the input) is rejected.
     double postProcessMinLengthRatio() const;
     void setPostProcessMinLengthRatio(double value);
-    /// `PostProcess/maxLengthRatio`: Resposta maior que isto (mais 200 caracteres) é rejeitada.
+    /// `PostProcess/maxLengthRatio`: a response longer than this (plus 200 characters) is rejected.
     double postProcessMaxLengthRatio() const;
     void setPostProcessMaxLengthRatio(double value);
-    /// `Feedback/soundsEnabled`: Sons de início, fim e erro.
+    /// `Feedback/soundsEnabled`: start, end and error sounds.
     bool soundsEnabled() const;
     void setSoundsEnabled(bool value);
-    /// `Feedback/volume`: De 0 a 1.
+    /// `Feedback/volume`: from 0 to 1.
     double soundVolume() const;
     void setSoundVolume(double value);
-    /// `Feedback/outputDevice`: Saída dos sons; vazio = a padrão do sistema.
+    /// `Feedback/outputDevice`: output for the sounds; empty = the system default.
     QString soundOutputDevice() const;
     void setSoundOutputDevice(const QString &v);
 
-    // --- Cápsula (0.4) ---
-    /// `Capsule/style`: Estilo da cápsula (id do catálogo em
-    /// src/qml/capsules/Styles.js). Desconhecido vira a Clássica.
+    // --- Capsule (0.4) ---
+    /// `Capsule/style`: capsule style (catalog id in
+    /// src/qml/capsules/Styles.js). Unknown falls back to Classic.
     QString capsuleStyle() const;
     void setCapsuleStyle(const QString &v);
-    /// `Capsule/color`: Cor da cápsula. Vazio = a do estilo; "system" = a cor
-    /// de destaque do Plasma; "#rrggbb" = a escolhida.
+    /// `Capsule/color`: capsule color. Empty = the style's own; "system" = the
+    /// Plasma accent color; "#rrggbb" = the chosen one.
     QString capsuleColor() const;
     void setCapsuleColor(const QString &v);
-    /// `Capsule/size`: "small", "medium" ou "large".
+    /// `Capsule/size`: "small", "medium" or "large".
     QString capsuleSize() const;
     void setCapsuleSize(const QString &v);
-    /// `Capsule/position`: "bottom" ou "top": perto de que borda da tela.
+    /// `Capsule/position`: "bottom" or "top": near which edge of the screen.
     QString capsulePosition() const;
     void setCapsulePosition(const QString &v);
-    /// `Capsule/theme` (0.7): "auto" (segue o tema do Plasma), "light" ou
-    /// "dark". Desconhecido vira "auto" no QML.
+    /// `Capsule/theme` (0.7): "auto" (follows the Plasma theme), "light" or
+    /// "dark". Unknown becomes "auto" in QML.
     QString capsuleTheme() const;
     void setCapsuleTheme(const QString &v);
 
-    // --- Atualização (0.9) ---
-    /// `Updates/checkAutomatically`: procura versão nova a cada hora e avisa.
-    /// Desligado, nenhuma conexão e nenhum aviso; "Procurar agora" continua.
+    // --- Update (0.9) ---
+    /// `Updates/checkAutomatically`: looks for a new version every hour and notifies.
+    /// Off, no connection and no notice; "Check now" still works.
     bool updateCheckAutomatically() const;
     void setUpdateCheckAutomatically(bool enabled);
-    /// `Updates/skippedVersion`: a versão que o usuário pediu para não avisar.
+    /// `Updates/skippedVersion`: the version the user asked not to be notified about.
     QString updateSkippedVersion() const;
     void setUpdateSkippedVersion(const QString &version);
-    /// `Updates/notifiedVersion` e `Updates/notifiedAt`: o último aviso. A
-    /// mesma versão avisa no máximo duas vezes por dia (`UpdatePolicy`).
+    /// `Updates/notifiedVersion` and `Updates/notifiedAt`: the last notice. The
+    /// same version notifies at most twice a day (`UpdatePolicy`).
     QString updateNotifiedVersion() const;
     void setUpdateNotifiedVersion(const QString &version);
     QDateTime updateNotifiedAt() const;
     void setUpdateNotifiedAt(const QDateTime &when);
 
-    /// Grupo `PostProcess.<provedor>`: endereço e modelo escolhidos para cada
-    /// provedor. Vazio = o do perfil.
+    /// Group `PostProcess.<provider>`: address and model chosen for each
+    /// provider. Empty = the profile's.
     QString postProcessBaseUrl(const QString &provider) const;
     void setPostProcessBaseUrl(const QString &provider, const QString &url);
     QString postProcessModel(const QString &provider) const;
     void setPostProcessModel(const QString &provider, const QString &model);
-    /// Prompts do usuário, em grupos `Prompt.<id>` (`name`, `text`).
+    /// User prompts, in `Prompt.<id>` groups (`name`, `text`).
     QStringList userPromptIds() const;
     QString userPromptName(const QString &id) const;
     QString userPromptText(const QString &id) const;
@@ -255,11 +256,11 @@ public:
 
     void save();
 
-    /// Relê o arquivo do disco, descartando o que estava em memória.
+    /// Re-reads the file from disk, discarding what was in memory.
     ///
-    /// O KConfig não percebe sozinho que outro processo gravou. O daemon
-    /// precisa disto quando a janela de configurações aplica; sem o reparse,
-    /// ele seguiria com os valores lidos na partida até o próximo boot.
+    /// KConfig does not notice on its own that another process wrote. The
+    /// daemon needs this when the settings window applies; without the
+    /// reparse, it would keep the values read at startup until the next boot.
     void reload();
 
 Q_SIGNALS:

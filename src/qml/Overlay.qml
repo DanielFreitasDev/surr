@@ -2,12 +2,12 @@ import QtQuick
 import "capsules"
 
 /*
- * A janela da cápsula, criada pelo OverlayController no daemon. Discreta, sem
- * foco, coerente com o Plasma.
+ * The capsule window, created by OverlayController in the daemon. Discreet,
+ * focusless, consistent with Plasma.
  *
- * O desenho todo mora em capsules/: o CapsuleView traduz o estado e carrega o
- * estilo escolhido. O C++ escreve direto nas propriedades dele (state, level,
- * seconds, message e a aparência), porque esta é a raiz da janela.
+ * All the drawing lives in capsules/: CapsuleView translates the state and
+ * loads the chosen style. C++ writes straight to its properties (state, level,
+ * seconds, message and the appearance), because this is the window's root.
  */
 CapsuleView {
 }

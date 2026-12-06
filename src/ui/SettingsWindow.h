@@ -18,10 +18,11 @@ class PostProcessBackend;
 class TranscriptionBackend;
 
 /**
- * Objeto exposto ao QML das configurações.
+ * Object exposed to the settings QML.
  *
- * Roda no processo `--settings`, que **não** liga o layer-shell — por isso
- * aqui a janela é uma janela normal, com decoração e barra de tarefas.
+ * It runs in the `--settings` process, which does **not** enable the
+ * layer-shell — so here the window is a normal window, with decoration and a
+ * taskbar entry.
  */
 class SettingsBackend : public QObject
 {
@@ -48,19 +49,20 @@ class SettingsBackend : public QObject
     Q_PROPERTY(QStringList outputDevices READ outputDevices CONSTANT)
     Q_PROPERTY(QStringList outputDeviceIds READ outputDeviceIds CONSTANT)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusChanged)
-    /// Verdadeiro quando o rascunho difere do que está gravado. É o que
-    /// acende o botão Aplicar — e o que o faz apagar sozinho quando o valor
-    /// volta ao original, que é o ponto de esbarrar sem querer num controle.
+    /// True when the draft differs from what is saved. It is what lights up
+    /// the Apply button — and what turns it off by itself when the value goes
+    /// back to the original, which is the point of bumping a control by
+    /// accident.
     Q_PROPERTY(bool dirty READ isDirty NOTIFY dirtyChanged)
-    /// Muda a cada alteração do rascunho genérico: as ligações do QML com
-    /// `backend.v(chave, backend.revision)` se reavaliam por ela.
+    /// Changes on every edit of the generic draft: QML bindings with
+    /// `backend.v(key, backend.revision)` re-evaluate through it.
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     Q_PROPERTY(QString version READ version CONSTANT)
-    /// O atalho que o portal registrou de fato ("Pause", "Ctrl+Alt+D"),
-    /// perguntado ao daemon. Vazio enquanto não há resposta ou sem daemon.
+    /// The shortcut the portal actually registered ("Pause", "Ctrl+Alt+D"),
+    /// asked from the daemon. Empty while there is no answer or no daemon.
     Q_PROPERTY(QString shortcutText READ shortcutText NOTIFY shortcutTextChanged)
-    /// 0.9: o estado da atualização, do daemon (o JSON do `/Control.updateStatus`
-    /// em mapa). Vazio sem daemon.
+    /// 0.9: the update state, from the daemon (the JSON of
+    /// `/Control.updateStatus`, as a map). Empty without a daemon.
     Q_PROPERTY(QVariantMap updateStatus READ updateStatus NOTIFY updateStatusChanged)
 
 public:
@@ -109,9 +111,9 @@ public:
     QString shortcutText() const;
 
     /**
-     * Rascunho genérico das chaves da 0.2 (Apêndice F.1), por "Grupo/chave".
-     * Mesmo modelo das de 0.1.0: o QML escreve aqui, o Aplicar grava.
-     * Também aceita "PostProcess.<provedor>/baseUrl" e ".../model".
+     * Generic draft of the 0.2 keys (Appendix F.1), by "Group/key".
+     * Same model as the 0.1.0 ones: QML writes here, Apply saves.
+     * It also accepts "PostProcess.<provider>/baseUrl" and ".../model".
      */
     Q_INVOKABLE QVariant v(const QString &key, int revision = 0) const;
     Q_INVOKABLE void setV(const QString &key, const QVariant &value);
@@ -120,40 +122,42 @@ public:
     Q_INVOKABLE void clearGroqKey();
     Q_INVOKABLE void setCepifyKey(const QString &key);
     Q_INVOKABLE void clearCepifyKey();
-    /// Importa a chave em texto puro deixada pelo aplicativo anterior.
+    /// Imports the plain-text key left by the previous application.
     Q_INVOKABLE bool importLegacyKey();
     Q_INVOKABLE bool legacyKeyAvailable() const;
-    /// Pede ao daemon que abra o diálogo de autorização do portal.
+    /// Asks the daemon to open the portal authorization dialog.
     Q_INVOKABLE void authorizePaste();
-    /// Abre a tela do sistema para trocar o atalho.
+    /// Opens the system screen to change the shortcut.
     Q_INVOKABLE void configureShortcut();
-    /// Pergunta ao daemon, sem bloquear, qual é o atalho registrado.
+    /// Asks the daemon, without blocking, which shortcut is registered.
     Q_INVOKABLE void refreshShortcut();
-    /// Grava o rascunho, sincroniza o arquivo e avisa o daemon (botão Aplicar).
+    /// Saves the draft, syncs the file and notifies the daemon (Apply button).
     Q_INVOKABLE void apply();
-    /// Igual ao apply, e fecha a janela quando o daemon confirmar (botão OK).
+    /// Same as apply, and closes the window when the daemon confirms (OK button).
     Q_INVOKABLE void applyAndClose();
     Q_INVOKABLE void testProvider();
-    /// Etapas de texto com o rascunho de agora (página Vocabulário).
+    /// Text stages with the current draft (Vocabulary page).
     Q_INVOKABLE QString testPhrase(const QString &text) const;
-    /// Uma mensagem na barra de status.
+    /// A message in the status bar.
     Q_INVOKABLE void showStatus(const QString &message);
-    /// 0.9: pedidos ao daemon, que é quem verifica, baixa e entrega ao
-    /// supervisor (o download sobrevive à janela fechada).
+    /// 0.9: requests to the daemon, which is the one that checks, downloads
+    /// and hands over to the supervisor (the download survives the window
+    /// being closed).
     Q_INVOKABLE void checkForUpdates();
     Q_INVOKABLE void installUpdate();
     Q_INVOKABLE void skipUpdate();
     QVariantMap updateStatus() const;
-    /// Mostra a cápsula de verdade, na tela, com a aparência do rascunho
-    /// (página Cápsula). Roda `surr --preview` noutro processo: só ele pode
-    /// ligar o layer-shell. Uma prévia por vez; fechar a janela não a corta.
+    /// Shows the real capsule, on screen, with the draft's appearance
+    /// (Capsule page). It runs `surr --preview` in another process: only that
+    /// one can enable the layer-shell. One preview at a time; closing the
+    /// window does not cut it.
     Q_INVOKABLE void previewCapsule(const QString &style, const QString &color, const QString &size,
                                     const QString &position, const QString &theme);
 
-    // Para os outros backends da janela (C++ só).
+    // For the window's other backends (C++ only).
     Settings *settingsStore() const;
     SecretStore *secretStore() const;
-    /// Avisa o daemon que uma credencial mudou (chaves de LLM, prompts).
+    /// Notifies the daemon that a credential changed (LLM keys, prompts).
     void notifyChanged(const QString &message);
 
 Q_SIGNALS:
@@ -165,55 +169,56 @@ Q_SIGNALS:
     void updateStatusChanged();
 
 private Q_SLOTS:
-    /// Resposta do daemon ao refreshShortcut (e porta de entrada da
-    /// ferramenta de instantâneos, que não fala com o daemon).
+    /// The daemon's reply to refreshShortcut (and the entry point of the
+    /// snapshot tool, which does not talk to the daemon).
     void setShortcutText(const QString &text);
-    /// O estado da atualização em JSON: do sinal do daemon, da resposta ao
-    /// pedido inicial e da ferramenta de instantâneos.
+    /// The update state as JSON: from the daemon's signal, from the reply to
+    /// the initial request and from the snapshot tool.
     void setUpdateStatus(const QString &json);
 
 private:
     void setStatus(const QString &message);
-    /// Empurra o rascunho para o `Settings` e sincroniza o arquivo.
+    /// Pushes the draft to `Settings` and syncs the file.
     void applyDraft();
-    /// Pede ao daemon que releia o `surrrc`. Sem isto, o que foi aplicado só
-    /// valeria no próximo boot: o KConfig dele não percebe a gravação.
+    /// Asks the daemon to re-read the `surrrc`. Without this, what was applied
+    /// would only take effect at the next boot: its KConfig does not notice
+    /// the write.
     QDBusPendingCall notifyDaemon();
-    /// Fecho comum de quem mexe numa credencial: status, aviso ao QML e
-    /// aviso ao daemon.
+    /// Common closing for anything that touches a credential: status, notice
+    /// to QML and notice to the daemon.
     void secretChanged(const QString &message);
-    /// Pede o estado da atualização (na abertura e quando o daemon volta).
+    /// Asks for the update state (on opening and when the daemon comes back).
     void refreshUpdateStatus();
-    /// Chamada sem resposta a um método do `/Control`.
+    /// Call to a `/Control` method with no reply.
     void callDaemon(const QString &method);
 
     struct Private;
     Private *d;
 };
 
-/// A janela em si: um QQuickView com a interface QML.
+/// The window itself: a QQuickView with the QML interface.
 class SettingsWindow : public QObject
 {
     Q_OBJECT
 public:
-    /// @p initialPage é o nome de uma página (`transcricao`, `historico`…).
+    /// @p initialPage is the name of a page (`transcricao`, `historico`…).
     explicit SettingsWindow(QObject *parent = nullptr, const QString &initialPage = QString());
     ~SettingsWindow() override;
     void show();
-    /// Para a ferramenta de instantâneos.
+    /// For the snapshot tool.
     QQuickView *view() const { return m_view; }
 
 private Q_SLOTS:
-    /// Liga (ou desliga) o desfoque do compositor atrás da barra lateral.
+    /// Turns the compositor blur behind the sidebar on (or off).
     void updateBlur();
-    /// Sombra da janela sem moldura: some quando maximizada e se refaz
-    /// quando o tema ou a escala da tela mudam.
+    /// Shadow of the frameless window: disappears when maximized and is
+    /// rebuilt when the theme or the screen scale changes.
     void updateShadow();
 
 private:
     QQuickView *m_view = nullptr;
     KWindowShadow *m_shadow = nullptr;
-    /// Tema e escala com que os ladrilhos da sombra foram feitos.
+    /// Theme and scale the shadow tiles were made with.
     bool m_shadowDark = false;
     qreal m_shadowDpr = 0;
     SettingsBackend *m_backend = nullptr;

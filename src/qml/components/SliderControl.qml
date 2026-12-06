@@ -5,9 +5,9 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Controle deslizante: trilho fino, a parte preenchida no gradiente da marca e
- * um puxador branco que cresce sob o cursor. A roda do mouse rola a página
- * (`wheelEnabled` falso, o padrão do template).
+ * Slider: thin track, the filled part in the brand gradient and a white
+ * handle that grows under the cursor. The mouse wheel scrolls the page
+ * (`wheelEnabled` false, the template's default).
  */
 T.Slider {
     id: control

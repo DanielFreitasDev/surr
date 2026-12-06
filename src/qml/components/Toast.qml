@@ -2,13 +2,14 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "Brand.js" as Brand
 
 /*
- * Mensagem de status ("Configurações aplicadas.", "Conexão OK…") num cartão
- * flutuante que sobe do rodapé. Fica até ser fechada ou trocada por outra —
- * como a barra de mensagens de antes —, e fechar limpa a mensagem no backend,
- * para a mesma frase poder aparecer de novo depois.
+ * Status message ("Settings applied.", "Connection OK…") in a floating card
+ * that rises from the footer. It stays until it is closed or replaced by
+ * another — like the message bar from before —, and closing clears the
+ * message in the backend, so the same sentence can appear again later.
  */
 Item {
     id: toast
@@ -16,7 +17,7 @@ Item {
     property string text
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
     property real maximumWidth: Kirigami.Units.gridUnit * 30
-    // O texto que está à mostra: não some enquanto o cartão desaparece.
+    // The text on display: it does not vanish while the card fades away.
     property string shown
     readonly property bool active: text !== ""
     signal dismissed()
@@ -45,8 +46,8 @@ Item {
         color: Brand.raised(toast.dark)
         border.width: 1
         border.color: Brand.border(toast.dark)
-        // Degrau "floating" da escala de elevação: contato aqui, ambiente
-        // por baixo, fio de luz no topo no escuro.
+        // "floating" step of the elevation scale: contact here, ambient
+        // underneath, thin line of light on top in dark.
         shadow.size: Brand.shadowShape("floating", "contact")[1]
         shadow.yOffset: Brand.shadowShape("floating", "contact")[0]
         shadow.color: Brand.shadowTint("floating", "contact", toast.dark)
@@ -98,7 +99,7 @@ Item {
         }
         IconButton {
             icon.name: "window-close-symbolic"
-            tip: "Fechar a mensagem"
+            tip: KI18n.i18n("Close the message")
             dark: toast.dark
             onClicked: toast.dismissed()
         }

@@ -4,9 +4,9 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Indicador de "trabalhando": um arco no acento girando sobre um anel claro.
- * Desenhado com Shapes (nítido em qualquer escala e também no renderizador
- * por software dos instantâneos).
+ * "Working" indicator: an arc in the accent spinning over a light ring.
+ * Drawn with Shapes (sharp at any scale and also on the snapshots'
+ * software renderer).
  */
 Item {
     id: spinner

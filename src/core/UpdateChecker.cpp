@@ -4,6 +4,8 @@
 #include "SurrDebug.h"
 #include "surr_config.h"
 
+#include <KLocalizedString>
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -33,32 +35,32 @@ bool isLoopback(const QUrl &url)
 QString messageFor(const QString &code, const QString &detail = QString())
 {
     if (code == QLatin1String("network")) {
-        return QStringLiteral("Não foi possível consultar as versões do Surr agora (sem conexão).");
+        return i18n("Could not check for Surr versions right now (no connection).");
     }
     if (code == QLatin1String("timeout")) {
-        return QStringLiteral("O GitHub demorou demais para responder.");
+        return i18n("GitHub took too long to respond.");
     }
     if (code == QLatin1String("not_published")) {
-        return QStringLiteral("A versão mais nova ainda não terminou de ser publicada.");
+        return i18n("The newest version has not finished being published yet.");
     }
     if (code == QLatin1String("http")) {
-        return QStringLiteral("O GitHub respondeu com o erro %1.").arg(detail);
+        return i18n("GitHub responded with error %1.", detail);
     }
     if (code == QLatin1String("insecure") || code == QLatin1String("host_not_allowed")
         || code == QLatin1String("redirect_refused")) {
-        return QStringLiteral("O endereço das versões não é o esperado; a consulta foi recusada.");
+        return i18n("The versions address is not the expected one; the check was refused.");
     }
     if (code == QLatin1String("too_large")) {
-        return QStringLiteral("A resposta veio maior que o esperado; a consulta foi recusada.");
+        return i18n("The response was larger than expected; the check was refused.");
     }
     if (code == QLatin1String("manifest")) {
-        return QStringLiteral("O manifesto da versão é inválido (%1).").arg(detail);
+        return i18n("The version manifest is invalid (%1).", detail);
     }
     if (code == QLatin1String("signature")) {
-        return QStringLiteral("A assinatura da versão não confere (%1); nada será instalado.").arg(detail);
+        return i18n("The version signature does not match (%1); nothing will be installed.", detail);
     }
     if (code == QLatin1String("gpgv")) {
-        return QStringLiteral("Não foi possível conferir a assinatura: %1.").arg(detail);
+        return i18n("Could not verify the signature: %1.", detail);
     }
     return detail;
 }
@@ -79,8 +81,8 @@ UpdateSource UpdateSource::builtin()
     UpdateSource s;
     s.releasesUrl = QUrl(QStringLiteral(SURR_UPDATE_RELEASES_URL));
     s.allowLoopbackHttp = s.releasesUrl.scheme() == QLatin1String("http") && isLoopback(s.releasesUrl);
-    // O download/… do GitHub redireciona para o armazenamento de arquivos
-    // (release-assets, medido em 2026-12-03; objects, o nome anterior).
+    // GitHub's download/… redirects to the file storage (release-assets,
+    // measured on 2026-12-03; objects, the previous name).
     s.allowedHosts = {s.releasesUrl.host(), QStringLiteral("release-assets.githubusercontent.com"),
                       QStringLiteral("objects.githubusercontent.com")};
     s.keyring = QFileInfo::exists(QStringLiteral(SURR_UPDATE_KEYRING_INSTALLED))
@@ -114,7 +116,7 @@ QUrl UpdateSource::releasePage(const QString &appVersion) const
 struct UpdateChecker::Private {
     QNetworkAccessManager *nam = nullptr;
     UpdateSource source;
-    /// Muda a cada cancelamento: resposta de uma rodada antiga é ignorada.
+    /// Changes on every cancellation: a response from an old round is ignored.
     quint64 generation = 0;
     QList<QPointer<QNetworkReply>> replies;
     QList<QPointer<QProcess>> processes;
@@ -165,7 +167,7 @@ void UpdateChecker::cancel()
 
 namespace {
 
-/// Busca pequena com as regras do surr; @p done recebe o corpo ou um código.
+/// Small fetch with surr's rules; @p done receives the body or a code.
 void fetch(UpdateChecker *owner, QNetworkAccessManager *nam, const UpdateSource &source,
            const std::function<bool(const QUrl &)> &allowed, QList<QPointer<QNetworkReply>> &replies, const QUrl &url,
            qint64 maxBytes, std::function<void(const QByteArray &, const QString &, const QString &)> done)
@@ -210,7 +212,7 @@ void fetch(UpdateChecker *owner, QNetworkAccessManager *nam, const UpdateSource 
         }
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (reply->error() == QNetworkReply::OperationCanceledError || reply->error() == QNetworkReply::TimeoutError) {
-            // O setTransferTimeout encerra assim (o código depende da versão do Qt).
+            // setTransferTimeout ends it this way (the code depends on the Qt version).
             done({}, QStringLiteral("timeout"), {});
         } else if (status == 404) {
             done({}, QStringLiteral("not_published"), {});
@@ -248,8 +250,8 @@ void UpdateChecker::check(const QString &installedVersion, Done done)
                   done(failure(QStringLiteral("manifest"), why));
                   return;
               }
-              // Pacote instalado: compara a versão Debian (a revisão conta);
-              // compilado: compara a do aplicativo.
+              // Installed package: compare the Debian version (the revision
+              // counts); compiled: compare the application's.
               const bool debian = installedVersion.contains(QLatin1Char('-'));
               const QString candidate = debian ? manifest->packageVersion : manifest->version;
               if (ReleaseFormat::compareVersions(candidate, installedVersion) <= 0) {
@@ -259,8 +261,9 @@ void UpdateChecker::check(const QString &installedVersion, Done done)
                   done(r);
                   return;
               }
-              // A assinatura vem do endereço da própria versão: se outra release
-              // sair entre os dois pedidos, ela ainda é a deste manifesto.
+              // The signature comes from the version's own address: if another
+              // release comes out between the two requests, it is still the one
+              // for this manifest.
               const QUrl signatureUrl(d->source.manifestUrl(manifest->version).toString() + QStringLiteral(".sig"));
               fetch(this, d->nam, d->source, allowed, d->replies, signatureUrl, kMaxSignatureBytes,
                     [this, body, manifest, done, stillCurrent](const QByteArray &signature, const QString &code,
@@ -328,7 +331,7 @@ void UpdateChecker::fetchRelease(const QString &appVersion, Done done)
                             const std::optional<ReleaseManifest> manifest = ReleaseManifest::parse(body, &why);
                             if (!manifest || manifest->version != appVersion) {
                                 done(failure(QStringLiteral("manifest"),
-                                             manifest ? QStringLiteral("é a %1, não a %2").arg(manifest->version, appVersion) : why));
+                                             manifest ? i18n("it is %1, not %2", manifest->version, appVersion) : why));
                                 return;
                             }
                             UpdateCheck r;
@@ -344,10 +347,10 @@ void UpdateChecker::fetchRelease(const QString &appVersion, Done done)
 void UpdateChecker::verify(const QByteArray &manifest, const QByteArray &signature,
                            std::function<void(const QString &)> done)
 {
-    // Pasta própria para o gpgv: nada no ~/.gnupg do usuário.
+    // A folder of its own for gpgv: nothing in the user's ~/.gnupg.
     auto dir = std::make_shared<QTemporaryDir>();
     if (!dir->isValid()) {
-        done(QStringLiteral("gpgv: sem pasta temporária"));
+        done(QStringLiteral("gpgv: ") + i18n("no temporary folder"));
         return;
     }
     const QString data = dir->filePath(QStringLiteral("manifesto.json"));
@@ -358,7 +361,7 @@ void UpdateChecker::verify(const QByteArray &manifest, const QByteArray &signatu
     if (!dataFile.open(QIODevice::WriteOnly) || dataFile.write(manifest) != manifest.size()
         || !sigFile.open(QIODevice::WriteOnly) || sigFile.write(signature) != signature.size()
         || !QDir().mkpath(home)) {
-        done(QStringLiteral("gpgv: não deu para gravar os arquivos"));
+        done(QStringLiteral("gpgv: ") + i18n("could not write the files"));
         return;
     }
     dataFile.close();
@@ -387,13 +390,13 @@ void UpdateChecker::verify(const QByteArray &manifest, const QByteArray &signatu
         const ReleaseFormat::SignatureCheck check = ReleaseFormat::checkGpgvStatus(
             status == QProcess::NormalExit ? exitCode : -1, process->readAllStandardOutput(), trusted);
         if (!check.valid) {
-            qCWarning(SURR_APP) << "assinatura da atualização recusada:" << check.problem;
+            qCWarning(SURR_APP) << "update signature refused:" << check.problem;
         }
         finish(check.valid ? QString() : check.problem);
     });
     connect(process, &QProcess::errorOccurred, this, [finish](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
-            finish(QStringLiteral("gpgv: o gpgv não pôde ser executado"));
+            finish(QStringLiteral("gpgv: ") + i18n("gpgv could not be run"));
         }
     });
     QTimer::singleShot(kGpgvTimeoutMs, process, [process] { process->kill(); });

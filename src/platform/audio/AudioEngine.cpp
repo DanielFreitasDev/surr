@@ -1,5 +1,7 @@
 #include "AudioEngine.h"
 
+#include <KLocalizedString>
+
 #include <QDateTime>
 
 #include "SurrDebug.h"
@@ -15,17 +17,17 @@
 namespace surr {
 
 namespace {
-/// Cadência do medidor. 20 Hz é bastante para a animação parecer viva sem
-/// inundar a thread da UI com sinais; o QML interpola entre as amostras.
+/// Cadence of the meter. 20 Hz is plenty for the animation to look alive
+/// without flooding the UI thread with signals; QML interpolates between samples.
 constexpr int kLevelIntervalMs = 50;
 
-/// Piso da escala perceptual. Em escala linear a barra quase não se mexe
-/// com voz normal — medido no aplicativo anterior.
+/// Floor of the perceptual scale. On a linear scale the bar barely moves
+/// with normal voice; measured in the previous application.
 constexpr double kFloorDb = -55.0;
 
-/// Teto da espera por áudio de verdade (ver onReadyRead). O fone Bluetooth
-/// medido entregou zeros por ~1,1 s; sem o teto, um microfone mudo de
-/// verdade deixaria o ciclo em "Preparando" para sempre.
+/// Cap on the wait for real audio (see onReadyRead). The Bluetooth headset
+/// measured delivered zeros for ~1.1 s; without the cap, a truly mute
+/// microphone would leave the cycle on "Preparing" forever.
 constexpr int kLiveFallbackMs = 2500;
 
 PcmConverter::SampleType toSampleType(QAudioFormat::SampleFormat f)
@@ -75,8 +77,8 @@ AudioEngine::AudioEngine(QObject *parent) : QObject(parent), d(std::make_unique<
     d->liveFallback->setInterval(kLiveFallbackMs);
     connect(d->liveFallback, &QTimer::timeout, this, [this] {
         if (d->source && !d->live) {
-            qCInfo(SURR_AUDIO) << "só silêncio digital após" << kLiveFallbackMs
-                               << "ms; seguindo mesmo assim";
+            qCInfo(SURR_AUDIO) << "only digital silence after" << kLiveFallbackMs
+                               << "ms; going ahead anyway";
             markLive();
         }
     });
@@ -116,32 +118,32 @@ void AudioEngine::start(quint64 runId, const QString &deviceId, const QString &w
         const auto it = std::find_if(inputs.begin(), inputs.end(), [&](const QAudioDevice &d) {
             return QString::fromUtf8(d.id()) == deviceId;
         });
-        // Microfone escolhido desapareceu (desconectado): cair no padrão é
-        // melhor do que recusar a gravar.
+        // The chosen microphone disappeared (unplugged): falling back to the
+        // default is better than refusing to record.
         if (it != inputs.end()) {
             device = *it;
         } else {
-            qCWarning(SURR_AUDIO) << "microfone escolhido não encontrado; usando o padrão";
+            qCWarning(SURR_AUDIO) << "chosen microphone not found; using the default";
         }
     }
 
     if (device.isNull()) {
-        fail(QStringLiteral("Nenhum microfone disponível."));
+        fail(i18n("No microphone available."));
         return;
     }
 
-    // Alvo do STT. Se o dispositivo aceitar, o PipeWire converte por nós.
+    // STT target. If the device accepts it, PipeWire converts for us.
     QAudioFormat format;
     format.setSampleRate(PcmConverter::kTargetRate);
     format.setChannelCount(1);
     format.setSampleFormat(QAudioFormat::Int16);
 
     if (!device.isFormatSupported(format)) {
-        // Nenhum microfone desta máquina oferece 16 kHz mono nativamente.
-        // Captura no formato preferido e converte em processo.
+        // No microphone on this machine offers 16 kHz mono natively.
+        // Capture in the preferred format and convert in-process.
         format = device.preferredFormat();
-        qCInfo(SURR_AUDIO) << "formato alvo recusado; capturando em"
-                           << format.sampleRate() << "Hz" << format.channelCount() << "canais";
+        qCInfo(SURR_AUDIO) << "target format refused; capturing at"
+                           << format.sampleRate() << "Hz" << format.channelCount() << "channels";
     }
 
     PcmConverter::InputFormat inFmt;
@@ -151,8 +153,7 @@ void AudioEngine::start(quint64 runId, const QString &deviceId, const QString &w
     d->converter = std::make_unique<PcmConverter>(inFmt);
 
     if (!d->writer.open(wavPath, {PcmConverter::kTargetRate, 1, 16})) {
-        fail(QStringLiteral("Não foi possível criar o arquivo de áudio: %1")
-                 .arg(d->writer.errorString()));
+        fail(i18n("Could not create the audio file: %1", d->writer.errorString()));
         return;
     }
 
@@ -161,14 +162,14 @@ void AudioEngine::start(quint64 runId, const QString &deviceId, const QString &w
 
     d->stream = d->source->start();
     if (!d->stream) {
-        fail(QStringLiteral("Não foi possível abrir o microfone."));
+        fail(i18n("Could not open the microphone."));
         return;
     }
     connect(d->stream, &QIODevice::readyRead, this, &AudioEngine::onReadyRead);
     d->levelTimer->start();
     d->liveFallback->start();
 
-    qCDebug(SURR_AUDIO) << "captura iniciada, ciclo" << runId;
+    qCDebug(SURR_AUDIO) << "capture started, cycle" << runId;
 }
 
 void AudioEngine::onStateChanged()
@@ -178,9 +179,9 @@ void AudioEngine::onStateChanged()
     }
     const QAudio::Error error = d->source->error();
     if (error != QAudio::NoError && error != QAudio::UnderrunError) {
-        // O microfone sumiu no meio da frase (USB desconectado, por exemplo).
-        qCWarning(SURR_AUDIO) << "erro do dispositivo:" << error;
-        fail(QStringLiteral("O microfone ficou indisponível durante a gravação."));
+        // The microphone vanished mid-sentence (USB unplugged, for example).
+        qCWarning(SURR_AUDIO) << "device error:" << error;
+        fail(i18n("The microphone became unavailable during recording."));
     }
 }
 
@@ -197,13 +198,13 @@ void AudioEngine::onReadyRead()
     QByteArray pcm = d->converter->convert(raw);
     d->intervalPeak = std::max(d->intervalPeak, d->converter->lastPeak());
 
-    // "Vivo" é a primeira amostra diferente de zero, não o primeiro buffer.
-    // O fone Bluetooth começa em A2DP, sem microfone, e o WirePlumber só o
-    // troca para HFP depois que a gravação abre: medido com um Galaxy Buds2
-    // Pro, ~1,1 s de zeros exatos antes da primeira amostra do microfone.
-    // Marcando no primeiro buffer, a cápsula dizia "gravando" e a fala desse
-    // trecho se perdia. Microfone com fio nunca entrega zero exato — o ruído
-    // de fundo basta —, então para eles nada muda.
+    // "Live" is the first non-zero sample, not the first buffer. The
+    // Bluetooth headset starts in A2DP, with no microphone, and WirePlumber
+    // only switches it to HFP after the recording opens: measured with a
+    // Galaxy Buds2 Pro, ~1.1 s of exact zeros before the microphone's first
+    // sample. Marking at the first buffer, the capsule said "recording" and
+    // the speech in that stretch was lost. A wired microphone never delivers
+    // an exact zero (background noise is enough), so nothing changes for them.
     if (!d->live && d->converter->lastPeak() > 0.0f) {
         markLive();
     }
@@ -216,14 +217,14 @@ void AudioEngine::onReadyRead()
         }
     }
     if (!pcm.isEmpty() && !d->writer.write(pcm)) {
-        fail(QStringLiteral("Falha ao gravar o áudio em disco."));
+        fail(i18n("Failed to write the audio to disk."));
     }
 }
 
 void AudioEngine::emitLevel()
 {
-    // Pico do intervalo, zerado a cada leitura: assim um transiente curto
-    // nunca some entre duas amostragens do medidor.
+    // Peak of the interval, zeroed on every read: that way a short transient
+    // never vanishes between two samplings of the meter.
     const float level = perceptual(d->intervalPeak);
     d->intervalPeak = 0.0f;
     Q_EMIT levelChanged(level);
@@ -235,19 +236,19 @@ void AudioEngine::stop(quint64 runId)
         return;
     }
 
-    // Drena o que ainda estiver no buffer antes de fechar; sem isso o final
-    // da última palavra se perde.
+    // Drain what is still in the buffer before closing; without this, the end
+    // of the last word is lost.
     onReadyRead();
     teardown();
 
     const double seconds = d->writer.durationSeconds();
     const QString path = d->writer.path();
     if (!d->writer.finalize()) {
-        Q_EMIT captureFailed(runId, QStringLiteral("Não foi possível finalizar o áudio."));
+        Q_EMIT captureFailed(runId, i18n("Could not finalize the audio."));
         return;
     }
 
-    qCDebug(SURR_AUDIO) << "captura encerrada," << seconds << "s";
+    qCDebug(SURR_AUDIO) << "capture ended," << seconds << "s";
     Q_EMIT captureFinished(runId, path, seconds);
 }
 
@@ -257,7 +258,7 @@ void AudioEngine::abort(quint64 runId)
         return;
     }
     teardown();
-    d->writer.discard(); // nada de deixar áudio do usuário para trás
+    d->writer.discard(); // never leave the user's audio behind
 }
 
 void AudioEngine::teardown()

@@ -12,29 +12,29 @@ class QNetworkAccessManager;
 namespace surr {
 
 /**
- * Instala no Ollama um modelo de pós-processamento do catálogo (0.6).
+ * Installs a post-processing model from the catalog into Ollama (0.6).
  *
- * As etapas, nesta ordem:
+ * The steps, in this order:
  *
- *  1. `checking`: o Ollama responde (`GET /api/version`)? Sem isso, nada se
- *     baixa: são 3 GB que não teriam para onde ir.
- *  2. O Ollama já tem o arquivo (`HEAD /api/blobs/sha256:…` responde 200)?
- *     Então pula para a etapa 5. Acontece quando a criação falhou depois do
- *     envio (Ollama antigo, por exemplo) e a pessoa tenta de novo.
- *  3. `downloading`: o arquivo vem pelo ModelDownloader, com as regras de
- *     todo download do surr (HTTPS, hosts permitidos, retomada, SHA-256),
- *     para a pasta de cache.
- *  4. `sending`: o arquivo vai para o Ollama (`POST /api/blobs/sha256:…`),
- *     que confere a soma de novo; depois sai do cache, porque o Ollama
- *     guarda a cópia dele.
- *  5. `creating`: o modelo nasce com a receita do catálogo
- *     (`POST /api/create`: nome, arquivo, renderer, parser, parâmetros), a
- *     mesma do `ollama create -f Modelfile` (comparado em 2026-12-02).
+ *  1. `checking`: does Ollama answer (`GET /api/version`)? Without that,
+ *     nothing is downloaded: it would be 3 GB with nowhere to go.
+ *  2. Does Ollama already have the file (`HEAD /api/blobs/sha256:…` answers
+ *     200)? Then skip to step 5. This happens when creation failed after the
+ *     upload (an old Ollama, for example) and the person tries again.
+ *  3. `downloading`: the file comes through the ModelDownloader, with the
+ *     rules of every surr download (HTTPS, allowed hosts, resume, SHA-256),
+ *     into the cache folder.
+ *  4. `sending`: the file goes to Ollama (`POST /api/blobs/sha256:…`), which
+ *     checks the sum again; then it leaves the cache, because Ollama keeps
+ *     its own copy.
+ *  5. `creating`: the model is born with the catalog recipe
+ *     (`POST /api/create`: name, file, renderer, parser, parameters), the
+ *     same as `ollama create -f Modelfile` (compared on 2026-12-02).
  *
- * Fim: `done`, `failed` (com mensagem para a tela) ou `idle` (cancelado).
- * Os estados são texto estável: cruzam o D-Bus até a janela.
+ * End: `done`, `failed` (with a message for the screen) or `idle`
+ * (cancelled). The states are stable text: they cross D-Bus to the window.
  *
- * Um pedido por vez. O endereço do Ollama é o do perfil (`…/v1` ou não).
+ * One request at a time. The Ollama address is the profile's (`…/v1` or not).
  */
 class LlmModelInstaller : public QObject
 {
@@ -45,28 +45,28 @@ public:
 
     void setCacheDirectory(const QString &dir);
     void setAllowedHosts(const QStringList &hosts);
-    /// Só para os testes: o arquivo pode vir de `http://127.0.0.1`.
+    /// Tests only: the file may come from `http://127.0.0.1`.
     void setAllowLoopbackHttpForTesting(bool allow);
 
-    /// Falso se já houver um pedido em curso ou se o endereço não servir
-    /// (aí com `stateChanged(..., "failed", ...)`). @p fileUrl vazio = o
-    /// endereço do catálogo; outro, só nos testes.
+    /// False if a request is already running or the address is unusable
+    /// (then with `stateChanged(..., "failed", ...)`). An empty @p fileUrl
+    /// means the catalog address; any other is for tests only.
     bool start(const PostProcessModelEntry &entry, const QString &ollamaBaseUrl, const QUrl &fileUrl = QUrl());
     void cancel(const QString &id);
     bool isActive() const;
-    /// O último estado de cada modelo pedido nesta execução.
+    /// The last state of each model requested in this run.
     QString state(const QString &id) const;
     QString message(const QString &id) const;
 
-    /// A raiz do Ollama a partir do endereço do perfil: sem o `/v1` e sem a
-    /// barra final; vazio vira `http://localhost:11434`.
+    /// The Ollama root from the profile address: without the `/v1` and the
+    /// trailing slash; empty becomes `http://localhost:11434`.
     static QUrl ollamaRoot(const QString &baseUrl);
 
 Q_SIGNALS:
     void stateChanged(const QString &id, const QString &state, const QString &message);
-    /// Bytes da etapa em curso (download ou envio ao Ollama).
+    /// Bytes of the current step (download or upload to Ollama).
     void progress(const QString &id, qint64 done, qint64 total);
-    /// Para o log: um código estável, sem texto do usuário.
+    /// For the log: a stable code, with no user text.
     void failed(const QString &id, const QString &code);
 
 private:

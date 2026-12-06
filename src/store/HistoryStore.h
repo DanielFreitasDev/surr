@@ -7,39 +7,39 @@
 
 namespace surr {
 
-/// Um registro do histórico (Apêndice D do plano 0.2, versão 1 do esquema).
+/// One history record (Appendix D of the 0.2 plan, schema version 1).
 struct HistoryEntry {
     qint64 id = 0;
-    QDateTime createdAt;          ///< UTC; formatada só na exibição
-    QString source = QStringLiteral("dictation"); ///< `dictation` ou `file`
-    QString sourceName;           ///< nome do arquivo, quando `file`
-    QString rawText;              ///< o que o modelo devolveu
-    QString finalText;            ///< o que foi entregue
+    QDateTime createdAt;          ///< UTC; formatted only for display
+    QString source = QStringLiteral("dictation"); ///< `dictation` or `file`
+    QString sourceName;           ///< file name, when `file`
+    QString rawText;              ///< what the model returned
+    QString finalText;            ///< what was delivered
     bool postProcessed = false;
     QString promptName;
     QString llmProvider;
     QString llmModel;
-    QString provider;             ///< serviço de transcrição (`groq`, `cepify`, `local`)
+    QString provider;             ///< transcription service (`groq`, `cepify`, `local`)
     QString model;
     QString language;
-    qint64 durationMs = 0;        ///< duração do áudio
-    qint64 speechMs = -1;         ///< fala medida pelo VAD; −1 = não medida
+    qint64 durationMs = 0;        ///< audio duration
+    qint64 speechMs = -1;         ///< speech measured by the VAD; −1 = not measured
     qint64 latencyMs = 0;
-    QString audioFile;            ///< nome relativo à pasta de gravações; vazio = sem áudio
+    QString audioFile;            ///< name relative to the recordings folder; empty = no audio
     bool favorite = false;
-    QString status = QStringLiteral("ok"); ///< `ok`, `failed` ou `no_speech`
-    QString error;                ///< mensagem para o usuário, quando `failed`
+    QString status = QStringLiteral("ok"); ///< `ok`, `failed` or `no_speech`
+    QString error;                ///< message for the user, when `failed`
 };
 
-/// Filtro da lista.
+/// List filter.
 struct HistoryFilter {
-    QString query;          ///< busca em texto bruto e final, sem acento e sem caixa
-    QString status;         ///< vazio = todos
-    QString source;         ///< vazio = todos
+    QString query;          ///< search in raw and final text, accent- and case-insensitive
+    QString status;         ///< empty = all
+    QString source;         ///< empty = all
     bool favoritesOnly = false;
 };
 
-/// O que a limpeza fez.
+/// What the cleanup did.
 struct RetentionReport {
     int textsRemoved = 0;
     int audiosRemoved = 0;
@@ -47,23 +47,24 @@ struct RetentionReport {
 };
 
 /**
- * O histórico em SQLite (`~/.local/share/surr/history.sqlite3`) e as gravações
- * (`~/.local/share/surr/recordings/`).
+ * The history in SQLite (`~/.local/share/surr/history.sqlite3`) and the
+ * recordings (`~/.local/share/surr/recordings/`).
  *
- * Regras (F6.1–F6.2 do plano 0.2):
- *  - esquema versionado por `PRAGMA user_version`; migração em ordem, numa
- *    transação; banco de versão **futura** é aberto só para leitura, para uma
- *    0.2 nunca estragar o banco de uma versão mais nova;
- *  - modo WAL e `busy_timeout` de 5 s: o daemon grava e a janela lê ao mesmo
- *    tempo;
- *  - consultas sempre parametrizadas;
- *  - banco e gravações com permissão `0600`, pastas `0700`: é a voz do usuário;
- *  - retenção do áudio separada da do texto; favoritos nunca são apagados pela
- *    limpeza.
+ * Rules (F6.1–F6.2 of the 0.2 plan):
+ *  - schema versioned by `PRAGMA user_version`; migration in order, in a
+ *    transaction; a database of a **future** version is opened read-only, so
+ *    a 0.2 never damages the database of a newer version;
+ *  - WAL mode and a 5 s `busy_timeout`: the daemon writes and the window
+ *    reads at the same time;
+ *  - queries are always parameterized;
+ *  - database and recordings with permission `0600`, folders `0700`: it is
+ *    the user's voice;
+ *  - audio retention is separate from text retention; favorites are never
+ *    deleted by the cleanup.
  *
- * Cada instância abre a sua própria conexão (nome único). Erros nunca
- * derrubam quem chama: as funções devolvem falso/vazio e o motivo fica em
- * `lastError()` (técnico, sem texto ditado).
+ * Each instance opens its own connection (unique name). Errors never take
+ * down the caller: the functions return false/empty and the reason is kept in
+ * `lastError()` (technical, without dictated text).
  */
 class HistoryStore : public QObject
 {
@@ -76,44 +77,45 @@ public:
 
     /// `~/.local/share/surr`.
     static QString defaultDirectory();
-    /// Nome do banco dentro da pasta (`history.sqlite3`; o WAL e o SHM ao lado).
+    /// Name of the database inside the folder (`history.sqlite3`; the WAL and SHM beside it).
     static QString databaseFileName();
-    /// A versão do esquema gravada no banco em @p path, sem criar, migrar nem
-    /// mudar nada; −1 se não existir ou não der para ler. A atualização (0.9)
-    /// usa para saber se a versão nova migrou o banco antes de uma volta.
+    /// The schema version stored in the database at @p path, without creating,
+    /// migrating or changing anything; −1 if it does not exist or cannot be
+    /// read. The update (0.9) uses it to know whether the new version migrated
+    /// the database before a rollback.
     static int schemaVersionAt(const QString &path);
 
-    /// Abre (e cria ou migra) o banco em @p directory. Falso se não deu.
+    /// Opens (and creates or migrates) the database in @p directory. False on failure.
     bool open(const QString &directory = defaultDirectory());
     bool isOpen() const;
-    /// Aberto só para leitura (versão futura do esquema, ou arquivo sem escrita).
+    /// Opened read-only (future schema version, or a file without write access).
     bool isReadOnly() const;
     int schemaVersion() const;
     QString lastError() const;
     QString databasePath() const;
     QString recordingsDirectory() const;
 
-    /// Grava um registro novo; devolve o id (0 em erro).
+    /// Stores a new record; returns the id (0 on error).
     qint64 insert(const HistoryEntry &entry);
     bool update(const HistoryEntry &entry);
     HistoryEntry get(qint64 id) const;
     QList<HistoryEntry> list(const HistoryFilter &filter, int offset, int limit) const;
     int count(const HistoryFilter &filter) const;
-    /// O último ditado (origem `dictation`) com situação `ok`, ou um vazio.
+    /// The last dictation (source `dictation`) with status `ok`, or an empty one.
     HistoryEntry lastOk() const;
     bool setFavorite(qint64 id, bool favorite);
-    /// Apaga o registro e a gravação dele.
+    /// Deletes the record and its recording.
     bool remove(qint64 id);
-    /// Apaga tudo (registros e gravações).
+    /// Deletes everything (records and recordings).
     bool removeAll();
 
-    /// Move (ou copia) @p wavPath para a pasta de gravações, com nome
-    /// derivado da data, e devolve o nome relativo; vazio em erro.
+    /// Moves (or copies) @p wavPath into the recordings folder, with a name
+    /// derived from the date, and returns the relative name; empty on error.
     QString adoptRecording(const QString &wavPath, const QDateTime &when);
-    /// Caminho absoluto de uma gravação do histórico.
+    /// Absolute path of a history recording.
     QString recordingPath(const QString &audioFile) const;
 
-    /// Aplica a retenção em relação a @p now. Dias 0 e teto 0 = sem limite.
+    /// Applies retention relative to @p now. Days 0 and cap 0 = no limit.
     RetentionReport applyRetention(const QDateTime &now, int textRetentionDays, int audioRetentionDays,
                                    qint64 audioMaxBytes);
 

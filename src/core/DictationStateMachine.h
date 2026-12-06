@@ -9,24 +9,28 @@ class QTimer;
 namespace surr {
 
 /**
- * Máquina de estados do ciclo de ditado.
+ * State machine of the dictation cycle.
  *
- * Não conhece áudio, rede nem UI: recebe eventos e emite ordens. Isso a torna
- * testável sem sessão gráfica, que é onde as corridas de apertar/soltar rápido
- * são difíceis de reproduzir à mão.
+ * It knows nothing about audio, network or UI: it receives events and emits
+ * orders. That makes it testable without a graphical session, which is where
+ * fast press/release races are hard to reproduce by hand.
  *
  *   Idle → Recording → FinalizingAudio → Transcribing → Delivering → Idle
  *
- * Não há estado de erro persistente: toda falha volta a `Idle` e é relatada
- * por `cycleAborted()`. É o que torna o erro recuperável de fato — logo após
- * uma falha a tecla já responde de novo, sem precisar de confirmação.
+ * There is no persistent error state: every failure goes back to `Idle` and is
+ * reported through `cycleAborted()`. That is what makes the error truly
+ * recoverable — right after a failure the key responds again, with no
+ * confirmation needed.
  *
- * Invariantes que o desenho garante:
- *  - Nunca há duas transcrições em voo: `Activated` fora de `Idle` é ignorado.
- *  - Soltar a tecla encerra no máximo uma gravação, graças ao `runId`.
- *  - Soltar antes de o microfone abrir não perde o evento (`pendingStop`).
- *  - O auto-repeat do teclado não entra aqui: o chamador não escuta o sinal
- *    de repetição do KWin, e um `pressed()` repetido fora de `Idle` é inócuo.
+ * Invariants the design guarantees:
+ *  - There are never two transcriptions in flight: `Activated` outside `Idle`
+ *    is ignored.
+ *  - Releasing the key ends at most one recording, thanks to `runId`.
+ *  - Releasing before the microphone opens does not lose the event
+ *    (`pendingStop`).
+ *  - Keyboard auto-repeat does not get in here: the caller does not listen to
+ *    KWin's repeat signal, and a repeated `pressed()` outside `Idle` is
+ *    harmless.
  */
 class DictationStateMachine : public QObject
 {
@@ -38,31 +42,31 @@ public:
         FinalizingAudio,
         Transcribing,
         Delivering,
-        // 0.2 — sempre no fim. As duas etapas são opcionais: com elas
-        // desligadas a máquina nunca passa por aqui.
-        Analyzing,      ///< VAD medindo a fala do WAV fechado.
-        PostProcessing, ///< LLM refinando o texto.
+        // 0.2 — always at the end. Both stages are optional: with them turned
+        // off the machine never goes through here.
+        Analyzing,      ///< VAD measuring the speech in the closed WAV.
+        PostProcessing, ///< LLM refining the text.
     };
     Q_ENUM(State)
 
-    /// Como a tecla conduz a gravação (Apêndice F.4 do plano 0.2).
+    /// How the key drives the recording (Appendix F.4 of the 0.2 plan).
     enum class ShortcutMode {
-        Hold,   ///< apertar começa, soltar encerra (o de sempre)
-        Toggle, ///< apertar começa, apertar de novo encerra
-        Hybrid, ///< toque curto trava a gravação; segurar grava enquanto segura
+        Hold,   ///< press starts, release ends (the usual)
+        Toggle, ///< press starts, pressing again ends
+        Hybrid, ///< a short tap latches the recording; holding records while held
     };
     Q_ENUM(ShortcutMode)
 
-    /// Motivo pelo qual um ciclo terminou sem entregar texto.
+    /// Why a cycle ended without delivering text.
     enum class AbortReason {
-        TooShort,       ///< Tecla segurada por menos que o mínimo.
-        NoAudio,        ///< Tecla segurada, mas nenhuma amostra chegou.
+        TooShort,       ///< Key held for less than the minimum.
+        NoAudio,        ///< Key held, but no samples arrived.
         AudioError,
         TranscriptionError,
         DeliveryError,
         Cancelled,
         ShuttingDown,
-        NoSpeech,       ///< 0.2: o VAD (ou a guarda de texto) não achou fala.
+        NoSpeech,       ///< 0.2: the VAD (or the text guard) found no speech.
     };
     Q_ENUM(AbortReason)
 
@@ -72,111 +76,111 @@ public:
     State state() const;
     bool isBusy() const { return state() != State::Idle; }
 
-    /// Tempo mínimo de tecla segurada para valer um ditado. Padrão 450 ms.
+    /// Minimum time the key must be held for a dictation to count. Default 450 ms.
     void setMinimumHoldMs(int ms);
     int minimumHoldMs() const;
 
     /**
-     * Janela em que um `pressed()` cancela um `released()` recém-chegado.
-     * Padrão 60 ms. Os testes usam 0 para rodar sem esperar.
+     * Window in which a `pressed()` cancels a just-arrived `released()`.
+     * Default 60 ms. The tests use 0 to run without waiting.
      */
     void setReleaseDebounceMs(int ms);
     int releaseDebounceMs() const;
 
-    /// Identificador do ciclo atual; incrementa a cada gravação iniciada.
+    /// Identifier of the current cycle; increments on every recording started.
     quint64 runId() const;
 
     // --- 0.2 ---
     void setShortcutMode(ShortcutMode mode);
     ShortcutMode shortcutMode() const;
-    /// No modo híbrido, soltar antes disto trava a gravação. Padrão 300 ms.
+    /// In hybrid mode, releasing before this latches the recording. Default 300 ms.
     void setHybridTapMs(int ms);
-    /// Liga a etapa de análise (VAD) entre a captura e a transcrição.
+    /// Enables the analysis (VAD) stage between capture and transcription.
     void setAnalysisEnabled(bool enabled);
     bool analysisEnabled() const;
-    /// Fala total abaixo disto é "sem fala". Padrão 250 ms.
+    /// Total speech below this is "no speech". Default 250 ms.
     void setMinSpeechMs(int ms);
-    /// Liga o pós-processamento para todo ciclo ("sempre"). O atalho e a linha
-    /// de comando pedem por ciclo, com `startExternal(true)` e afins.
+    /// Enables post-processing for every cycle ("always"). The shortcut and the
+    /// command line ask per cycle, with `startExternal(true)` and the like.
     void setPostProcessAlways(bool always);
-    /// O ciclo em curso vai passar pelo pós-processamento?
+    /// Will the current cycle go through post-processing?
     bool postProcessThisCycle() const;
 
 public Q_SLOTS:
-    // --- Eventos vindos do atalho global ---
+    // --- Events from the global shortcut ---
     void onShortcutPressed();
     void onShortcutReleased();
 
-    // --- Eventos vindos do gravador ---
-    /// O dispositivo abriu e as amostras começaram a chegar.
+    // --- Events from the recorder ---
+    /// The device opened and samples started arriving.
     void onCaptureStarted();
     void onCaptureFailed(const QString &message);
-    /// A gravação foi fechada; @p path é o WAV pronto.
+    /// The recording was closed; @p path is the finished WAV.
     void onCaptureFinalized(const QString &path, double audioSeconds);
 
-    // --- Eventos vindos da transcrição ---
+    // --- Events from the transcription ---
     void onTranscriptionSucceeded(const QString &text);
     void onTranscriptionFailed(const QString &message);
 
-    // --- Eventos vindos da entrega ---
+    // --- Events from the delivery ---
     void onDeliveryFinished(bool pasted);
     void onDeliveryFailed(const QString &message);
 
-    // --- Eventos externos ---
-    void cancel();          ///< Esc, ou o usuário pediu para abortar.
-    void requestShutdown(); ///< O aplicativo está encerrando.
+    // --- External events ---
+    void cancel();          ///< Esc, or the user asked to abort.
+    void requestShutdown(); ///< The application is quitting.
 
-    // --- 0.2: análise (VAD) ---
-    /// A análise mediu @p speechMs de fala; @p audioPath é o WAV a transcrever
-    /// (o recortado, ou vazio para usar o original).
+    // --- 0.2: analysis (VAD) ---
+    /// The analysis measured @p speechMs of speech; @p audioPath is the WAV to
+    /// transcribe (the trimmed one, or empty to use the original).
     void onAnalysisFinished(qint64 speechMs, const QString &audioPath);
-    /// O VAD falhou: segue com o áudio inteiro (falha aberta).
+    /// The VAD failed: carry on with the whole audio (fail open).
     void onAnalysisFailed();
 
-    // --- 0.2: texto ---
-    /// A guarda de texto concluiu que a transcrição é inventada (eco do
-    /// vocabulário, frase-fantasma): o ciclo termina como "sem fala".
+    // --- 0.2: text ---
+    /// The text guard concluded the transcription is made up (vocabulary echo,
+    /// ghost phrase): the cycle ends as "no speech".
     void onTranscriptionRejectedAsNoSpeech();
     void onPostProcessFinished(const QString &text);
-    /// O pós-processamento falhou: entrega o texto anterior.
+    /// Post-processing failed: deliver the previous text.
     void onPostProcessFailed(const QString &message);
 
-    // --- 0.2: controle externo (linha de comando, D-Bus, atalhos extras) ---
-    /// Começa um ditado, como se a tecla fosse apertada. Sem tempo mínimo.
+    // --- 0.2: external control (command line, D-Bus, extra shortcuts) ---
+    /// Starts a dictation, as if the key were pressed. No minimum time.
     void startExternal(bool postProcess);
-    /// Encerra o ditado em curso, como se a tecla fosse solta.
+    /// Ends the dictation in progress, as if the key were released.
     void stopExternal();
-    /// Começa se parado; encerra se gravando; senão, nada.
+    /// Starts if idle; ends if recording; otherwise, nothing.
     void toggleExternal(bool postProcess);
-    /// O atalho "ditar com pós-processamento" foi apertado ou solto.
+    /// The "dictate with post-processing" shortcut was pressed or released.
     void onPostProcessShortcutPressed();
     void onPostProcessShortcutReleased();
 
 Q_SIGNALS:
-    /// Abra o microfone e comece a capturar.
+    /// Open the microphone and start capturing.
     void startCaptureRequested(quint64 runId);
-    /// Feche a captura e finalize o WAV.
+    /// Close the capture and finalize the WAV.
     void stopCaptureRequested(quint64 runId);
-    /// Descarte a captura sem transcrever (curta demais, cancelada).
+    /// Discard the capture without transcribing (too short, cancelled).
     void abortCaptureRequested(quint64 runId);
-    /// Envie @p wavPath ao provider selecionado.
+    /// Send @p wavPath to the selected provider.
     void transcriptionRequested(quint64 runId, const QString &wavPath);
-    /// Cancele a requisição em voo.
+    /// Cancel the in-flight request.
     void transcriptionCancelRequested(quint64 runId);
-    /// Copie e cole @p text.
+    /// Copy and paste @p text.
     void deliveryRequested(quint64 runId, const QString &text);
     // --- 0.2 ---
-    /// Rode o VAD em @p wavPath.
+    /// Run the VAD on @p wavPath.
     void analysisRequested(quint64 runId, const QString &wavPath);
     void analysisCancelRequested(quint64 runId);
-    /// Refine @p text pelo LLM.
+    /// Refine @p text with the LLM.
     void postProcessRequested(quint64 runId, const QString &text);
     void postProcessCancelRequested(quint64 runId);
 
     void stateChanged(surr::DictationStateMachine::State state);
-    /// Ciclo concluído com sucesso.
+    /// Cycle completed successfully.
     void cycleCompleted(quint64 runId, const QString &text, bool pasted);
-    /// Ciclo encerrado sem entregar texto.
+    /// Cycle ended without delivering text.
     void cycleAborted(quint64 runId, surr::DictationStateMachine::AbortReason reason,
                       const QString &message);
 

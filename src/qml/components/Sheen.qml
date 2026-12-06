@@ -3,29 +3,29 @@ import QtQuick.Shapes
 import "Brand.js" as Brand
 
 /*
- * O fio de luz no topo de uma superfície elevada, no escuro: um anel de 1 px
- * por dentro da borda que se apaga em `fade` px. No escuro a sombra quase
- * não se vê, e é esse fio que diz "isto está acima", com a luz vindo de cima
- * (a mesma regra da cápsula Clássica). No claro ele não existe: a sombra já
- * conta a altura.
+ * The thin line of light on top of an elevated surface, in dark: a 1 px ring
+ * inside the border that fades out over `fade` px. In dark the shadow is
+ * barely visible, and it is this line that says "this is above", with the
+ * light coming from above (the same rule as the Classic capsule). In light
+ * it does not exist: the shadow already conveys the height.
  *
- * A borda de luz dos quadrados de cor (marca, ícone de página) é o mesmo
- * desenho, nos dois temas: `light: Brand.markSheen` e `visible: true`.
+ * The light border of the color squares (mark, page icon) is the same
+ * drawing, in both themes: `light: Brand.markSheen` and `visible: true`.
  *
- * Desenhado com Shape, e não com borda de Rectangle, para acompanhar a curva
- * do canto e sair igual por software.
+ * Drawn with Shape, and not with a Rectangle border, to follow the curve
+ * of the corner and come out the same in software.
  */
 Shape {
     id: sheen
 
     property bool dark: false
-    /// O raio da superfície (o anel fica por dentro da borda dela).
+    /// The surface's radius (the ring sits inside its border).
     property real radius: 0
-    /// A espessura da borda da superfície.
+    /// The thickness of the surface's border.
     property real inset: 1
-    /// Até onde a luz desce, em px.
+    /// How far the light descends, in px.
     property real fade: 24
-    /// A cor da luz no topo.
+    /// The color of the light at the top.
     property color light: Brand.sheen(true)
 
     anchors.fill: parent

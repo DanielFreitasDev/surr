@@ -2,6 +2,8 @@
 
 #include "surr_config.h"
 
+#include <KLocalizedString>
+
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -41,15 +43,15 @@ int run(const QString &command, bool postProcess, const QString &instance)
     } else if (command == QLatin1String("status")) {
         method = QStringLiteral("status");
     } else {
-        std::fprintf(stderr, "comando de controle desconhecido\n");
+        std::fprintf(stderr, "%s\n", qPrintable(i18n("Unknown control command")));
         return 2;
     }
 
     QDBusMessage msg = QDBusMessage::createMethodCall(serviceName(instance), QStringLiteral("/Control"),
                                                       QStringLiteral("br.com.cepify.Surr.Control"), method);
     msg.setArguments(args);
-    // Nunca ativar um daemon por D-Bus: sem daemon, a resposta é "não está
-    // rodando", e é o usuário quem decide subir um.
+    // Never activate a daemon over D-Bus: with no daemon, the answer is "not
+    // running", and it is the user who decides to start one.
     msg.setAutoStartService(false);
 
     int rc = 1;
@@ -63,10 +65,10 @@ int run(const QString &command, bool postProcess, const QString &instance)
             const QString name = reply.errorName();
             if (name == QLatin1String("org.freedesktop.DBus.Error.ServiceUnknown")
                 || name == QLatin1String("org.freedesktop.DBus.Error.NameHasNoOwner")) {
-                std::fprintf(stderr, "o surr não está rodando\n");
+                std::fprintf(stderr, "%s\n", qPrintable(i18n("surr is not running")));
                 rc = 3;
             } else {
-                std::fprintf(stderr, "o surr respondeu com erro: %s\n", qPrintable(name));
+                std::fprintf(stderr, "%s\n", qPrintable(i18n("surr replied with an error: %1", name)));
                 rc = 1;
             }
         } else {

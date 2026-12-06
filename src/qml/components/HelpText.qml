@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
-/// Texto de apoio embaixo de um campo: menor e na cor secundária.
+/// Supporting text below a field: smaller and in the secondary color.
 QQC2.Label {
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
 

@@ -9,22 +9,23 @@
 namespace surr {
 
 /**
- * Os modelos locais em disco (`~/.local/share/surr/models`).
+ * The local models on disk (`~/.local/share/surr/models`).
  *
- * Um arquivo do catálogo só vale **depois de conferido o SHA-256**: nome e
- * tamanho certos não bastam (um download antigo truncado e "completado" à mão
- * tem o tamanho certo). A conferência roda fora da thread principal e o
- * resultado fica anotado num arquivo ao lado (`.verificados.json`, por tamanho
- * e data), para o daemon não reler 800 MB a cada partida.
+ * A catalog file only counts **after its SHA-256 is checked**: the right name
+ * and size are not enough (an old truncated download "completed" by hand has
+ * the right size). The check runs off the main thread and the result is noted
+ * in a file next to it (`.verificados.json`, by size and date), so the daemon
+ * does not reread 800 MB on every start.
  *
- * Arquivos `.gguf` que não são do catálogo ("avulsos") são aceitos como estão:
- * o usuário os pôs ali de propósito, e não há soma conhecida para conferir.
+ * `.gguf` files that are not in the catalog ("standalone") are accepted as
+ * they are: the user put them there on purpose, and there is no known sum to
+ * check.
  */
 class ModelStore : public QObject
 {
     Q_OBJECT
 public:
-    /// Valores estáveis: atravessam o D-Bus como texto (`modelStates`).
+    /// Stable values: they cross D-Bus as text (`modelStates`).
     enum class State { Absent, Downloading, Verifying, Ready, Corrupt };
     Q_ENUM(State)
 
@@ -38,28 +39,28 @@ public:
     QString directory() const;
     const ModelCatalog &catalog() const;
 
-    /// Relê a pasta. Arquivos novos do catálogo entram em `Verifying` e a
-    /// soma é conferida em segundo plano.
+    /// Rereads the folder. New catalog files enter `Verifying` and the sum is
+    /// checked in the background.
     void refresh();
 
     State state(const QString &id) const;
-    /// Caminho do arquivo pronto para usar; vazio se não estiver `Ready`.
+    /// Path of the file ready to use; empty if it is not `Ready`.
     QString readyPath(const QString &id) const;
-    /// Arquivo final do modelo (exista ou não).
+    /// The model's final file (whether it exists or not).
     QString filePath(const QString &id) const;
-    /// Modelos avulsos (`.gguf` fora do catálogo), pelo nome do arquivo.
+    /// Standalone models (`.gguf` outside the catalog), by file name.
     QStringList customModels() const;
 
-    /// Apaga o arquivo (e o `.part`, se houver). Falso se estiver baixando.
+    /// Deletes the file (and the `.part`, if any). False if it is downloading.
     bool remove(const QString &id);
 
-    /// Copia para a pasta um arquivo que já existe noutro lugar, **se** a soma
-    /// bater com a de um modelo do catálogo. Assíncrono: `imported` avisa.
+    /// Copies into the folder a file that already exists elsewhere, **if** its
+    /// sum matches that of a catalog model. Asynchronous: `imported` reports.
     void importFile(const QString &sourcePath);
 
-    /// O downloader avisa o início e o fim do download por aqui.
+    /// The downloader reports the start and end of a download through here.
     void setDownloading(const QString &id, bool downloading);
-    /// O arquivo final acabou de ser conferido por quem o gravou.
+    /// The final file has just been checked by whoever wrote it.
     void markVerified(const QString &id);
 
 Q_SIGNALS:
@@ -73,8 +74,8 @@ private:
     Private *d;
 };
 
-/// SHA-256 de um arquivo, em hexadecimal minúsculo. Bloqueante: chame fora da
-/// thread principal.
+/// SHA-256 of a file, in lowercase hexadecimal. Blocking: call it off the main
+/// thread.
 QString sha256OfFile(const QString &path);
 
 } // namespace surr

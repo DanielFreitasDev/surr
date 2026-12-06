@@ -9,62 +9,62 @@
 namespace surr {
 
 /**
- * Atalho global push-to-talk pelo portal GlobalShortcuts v2.
+ * Push-to-talk global shortcut through the GlobalShortcuts v2 portal.
  *
- * Medido nesta máquina: `Activated` e `Deactivated` chegam ao pressionar e
- * ao soltar, e segurar 1,08 s produz **um** `Activated` — o KWin manda a
- * repetição por outro sinal, que o portal não repassa.
+ * Measured on this machine: `Activated` and `Deactivated` arrive on press
+ * and on release, and holding for 1.08 s produces **one** `Activated`: KWin
+ * sends the repeat through another signal, which the portal does not forward.
  *
- * Duas coisas que a medição também mostrou:
+ * Two things the measurement also showed:
  *
- * - Os timestamps do portal vêm **zerados** nesta build do KDE. A duração da
- *   tecla é medida por `QElapsedTimer` local; usar o timestamp faria todo
- *   ditado ser lido como duração zero e descartado.
- * - Quem decide o gatilho final é o compositor. `preferred_trigger` é só uma
- *   sugestão, então a interface mostra `triggerDescription()`, nunca "Pause"
- *   cravado no código.
+ * - The portal's timestamps come **zeroed** in this KDE build. The key's
+ *   duration is measured by a local `QElapsedTimer`; using the timestamp would
+ *   make every dictation read as zero duration and be discarded.
+ * - The compositor decides the final trigger. `preferred_trigger` is only a
+ *   suggestion, so the interface shows `triggerDescription()`, never "Pause"
+ *   hard-coded in the code.
  */
 class GlobalShortcutManager : public QObject
 {
     Q_OBJECT
 public:
     static constexpr const char *kDictateId = "dictate";
-    // 0.2: atalhos opcionais. Só entram no BindShortcuts quando ligados: cada
-    // atalho novo registrado faz o KDE perguntar ao usuário.
+    // 0.2: optional shortcuts. They only enter BindShortcuts when turned on:
+    // every new registered shortcut makes KDE ask the user.
     static constexpr const char *kPostProcessId = "dictate_refine";
     static constexpr const char *kCancelId = "cancel";
 
-    /// A lista que vai ao portal. Com os opcionais desligados ela é,
-    /// exatamente, a da 0.1.0 (provado em teste e no check `atalhos-padrao`).
+    /// The list that goes to the portal. With the optionals off it is exactly
+    /// the 0.1.0 one (proved in a test and in the `atalhos-padrao` check).
     static PortalShortcutList buildShortcutList(const QString &preferredTrigger,
                                                 bool postProcessShortcut, bool cancelShortcut);
 
     explicit GlobalShortcutManager(QObject *parent = nullptr);
     ~GlobalShortcutManager() override;
 
-    /// Sugestão inicial, no formato da spec Freedesktop Shortcuts.
+    /// Initial suggestion, in the Freedesktop Shortcuts spec format.
     void setPreferredTrigger(const QString &trigger);
 
     void bind();
 
-    /// Liga ou desliga os atalhos opcionais. Com a sessão já aberta, refaz a
-    /// sessão para o portal receber a lista nova.
+    /// Turns the optional shortcuts on or off. With the session already open,
+    /// it redoes the session so the portal receives the new list.
     void setOptionalShortcuts(bool postProcess, bool cancel);
 
-    /// Abre a tela do sistema para o usuário trocar o atalho.
+    /// Opens the system screen for the user to change the shortcut.
     void configure(const QString &parentWindow = QString());
 
     bool isBound() const;
-    /// Texto legível do gatilho realmente em vigor.
+    /// Readable text of the trigger actually in effect.
     QString triggerDescription() const;
 
 Q_SIGNALS:
     void pressed();
     void released();
-    /// 0.2: o atalho "ditar com pós-processamento".
+    /// 0.2: the "dictate with post-processing" shortcut.
     void postProcessPressed();
     void postProcessReleased();
-    /// 0.2: o atalho "cancelar".
+    /// 0.2: the "cancel" shortcut.
     void cancelPressed();
     void boundChanged(bool bound);
     void triggerDescriptionChanged(const QString &description);

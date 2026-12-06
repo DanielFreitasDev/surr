@@ -35,6 +35,8 @@
 #include "FeedbackSounds.h"
 #include "surr_config.h"
 
+#include <KLocalizedString>
+
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -52,11 +54,11 @@
 namespace surr {
 
 namespace {
-/// Atraso antes de aquecer a sessão do portal. O diálogo de autorização
-/// rouba foco; pedir isso no meio de um ditado faria o Ctrl+V chegar na
-/// janela errada. Pedir logo depois da partida deixa o caminho livre.
+/// Delay before warming up the portal session. The authorization dialog
+/// steals focus; asking for it in the middle of a dictation would make the
+/// Ctrl+V land in the wrong window. Asking right after startup clears the way.
 constexpr int kPortalWarmupMs = 1500;
-/// Teto de reconexões do EIS antes de desistir e ficar só na cópia.
+/// Maximum number of EIS reconnections before giving up and staying copy-only.
 constexpr int kMaxEisRetries = 3;
 } // namespace
 
@@ -78,8 +80,8 @@ struct ApplicationController::Private {
     EisInjector *injector = nullptr;
     DeliveryCoordinator *delivery = nullptr;
 
-    /// Um cliente só para a nuvem: o provedor do catálogo que estiver
-    /// escolhido, reconfigurado a cada recarga (nunca no meio de um pedido).
+    /// A single client for the cloud: whichever catalog provider is selected,
+    /// reconfigured on every reload (never in the middle of a request).
     CloudProvider *cloud = nullptr;
     LocalProvider *local = nullptr;
     ITranscriptionProvider *active = nullptr;
@@ -89,24 +91,24 @@ struct ApplicationController::Private {
     ModelStore *models = nullptr;
     ModelDownloader *downloader = nullptr;
     LlmModelInstaller *llmInstaller = nullptr;
-    /// Do ciclo em curso: a fala medida pelo VAD (−1 = não medida) e o
-    /// recorte gerado, que é apagado no fim do ciclo.
+    /// Of the current cycle: the speech measured by the VAD (-1 = not measured)
+    /// and the generated trim, which is deleted at the end of the cycle.
     qint64 speechMs = -1;
     QString trimmedPath;
-    /// Aviso que acompanha a entrega (ex.: "a GPU falhou; transcrito na CPU").
+    /// Notice that accompanies the delivery (e.g. "the GPU failed; transcribed on the CPU").
     QString notice;
-    /// Última transcrição entregue, para "Copiar última transcrição" quando o
-    /// histórico está desligado. Só em memória.
+    /// Last delivered transcription, for "Copy last transcription" when the
+    /// history is off. In memory only.
     QString lastText;
-    /// "Copiar última transcrição" em curso: a entrega é só cópia, e a
-    /// colagem automática volta ao que estava quando ela termina.
+    /// "Copy last transcription" in progress: the delivery is copy-only, and
+    /// automatic paste goes back to what it was when it finishes.
     bool copyingLast = false;
 
     HistoryStore *history = nullptr;
     UserHook *hook = nullptr;
     PostProcessor *post = nullptr;
     QTimer *retention = nullptr;
-    /// Do ciclo em curso, para o registro do histórico. Nunca vai ao log.
+    /// Of the current cycle, for the history record. Never goes to the log.
     struct Cycle {
         QString rawText;
         QString provider;
@@ -123,17 +125,17 @@ struct ApplicationController::Private {
     bool shuttingDown = false;
     int eisRetries = 0;
 
-    // 0.9: atualização. O daemon de teste (--instance) não tem: nunca sai para
-    // a rede nem mostra aviso na área de trabalho de ninguém.
+    // 0.9: update. The test daemon (--instance) has none: it never goes out to
+    // the network nor shows a notice on anyone's desktop.
     UpdateManager *updates = nullptr;
-    /// start() terminou: é o "ready" do health(), que o supervisor exige.
+    /// start() finished: this is the "ready" of health(), which the supervisor requires.
     bool ready = false;
-    /// O atalho no portal: pending, bound, failed ou off (sem portal).
+    /// The shortcut in the portal: pending, bound, failed or off (no portal).
     QString shortcutState = QStringLiteral("pending");
-    /// O supervisor pediu para sair: sai no fim do ditado em curso.
+    /// The supervisor asked to quit: quits at the end of the dictation in progress.
     bool quitWhenIdle = false;
-    // O vigia do portal avisa igual quando o serviço estreia e quando ele
-    // reinicia; sem esta marca não dá para separar os dois casos.
+    // The portal watcher reports the same thing when the service debuts and
+    // when it restarts; without this flag the two cases cannot be told apart.
     bool portalSeen = false;
 };
 
@@ -173,8 +175,8 @@ ApplicationController::~ApplicationController() { delete d; }
 
 bool ApplicationController::start()
 {
-    // O proxy precisa entrar antes de qualquer requisição: numa rede que o
-    // exige, o autostart não herda as variáveis do shell.
+    // The proxy must be set before any request: on a network that requires
+    // it, autostart does not inherit the shell variables.
     ProxyResolver::applyToApplication();
 
     d->settings = new Settings(this);
@@ -182,8 +184,8 @@ bool ApplicationController::start()
     d->nam = new QNetworkAccessManager(this);
 
     d->machine = new DictationStateMachine(this);
-    // Sem debounce: o auto-repeat não chega pelo portal (medido), e 60 ms de
-    // atraso no encerramento não compram nada aqui.
+    // No debounce: auto-repeat does not come through the portal (measured), and
+    // a 60 ms delay at the end of recording buys nothing here.
     d->machine->setReleaseDebounceMs(0);
 
     d->recorder = new AudioRecorder(this);
@@ -191,10 +193,10 @@ bool ApplicationController::start()
     d->overlay = new OverlayController(this);
     d->sounds = new FeedbackSounds(this);
     if (!d->overlay->initialize()) {
-        qCWarning(SURR_UI) << "a cápsula não pôde ser criada; seguindo sem ela";
+        qCWarning(SURR_UI) << "the capsule could not be created; continuing without it";
     }
 
-    // A instância de teste não aparece na bandeja do usuário.
+    // The test instance does not show up in the user's tray.
     d->tray = new TrayIcon(this, d->options.instance.isEmpty());
     if (d->options.instance.isEmpty()) {
         d->updates = new UpdateManager(d->settings, d->tray, d->nam, this);
@@ -213,17 +215,17 @@ bool ApplicationController::start()
     d->downloader = new ModelDownloader(d->nam, this);
     d->downloader->setAllowedHosts(d->models->catalog().allowedHosts());
     d->models->refresh();
-    // 0.6: o modelo de pós-processamento do surr vai para o Ollama. Um
-    // downloader próprio, para ele nunca entrar no ModelStore dos modelos de
-    // voz; o arquivo fica no cache só até o Ollama guardar a cópia dele.
+    // 0.6: the surr post-processing model goes to Ollama. Its own downloader,
+    // so it never enters the ModelStore of the speech models; the file stays
+    // in the cache only until Ollama keeps its own copy.
     d->llmInstaller = new LlmModelInstaller(d->nam, this);
     d->llmInstaller->setAllowedHosts(d->models->catalog().allowedHosts());
     d->llmInstaller->setCacheDirectory(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
                                        + QStringLiteral("/surr/llm"));
 
-    // 0.9: uma atualização que parou no meio deixa uma marca. Ela se resolve
-    // antes de abrir o histórico, que pode precisar voltar à cópia de antes da
-    // troca (a versão nova o migrou, e esta o abriria só para leitura).
+    // 0.9: an update that stopped halfway leaves a mark. It is resolved before
+    // opening the history, which may need to go back to the pre-swap copy (the
+    // new version migrated it, and this one would open it read-only).
     if (d->options.instance.isEmpty()) {
         const QString pending = UpdateManager::resolvePendingUpdate();
         if (!pending.isEmpty()) {
@@ -231,16 +233,16 @@ bool ApplicationController::start()
         }
     }
 
-    // Histórico: um erro aqui nunca derruba o ditado — sem banco, o ciclo
-    // segue igual ao da 0.1.0 (áudio apagado depois do envio).
+    // History: an error here never takes dictation down; without a database,
+    // the cycle goes on like 0.1.0 (audio deleted after upload).
     d->hook = new UserHook(this);
     d->post = new PostProcessor(d->nam, this);
     d->history = new HistoryStore(this);
     if (!d->history->open()) {
-        qCWarning(SURR_APP) << "histórico indisponível; os ditados seguem sem registro";
+        qCWarning(SURR_APP) << "history unavailable; dictations continue without a record";
     }
-    // Limpeza fora do ditado: 1 min depois da partida e a cada 6 h; se um
-    // ciclo estiver em curso, fica para a próxima.
+    // Cleanup outside dictation: 1 min after startup and every 6 h; if a cycle
+    // is in progress, it waits for the next one.
     auto runRetention = [this] {
         if (!d->machine->isBusy() && d->history->isOpen()) {
             d->history->applyRetention(QDateTime::currentDateTimeUtc(), d->settings->historyTextRetentionDays(),
@@ -259,27 +261,28 @@ bool ApplicationController::start()
     d->injector = new EisInjector(this);
     d->delivery = new DeliveryCoordinator(d->clipboard, d->injector, this);
 
-    // Todas as peças que guardam cópia de configuração já existem: um ponto
-    // só para alimentá-las, o mesmo que o reloadSettings usa depois.
+    // All the pieces that keep a copy of the configuration now exist: a single
+    // point to feed them, the same one reloadSettings uses later.
     applyLiveSettings();
 
-    // ---- Credenciais -------------------------------------------------
+    // ---- Credentials -------------------------------------------------
     connect(d->secrets, &SecretStore::readyChanged, this, [this](bool) {
-        // Importa a chave que o aplicativo anterior deixou em texto puro.
+        // Imports the key that the previous app left in plain text.
         if (!d->secrets->has(QLatin1String(SecretStore::kGroqKey))
             && !SecretStore::groqKeyComesFromEnvironment()) {
             const QString legacy = SecretStore::findLegacyGroqKey();
             if (!legacy.isEmpty()
                 && d->secrets->write(QLatin1String(SecretStore::kGroqKey), legacy)) {
-                qCInfo(SURR_APP) << "chave da Groq importada para o KWallet";
+                qCInfo(SURR_APP) << "Groq key imported into KWallet";
             }
         }
         applySecrets();
         selectActiveProvider();
 
         d->session->setRestoreToken(d->secrets->read(QLatin1String(SecretStore::kRestoreToken)));
-        // Só aquece a sessão se já houver autorização guardada; sem token,
-        // abrir o diálogo sozinho na partida roubaria foco sem o usuário pedir.
+        // Only warms up the session if an authorization is already stored; with
+        // no token, opening the dialog on its own at startup would steal focus
+        // without the user asking.
         if (d->options.noPortal) {
             return;
         }
@@ -293,7 +296,7 @@ bool ApplicationController::start()
     });
     d->secrets->open();
 
-    // ---- Atalho global ------------------------------------------------
+    // ---- Global shortcut ------------------------------------------------
     d->shortcuts = new GlobalShortcutManager(this);
     d->shortcuts->setPreferredTrigger(d->settings->preferredTrigger());
     connect(d->shortcuts, &GlobalShortcutManager::pressed, d->machine,
@@ -310,8 +313,8 @@ bool ApplicationController::start()
     connect(d->shortcuts, &GlobalShortcutManager::unavailable, this, [this](const QString &why) {
         d->shortcutState = QStringLiteral("failed");
         qCWarning(SURR_SHORTCUT) << why;
-        d->tray->setStatus(TrayIcon::Status::Error, QStringLiteral("Atalho indisponível"));
-        d->tray->notify(QStringLiteral("Atalho global indisponível"), why, true);
+        d->tray->setStatus(TrayIcon::Status::Error, i18n("Shortcut unavailable"));
+        d->tray->notify(i18n("Global shortcut unavailable"), why, true);
     });
     connect(d->shortcuts, &GlobalShortcutManager::postProcessPressed, d->machine,
             &DictationStateMachine::onPostProcessShortcutPressed);
@@ -319,8 +322,8 @@ bool ApplicationController::start()
             &DictationStateMachine::onPostProcessShortcutReleased);
     connect(d->shortcuts, &GlobalShortcutManager::cancelPressed, this,
             &ApplicationController::cancelDictation);
-    // Os atalhos opcionais entram na lista antes do primeiro bind: com eles
-    // desligados (o padrão), a lista é a da 0.1.0 e nenhum diálogo abre.
+    // The optional shortcuts enter the list before the first bind: with them
+    // off (the default), the list is the one from 0.1.0 and no dialog opens.
     d->shortcuts->setOptionalShortcuts(d->settings->postProcessShortcutEnabled(),
                                        d->settings->cancelShortcutEnabled());
     if (!d->options.noPortal) {
@@ -329,24 +332,24 @@ bool ApplicationController::start()
         d->shortcutState = QStringLiteral("off");
     }
 
-    // ---- Sessão do portal / entrega ------------------------------------
+    // ---- Portal session / delivery ------------------------------------
     connect(d->session, &RemoteDesktopSession::restoreTokenChanged, this,
             [this](const QString &token) {
-                // Uso único: gravar o novo é o que mantém a permissão viva.
+                // Single use: storing the new one is what keeps the permission alive.
                 d->secrets->write(QLatin1String(SecretStore::kRestoreToken), token);
             });
     connect(d->session, &RemoteDesktopSession::ready, this, [this](int eisFd) {
         d->clipboard->setSession(d->session->sessionHandle());
-        // Sobreviveu 60 s: considera-se estável e o contador volta a zero.
+        // Survived 60 s: considered stable, and the counter goes back to zero.
         QTimer::singleShot(60'000, this, [this] { d->eisRetries = 0; });
         if (!d->injector->attach(eisFd)) {
-            qCWarning(SURR_INJECT) << "não foi possível anexar o EIS";
+            qCWarning(SURR_INJECT) << "could not attach EIS";
         }
         d->tray->setPasteAuthorized(true);
     });
     connect(d->session, &RemoteDesktopSession::failed, this,
             [this](const QString &message, bool) {
-                qCInfo(SURR_PORTAL) << "sessão de colagem indisponível:" << message;
+                qCInfo(SURR_PORTAL) << "paste session unavailable:" << message;
                 d->tray->setPasteAuthorized(false);
             });
     connect(d->session, &RemoteDesktopSession::closed, this, [this] {
@@ -355,25 +358,25 @@ bool ApplicationController::start()
         d->tray->setPasteAuthorized(false);
     });
     connect(d->injector, &EisInjector::disconnected, this, [this] {
-        // O descritor não é reaproveitável: a sessão inteira precisa ser
-        // refeita. Com espera crescente e teto de tentativas — sem isso,
-        // uma recusa persistente do compositor vira laço de reconexão a
-        // cada segundo, que foi o que aconteceu na primeira versão.
+        // The descriptor is not reusable: the whole session must be redone.
+        // With a growing wait and a cap on attempts: without that, a persistent
+        // refusal by the compositor turns into a reconnection loop every
+        // second, which is what happened in the first version.
         d->clipboard->clearSession();
-        // Fechar AQUI, e não junto da reabertura: assim este caminho nunca
-        // derruba uma sessão que o vigia do portal já tenha refeito enquanto
-        // a espera corria. Com o `close()` lá embaixo, um reinício do portal
-        // acionava os dois caminhos e eles se atropelavam — cada derrubada
-        // alimentava a próxima tentativa, e em 14 s deu quatro sessões e uma
-        // notificação falsa de "colagem indisponível".
+        // Close HERE, not together with the reopening: this way this path never
+        // tears down a session that the portal watcher has already redone while
+        // the wait was running. With the `close()` further down, a portal
+        // restart triggered both paths and they trampled each other: each
+        // teardown fed the next attempt, and in 14 s it produced four sessions
+        // and a false "paste unavailable" notification.
         d->session->close();
         if (d->eisRetries >= kMaxEisRetries) {
             qCWarning(SURR_INJECT)
-                << "EIS caiu" << d->eisRetries << "vezes; desistindo da colagem automática";
+                << "EIS dropped" << d->eisRetries << "times; giving up automatic paste";
             d->tray->setPasteAuthorized(false);
             d->tray->notify(QStringLiteral("Surr"),
-                            QStringLiteral("A colagem automática ficou indisponível. "
-                                           "O texto continua indo para a área de transferência."),
+                            i18n("Automatic paste became unavailable. "
+                                 "The text still goes to the clipboard."),
                             true);
             return;
         }
@@ -383,20 +386,20 @@ bool ApplicationController::start()
             if (d->shuttingDown || d->machine->state() != DictationStateMachine::State::Idle) {
                 return;
             }
-            // Sem `close()`: se outro caminho já refez a sessão, a guarda do
-            // open() reconhece e este pedido vira o silêncio que deve ser.
+            // No `close()`: if another path has already redone the session, the
+            // guard in open() recognizes it and this request becomes the silence it should be.
             d->session->open(QString(), false);
         });
     });
 
-    // O portal pode reiniciar; a sessão morre junto e precisa ser refeita.
+    // The portal may restart; the session dies with it and must be redone.
     //
-    // Cuidado: WatchForOwnerChange também dispara quando o serviço aparece
-    // pela PRIMEIRA vez, e no boot é isso que acontece — o autostart sobe o
-    // surr antes do xdg-desktop-portal (medido em 2026-08-31: surr pid 3027,
-    // portal pid 3052, no mesmo segundo). Tomar a estreia por reinício refazia
-    // as sessões por cima das que estavam nascendo. O que separa os dois casos
-    // é já ter visto o portal com dono alguma vez.
+    // Careful: WatchForOwnerChange also fires when the service appears for the
+    // FIRST time, and at boot that is what happens: autostart brings surr up
+    // before xdg-desktop-portal (measured on 2026-08-31: surr pid 3027, portal
+    // pid 3052, in the same second). Taking the debut for a restart redid the
+    // sessions on top of the ones being born. What tells the two cases apart
+    // is having already seen the portal with an owner at some point.
     auto *watcher = new QDBusServiceWatcher(QStringLiteral("org.freedesktop.portal.Desktop"),
                                             QDBusConnection::sessionBus(),
                                             QDBusServiceWatcher::WatchForOwnerChange, this);
@@ -406,7 +409,7 @@ bool ApplicationController::start()
                     return;
                 }
                 if (newOwner.isEmpty()) {
-                    // Caiu: da próxima vez que voltar é reinício de verdade.
+                    // It went down: the next time it comes back is a real restart.
                     d->portalSeen = true;
                     return;
                 }
@@ -415,19 +418,19 @@ bool ApplicationController::start()
                 if (firstAppearance) {
                     return;
                 }
-                qCInfo(SURR_PORTAL) << "o portal reiniciou; refazendo as sessões";
+                qCInfo(SURR_PORTAL) << "the portal restarted; redoing the sessions";
                 d->injector->detach();
                 d->clipboard->clearSession();
-                // Fechar antes de reabrir: a sessão morreu junto com o portal,
-                // mas deste lado `active` seguiria true e o open() lá embaixo
-                // desistiria em silêncio.
+                // Close before reopening: the session died along with the portal,
+                // but on this side `active` would stay true and the open() below
+                // would give up silently.
                 d->session->close();
                 d->shortcuts->bind();
                 QTimer::singleShot(kPortalWarmupMs, this,
                                    [this] { d->session->open(QString(), false); });
             });
 
-    // ---- Máquina de estados -------------------------------------------
+    // ---- State machine -------------------------------------------
     connect(d->machine, &DictationStateMachine::startCaptureRequested, this, [this](quint64 id) {
         d->cycle = Private::Cycle();
         d->speechMs = -1;
@@ -438,12 +441,12 @@ bool ApplicationController::start()
         d->recorder->start(id);
         if (d->sounds->isEnabled()) {
             d->sounds->play(FeedbackSounds::Kind::Start);
-            // O som sai na caixa e volta pelo microfone: o que chegar até ele
-            // acabar (mais as latências de saída e de captura) vira silêncio.
+            // The sound goes out the speaker and comes back through the microphone: whatever
+            // reaches it until it ends (plus the output and capture latencies) becomes silence.
             d->recorder->muteUntil(QDateTime::currentMSecsSinceEpoch() + FeedbackSounds::startSoundGuardMs());
         }
-        // Pré-carga: o modelo local carrega enquanto o usuário fala. Quando a
-        // tecla é solta ele já está pronto (Turbo: ~0,7 s para carregar).
+        // Preload: the local model loads while the user speaks. By the time the
+        // key is released it is already ready (Turbo: ~0.7 s to load).
         if (d->active == d->local) {
             d->local->setCycleActive(true);
             d->local->preload();
@@ -452,10 +455,10 @@ bool ApplicationController::start()
     connect(d->machine, &DictationStateMachine::stateChanged, this,
             [this](DictationStateMachine::State s) { Q_EMIT stateChanged(stateName(s)); });
 
-    // ---- Análise de fala (VAD), antes de qualquer serviço -------------
+    // ---- Speech analysis (VAD), before any service -------------
     connect(d->machine, &DictationStateMachine::analysisRequested, this,
             [this](quint64 id, const QString &wav) {
-                // A análise dura milissegundos; usa o visual de "transcrevendo".
+                // The analysis takes milliseconds; it uses the "transcribing" visual.
                 d->overlay->showTranscribing();
                 d->tray->setStatus(TrayIcon::Status::Working);
                 VadParams params;
@@ -500,8 +503,8 @@ bool ApplicationController::start()
 
     connect(d->machine, &DictationStateMachine::transcriptionRequested, this,
             [this](quint64, const QString &wav) {
-                // Modelo local ainda carregando (a pré-carga não terminou):
-                // a cápsula diz isso, em vez de "transcrevendo" parado.
+                // Local model still loading (the preload has not finished):
+                // the capsule says so, instead of a stuck "transcribing".
                 if (d->active == d->local && !d->local->isLoaded()) {
                     d->overlay->showLoadingModel();
                 } else {
@@ -510,14 +513,14 @@ bool ApplicationController::start()
                 d->tray->setStatus(TrayIcon::Status::Working);
                 if (!d->active) {
                     d->machine->onTranscriptionFailed(
-                        QStringLiteral("Nenhum serviço de transcrição configurado."));
+                        i18n("No transcription service configured."));
                     return;
                 }
-                // Modelo e Vocabulário já estão no provedor (applyLiveSettings):
-                // cada um da nuvem recebe o Vocabulário no campo que entende
-                // (`prompt` com ponto final na Groq, `hotwords` no servidor
-                // próprio, lista nos outros), e as palavras personalizadas
-                // vão junto, no fim (F7.2).
+                // Model and Vocabulary are already in the provider (applyLiveSettings):
+                // each cloud one gets the Vocabulary in the field it understands
+                // (`prompt` with a final period on Groq, `hotwords` on the own
+                // server, a list on the others), and the custom words go along,
+                // at the end (F7.2).
                 ITranscriptionProvider::Options options;
                 options.language = d->settings->language();
                 d->active->transcribe(wav, options);
@@ -537,20 +540,20 @@ bool ApplicationController::start()
                     d->cycle.provider = result.provider;
                     d->cycle.model = result.model;
                     d->cycle.latencyMs = result.latency.count();
-                    // Com histórico, o áudio vai para ele na hora do registro;
-                    // sem histórico, é apagado já, como na 0.1.0.
+                    // With history, the audio goes to it at record time;
+                    // without history, it is deleted right away, as in 0.1.0.
                     if (!historyActive()) {
                         cleanupAudio();
                     }
-                    // Lido a cada ciclo, sem cópia guardada: assim a regra
-                    // nova vale no ditado seguinte ao reloadSettings, sem
-                    // depender do applyLiveSettings().
-                    // Etapas de texto em ordem fixa (guardas → hesitações →
-                    // palavras personalizadas → substituições). Lidas a cada
-                    // ciclo, sem cópia guardada: o reloadSettings basta.
+                    // Read on every cycle, with no stored copy: this way the
+                    // new rule applies to the dictation after reloadSettings, without
+                    // depending on applyLiveSettings().
+                    // Text stages in a fixed order (guards → hesitations →
+                    // custom words → replacements). Read on every
+                    // cycle, with no stored copy: reloadSettings is enough.
                     const TextOutcome outcome = TextPipeline::process(result.text, textContext());
                     if (outcome.noSpeech) {
-                        qCInfo(SURR_TEXT) << "transcrição descartada:" << outcome.reason;
+                        qCInfo(SURR_TEXT) << "transcription discarded:" << outcome.reason;
                         d->machine->onTranscriptionRejectedAsNoSpeech();
                         return;
                     }
@@ -558,12 +561,12 @@ bool ApplicationController::start()
                 });
         connect(provider, &ITranscriptionProvider::failed, this,
                 [this](const TranscriptionFailure &failure) {
-                    // Cancelamento (o usuário pediu) e resposta que chega depois
-                    // de o ciclo acabar não são falha de transcrição: o ciclo já
-                    // foi encerrado e limpo pelo cycleAborted. Sem esta guarda,
-                    // cancelar virava registro "failed" e, com a Groq, uma
-                    // resposta atrasada podia adotar o WAV do ditado seguinte
-                    // (achados da revisão da 0.2).
+                    // Cancellation (the user asked for it) and a response that arrives after
+                    // the cycle ended are not a transcription failure: the cycle was
+                    // already ended and cleaned up by cycleAborted. Without this guard,
+                    // cancelling became a "failed" record and, with Groq, a
+                    // late response could adopt the WAV of the next dictation
+                    // (findings of the 0.2 review).
                     if (failure.kind == TranscriptionError::Cancelled
                         || d->machine->state() != DictationStateMachine::State::Transcribing) {
                         return;
@@ -572,7 +575,7 @@ bool ApplicationController::start()
                     if (d->active) {
                         d->cycle.provider = d->active->id();
                     }
-                    // Falha com áudio guardado: dá para retranscrever depois.
+                    // Failure with the audio kept: it can be re-transcribed later.
                     record(QStringLiteral("failed"), QString());
                     cleanupAudio();
                     d->machine->onTranscriptionFailed(failure.message);
@@ -582,17 +585,17 @@ bool ApplicationController::start()
     wireProvider(d->local);
     connect(d->local, &LocalProvider::loadedChanged, this, [this](bool loaded, const QString &backend) {
         if (d->active == d->local) {
-            d->tray->setModelState(loaded ? QStringLiteral("Modelo carregado (%1)").arg(backend)
-                                          : QStringLiteral("Modelo fora da memória"));
+            d->tray->setModelState(loaded ? i18n("Model loaded (%1)", backend)
+                                          : i18n("Model not in memory"));
         }
         if (loaded && d->machine->state() == DictationStateMachine::State::Transcribing) {
             d->overlay->showTranscribing();
         }
     });
 
-    // ---- Pós-processamento por LLM ---------------------------------------
-    // Qualquer falha (sem provedor, chave recusada, prazo, resposta vazia ou
-    // absurda) entrega o texto anterior, com aviso na cápsula.
+    // ---- LLM post-processing ---------------------------------------
+    // Any failure (no provider, key refused, timeout, empty or absurd
+    // response) delivers the previous text, with a notice in the capsule.
     connect(d->machine, &DictationStateMachine::postProcessRequested, this, [this](quint64 id, const QString &text) {
         d->overlay->showRefining();
         if (!d->settings->postProcessEnabled() || d->settings->postProcessProvider().isEmpty()) {
@@ -614,17 +617,17 @@ bool ApplicationController::start()
                 return;
             }
             d->cycle.postProcessed = true;
-            qCInfo(SURR_APP) << "texto refinado em" << o.latencyMs << "ms por" << d->cycle.llmProvider;
-            // As substituições exatas rodam de novo: a grafia que o usuário
-            // fixou vale também para o que o LLM devolveu.
+            qCInfo(SURR_APP) << "text refined in" << o.latencyMs << "ms by" << d->cycle.llmProvider;
+            // The exact replacements run again: the spelling the user
+            // fixed also applies to what the LLM returned.
             d->machine->onPostProcessFinished(TextPipeline::afterPostProcess(o.text, textContext()));
         });
     });
     connect(d->machine, &DictationStateMachine::postProcessCancelRequested, this, [this](quint64) { d->post->cancel(); });
 
-    // Antes de entregar: gancho do usuário (se ligado), espaço final (se
-    // ligado) e o registro no histórico — nesta ordem (F.4, passos 7 a 10).
-    // O registro vem ANTES da entrega: uma colagem que falhe não perde nada.
+    // Before delivering: the user hook (if on), trailing space (if
+    // on) and the history record — in this order (F.4, steps 7 to 10).
+    // The record comes BEFORE the delivery: a paste that fails loses nothing.
     connect(d->machine, &DictationStateMachine::deliveryRequested, this,
             [this](quint64 id, const QString &text) {
                 auto deliver = [this, id](const QString &finalText) {
@@ -674,18 +677,18 @@ bool ApplicationController::start()
 
     connect(d->machine, &DictationStateMachine::cycleCompleted, this,
             [this](quint64 id, const QString &, bool pasted) {
-                // O WAV do ciclo sai sempre do diretório de runtime: o
-                // histórico já o adotou (moveu) se era para guardar; senão
-                // (guardar áudio desligado, histórico pausado no meio do
-                // ciclo), ele ficaria para trás — achado da revisão da 0.2.
+                // The cycle WAV always leaves the runtime directory: the
+                // history already adopted (moved) it if it was meant to be kept; otherwise
+                // (keep audio off, history paused in the middle of the
+                // cycle), it would be left behind — finding of the 0.2 review.
                 cleanupAudio();
                 d->tray->setStatus(TrayIcon::Status::Idle);
                 finishCycle(id, pasted ? QStringLiteral("delivered") : QStringLiteral("copied"));
             });
     connect(d->machine, &DictationStateMachine::cycleAborted, this,
             [this](quint64, DictationStateMachine::AbortReason reason, const QString &message) {
-                // "Sem fala" vira registro com o áudio, para o usuário poder
-                // conferir o que foi descartado; antes de o áudio ser apagado.
+                // "No speech" becomes a record with the audio, so the user can
+                // check what was discarded; before the audio is deleted.
                 if (reason == DictationStateMachine::AbortReason::NoSpeech) {
                     record(QStringLiteral("no_speech"), QString());
                 }
@@ -703,7 +706,7 @@ bool ApplicationController::start()
                     return;
                 }
                 if (reason == Reason::NoSpeech) {
-                    // Aviso neutro, não erro: falar baixo ou nada não é falha.
+                    // Neutral notice, not an error: speaking softly or not at all is not a failure.
                     d->overlay->showNotice(message);
                     return;
                 }
@@ -711,13 +714,13 @@ bool ApplicationController::start()
                     d->overlay->dismiss();
                     return;
                 }
-                // Erro nunca vira texto colado no documento do usuário: fica
-                // só na cápsula.
+                // An error never becomes text pasted into the user's document: it stays
+                // only in the capsule.
                 d->sounds->play(FeedbackSounds::Kind::Error);
                 d->overlay->showError(message);
             });
 
-    // ---- Bandeja -------------------------------------------------------
+    // ---- Tray -------------------------------------------------------
     connect(d->tray, &TrayIcon::settingsRequested, this, &ApplicationController::openSettings);
     connect(d->tray, &TrayIcon::authorizePasteRequested, this,
             &ApplicationController::authorizePaste);
@@ -727,8 +730,8 @@ bool ApplicationController::start()
     });
     connect(d->tray, &TrayIcon::quitRequested, this, &ApplicationController::shutdown);
     connect(d->tray, &TrayIcon::copyLastRequested, this, &ApplicationController::copyLastTranscription);
-    connect(d->tray, &TrayIcon::historyRequested, this, [this] { openSettingsPage(QStringLiteral("historico")); });
-    connect(d->tray, &TrayIcon::fileRequested, this, [this] { openSettingsPage(QStringLiteral("arquivo")); });
+    connect(d->tray, &TrayIcon::historyRequested, this, [this] { openSettingsPage(QStringLiteral("history")); });
+    connect(d->tray, &TrayIcon::fileRequested, this, [this] { openSettingsPage(QStringLiteral("file")); });
     connect(d->tray, &TrayIcon::historyPauseToggled, this, &ApplicationController::setHistoryPaused);
     if (d->updates) {
         connect(d->tray, &TrayIcon::updateRequested, d->updates, &UpdateManager::install);
@@ -737,21 +740,21 @@ bool ApplicationController::start()
     }
     d->tray->setLastTranscriptionAvailable(d->history->isOpen() && !d->history->lastOk().finalText.isEmpty());
 
-    // Caminho próprio: /MainApplication já pertence ao KDBusService
-    // (interface org.freedesktop.Application), e registrar por cima falha.
+    // Own path: /MainApplication already belongs to KDBusService
+    // (org.freedesktop.Application interface), and registering over it fails.
     wireModels();
 
     if (!QDBusConnection::sessionBus().registerObject(
             QStringLiteral("/Control"), QStringLiteral("br.com.cepify.Surr.Control"), this,
             QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)) {
-        qCWarning(SURR_APP) << "não foi possível exportar a interface de controle";
+        qCWarning(SURR_APP) << "could not export the control interface";
     }
 
     if (d->updates) {
         d->updates->start();
     }
     d->ready = true;
-    qCInfo(SURR_APP) << "surr" << SURR_VERSION_STRING << "pronto";
+    qCInfo(SURR_APP) << "surr" << SURR_VERSION_STRING << "ready";
     return true;
 }
 
@@ -759,8 +762,8 @@ void ApplicationController::wireModels()
 {
     connect(d->models, &ModelStore::stateChanged, this, [this](const QString &id, ModelStore::State s) {
         Q_EMIT modelStateChanged(id, ModelStore::stateName(s));
-        // O modelo escolhido ficou pronto (ou sumiu): refaz a escolha do
-        // serviço, que é quem decide "Configuração pendente" na bandeja.
+        // The chosen model became ready (or vanished): redo the choice of
+        // service, which is what decides "Setup required" in the tray.
         if (id == d->settings->localModel()) {
             applyLiveSettings();
             selectActiveProvider();
@@ -777,7 +780,7 @@ void ApplicationController::wireModels()
                 d->models->setDownloading(id, false);
                 if (code != QLatin1String("cancelled")) {
                     d->tray->notify(QStringLiteral("Surr"),
-                                    QStringLiteral("O download do modelo falhou. Tente de novo em Configurações → Modelos locais."),
+                                    i18n("The model download failed. Try again in Settings → Local models."),
                                     true);
                 }
             });
@@ -785,18 +788,18 @@ void ApplicationController::wireModels()
     connect(d->llmInstaller, &LlmModelInstaller::progress, this,
             [this](const QString &id, qint64 done, qint64 total) { Q_EMIT postProcessModelProgress(id, done, total); });
     connect(d->llmInstaller, &LlmModelInstaller::failed, this, [](const QString &id, const QString &code) {
-        qCWarning(SURR_APP) << "a instalação do modelo de pós-processamento" << id << "falhou:" << code;
+        qCWarning(SURR_APP) << "the post-processing model installation" << id << "failed:" << code;
     });
     connect(d->llmInstaller, &LlmModelInstaller::stateChanged, this,
             [this](const QString &id, const QString &state, const QString &message) {
                 Q_EMIT postProcessModelStateChanged(id, state, message);
-                // São minutos de download, e a janela pode ter sido fechada:
-                // o aviso diz o fim, como o do download de um modelo de voz.
+                // It takes minutes to download, and the window may have been closed:
+                // the notice says the end, like the one for a speech model download.
                 if (state == QLatin1String("done")) {
-                    qCInfo(SURR_APP) << "modelo de pós-processamento" << id << "instalado no Ollama";
+                    qCInfo(SURR_APP) << "post-processing model" << id << "installed in Ollama";
                     d->tray->notify(QStringLiteral("Surr"),
-                                    QStringLiteral("O modelo do surr foi instalado no Ollama. Escolha-o em "
-                                                   "Configurações → Pós-processamento."),
+                                    i18n("The surr model was installed in Ollama. Choose it in "
+                                         "Settings → Post-processing."),
                                     false);
                 } else if (state == QLatin1String("failed")) {
                     d->tray->notify(QStringLiteral("Surr"), message, true);
@@ -842,7 +845,7 @@ void ApplicationController::record(const QString &status, const QString &finalTe
     e.provider = !d->cycle.provider.isEmpty() ? d->cycle.provider : (d->active ? d->active->id() : QString());
     e.model = d->cycle.model;
     if (e.model.isEmpty()) {
-        // Falha antes da resposta: o modelo é o que estava configurado.
+        // Failure before the response: the model is the one that was configured.
         e.model = d->active == d->local ? d->local->modelId() : d->cloud->model();
     }
     e.language = d->settings->language();
@@ -856,20 +859,20 @@ void ApplicationController::record(const QString &status, const QString &finalTe
     e.promptName = d->cycle.promptName;
     e.llmProvider = d->cycle.llmProvider;
     e.llmModel = d->cycle.llmModel;
-    // A gravação original (não o recorte do VAD): permite retranscrever sem
-    // VAD depois. Sem "guardar áudio", o arquivo segue o caminho de sempre.
+    // The original recording (not the VAD trim): it allows re-transcribing without
+    // the VAD later. Without "keep audio", the file follows the usual path.
     if (d->settings->historyKeepAudio() && QFile::exists(wav)) {
         e.audioFile = d->history->adoptRecording(wav, e.createdAt);
     }
     if (d->history->insert(e) > 0) {
         Q_EMIT historyChanged();
     } else {
-        // A gravação já foi movida para o histórico: sem o registro, ela
-        // ficaria órfã, fora do alcance da retenção.
+        // The recording was already moved into the history: without the record, it
+        // would be orphaned, out of reach of the retention.
         if (!e.audioFile.isEmpty()) {
             QFile::remove(d->history->recordingPath(e.audioFile));
         }
-        qCWarning(SURR_APP) << "não foi possível registrar o ditado no histórico";
+        qCWarning(SURR_APP) << "could not record the dictation in the history";
     }
 }
 
@@ -882,10 +885,10 @@ void ApplicationController::finishCycle(quint64 runId, const QString &result)
         QFile::remove(d->trimmedPath);
     }
     d->trimmedPath.clear();
-    qCInfo(SURR_APP) << "ciclo" << runId << "terminou:" << result;
+    qCInfo(SURR_APP) << "cycle" << runId << "finished:" << result;
     Q_EMIT cycleFinished(runId, result);
     if (d->quitWhenIdle && !d->shuttingDown) {
-        // O supervisor da atualização esperava este ditado terminar.
+        // The update supervisor was waiting for this dictation to finish.
         QTimer::singleShot(0, this, &ApplicationController::shutdown);
     }
 }
@@ -905,8 +908,8 @@ void ApplicationController::applyLiveSettings()
     d->sounds->setEnabled(d->settings->soundsEnabled());
     d->sounds->setVolume(d->settings->soundVolume());
     d->sounds->setOutputDevice(d->settings->soundOutputDevice());
-    // A nuvem recebe endereço, chave, modelo e Vocabulário do provedor
-    // escolhido; o modelo local, o vocabulário (quando aceita).
+    // The cloud gets the address, key, model and Vocabulary of the chosen
+    // provider; the local model, the vocabulary (when it accepts one).
     Services::configureCloud(d->cloud, Services::cloudProviderId(*d->settings), QString(), *d->settings,
                              *d->secrets);
     {
@@ -930,8 +933,8 @@ void ApplicationController::applyLiveSettings()
                                 : mode == QLatin1String("hybrid") ? Mode::Hybrid
                                                                   : Mode::Hold);
     d->machine->setHybridTapMs(d->settings->hybridTapMs());
-    // O VAD só entra se houver motor: sem ele, falha aberta de qualquer jeito,
-    // e o ciclo pularia uma etapa à toa.
+    // The VAD only enters if there is an engine: without it, it fails open anyway,
+    // and the cycle would skip a stage for nothing.
     d->machine->setAnalysisEnabled(d->settings->vadEnabled() && !EnginePaths::engine().isEmpty());
     d->machine->setMinSpeechMs(d->settings->vadMinSpeechMs());
     d->machine->setPostProcessAlways(d->settings->postProcessEnabled() && d->settings->postProcessAlways()
@@ -941,7 +944,7 @@ void ApplicationController::applyLiveSettings()
     const QString model = d->settings->localModel();
     d->local->setModel(model, d->models->filePath(model));
     if (d->models->state(model) != ModelStore::State::Ready) {
-        // Arquivo ausente, baixando ou corrompido: o serviço não está pronto.
+        // File missing, downloading or corrupt: the service is not ready.
         d->local->setModel(model, QString());
     }
     d->local->setAccelerator(d->settings->localAccelerator());
@@ -953,7 +956,7 @@ void ApplicationController::applyLiveSettings()
                                            d->settings->cancelShortcutEnabled());
     }
 
-    // --- 0.4: a cápsula personalizada ---
+    // --- 0.4: the custom capsule ---
     CapsuleAppearance look;
     look.style = d->settings->capsuleStyle();
     look.color = d->settings->capsuleColor();
@@ -966,45 +969,45 @@ void ApplicationController::applyLiveSettings()
 void ApplicationController::applySecrets()
 {
     d->secrets->refresh();
-    // A própria ou, sem ela, a do Pós-processamento do mesmo provedor
-    // (chave emprestada, só no endereço oficial).
+    // Its own or, without it, the Post-processing key of the same provider
+    // (borrowed key, only on the official address).
     d->cloud->setApiKey(
         Services::transcriptionKey(Services::cloudProviderId(*d->settings), *d->settings, *d->secrets).key);
 }
 
 void ApplicationController::selectActiveProvider()
 {
-    // Local ou a nuvem; o provedor da nuvem já foi escolhido no
+    // Local or the cloud; the cloud provider was already chosen in
     // applyLiveSettings (configureCloud).
     d->active = d->settings->provider() == QLatin1String(LocalProvider::kId)
         ? static_cast<ITranscriptionProvider *>(d->local)
         : d->cloud;
-    // Saiu do Local: o motor não fica segurando memória à toa.
+    // Left Local: the engine does not hold memory for nothing.
     if (d->active != d->local && d->local->isLoaded()) {
         d->local->unload();
     }
     d->tray->setProviderName(d->active->displayName());
     d->tray->setModelState(d->active != d->local ? QString()
-                           : d->local->isLoaded() ? QStringLiteral("Modelo carregado")
-                                                  : QStringLiteral("Modelo fora da memória"));
+                           : d->local->isLoaded() ? i18n("Model loaded")
+                                                  : i18n("Model not in memory"));
     d->tray->setStatus(d->active->isConfigured() ? TrayIcon::Status::Idle
                                                  : TrayIcon::Status::Unconfigured);
 }
 
 void ApplicationController::reloadSettings()
 {
-    // O reparse é obrigatório: o KConfig deste processo tem a cópia lida na
-    // partida e não percebe que a janela de configurações gravou por cima.
+    // The reparse is mandatory: this process's KConfig has the copy read at
+    // startup and does not notice that the settings window wrote over it.
     d->settings->reload();
     applyLiveSettings();
-    // A chave é cópia como qualquer outro valor, e é a única que outro
-    // processo grava: a janela de configurações escreve direto no KWallet.
-    // Sem reler aqui, o daemon segue com a que leu na partida — nenhuma, no
-    // primeiro uso — e o ditado acusa "chave não configurada" enquanto o
-    // "Testar conexão" da janela, que usa a chave nova, diz OK.
+    // The key is a copy like any other value, and it is the only one that
+    // another process writes: the settings window writes straight to KWallet.
+    // Without rereading here, the daemon keeps the one it read at startup — none,
+    // on first use — and dictation reports "key not configured" while the
+    // window's "Test connection", which uses the new key, says OK.
     applySecrets();
     selectActiveProvider();
-    qCInfo(SURR_APP) << "configurações recarregadas a pedido da janela de configurações";
+    qCInfo(SURR_APP) << "settings reloaded at the request of the settings window";
 }
 
 void ApplicationController::cleanupAudio()
@@ -1012,7 +1015,7 @@ void ApplicationController::cleanupAudio()
     if (d->settings->debugKeepAudio()) {
         return;
     }
-    // Não deixar áudio do usuário para trás.
+    // Do not leave the user's audio behind.
     const QString path = d->recorder->currentPath();
     if (!path.isEmpty()) {
         QFile::remove(path);
@@ -1024,17 +1027,17 @@ void ApplicationController::cleanupAudio()
 
 void ApplicationController::openSettings()
 {
-    // Processo separado de propósito: este processo chamou
-    // LayerShellQt::Shell::useLayerShell(), que transforma TODA janela sua em
-    // superfície de layer-shell — o que arruinaria uma janela de
-    // configurações normal (sem decoração, ancorada, sem barra de tarefas).
+    // A separate process on purpose: this process called
+    // LayerShellQt::Shell::useLayerShell(), which turns EVERY window of its own into a
+    // layer-shell surface — which would ruin a normal settings window
+    // (no decoration, anchored, no taskbar entry).
     QProcess::startDetached(QCoreApplication::applicationFilePath(),
                             {QStringLiteral("--settings")});
 }
 
 void ApplicationController::openSettingsPage(const QString &page)
 {
-    // Instância de teste nunca abre janela na área de trabalho do usuário.
+    // The test instance never opens a window on the user's desktop.
     if (!d->options.instance.isEmpty()) {
         return;
     }
@@ -1046,7 +1049,7 @@ void ApplicationController::authorizePaste()
 {
     if (d->machine->isBusy()) {
         d->tray->notify(QStringLiteral("Surr"),
-                        QStringLiteral("Aguarde o ditado terminar para reconfigurar a permissão."));
+                        i18n("Wait for the dictation to finish before reconfiguring the permission."));
         return;
     }
     d->session->close();
@@ -1055,8 +1058,8 @@ void ApplicationController::authorizePaste()
 
 void ApplicationController::configureShortcut()
 {
-    // Quem decide o gatilho é o compositor; isto abre a tela do sistema
-    // onde o usuário troca a tecla.
+    // The compositor decides the trigger; this opens the system screen
+    // where the user changes the key.
     d->shortcuts->configure();
 }
 
@@ -1074,10 +1077,10 @@ QString ApplicationController::status() const
 {
     QString model = QStringLiteral("-");
     if (d->active == d->local) {
-        model = d->local->modelId() + (d->local->isLoaded() ? QStringLiteral(" (carregado)")
-                                                            : QStringLiteral(" (ocioso)"));
+        model = d->local->modelId() + (d->local->isLoaded() ? QStringLiteral(" (loaded)")
+                                                            : QStringLiteral(" (idle)"));
     }
-    return QStringLiteral("estado=%1 servico=%2 modelo=%3")
+    return QStringLiteral("state=%1 service=%2 model=%3")
         .arg(stateName(d->machine->state()), d->active ? d->active->id() : QStringLiteral("-"), model);
 }
 
@@ -1098,7 +1101,7 @@ void ApplicationController::cancelModelDownload(const QString &id) { d->download
 
 void ApplicationController::deleteModel(const QString &id)
 {
-    // O modelo em uso pelo motor não pode sumir debaixo dele (mmap).
+    // The model in use by the engine cannot vanish from under it (mmap).
     if (id == d->local->modelId() && d->local->isLoaded()) {
         d->local->unload();
     }
@@ -1123,7 +1126,7 @@ void ApplicationController::installPostProcessModel(const QString &id, const QSt
     if (!e) {
         return;
     }
-    qCInfo(SURR_APP) << "instalando o modelo de pós-processamento" << id;
+    qCInfo(SURR_APP) << "installing the post-processing model" << id;
     d->llmInstaller->start(*e, ollamaUrl);
 }
 
@@ -1148,8 +1151,8 @@ void ApplicationController::setHistoryPaused(bool paused)
 
 void ApplicationController::copyLastTranscription()
 {
-    // Da memória primeiro (é o último desta sessão, mesmo com o histórico
-    // pausado ou desligado); do histórico só depois de um reinício.
+    // From memory first (it is the last of this session, even with the history
+    // paused or off); from the history only after a restart.
     QString text = d->lastText;
     if (text.isEmpty() && d->history && d->history->isOpen()) {
         text = d->history->lastOk().finalText;
@@ -1157,7 +1160,7 @@ void ApplicationController::copyLastTranscription()
     if (text.isEmpty() || d->machine->isBusy()) {
         return;
     }
-    // Só cópia: nunca colar sozinho algo que o usuário não acabou de ditar.
+    // Copy only: never paste on its own something the user did not just dictate.
     d->copyingLast = true;
     d->delivery->setAutoPaste(false);
     d->delivery->deliver(0, text);
@@ -1204,7 +1207,7 @@ void ApplicationController::quitForUpdate()
     if (d->shuttingDown) {
         return;
     }
-    qCInfo(SURR_APP) << "saindo para a atualização" << (d->machine->isBusy() ? "depois do ditado em curso" : "agora");
+    qCInfo(SURR_APP) << "quitting for the update" << (d->machine->isBusy() ? "after the dictation in progress" : "now");
     if (d->machine->isBusy()) {
         d->quitWhenIdle = true;
         return;
@@ -1218,7 +1221,7 @@ bool ApplicationController::cancelQuitForUpdate()
         return false;
     }
     if (d->quitWhenIdle) {
-        qCInfo(SURR_APP) << "atualização adiada: o daemon fica";
+        qCInfo(SURR_APP) << "update postponed: the daemon stays";
     }
     d->quitWhenIdle = false;
     return true;
@@ -1233,10 +1236,10 @@ void ApplicationController::shutdown()
     d->session->close();
     d->local->unload();
     d->vad->stop();
-    // Sem save() aqui de propósito. O único ponto em que o daemon escreve
-    // configuração é o autostart da bandeja, que já sincroniza na hora; um
-    // sync na saída só teria o efeito de despejar a cópia em memória por
-    // cima do que a janela de configurações tivesse acabado de gravar.
+    // No save() here on purpose. The only place where the daemon writes
+    // configuration is the tray autostart, which already syncs right away; a
+    // sync on exit would only dump the in-memory copy over whatever the
+    // settings window had just written.
     QCoreApplication::quit();
 }
 

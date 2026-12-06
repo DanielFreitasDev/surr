@@ -6,17 +6,17 @@
 namespace surr {
 
 /**
- * Guarda credenciais no KWallet.
+ * Stores credentials in KWallet.
  *
- * Precedência de leitura, deliberada e documentada no README:
+ * Read precedence, deliberate and documented in the README:
  *
- *   1. variável de ambiente (`GROQ_API_KEY`) — conveniência de desenvolvimento;
- *   2. KWallet — armazenamento normal.
+ *   1. environment variable (`GROQ_API_KEY`): a development convenience;
+ *   2. KWallet: the normal storage.
  *
- * O ambiente vence para que dá para testar com outra chave sem mexer na
- * carteira. A variável **nunca** é gravada em disco automaticamente.
+ * The environment wins so that one can test with another key without
+ * touching the wallet. The variable is **never** written to disk automatically.
  *
- * Nada de chave em KConfig: configuração vai para arquivo em texto puro.
+ * No keys in KConfig: configuration goes to a plain-text file.
  */
 class SecretStore : public QObject
 {
@@ -24,41 +24,41 @@ class SecretStore : public QObject
 public:
     static constexpr const char *kGroqKey = "groq.apiKey";
     static constexpr const char *kCepifyKey = "cepify.apiKey";
-    /// O restore token do portal também é uma credencial: é uma capacidade
-    /// de injetar teclas, e mora junto com as chaves.
+    /// The portal's restore token is a credential too: it is a capability to
+    /// inject keys, and lives alongside the keys.
     static constexpr const char *kRestoreToken = "remoteDesktop.restoreToken";
 
     /**
-     * Força o refúgio em arquivo para o processo inteiro, sem nunca tocar no
-     * KWallet. Usado pela instância de teste (`--instance`): um aplicativo com
-     * outro nome no barramento pode disparar o diálogo de acesso do KWallet, e
-     * não há ninguém para clicar. Chame antes do primeiro `open()`.
+     * Forces the file fallback for the whole process, never touching
+     * KWallet. Used by the test instance (`--instance`): an application with
+     * another name on the bus can trigger KWallet's access dialog, and there
+     * is nobody to click it. Call before the first `open()`.
      */
     static void forceFileFallback(bool force);
 
-    /// Chave de API do provedor de LLM @p provider (`llm.<provedor>.apiKey`).
+    /// API key of the LLM provider @p provider (`llm.<provider>.apiKey`).
     static QString llmKeyName(const QString &provider);
-    /// Chave de API do provedor de transcrição @p provider. Groq e servidor
-    /// próprio guardam onde sempre guardaram (`groq.apiKey`, `cepify.apiKey`);
-    /// os da 0.8, em `stt.<provedor>.apiKey`.
+    /// API key of the transcription provider @p provider. Groq and the own
+    /// server store where they always did (`groq.apiKey`, `cepify.apiKey`);
+    /// the 0.8 ones, in `stt.<provider>.apiKey`.
     static QString transcriptionKeyName(const QString &provider);
 
     explicit SecretStore(QObject *parent = nullptr);
     ~SecretStore() override;
 
-    /// Abre a carteira de forma assíncrona. `readyChanged` avisa o resultado.
+    /// Opens the wallet asynchronously. `readyChanged` reports the result.
     void open();
     bool isOpen() const;
-    /// True quando o KWallet não está disponível e usamos o refúgio em disco.
+    /// True when KWallet is not available and we use the on-disk fallback.
     bool isUsingFallback() const;
 
     /**
-     * Relê o que outro processo possa ter gravado desde o `open()`.
+     * Re-reads whatever another process may have written since `open()`.
      *
-     * No KWallet não faz nada: cada `read()` já vai ao kwalletd. Quem precisa
-     * é o refúgio em disco, lido uma vez só na abertura — e a janela de
-     * configurações grava as chaves de OUTRO processo. Sem isto, uma chave
-     * salva lá ficaria invisível aqui até o próximo boot.
+     * With KWallet it does nothing: every `read()` already goes to kwalletd.
+     * Who needs it is the on-disk fallback, read only once at open, and the
+     * settings window writes the keys from ANOTHER process. Without this, a
+     * key saved there would stay invisible here until the next boot.
      */
     void refresh();
 
@@ -67,22 +67,22 @@ public:
     bool remove(const QString &key);
     bool has(const QString &key) const;
 
-    /// Chave da Groq considerando a precedência acima.
+    /// The Groq key, considering the precedence above.
     QString groqApiKey() const;
-    /// True quando a chave em uso veio do ambiente, não da carteira.
+    /// True when the key in use came from the environment, not from the wallet.
     static bool groqKeyComesFromEnvironment();
 
     /**
-     * Chave em texto puro deixada pelo aplicativo anterior em
-     * `~/.config/sussurro/config.json`, se houver. Só lê — não apaga nada.
+     * Plain-text key left by the previous application in
+     * `~/.config/sussurro/config.json`, if any. It only reads; it deletes nothing.
      */
     static QString findLegacyGroqKey();
     static QString legacyConfigPath();
 
 Q_SIGNALS:
     void readyChanged(bool ready);
-    /// A carteira não abriu; a interface deve avisar que as chaves não
-    /// puderam ser lidas, em vez de fingir que não há chave configurada.
+    /// The wallet did not open; the interface should warn that the keys could
+    /// not be read, instead of pretending that no key is configured.
     void unavailable(const QString &reason);
 
 private:

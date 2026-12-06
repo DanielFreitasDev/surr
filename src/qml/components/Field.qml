@@ -5,20 +5,20 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Campo de texto de uma linha. Fundo um degrau abaixo do cartão, borda com
- * contraste de 3:1 (WCAG 1.4.11) e, com o foco, borda no acento e um halo
- * suave em volta — o campo ativo se acha de relance.
+ * Single-line text field. Background one step below the card, border with
+ * 3:1 contrast (WCAG 1.4.11) and, with focus, an accent border and a soft
+ * halo around it — the active field is found at a glance.
  *
- * Herda o QQC2.TextField do estilo (org.kde.desktop), trocando só o desenho:
- * de lá vêm o menu do botão direito (Recortar, Copiar, Colar), o texto de
- * dica e o "desfazer" desligado em campo de senha (QTBUG-103934). Um
- * T.TextField puro perdia os três — "cole a chave aqui" sem Colar no menu.
+ * Inherits the style's QQC2.TextField (org.kde.desktop), swapping only the
+ * drawing: from there come the right-click menu (Cut, Copy, Paste), the hint
+ * text and the "undo" turned off in a password field (QTBUG-103934). A plain
+ * T.TextField lost all three — "paste the key here" with no Paste in the menu.
  */
 QQC2.TextField {
     id: control
 
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
-    /// Espaço reservado para um ícone à esquerda (busca) ou botões à direita.
+    /// Space reserved for an icon on the left (search) or buttons on the right.
     property real leadingSpace: 0
     property real trailingSpace: 0
 

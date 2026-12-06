@@ -6,12 +6,12 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Controle segmentado: poucas opções lado a lado, todas à vista, e uma
- * "pílula" que desliza até a escolhida. Melhor que combo quando são 2 a 4
- * opções curtas: a escolha atual e as alternativas se leem sem abrir nada.
+ * Segmented control: a few options side by side, all in view, and a "pill"
+ * that slides to the chosen one. Better than a combo for 2 to 4 short
+ * options: the current choice and the alternatives read without opening anything.
  *
- * `options` é uma lista de { value, label }; `value` é o valor atual.
- * Clicar emite `activated(value)` — quem grava é a página, como nos combos.
+ * `options` is a list of { value, label }; `value` is the current value.
+ * Clicking emits `activated(value)` — the page saves, as with the combos.
  */
 Item {
     id: segmented
@@ -29,8 +29,8 @@ Item {
     }
     signal activated(var value)
 
-    // Setas andam entre as opções e já escolhem, como num grupo de botões de
-    // opção; o foco vai junto, com anel (é teclado).
+    // Arrows move between the options and choose right away, as in a radio
+    // button group; focus goes along, with a ring (it is keyboard).
     function step(from: int, delta: int) {
         const to = Math.max(0, Math.min(options.length - 1, from + delta))
         if (to === from) {
@@ -58,10 +58,10 @@ Item {
         border.color: Brand.border(segmented.dark)
     }
 
-    // A pílula da opção escolhida, que desliza de uma para outra.
+    // The pill of the chosen option, which slides from one to another.
     Kirigami.ShadowedRectangle {
-        // `count` entra na conta para a ligação se refazer quando o Repeater
-        // termina de criar os botões (itemAt sozinho não avisa).
+        // `count` is part of the calculation so the binding redoes itself when
+        // the Repeater finishes creating the buttons (itemAt alone does not notify).
         readonly property Item target: repeater.count > 0 && segmented.currentIndex >= 0
                                        ? repeater.itemAt(segmented.currentIndex) : null
         visible: target !== null
@@ -105,8 +105,8 @@ Item {
                 Layout.fillHeight: true
                 Layout.preferredWidth: 1
                 hoverEnabled: true
-                // Uma parada de Tab só, na opção escolhida; as outras, pelas
-                // setas (o mesmo de um combo, que era o controle de antes).
+                // A single Tab stop, on the chosen option; the others, via the
+                // arrows (the same as a combo, which was the previous control).
                 focusPolicy: selected || (segmented.currentIndex < 0 && index === 0) ? Qt.StrongFocus : Qt.ClickFocus
                 text: modelData.label
                 onClicked: segmented.activated(modelData.value)

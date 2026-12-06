@@ -23,11 +23,11 @@ QList<Note> notesFor(FeedbackSounds::Kind kind)
 {
     switch (kind) {
     case FeedbackSounds::Kind::Start:
-        return {{660.0, 60}, {990.0, 70}}; // sobe: "pode falar"
+        return {{660.0, 60}, {990.0, 70}}; // rises: "go ahead"
     case FeedbackSounds::Kind::Stop:
-        return {{990.0, 60}, {660.0, 70}}; // desce: "terminou"
+        return {{990.0, 60}, {660.0, 70}}; // falls: "done"
     case FeedbackSounds::Kind::Error:
-        return {{330.0, 110}, {0.0, 50}, {330.0, 110}}; // grave, duas vezes
+        return {{330.0, 110}, {0.0, 50}, {330.0, 110}}; // low, twice
     }
     return {};
 }
@@ -67,8 +67,8 @@ int FeedbackSounds::durationMs(Kind kind)
 
 int FeedbackSounds::startSoundGuardMs()
 {
-    // SURR_SOUND_GUARD_MS só para a medição do vazamento (0 desliga a guarda
-    // e mostra que o som entraria na gravação sem ela).
+    // SURR_SOUND_GUARD_MS only for measuring the leak (0 turns the guard off
+    // and shows that the sound would enter the recording without it).
     bool ok = false;
     const int forced = qEnvironmentVariableIntValue("SURR_SOUND_GUARD_MS", &ok);
     return ok ? forced : durationMs(Kind::Start) + 250;
@@ -80,7 +80,7 @@ QByteArray FeedbackSounds::synthesize(Kind kind, double volume)
     QByteArray out;
     for (const Note &n : notesFor(kind)) {
         const int count = kSampleRate * n.ms / 1000;
-        // Rampa de 8 ms nas pontas: sem estalo no começo e no fim da nota.
+        // 8 ms ramp at the ends: no click at the start and end of the note.
         const int ramp = kSampleRate * 8 / 1000;
         for (int i = 0; i < count; ++i) {
             double env = 1.0;
@@ -134,7 +134,7 @@ void FeedbackSounds::play(Kind kind)
         }
     });
     sink->start(d->buffer);
-    qCDebug(SURR_AUDIO) << "som" << int(kind) << "em" << device.description();
+    qCDebug(SURR_AUDIO) << "sound" << int(kind) << "on" << device.description();
 }
 
 } // namespace surr

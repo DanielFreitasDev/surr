@@ -12,10 +12,10 @@ namespace surr {
 class ITranscriptionProvider;
 class VadAnalyzer;
 
-/// O que um arquivo virou.
+/// What a file turned into.
 struct FileTranscription {
     bool ok = false;
-    QString error;            ///< frase para o usuário, quando não ok
+    QString error;            ///< sentence for the user, when not ok
     QString text;
     QList<TranscriptionSegment> segments;
     qint64 durationMs = 0;
@@ -25,14 +25,14 @@ struct FileTranscription {
 };
 
 /**
- * Transcrição de um arquivo, de ponta a ponta (F9): decodifica para WAV
- * 16 kHz mono (em disco, aos poucos), mede a fala com o VAD, divide nas pausas
- * (alvo 30 s, teto 40 s) e transcreve pedaço a pedaço, somando as marcas de
- * tempo. O modelo local recebe o arquivo inteiro: ele mesmo lida com áudio
- * longo e devolve as marcas.
+ * Transcription of a file, end to end (F9): decodes to 16 kHz mono WAV (on
+ * disk, bit by bit), measures speech with the VAD, splits at the pauses
+ * (target 30 s, cap 40 s) and transcribes piece by piece, adding up the
+ * timestamps. The local model receives the whole file: it handles long audio
+ * itself and returns the timestamps.
  *
- * Roda no processo de quem chama (a janela ou `surr --transcribe`), com motor
- * próprio: nunca atrasa o ditado do daemon (F9.3).
+ * Runs in the caller's process (the window or `surr --transcribe`), with its
+ * own engine: it never delays the daemon's dictation (F9.3).
  */
 class FileTranscriptionJob : public QObject
 {
@@ -42,14 +42,14 @@ public:
     ~FileTranscriptionJob() override;
 
     void setLanguage(const QString &language);
-    /// O provedor dá conta de áudio longo sozinho (modelo local).
+    /// The provider handles long audio on its own (local model).
     void setWholeFile(bool whole);
 
     void start(const QString &inputFile, std::function<void(const FileTranscription &)> done);
     void cancel();
 
 Q_SIGNALS:
-    /// Etapa ("Convertendo o áudio…", "Transcrevendo 3 de 12…") e fração 0–1.
+    /// Stage ("Converting audio…", "Transcribing 3 of 12…") and fraction 0–1.
     void progress(const QString &stage, double fraction);
 
 private:

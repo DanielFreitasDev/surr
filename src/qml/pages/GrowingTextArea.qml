@@ -5,15 +5,16 @@ import org.kde.kirigami as Kirigami
 import "../components/Brand.js" as Brand
 
 /*
- * Caixa de várias linhas que cresce com o texto. Com altura fixa, a lista de
- * palavras personalizadas passava do limite e o fim sumia, sem barra de
- * rolagem (relato do Daniel em 2026-12-01). Barra dentro da caixa também não
- * serve: a página já rola, e um rolador dentro do outro prende a roda do mouse
- * (o mesmo cuidado dos combos). Quem chama dá só a altura mínima
- * (Layout.minimumHeight); quem rola é a página, e ela acompanha o cursor.
+ * A multi-line box that grows with the text. With a fixed height, the list of
+ * custom words went past the limit and the end disappeared, without a scroll
+ * bar (report from Daniel on 2026-12-01). A bar inside the box does not work
+ * either: the page already scrolls, and one scroller inside another traps the
+ * mouse wheel (the same care as the combos). The caller gives only the minimum
+ * height (Layout.minimumHeight); the page does the scrolling, and it follows
+ * the cursor.
  *
- * O visual é o dos campos da janela (Field.qml): fundo um degrau abaixo do
- * cartão, borda com contraste de 3:1 e halo no acento com o foco.
+ * The look is that of the window fields (Field.qml): background one step below
+ * the card, border with 3:1 contrast and an accent halo with focus.
  */
 QQC2.TextArea {
     id: area
@@ -56,8 +57,8 @@ QQC2.TextArea {
         }
     }
 
-    // Ao digitar no fim de uma lista comprida, a caixa cresce para baixo da
-    // área visível; sem isto, o cursor sumia da tela enquanto se digita.
+    // When typing at the end of a long list, the box grows below the visible
+    // area; without this, the cursor disappeared from the screen while typing.
     function pageFlickable(): Flickable {
         for (let item = area.parent; item; item = item.parent) {
             const flick = item as Flickable
@@ -83,7 +84,7 @@ QQC2.TextArea {
             flick.contentY = Math.min(maxY, r.y + r.height + margin - flick.height)
         }
     }
-    // callLater: o cursor anda antes de a página recalcular a altura nova.
+    // callLater: the cursor moves before the page recalculates the new height.
     onCursorRectangleChanged: if (activeFocus) Qt.callLater(revealCursor)
     onActiveFocusChanged: if (activeFocus) Qt.callLater(revealCursor)
 }

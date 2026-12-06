@@ -1,38 +1,57 @@
 .pragma library
 
 /*
- * O catálogo da cápsula, num lugar só: a cápsula de verdade (CapsuleView.qml,
- * dentro da janela do daemon) e a página Cápsula das Configurações leem daqui.
+ * The capsule catalog, in one place: the real capsule (CapsuleView.qml, inside
+ * the daemon's window) and the Capsule page of the Settings read from here.
  *
- * Estilo desconhecido (um surrrc editado à mão, um estilo que um dia saia) cai
- * na Clássica, que é a cápsula de sempre — nunca numa cápsula vazia.
- * `accent` é a cor do estilo quando o usuário não escolhe outra.
+ * An unknown style (a hand-edited surrrc, a style that one day goes away)
+ * falls back to the Classic, which is the capsule as it has always been,
+ * never to an empty capsule.
+ * `accent` is the style's color when the user does not choose another.
+ *
+ * Names and descriptions are user-visible, but a library script cannot reach
+ * the KI18n singleton. So they stay plain English here, marked with ki18n()
+ * (a no-op that only lets tools/i18n/extract.sh find the strings), and the
+ * place that shows them translates the value: KI18n.i18n(entry.name).
  */
+function ki18n(text) { return text }
+
 var styles = [
-    { id: "classica", name: "Clássica", file: "CapsuleClassic.qml", accent: "#e05252",
-      description: "A de sempre: pílula escura, ponto que pulsa e barras de nível." },
-    { id: "aurora", name: "Aurora", file: "CapsuleAurora.qml", accent: "#b57cff",
-      description: "A cara do surr: borda em gradiente que gira, brilho e ondas coloridas." },
-    { id: "ilha", name: "Ilha", file: "CapsuleIsland.qml", accent: "#ff453a",
-      description: "Preta e compacta: estica e encolhe conforme o que tem a dizer." },
-    { id: "onda", name: "Onda", file: "CapsuleWave.qml", accent: "#7c9cff",
-      description: "Ondas sobrepostas que respiram com a sua voz." },
-    { id: "orbe", name: "Orbe", file: "CapsuleOrb.qml", accent: "#8b5cf6",
-      description: "Uma esfera de luz que pulsa enquanto você fala." },
-    { id: "minima", name: "Mínima", file: "CapsuleMinimal.qml", accent: "#e05252",
-      description: "Só o essencial: um ponto e o tempo, quase invisível." },
-    { id: "neon", name: "Neon", file: "CapsuleNeon.qml", accent: "#00e5ff",
-      description: "Tubo de neon e barras espelhadas que brilham no escuro." },
-    { id: "vidro", name: "Vidro claro", file: "CapsuleGlass.qml", accent: "#6246ea",
-      description: "Clara e fosca, feita para papéis de parede claros." },
-    { id: "terminal", name: "Terminal", file: "CapsuleTerminal.qml", accent: "#33ff66",
-      description: "Fósforo verde, letra de máquina e cursor piscando." },
-    { id: "espectro", name: "Espectro", file: "CapsuleSpectrum.qml", accent: "#ff6b7a",
-      description: "Analisador de espectro largo, em arco-íris espelhado." }
+    { id: "classic", name: ki18n("Classic"), file: "CapsuleClassic.qml", accent: "#e05252",
+      description: ki18n("The one you have always had: a dark pill, a pulsing dot and level bars.") },
+    { id: "aurora", name: ki18n("Aurora"), file: "CapsuleAurora.qml", accent: "#b57cff",
+      description: ki18n("The face of surr: a gradient border that turns, a glow and colorful waves.") },
+    { id: "island", name: ki18n("Island"), file: "CapsuleIsland.qml", accent: "#ff453a",
+      description: ki18n("Black and compact: it stretches and shrinks to fit what it has to say.") },
+    { id: "wave", name: ki18n("Wave"), file: "CapsuleWave.qml", accent: "#7c9cff",
+      description: ki18n("Overlapping waves that breathe with your voice.") },
+    { id: "orb", name: ki18n("Orb"), file: "CapsuleOrb.qml", accent: "#8b5cf6",
+      description: ki18n("A sphere of light that pulses while you speak.") },
+    { id: "minimal", name: ki18n("Minimal"), file: "CapsuleMinimal.qml", accent: "#e05252",
+      description: ki18n("Only the essentials: a dot and the time, almost invisible.") },
+    { id: "neon", name: ki18n("Neon"), file: "CapsuleNeon.qml", accent: "#00e5ff",
+      description: ki18n("A neon tube and mirrored bars that glow in the dark.") },
+    { id: "glass", name: ki18n("Light glass"), file: "CapsuleGlass.qml", accent: "#6246ea",
+      description: ki18n("Light and frosted, made for light wallpapers.") },
+    { id: "terminal", name: ki18n("Terminal"), file: "CapsuleTerminal.qml", accent: "#33ff66",
+      description: ki18n("Green phosphor, typewriter lettering and a blinking cursor.") },
+    { id: "spectrum", name: ki18n("Spectrum"), file: "CapsuleSpectrum.qml", accent: "#ff6b7a",
+      description: ki18n("A wide spectrum analyzer, in a mirrored rainbow.") }
 ]
 
-/// O estilo pelo id; desconhecido vira a Clássica.
+/// The style by id; an unknown one becomes the Classic.
+// Ids up to 0.9, still found in the surrrc of existing installs and in
+// scripts that pass --capsule-style. Settings::capsuleStyle() and the 0.10
+// migration translate them too; this keeps any leftover working.
+var legacyIds = {
+    classica: "classic", ilha: "island", onda: "wave", orbe: "orb",
+    minima: "minimal", vidro: "glass", espectro: "spectrum"
+}
+
 function find(id) {
+    if (legacyIds.hasOwnProperty(id)) {
+        id = legacyIds[id]
+    }
     for (var i = 0; i < styles.length; ++i) {
         if (styles[i].id === id) {
             return styles[i]
@@ -42,22 +61,23 @@ function find(id) {
 }
 
 /*
- * A janela da cápsula tem tamanho fixo (por tamanho escolhido): todo estilo
- * cabe nela, com folga para sombra e brilho. Ela é transparente e não recebe
- * clique, então a folga não atrapalha nada.
+ * The capsule window has a fixed size (per chosen size): every style fits in
+ * it, with room for shadow and glow. It is transparent and takes no clicks,
+ * so the extra room gets in no one's way.
  *
- * `pad` é a distância entre a cápsula e a borda da janela do lado da borda da
- * tela: é o espaço que brilho e sombra têm para se apagar sem bater na borda
- * da janela, onde virariam um corte reto. O C++ aproxima a janela da borda da
- * tela na mesma medida, e a cápsula fica exatamente onde sempre ficou.
- * Estilo cabe em (width − 2·pad) × (height − 2·pad).
+ * `pad` is the distance between the capsule and the window's edge on the side
+ * of the screen edge: it is the space that glow and shadow have to fade out
+ * without hitting the window's edge, where they would turn into a straight
+ * cut. The C++ moves the window closer to the screen edge by the same amount,
+ * and the capsule stays exactly where it always was.
+ * A style fits in (width − 2·pad) × (height − 2·pad).
  */
 var canvas = { width: 560, height: 144, pad: 24 }
 
 var sizes = [
-    { id: "small", name: "Pequena", scale: 0.85 },
-    { id: "medium", name: "Média", scale: 1.0 },
-    { id: "large", name: "Grande", scale: 1.2 }
+    { id: "small", name: ki18n("Small"), scale: 0.85 },
+    { id: "medium", name: ki18n("Medium"), scale: 1.0 },
+    { id: "large", name: ki18n("Large"), scale: 1.2 }
 ]
 
 function sizeScale(id) {
@@ -70,32 +90,32 @@ function sizeScale(id) {
 }
 
 var placements = [
-    { id: "bottom", name: "Embaixo" },
-    { id: "top", name: "Em cima" }
+    { id: "bottom", name: ki18n("Bottom") },
+    { id: "top", name: ki18n("Top") }
 ]
 
-/// Cores prontas (a primeira é a vermelha de sempre).
+/// Ready-made colors (the first is the red it has always been).
 var swatches = [
-    { name: "Vermelho", color: "#e05252" },
-    { name: "Coral", color: "#ff6b7a" },
-    { name: "Laranja", color: "#ff9f43" },
-    { name: "Âmbar", color: "#ffc857" },
-    { name: "Verde", color: "#4caf72" },
-    { name: "Turquesa", color: "#1fd1c1" },
-    { name: "Azul", color: "#4f8cff" },
-    { name: "Violeta", color: "#7c5cff" },
-    { name: "Rosa", color: "#ff5fa2" },
-    { name: "Branco", color: "#f2f2f4" }
+    { name: ki18n("Red"), color: "#e05252" },
+    { name: ki18n("Coral"), color: "#ff6b7a" },
+    { name: ki18n("Orange"), color: "#ff9f43" },
+    { name: ki18n("Amber"), color: "#ffc857" },
+    { name: ki18n("Green"), color: "#4caf72" },
+    { name: ki18n("Turquoise"), color: "#1fd1c1" },
+    { name: ki18n("Blue"), color: "#4f8cff" },
+    { name: ki18n("Violet"), color: "#7c5cff" },
+    { name: ki18n("Pink"), color: "#ff5fa2" },
+    { name: ki18n("White"), color: "#f2f2f4" }
 ]
 
-/// "#rrggbb" válido? (o surrrc pode ter sido editado à mão)
+/// A valid "#rrggbb"? (the surrrc may have been edited by hand)
 function isHex(text) {
     return /^#[0-9a-fA-F]{6}$/.test(String(text))
 }
 
 /*
- * A cor da cápsula: "" é a do estilo, "system" é a cor de destaque do Plasma
- * e "#rrggbb" é a escolhida. Qualquer outra coisa vira a do estilo.
+ * The capsule color: "" is the style's, "system" is the Plasma accent color
+ * and "#rrggbb" is the chosen one. Anything else becomes the style's.
  */
 function accentFor(styleId, choice, systemAccent) {
     if (choice === "system") {
@@ -107,7 +127,7 @@ function accentFor(styleId, choice, systemAccent) {
     return find(styleId).accent
 }
 
-/// Mistura duas cores "#rrggbb" (t de 0 a 1), para gradientes calculados.
+/// Mixes two "#rrggbb" colors (t from 0 to 1), for computed gradients.
 function mix(a, b, t) {
     var ca = parse(a)
     var cb = parse(b)

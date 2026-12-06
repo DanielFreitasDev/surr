@@ -5,8 +5,8 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Botão só de ícone (favoritar, mostrar senha, fechar aviso). Redondo, com
- * dica ao passar o mouse; a dica é também o nome para o leitor de tela.
+ * Icon-only button (favorite, show password, close notice). Round, with a
+ * tooltip on mouse hover; the tooltip is also the name for the screen reader.
  */
 T.Button {
     id: control

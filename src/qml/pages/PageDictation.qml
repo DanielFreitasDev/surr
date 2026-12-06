@@ -1,22 +1,23 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "../components"
 import "../components/Brand.js" as Brand
 
 SurrPage {
     id: page
-    title: "Ditado"
-    subtitle: "Como a tecla conduz a gravação, e o que conta como fala."
+    title: KI18n.i18n("Dictation")
+    subtitle: KI18n.i18n("How the key drives the recording, and what counts as speech.")
 
-    SectionTitle { title: "Atalho" }
+    SectionTitle { title: KI18n.i18n("Shortcut") }
     Card {
         SettingRow {
             visible: backend.shortcutText !== ""
             iconName: "input-keyboard-symbolic"
             tint: page.hue[1]
-            title: "Tecla do ditado"
-            description: "Como o sistema registrou. Para trocar, use \"Alterar atalho…\"."
+            title: KI18n.i18n("Dictation key")
+            description: KI18n.i18n("As the system registered it. To change it, use \"Change shortcut…\".")
             KeyCombo {
                 shortcut: backend.shortcutText
             }
@@ -24,101 +25,101 @@ SurrPage {
         ActionRow {
             iconName: "configure-symbolic"
             tint: page.hue[1]
-            text: "Alterar atalho…"
-            description: "O atalho é gerenciado pelo sistema. Sugestão inicial: Pause/Break."
+            text: KI18n.i18nc("@action:button", "Change shortcut…")
+            description: KI18n.i18n("The shortcut is managed by the system. Initial suggestion: Pause/Break.")
             onClicked: backend.configureShortcut()
         }
         SettingRow {
-            title: "Modo da tecla"
+            title: KI18n.i18n("Key mode")
             description: {
                 const m = backend.v("Shortcut/mode", backend.revision)
-                if (m === "toggle") return "Apertar para começar, apertar para parar. Soltar não faz nada; o segundo aperto encerra. Sem tempo mínimo."
-                if (m === "hybrid") return "Híbrido: um toque curto deixa gravando até o próximo aperto; segurar grava enquanto segura."
-                return "Segurar para ditar (padrão): grava enquanto a tecla está apertada."
+                if (m === "toggle") return KI18n.i18n("Press to start, press to stop. Releasing does nothing; the second press ends it. No minimum time.")
+                if (m === "hybrid") return KI18n.i18n("Hybrid: a short tap keeps recording until the next press; holding records while held.")
+                return KI18n.i18n("Hold to dictate (default): records while the key is pressed.")
             }
             below: Segmented {
                 options: [
-                    { value: "hold", label: "Segurar" },
-                    { value: "toggle", label: "Alternar" },
-                    { value: "hybrid", label: "Híbrido" }
+                    { value: "hold", label: KI18n.i18nc("@option key mode", "Hold") },
+                    { value: "toggle", label: KI18n.i18nc("@option key mode", "Toggle") },
+                    { value: "hybrid", label: KI18n.i18nc("@option key mode", "Hybrid") }
                 ]
                 value: backend.v("Shortcut/mode", backend.revision)
                 onActivated: (value) => backend.setV("Shortcut/mode", value)
             }
         }
         SettingRow {
-            title: "Duração mínima"
-            description: "Toques mais curtos que isso são descartados sem chamar nenhum serviço (modo segurar e híbrido)."
+            title: KI18n.i18n("Minimum duration")
+            description: KI18n.i18n("Taps shorter than this are discarded without calling any service (hold and hybrid modes).")
             Stepper {
                 from: 0
                 to: 2000
                 stepSize: 50
                 value: backend.minimumHoldMs
-                unit: "ms"
-                accessibleName: "Duração mínima (ms)"
+                unit: KI18n.i18nc("@item:valuesuffix milliseconds", "ms")
+                accessibleName: KI18n.i18n("Minimum duration (ms)")
                 onValueModified: backend.minimumHoldMs = value
             }
         }
     }
 
-    SectionTitle { title: "Filtro de silêncio" }
+    SectionTitle { title: KI18n.i18n("Silence filter") }
     Card {
         SwitchRow {
-            text: "Filtrar silêncio antes de transcrever"
-            description: "Sem fala, nada é enviado: economiza cota e evita o texto que o Whisper inventa no silêncio. Se o filtro falhar, o áudio segue inteiro."
+            text: KI18n.i18n("Filter silence before transcribing")
+            description: KI18n.i18n("Without speech, nothing is sent: it saves quota and avoids the text Whisper makes up in silence. If the filter fails, the whole audio goes through.")
             checked: backend.v("Vad/enabled", backend.revision)
             onToggled: backend.setV("Vad/enabled", checked)
         }
         SettingRow {
             enabled: backend.v("Vad/enabled", backend.revision)
-            title: "Fala mínima"
-            description: "Trechos de fala mais curtos que isso contam como ruído."
+            title: KI18n.i18n("Minimum speech")
+            description: KI18n.i18n("Speech segments shorter than this count as noise.")
             Stepper {
                 from: 0
                 to: 3000
                 stepSize: 50
                 value: backend.v("Vad/minSpeechMs", backend.revision)
-                unit: "ms"
-                accessibleName: "Fala mínima (ms)"
+                unit: KI18n.i18nc("@item:valuesuffix milliseconds", "ms")
+                accessibleName: KI18n.i18n("Minimum speech (ms)")
                 onValueModified: backend.setV("Vad/minSpeechMs", value)
             }
         }
         SettingRow {
             enabled: backend.v("Vad/enabled", backend.revision)
-            title: "Folga antes e depois da fala"
-            description: "O áudio é recortado nas pontas, com esta margem antes da primeira e depois da última fala."
+            title: KI18n.i18n("Padding before and after speech")
+            description: KI18n.i18n("The audio is trimmed at the ends, with this margin before the first and after the last speech.")
             Stepper {
                 from: 0
                 to: 2000
                 stepSize: 50
                 value: backend.v("Vad/paddingMs", backend.revision)
-                unit: "ms"
-                accessibleName: "Folga antes e depois da fala (ms)"
+                unit: KI18n.i18nc("@item:valuesuffix milliseconds", "ms")
+                accessibleName: KI18n.i18n("Padding before and after speech (ms)")
                 onValueModified: backend.setV("Vad/paddingMs", value)
             }
         }
     }
 
-    SectionTitle { title: "Atalhos opcionais" }
+    SectionTitle { title: KI18n.i18n("Optional shortcuts") }
     Banner {
         Layout.bottomMargin: Kirigami.Units.largeSpacing
         tone: "accent"
-        text: "Ao ligar um destes, o KDE pede confirmação: cada atalho novo precisa ser aprovado no diálogo do sistema e ganhar uma tecla nas Configurações do Plasma."
+        text: KI18n.i18n("When you turn one of these on, KDE asks for confirmation: each new shortcut must be approved in the system dialog and given a key in the Plasma Settings.")
     }
     Card {
         SwitchRow {
             iconName: "tools-wizard-symbolic"
             tint: Brand.hue(4)[1]
-            text: "Ditar com pós-processamento"
-            description: "Um segundo atalho que dita e passa o texto pelo LLM escolhido."
+            text: KI18n.i18n("Dictate with post-processing")
+            description: KI18n.i18n("A second shortcut that dictates and runs the text through the chosen LLM.")
             checked: backend.v("Shortcut/postProcessShortcutEnabled", backend.revision)
             onToggled: backend.setV("Shortcut/postProcessShortcutEnabled", checked)
         }
         SwitchRow {
             iconName: "dialog-cancel-symbolic"
             tint: Brand.hue(2)[1]
-            text: "Cancelar o ditado"
-            description: "Descarta o ditado em curso, em qualquer etapa."
+            text: KI18n.i18n("Cancel dictation")
+            description: KI18n.i18n("Discards the dictation in progress, at any stage.")
             checked: backend.v("Shortcut/cancelShortcutEnabled", backend.revision)
             onToggled: backend.setV("Shortcut/cancelShortcutEnabled", checked)
         }

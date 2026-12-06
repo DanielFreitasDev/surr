@@ -1,7 +1,7 @@
 #include "SurrDebug.h"
 
-// Tudo fica em QtInfoMsg por padrão: um aplicativo que vive aberto o dia
-// inteiro não deve encher o journal com detalhe de depuração.
+// Everything defaults to QtInfoMsg: an application that stays open all day
+// must not fill the journal with debugging detail.
 Q_LOGGING_CATEGORY(SURR_APP, "surr.app", QtInfoMsg)
 Q_LOGGING_CATEGORY(SURR_AUDIO, "surr.audio", QtInfoMsg)
 Q_LOGGING_CATEGORY(SURR_NET, "surr.net", QtInfoMsg)

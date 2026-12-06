@@ -4,27 +4,29 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "components"
 import "pages"
 import "components/Brand.js" as Brand
 
 /*
- * Configurações. Roda no processo `--settings`, que não liga o layer-shell:
- * é uma janela normal, com barra de tarefas — mas sem a moldura do sistema
- * (Qt::FramelessWindowHint, no SettingsWindow). A barra de título do Breeze
- * destoava do visual (pedido do Daniel em 2026-12-01: "uma barra meio feia");
- * no lugar dela, a faixa de cima arrasta a janela, o clique duplo maximiza,
- * os botões de janela ficam no canto e as bordas redimensionam. Cantos
- * arredondados e sombra (do KWin, pelo KWindowShadow) completam a moldura.
+ * Settings. Runs in the `--settings` process, which does not enable
+ * layer-shell: it is a normal window, with a taskbar entry — but without the
+ * system frame (Qt::FramelessWindowHint, in SettingsWindow). The Breeze title
+ * bar clashed with the look (Daniel's request on 2026-12-01: "a rather ugly
+ * bar"); in its place, the top strip drags the window, a double click
+ * maximizes it, the window buttons sit in the corner and the edges resize.
+ * Rounded corners and a shadow (from KWin, through KWindowShadow) complete the
+ * frame.
  *
- * Visual próprio (desde o redesenho "aurora"): a identidade do banner do
- * README — violeta → turquesa, brilhos difusos, a grade fina —, com paleta
- * clara e escura que segue o tema do sistema (components/Brand.js). Barra
- * lateral com grupos e um indicador que desliza; cada página com o seu par de
- * cores; ações num cartão flutuante no rodapé.
+ * Its own look (since the "aurora" redesign): the identity of the README
+ * banner — violet → teal, diffuse glows, the thin grid — with light and dark
+ * palettes that follow the system theme (components/Brand.js). A sidebar with
+ * groups and a sliding indicator; each page with its own pair of colors;
+ * actions in a floating card at the bottom.
  *
- * O modelo de rascunho é o de sempre: nada vai para o disco antes do Aplicar
- * ou do OK. Histórico e Arquivo agem na hora; chaves de API têm botão próprio.
+ * The draft model is the usual one: nothing goes to disk before Apply or OK.
+ * History and File act right away; API keys have their own button.
  */
 Item {
     id: root
@@ -32,14 +34,15 @@ Item {
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
     Kirigami.Theme.inherit: false
 
-    /// Índice da página aberta; a ferramenta de instantâneos o muda por fora.
+    /// Index of the open page; the snapshot tool changes it from outside.
     property int currentPage: 0
     readonly property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
-    // Fundo animado só com a janela em foco, as animações do Plasma ligadas
-    // (no "instantâneo", o Kirigami dá 1 ms à duração longa) e alguém usando a
-    // janela: animação contínua redesenha a janela a 60 fps, e isso não se paga
-    // com ela parada. Mexer o mouse, trocar de página ou voltar à janela
-    // acorda; 40 s sem nada, tudo assenta.
+    // Animated background only with the window focused, Plasma animations on
+    // (in the snapshot tool, Kirigami gives the long duration 1 ms) and
+    // someone using the window: a continuous animation redraws the window at
+    // 60 fps, and that does not pay off while it sits idle. Moving the mouse,
+    // changing page or returning to the window wakes it up; after 40 s of
+    // nothing, everything settles.
     property bool lively: true
     readonly property bool ambient: Window.active && Kirigami.Units.longDuration > 1 && lively
     function wake() {
@@ -56,10 +59,11 @@ Item {
         onPointChanged: root.wake()
     }
 
-    // Modalidade de entrada, como o :focus-visible da web: o anel de foco da
-    // barra lateral só acende se a última coisa foi o teclado (Tab sobe até
-    // aqui porque ninguém o aceita; as setas, a lista registra). O foco que a
-    // lista recebe ao abrir a janela, ou depois de um clique, fica sem anel.
+    // Input modality, like the web's :focus-visible: the sidebar focus ring
+    // only lights up if the last thing was the keyboard (Tab bubbles up to here
+    // because nobody accepts it; the arrow keys are registered by the list).
+    // The focus the list receives when the window opens, or after a click,
+    // gets no ring.
     property bool keyboardInput: false
     Keys.onPressed: (event) => {
         keyboardInput = true
@@ -69,42 +73,42 @@ Item {
         onActiveChanged: if (active) root.keyboardInput = false
     }
     readonly property var currentHue: Brand.hue(currentPage)
-    /// Ligada pelo C++ (SettingsWindow) quando o KWin oferece o desfoque atrás
-    /// da janela: a barra lateral fica translúcida, com o papel de parede
-    /// desfocado por trás. Sem o efeito (desligado, X11, instantâneos), opaca.
+    /// Turned on by C++ (SettingsWindow) when KWin offers the blur behind the
+    /// window: the sidebar becomes translucent, with the blurred wallpaper
+    /// behind it. Without the effect (off, X11, snapshots), it is opaque.
     property bool translucentSidebar: false
-    /// A largura da região que o C++ pede para o compositor desfocar.
+    /// The width of the region C++ asks the compositor to blur.
     readonly property int sidebarWidth: sidebarPane.width
-    // Sem GPU (renderizador por software dos instantâneos) não há desfoque de
-    // conteúdo: a barra de ações fica quase opaca para o texto seguir legível.
+    // Without a GPU (the snapshots' software renderer) there is no content
+    // blur: the action bar becomes almost opaque so the text stays legible.
     readonly property bool softwareRendering: GraphicsInfo.api === GraphicsInfo.Software
     readonly property bool maximized: Window.visibility === Window.Maximized
                                       || Window.visibility === Window.FullScreen
-    /// Raio dos cantos da janela; o C++ desenha a sombra e o desfoque com o
-    /// mesmo valor. Maximizada, a janela encosta nas bordas: canto reto.
+    /// Radius of the window corners; C++ draws the shadow and the blur with
+    /// the same value. Maximized, the window touches the edges: square corner.
     readonly property int windowRadius: maximized ? 0 : 12
 
     readonly property var pages: [
-        { key: "transcricao", title: "Transcrição", icon: "audio-input-microphone-symbolic", source: "pages/PageTranscription.qml", group: "Captura" },
-        { key: "modelos", title: "Modelos locais", icon: "drive-harddisk-symbolic", source: "pages/PageModels.qml", group: "Captura" },
-        { key: "ditado", title: "Ditado", icon: "input-keyboard-symbolic", source: "pages/PageDictation.qml", group: "Captura" },
-        { key: "capsula", title: "Cápsula", icon: "media-record-symbolic", source: "pages/PageCapsule.qml", group: "Captura" },
-        { key: "vocabulario", title: "Vocabulário", icon: "accessories-dictionary-symbolic", source: "pages/PageVocabulary.qml", group: "Texto" },
-        { key: "pos", title: "Pós-processamento", icon: "tools-wizard-symbolic", source: "pages/PagePostProcess.qml", group: "Texto" },
-        { key: "historico", title: "Histórico", icon: "view-history-symbolic", source: "pages/PageHistory.qml", group: "Biblioteca" },
-        { key: "arquivo", title: "Arquivo", icon: "document-open-symbolic", source: "pages/PageFile.qml", group: "Biblioteca" },
-        { key: "audio", title: "Áudio", icon: "audio-volume-high-symbolic", source: "pages/PageAudio.qml", group: "Sistema" },
-        { key: "colagem", title: "Colagem", icon: "edit-paste-symbolic", source: "pages/PagePaste.qml", group: "Sistema" },
-        { key: "aplicativo", title: "Aplicativo", icon: "configure-symbolic", source: "pages/PageApp.qml", group: "Sistema" }
+        { key: "transcription", title: KI18n.i18n("Transcription"), icon: "audio-input-microphone-symbolic", source: "pages/PageTranscription.qml", group: KI18n.i18nc("@title:group sidebar", "Capture") },
+        { key: "models", title: KI18n.i18n("Local models"), icon: "drive-harddisk-symbolic", source: "pages/PageModels.qml", group: KI18n.i18nc("@title:group sidebar", "Capture") },
+        { key: "dictation", title: KI18n.i18n("Dictation"), icon: "input-keyboard-symbolic", source: "pages/PageDictation.qml", group: KI18n.i18nc("@title:group sidebar", "Capture") },
+        { key: "capsule", title: KI18n.i18n("Capsule"), icon: "media-record-symbolic", source: "pages/PageCapsule.qml", group: KI18n.i18nc("@title:group sidebar", "Capture") },
+        { key: "vocabulary", title: KI18n.i18n("Vocabulary"), icon: "accessories-dictionary-symbolic", source: "pages/PageVocabulary.qml", group: KI18n.i18nc("@title:group sidebar", "Text") },
+        { key: "postprocess", title: KI18n.i18n("Post-processing"), icon: "tools-wizard-symbolic", source: "pages/PagePostProcess.qml", group: KI18n.i18nc("@title:group sidebar", "Text") },
+        { key: "history", title: KI18n.i18n("History"), icon: "view-history-symbolic", source: "pages/PageHistory.qml", group: KI18n.i18nc("@title:group sidebar", "Library") },
+        { key: "file", title: KI18n.i18n("File"), icon: "document-open-symbolic", source: "pages/PageFile.qml", group: KI18n.i18nc("@title:group sidebar", "Library") },
+        { key: "audio", title: KI18n.i18n("Audio"), icon: "audio-volume-high-symbolic", source: "pages/PageAudio.qml", group: KI18n.i18nc("@title:group sidebar", "System") },
+        { key: "paste", title: KI18n.i18n("Paste"), icon: "edit-paste-symbolic", source: "pages/PagePaste.qml", group: KI18n.i18nc("@title:group sidebar", "System") },
+        { key: "app", title: KI18n.i18n("App"), icon: "configure-symbolic", source: "pages/PageApp.qml", group: KI18n.i18nc("@title:group sidebar", "System") }
     ]
 
     function startsGroup(index: int): bool {
         return index === 0 || pages[index - 1].group !== pages[index].group
     }
 
-    // Carrega só a página aberta: a do Histórico, por exemplo, abre o banco;
-    // não há por que fazer isso ao abrir a janela em outra. O ícone e as cores
-    // entram como propriedades iniciais, antes de a página se desenhar.
+    // Loads only the open page: History's, for example, opens the database;
+    // there is no reason to do that when the window opens on another page. The
+    // icon and the colors go in as initial properties, before the page draws.
     function loadPage() {
         const entry = pages[currentPage]
         pageLoader.setSource(entry.source, { iconName: entry.icon, hue: Brand.hue(currentPage) })
@@ -119,12 +123,18 @@ Item {
     Component.onCompleted: {
         let start = 0
         if (typeof initialPage === "string" && initialPage !== "") {
+            // Page ids up to 0.9 (`surr --settings --page historico`), still
+            // accepted so the user's scripts and launchers keep working.
+            const legacy = { transcricao: "transcription", modelos: "models", ditado: "dictation",
+                             capsula: "capsule", vocabulario: "vocabulary", pos: "postprocess",
+                             historico: "history", arquivo: "file", colagem: "paste", aplicativo: "app" }
+            const wanted = legacy[initialPage] !== undefined ? legacy[initialPage] : initialPage
             for (let i = 0; i < pages.length; ++i) {
-                if (pages[i].key === initialPage) start = i
+                if (pages[i].key === wanted) start = i
             }
         }
         if (start !== currentPage) {
-            currentPage = start // onCurrentPageChanged carrega
+            currentPage = start // onCurrentPageChanged loads it
         } else {
             loadPage()
         }
@@ -132,8 +142,8 @@ Item {
         backend.refreshShortcut()
     }
 
-    // O atalho pode ter mudado nas Configurações do Plasma enquanto a janela
-    // estava atrás: relê ao voltar o foco.
+    // The shortcut may have changed in the Plasma settings while the window
+    // was behind: read it again when focus returns.
     Window.onActiveChanged: {
         if (Window.active) {
             backend.refreshShortcut()
@@ -141,9 +151,10 @@ Item {
         }
     }
 
-    // Tudo o que se vê mora aqui. Com GPU, o conjunto é recortado com os cantos
-    // arredondados da janela (a máscara abaixo); no software dos instantâneos,
-    // fica reto — melhor que sumir, que é o que um efeito sem GPU faria.
+    // Everything you see lives here. With a GPU, the whole is clipped to the
+    // window's rounded corners (the mask below); in the snapshots' software
+    // renderer, it stays square — better than vanishing, which is what a
+    // GPU-less effect would do.
     Item {
         id: frame
         anchors.fill: parent
@@ -155,8 +166,8 @@ Item {
             maskSpreadAtMin: 1.0
         }
 
-        // A janela tem fundo transparente (para o desfoque da barra lateral): cada
-        // área pinta o próprio fundo, e nenhuma fica sem pintar.
+        // The window has a transparent background (for the sidebar blur): each
+        // area paints its own background, and none is left unpainted.
         Rectangle {
             anchors.left: sidebarPane.right
             anchors.right: parent.right
@@ -165,15 +176,15 @@ Item {
             color: Brand.windowBg(root.dark)
         }
 
-        // ---- Barra lateral ---------------------------------------------------
+        // ---- Sidebar ---------------------------------------------------------
         Rectangle {
             id: sidebarPane
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: Kirigami.Units.gridUnit * 14
-            // Translúcida o bastante para o papel de parede desfocado aparecer, e
-            // opaca o bastante para o texto manter o contraste sobre qualquer um.
+            // Translucent enough for the blurred wallpaper to show, and opaque
+            // enough for the text to keep its contrast over any of them.
             color: root.translucentSidebar ? Qt.alpha(Brand.sidebarBg(root.dark), root.dark ? 0.74 : 0.70)
                                            : Brand.sidebarBg(root.dark)
 
@@ -185,7 +196,7 @@ Item {
                 color: Brand.border(root.dark)
             }
 
-            // O topo da barra lateral, com a marca, também move a janela.
+            // The top of the sidebar, with the brand, also moves the window.
             WindowDragArea {
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -200,7 +211,7 @@ Item {
                 anchors.rightMargin: 1
                 spacing: 0
 
-                // Marca
+                // Brand
                 RowLayout {
                     id: brandHeader
                     Layout.fillWidth: true
@@ -222,7 +233,7 @@ Item {
                         }
                         QQC2.Label {
                             Layout.fillWidth: true
-                            text: "Configurações · " + backend.version
+                            text: KI18n.i18n("Settings · %1", backend.version)
                             color: Brand.text2(root.dark)
                             font.pointSize: Kirigami.Theme.smallFont.pointSize
                             elide: Text.ElideRight
@@ -245,18 +256,18 @@ Item {
                     boundsBehavior: Flickable.StopAtBounds
                     onCurrentIndexChanged: {
                         root.currentPage = currentIndex
-                        // Sem o highlight seguindo o item, a lista não rola sozinha
-                        // até ele (janela baixa, navegação pelas setas).
+                        // With the highlight not following the item, the list does
+                        // not scroll to it by itself (short window, arrow keys).
                         positionViewAtIndex(currentIndex, ListView.Contain)
                     }
                     Accessible.role: Accessible.List
-                    Accessible.name: "Seções das configurações"
+                    Accessible.name: KI18n.i18n("Settings sections")
 
                     T.ScrollBar.vertical: ScrollBarThin {
                         dark: root.dark
                     }
 
-                    // As setas a lista consome (não chegam à raiz): registra aqui.
+                    // The list consumes the arrow keys (they never reach the root): register them here.
                     property bool keyboardActive: false
                     function focusQuietly() {
                         forceActiveFocus()
@@ -267,14 +278,14 @@ Item {
                         event.accepted = false
                     }
 
-                    // Medidas para as 11 páginas e o cartão do atalho caberem
-                    // juntos na janela padrão (980 × 700); com 2.05 e 1.9, a
-                    // página Cápsula da 0.4 escondia o cartão.
+                    // Measures so the 11 pages and the shortcut card fit together
+                    // in the default window (980 × 700); with 2.05 and 1.9, the
+                    // 0.4 Capsule page hid the card.
                     readonly property real groupHeaderHeight: Math.round(Kirigami.Units.gridUnit * 1.65)
                     readonly property real itemHeight: Math.round(Kirigami.Units.gridUnit * 1.95)
 
-                    // O indicador da página aberta: uma pílula tingida que desliza
-                    // de um item para o outro, com um traço no gradiente da página.
+                    // The open-page indicator: a tinted pill that slides from one
+                    // item to the next, with a stroke in the page's gradient.
                     highlight: Item {
                         readonly property Item target: sidebar.currentItem
                         width: sidebar.width
@@ -334,9 +345,9 @@ Item {
                             focusPolicy: Qt.NoFocus
                             text: entry.modelData.title
                             onClicked: {
-                                // Foco primeiro: o número digitado sem Enter só é
-                                // confirmado quando o campo perde o foco, e a
-                                // página dele some ao trocar o índice.
+                                // Focus first: a number typed without Enter is only
+                                // committed when the field loses focus, and its page
+                                // goes away when the index changes.
                                 sidebar.focusQuietly()
                                 sidebar.currentIndex = entry.index
                             }
@@ -385,18 +396,17 @@ Item {
                     }
                 }
 
-                // O atalho de verdade, como o sistema registrou, no espírito da
-                // tecla "Pause" do banner. Só aparece quando o daemon responde.
+                // The real shortcut, as the system registered it, in the spirit
+                // of the banner's "Pause" key. Only shown when the daemon answers.
                 Kirigami.ShadowedRectangle {
                     id: shortcutCard
                     Layout.fillWidth: true
                     Layout.margins: Kirigami.Units.largeSpacing
-                    // Em janela baixa, a lista de páginas tem prioridade: o
-                    // cartão só aparece se a lista inteira couber acima dele.
-                    // Conta feita com a altura de verdade da lista, não com um
-                    // número fixo: com a página Cápsula (0.4), o limite de 34
-                    // gridUnits deixava "Aplicativo" cortado na janela de
-                    // 700 px (capturas do README).
+                    // In a short window, the page list has priority: the card
+                    // only shows if the whole list fits above it. The math uses
+                    // the list's real height, not a fixed number: with the
+                    // Capsule page (0.4), the 34 gridUnits limit left "App"
+                    // cut off in the 700 px window (README screenshots).
                     readonly property real roomForList: sidebarColumn.height - brandHeader.height
                         - Kirigami.Units.gridUnit - Kirigami.Units.largeSpacing
                         - implicitHeight - Kirigami.Units.largeSpacing * 2
@@ -407,7 +417,7 @@ Item {
                     color: Brand.card(root.dark)
                     border.width: 1
                     border.color: Brand.border(root.dark)
-                    // Degrau "card" da escala de elevação, como os cartões das páginas.
+                    // The "card" step of the elevation scale, like the page cards.
                     shadow.size: Brand.shadowShape("card", "contact")[1]
                     shadow.yOffset: Brand.shadowShape("card", "contact")[0]
                     shadow.color: Brand.shadowTint("card", "contact", root.dark)
@@ -446,9 +456,9 @@ Item {
                             Layout.fillWidth: true
                             text: {
                                 const mode = backend.v("Shortcut/mode", backend.revision)
-                                if (mode === "toggle") return "aperte para começar e parar"
-                                if (mode === "hybrid") return "toque trava · segure grava"
-                                return "segure para falar"
+                                if (mode === "toggle") return KI18n.i18n("press to start and stop")
+                                if (mode === "hybrid") return KI18n.i18n("tap to lock · hold to record")
+                                return KI18n.i18n("hold to talk")
                             }
                             color: Brand.text2(root.dark)
                             font.pointSize: Kirigami.Theme.smallFont.pointSize
@@ -459,7 +469,7 @@ Item {
             }
         }
 
-        // ---- Página ----------------------------------------------------------
+        // ---- Page ------------------------------------------------------------
         Item {
             id: contentArea
             anchors.left: sidebarPane.right
@@ -475,8 +485,8 @@ Item {
                 hue: root.currentHue
                 dark: root.dark
                 animated: root.ambient
-                // Apaga conforme a página sobe: o brilho é do cabeçalho, não do
-                // formulário.
+                // Fades as the page scrolls up: the glow belongs to the header,
+                // not to the form.
                 readonly property real scrolled: {
                     const page = pageLoader.item as SurrPage
                     return page ? page.scrollY : 0
@@ -484,14 +494,15 @@ Item {
                 opacity: 1 - Math.min(1, scrolled / (Kirigami.Units.gridUnit * 14)) * 0.8
             }
 
-            // O brilho atrás do ícone do cabeçalho da página. Dentro dela, o
-            // círculo era cortado pela borda de cima (logo abaixo da faixa de
-            // título) e pela da esquerda: uma reta no meio do fundo, que
-            // continua por trás das duas (revisão "olho fresco" da 0.7; degrau
-            // de 13 níveis no escuro). Aqui, atrás da página e fora do recorte
-            // dela, ele se apaga inteiro. Acompanha a entrada da página e a
-            // rolagem, e some logo que o cabeçalho começa a subir, para não
-            // sobrar sobre a faixa de título; à esquerda, para na barra lateral.
+            // The glow behind the page header icon. Inside the page, the
+            // circle was cut by the top edge (just below the title strip) and
+            // by the left one: a straight line in the middle of the background,
+            // which continues behind both (the 0.7 "fresh eyes" review; a
+            // 13-level step in dark). Here, behind the page and outside its
+            // clip, it fades out entirely. It follows the page entrance and the
+            // scrolling, and vanishes as soon as the header starts to rise, so
+            // nothing is left over the title strip; on the left, it stops at
+            // the sidebar.
             Item {
                 anchors.fill: parent
                 clip: true
@@ -509,9 +520,9 @@ Item {
                 }
             }
 
-            // Faixa de título: arrasta a janela, clique duplo maximiza, e os
-            // botões de janela ficam no canto. A página começa embaixo dela,
-            // então nada rola por trás dos botões.
+            // Title strip: drags the window, a double click maximizes, and the
+            // window buttons sit in the corner. The page starts below it, so
+            // nothing scrolls behind the buttons.
             Item {
                 id: titleStrip
                 anchors.left: parent.left
@@ -530,19 +541,19 @@ Item {
                     spacing: Kirigami.Units.smallSpacing
                     WindowButton {
                         kind: "minimize"
-                        tip: "Minimizar"
+                        tip: KI18n.i18nc("@info:tooltip", "Minimize")
                         dark: root.dark
                         onClicked: root.Window.window.showMinimized()
                     }
                     WindowButton {
                         kind: root.maximized ? "restore" : "maximize"
-                        tip: root.maximized ? "Restaurar" : "Maximizar"
+                        tip: root.maximized ? KI18n.i18nc("@info:tooltip", "Restore") : KI18n.i18nc("@info:tooltip", "Maximize")
                         dark: root.dark
                         onClicked: root.maximized ? root.Window.window.showNormal() : root.Window.window.showMaximized()
                     }
                     WindowButton {
                         kind: "close"
-                        tip: "Fechar (como Cancelar: nada é aplicado)"
+                        tip: KI18n.i18nc("@info:tooltip", "Close (same as Cancel: nothing is applied)")
                         dark: root.dark
                         onClicked: root.Window.window.close()
                     }
@@ -555,12 +566,13 @@ Item {
                 anchors.right: parent.right
                 anchors.top: titleStrip.bottom
                 anchors.bottom: parent.bottom
-                // O conteúdo da página nunca desenha fora da área dela.
+                // The page content never draws outside its area.
                 clip: true
                 transform: Translate { id: pageShift }
             }
-            // A página anima (a prévia viva da Cápsula) só quando a janela
-            // anima: ativa, com o Plasma animando e com alguém mexendo.
+            // The page animates (the Capsule's live preview) only when the
+            // window animates: active, with Plasma animating and someone
+            // moving around.
             Binding {
                 target: pageLoader.item
                 property: "ambient"
@@ -568,7 +580,7 @@ Item {
                 when: pageLoader.item !== null
             }
 
-            // Entrada da página: aparece e sobe alguns pixels.
+            // Page entrance: it fades in and rises a few pixels.
             ParallelAnimation {
                 id: pageEnter
                 NumberAnimation {
@@ -589,8 +601,8 @@ Item {
                 }
             }
 
-            // O fim da página se dissolve no fundo antes de passar por baixo da
-            // barra de ações.
+            // The end of the page dissolves into the background before it passes
+            // under the action bar.
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -603,14 +615,14 @@ Item {
                 }
             }
 
-            // Vidro: o pedaço da página que passa por baixo da barra de ações,
-            // desfocado (só com GPU; no software o MultiEffect não desenha nada e
-            // a barra fica quase opaca).
+            // Glass: the piece of the page that passes under the action bar,
+            // blurred (GPU only; in software the MultiEffect draws nothing and
+            // the bar becomes almost opaque).
             ShaderEffectSource {
                 id: barBackdrop
                 visible: false
                 sourceItem: pageLoader
-                // Nas coordenadas da página, que começa abaixo da faixa de título.
+                // In the page's coordinates, which start below the title strip.
                 sourceRect: Qt.rect(actionBar.x - pageLoader.x, actionBar.y - pageLoader.y, actionBar.width, actionBar.height)
                 live: !root.softwareRendering
             }
@@ -648,12 +660,12 @@ Item {
             }
 
             /*
-             * OK | Aplicar | Cancelar, na ordem do estilo da plataforma (medida
-             * com um QDialogButtonBox(Ok|Apply|Cancel): o Breeze põe OK, Aplicar,
-             * Cancelar da esquerda para a direita).
+             * OK | Apply | Cancel, in the platform style's order (measured with a
+             * QDialogButtonBox(Ok|Apply|Cancel): Breeze puts OK, Apply, Cancel
+             * from left to right).
              *
-             * Nada destas páginas vai para o disco antes do Aplicar ou do OK, então
-             * Cancelar (e o X da janela) só precisa fechar.
+             * Nothing on these pages goes to disk before Apply or OK, so Cancel
+             * (and the window's X) only needs to close.
              */
             Kirigami.ShadowedRectangle {
                 id: actionBar
@@ -665,16 +677,16 @@ Item {
                 anchors.bottomMargin: Kirigami.Units.largeSpacing * 1.5
                 implicitHeight: barRow.implicitHeight + Kirigami.Units.largeSpacing * 2
                 radius: Brand.radiusCard + 2
-                // Vidro quase opaco no claro: a 0,68, o palco escuro da galeria
-                // passava por baixo e a barra ficava cinza e manchada (fundo de
-                // 183 a 242 de luminância, 60 níveis de variação, na página
-                // Cápsula a 980×700; revisão "olho fresco" da 0.7). A 0,92, de
-                // 237 a 252. No escuro, o que passa por baixo é escuro também.
+                // Almost opaque glass in light: at 0.68, the gallery's dark stage
+                // showed through and the bar turned gray and blotchy (background
+                // from 183 to 242 luminance, 60 levels of variation, on the
+                // Capsule page at 980×700; the 0.7 "fresh eyes" review). At 0.92,
+                // from 237 to 252. In dark, what passes underneath is dark too.
                 color: Qt.alpha(Brand.raised(root.dark), root.softwareRendering ? 0.95 : (root.dark ? 0.72 : 0.92))
                 border.width: 1
                 border.color: backend.dirty ? Qt.alpha(Brand.accent(root.dark), 0.45) : Brand.border(root.dark)
-                // Degrau "floating" da escala de elevação: a barra flutua sobre
-                // a página que rola por baixo dela.
+                // The "floating" step of the elevation scale: the bar floats over
+                // the page that scrolls underneath it.
                 shadow.size: Brand.shadowShape("floating", "contact")[1]
                 shadow.yOffset: Brand.shadowShape("floating", "contact")[0]
                 shadow.color: Brand.shadowTint("floating", "contact", root.dark)
@@ -693,8 +705,8 @@ Item {
                     ColorAnimation { duration: Kirigami.Units.longDuration }
                 }
 
-                // Ao surgir a primeira alteração, a barra "acena" uma vez: o
-                // Aplicar acabou de acender.
+                // When the first change appears, the bar "nods" once: Apply has
+                // just lit up.
                 Connections {
                     target: backend
                     function onDirtyChanged() {
@@ -736,32 +748,32 @@ Item {
                     QQC2.Label {
                         Layout.fillWidth: true
                         Layout.leftMargin: Kirigami.Units.smallSpacing
-                        text: backend.dirty ? "Alterações não aplicadas" : "Nada a aplicar"
+                        text: backend.dirty ? KI18n.i18n("Unapplied changes") : KI18n.i18n("Nothing to apply")
                         color: backend.dirty ? Brand.text(root.dark) : Brand.text2(root.dark)
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
                         elide: Text.ElideRight
                     }
                     ActionButton {
-                        text: "OK"
+                        text: KI18n.i18nc("@action:button", "OK")
                         icon.name: "dialog-ok-symbolic"
                         tone: "primary"
                         dark: root.dark
-                        // applyAndClose, não apply + Qt.quit: sair na mesma linha
-                        // descarta o aviso ao daemon antes de ele ir para o socket.
+                        // applyAndClose, not apply + Qt.quit: quitting on the same line
+                        // discards the notice to the daemon before it reaches the socket.
                         onClicked: backend.applyAndClose()
                     }
                     ActionButton {
-                        text: "Aplicar"
+                        text: KI18n.i18nc("@action:button", "Apply")
                         icon.name: "dialog-ok-apply"
                         tone: "secondary"
                         dark: root.dark
-                        // Acende só quando o rascunho difere do gravado, e apaga
-                        // sozinho se o valor voltar ao que era.
+                        // Lights up only when the draft differs from what is saved, and
+                        // turns off by itself if the value goes back to what it was.
                         enabled: backend.dirty
                         onClicked: backend.apply()
                     }
                     ActionButton {
-                        text: "Cancelar"
+                        text: KI18n.i18nc("@action:button", "Cancel")
                         icon.name: "dialog-cancel-symbolic"
                         tone: "ghost"
                         dark: root.dark
@@ -779,11 +791,11 @@ Item {
         layer.enabled: true
         radius: root.windowRadius
         antialiasing: true
-        // cor fixa: máscara, só o alfa conta
+        // fixed color: it is a mask, only the alpha counts
         color: "black"
     }
 
-    // As bordas que redimensionam: por cima de tudo, fora do recorte.
+    // The edges that resize: on top of everything, outside the clip.
     WindowResizeFrame {
         anchors.fill: parent
         visible: !root.maximized

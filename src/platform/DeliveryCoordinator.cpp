@@ -4,6 +4,8 @@
 #include "EisInjector.h"
 #include "SurrDebug.h"
 
+#include <KLocalizedString>
+
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QTimer>
@@ -35,17 +37,17 @@ DeliveryCoordinator::DeliveryCoordinator(ClipboardManager *clipboard, EisInjecto
 
         if (!d->autoPaste) {
             d->waiting = false;
-            Q_EMIT finished(id, false, QStringLiteral("Copiado"));
+            Q_EMIT finished(id, false, i18n("Copied"));
             return;
         }
         if (!d->injector || !d->injector->isReady()) {
             d->waiting = false;
             Q_EMIT finished(id, false,
-                            QStringLiteral("Copiado — colagem automática indisponível"));
+                            i18n("Copied — automatic pasting unavailable"));
             return;
         }
 
-        // Folga curta para o compositor assentar antes das teclas.
+        // Short margin for the compositor to settle before the keys.
         QTimer::singleShot(d->pasteDelayMs, this, [this] {
             if (!d->waiting) {
                 return;
@@ -62,17 +64,15 @@ DeliveryCoordinator::DeliveryCoordinator(ClipboardManager *clipboard, EisInjecto
         if (!d->waiting) {
             return;
         }
-        // Último recurso: o QClipboard só funciona se o processo tiver uma
-        // superfície com foco, o que normalmente não é o caso. Ainda assim é
-        // melhor tentar do que perder o texto.
+        // Last resort: QClipboard only works if the process has a surface with
+        // focus, which is normally not the case. Still, trying is better than
+        // losing the text.
         if (auto *cb = QGuiApplication::clipboard()) {
             cb->setText(d->clipboard->currentText());
         }
         d->waiting = false;
-        qCWarning(SURR_PORTAL) << "área de transferência pelo portal falhou:" << message;
-        Q_EMIT failed(d->runId,
-                      QStringLiteral("Não foi possível colocar o texto na área de "
-                                     "transferência."));
+        qCWarning(SURR_PORTAL) << "clipboard through the portal failed:" << message;
+        Q_EMIT failed(d->runId, i18n("Could not put the text on the clipboard."));
     });
 
     connect(injector, &EisInjector::injected, this, [this](bool ok, const QString &message) {
@@ -84,12 +84,11 @@ DeliveryCoordinator::DeliveryCoordinator(ClipboardManager *clipboard, EisInjecto
         if (ok) {
             Q_EMIT finished(id, true, QString());
         } else {
-            // O texto está na área de transferência: isto é um aviso, não
-            // uma perda.
-            qCWarning(SURR_INJECT) << "colagem falhou:" << message;
+            // The text is on the clipboard: this is a warning, not a loss.
+            qCWarning(SURR_INJECT) << "paste failed:" << message;
             Q_EMIT finished(id, false,
-                            QStringLiteral("A transcrição foi copiada, mas não foi possível "
-                                           "colá-la automaticamente."));
+                            i18n("The transcription was copied, but it could not be pasted "
+                                 "automatically."));
         }
     });
 }
@@ -109,7 +108,7 @@ void DeliveryCoordinator::deliver(quint64 runId, const QString &text)
         }
         d->waiting = false;
         Q_EMIT finished(runId, false,
-                        QStringLiteral("Copiado — autorize a colagem nas Configurações"));
+                        i18n("Copied — allow pasting in Settings"));
         return;
     }
 

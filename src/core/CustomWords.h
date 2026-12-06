@@ -6,45 +6,45 @@
 namespace surr {
 
 /**
- * Palavras personalizadas, feitas para o português (decisão D9 e Apêndice F.9
- * do plano 0.2).
+ * Custom words, made for Portuguese (decision D9 and Appendix F.9 of the 0.2
+ * plan).
  *
- * O Handy só compara palavras ASCII e usa fonética inglesa: "Itaú", "João" e
- * "órgão" são ignorados em silêncio. Aqui a comparação é sem acento e sem
- * caixa, com distância de edição (Damerau-Levenshtein) e uma chave fonética do
- * português, sobre trechos de 1 a 3 palavras que não atravessam pontuação.
+ * Handy only compares ASCII words and uses English phonetics: "Itaú", "João"
+ * and "órgão" are silently ignored. Here the comparison ignores accents and
+ * case, using edit distance (Damerau-Levenshtein) and a Portuguese phonetic
+ * key, over spans of 1 to 3 words that do not cross punctuation.
  *
- * O desenho é conservador: na dúvida, não troca. Um conjunto fixo de casos
- * (tests/TextPipelineTest.cpp) tem os que precisam trocar e os que **não
- * podem** mudar; a meta é zero falso positivo.
+ * The design is conservative: when in doubt, it does not replace. A fixed set
+ * of cases (tests/TextPipelineTest.cpp) holds the ones that must be replaced
+ * and the ones that **must not** change; the goal is zero false positives.
  */
 class CustomWords
 {
 public:
-    /// Uma palavra ou expressão por linha; linhas vazias e espaços sobrando
-    /// são ignorados.
+    /// One word or phrase per line; empty lines and extra spaces are
+    /// ignored.
     explicit CustomWords(const QString &list = QString(), double threshold = 0.18);
 
     bool isEmpty() const { return m_entries.isEmpty(); }
     QStringList terms() const;
-    /// Aplica a correção aproximada. Sem palavras cadastradas, devolve o texto
-    /// intacto.
+    /// Applies the approximate correction. With no registered words, it returns
+    /// the text untouched.
     QString apply(const QString &text) const;
 
-    // --- expostos para os testes ---
-    /// NFD, sem marcas, minúsculas, só letras e dígitos.
+    // --- exposed for the tests ---
+    /// NFD, no marks, lowercase, letters and digits only.
     static QString comparisonKey(const QString &text);
-    /// Chave fonética do português (regras em ordem; F.9 item 2).
+    /// Portuguese phonetic key (rules in order; F.9 item 2).
     static QString phoneticKey(const QString &text);
-    /// Distância de Damerau-Levenshtein (transposição adjacente conta 1).
+    /// Damerau-Levenshtein distance (an adjacent transposition counts 1).
     static int editDistance(const QString &a, const QString &b);
-    /// Pontuação de um trecho contra uma forma cadastrada; menor é melhor.
+    /// Score of a span against a registered form; lower is better.
     static double score(const QString &candidate, const QString &target);
     static bool isCommonWord(const QString &word);
 
 private:
     struct Entry {
-        QString form;     ///< exatamente como foi cadastrada
+        QString form;     ///< exactly as it was registered
         QString key;
         QString phonetic;
     };

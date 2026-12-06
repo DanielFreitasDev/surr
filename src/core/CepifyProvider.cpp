@@ -5,8 +5,9 @@ namespace surr {
 CepifyProvider::CepifyProvider(QNetworkAccessManager *nam, QObject *parent)
     : CloudProvider(TranscriptionProfiles::get(QString::fromLatin1(kId)), nam, parent)
 {
-    // Sem endereço padrão de propósito: o servidor é de cada um, e o código
-    // é público. Sem base, o endpoint fica inválido e isConfigured() é false.
+    // No default address on purpose: the server belongs to each user, and the
+    // code is public. Without a base, the endpoint is invalid and
+    // isConfigured() is false.
 }
 
 QString CepifyProvider::normalizeBaseUrl(const QString &input) { return CloudProvider::normalizeBaseUrl(input); }

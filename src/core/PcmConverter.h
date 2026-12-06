@@ -6,16 +6,16 @@
 namespace surr {
 
 /**
- * Converte o PCM que o dispositivo entrega para o que o STT quer:
- * mono, 16 bits com sinal, 16 kHz.
+ * Converts the PCM the device delivers into what the STT wants:
+ * mono, signed 16-bit, 16 kHz.
  *
- * Existe porque nenhum microfone desta máquina oferece o alvo nativamente —
- * são 48 kHz ou 32 kHz, sempre estéreo. Como ambos são múltiplos inteiros de
- * 16 kHz, a conversão é decimação por inteiro depois de um passa-baixa; o
- * caminho de razão arbitrária existe para hardware que não vimos.
+ * It exists because no microphone on this machine offers the target natively —
+ * they are 48 kHz or 32 kHz, always stereo. Since both are integer multiples
+ * of 16 kHz, the conversion is integer decimation after a low-pass filter; the
+ * arbitrary-ratio path exists for hardware we have not seen.
  *
- * Trabalha em fluxo: mantém o estado do filtro e a fase entre chamadas, para
- * que blocos consecutivos não produzam clique nas emendas.
+ * It works as a stream: it keeps the filter state and the phase between
+ * calls, so consecutive blocks do not produce a click at the seams.
  */
 class PcmConverter
 {
@@ -36,12 +36,12 @@ public:
 
     explicit PcmConverter(const InputFormat &format);
 
-    /// True quando a entrada já é o alvo e a conversão é cópia direta.
+    /// True when the input already is the target and the conversion is a direct copy.
     bool isPassthrough() const;
 
     /**
-     * Converte @p input e devolve PCM mono s16 a 16 kHz.
-     * Bytes incompletos de um quadro ficam guardados para a próxima chamada.
+     * Converts @p input and returns mono s16 PCM at 16 kHz.
+     * Incomplete bytes of a frame are kept for the next call.
      */
     QByteArray convert(const char *data, qint64 size);
     QByteArray convert(const QByteArray &input)
@@ -49,30 +49,30 @@ public:
         return convert(input.constData(), input.size());
     }
 
-    /// Pico absoluto (0..1) do último bloco convertido.
+    /// Absolute peak (0..1) of the last converted block.
     float lastPeak() const { return m_lastPeak; }
 
     void reset();
 
 private:
-    /// Lê um quadro e devolve a média dos canais, normalizada em -1..1.
+    /// Reads a frame and returns the average of the channels, normalized to -1..1.
     float readFrameMono(const char *frame) const;
 
     InputFormat m_format;
     bool m_passthrough = false;
 
-    // Razão de decimação: inteira quando a taxa é múltipla de 16 kHz.
+    // Decimation ratio: an integer when the rate is a multiple of 16 kHz.
     int m_decimation = 1;
     double m_ratio = 1.0;
     double m_phase = 0.0;
 
-    // Passa-baixa de 2 polos antes de decimar. Sem ele, tudo acima de 8 kHz
-    // volta rebatido como ruído na banda da voz.
+    // 2-pole low-pass before decimating. Without it, everything above 8 kHz
+    // folds back as noise in the voice band.
     double m_lp1 = 0.0;
     double m_lp2 = 0.0;
     double m_alpha = 1.0;
 
-    QByteArray m_partial;   ///< quadro incompleto entre chamadas
+    QByteArray m_partial;   ///< incomplete frame between calls
     float m_lastPeak = 0.0f;
     float m_pendingSample = 0.0f;
     bool m_hasPending = false;

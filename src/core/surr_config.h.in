@@ -5,15 +5,15 @@
 #define SURR_APP_NAME "surr"
 #define SURR_DISPLAY_NAME "Surr"
 
-// Motor local (0.2). O caminho instalado vem do CMake; em desenvolvimento o
-// surr procura primeiro ao lado do próprio executável (build/bin).
+// Local engine (0.2). The installed path comes from CMake; in development
+// surr looks first next to its own executable (build/bin).
 #define SURR_ENGINE_INSTALLED "@SURR_ENGINE_INSTALLED@"
 #define SURR_VAD_MODEL_INSTALLED "@SURR_VAD_MODEL_INSTALLED@"
 #define SURR_VAD_MODEL_SOURCE "@SURR_FALLBACK_DATA_DIR@/models/@SURR_VAD_MODEL_NAME@"
 #define SURR_DATA_SOURCE_DIR "@SURR_FALLBACK_DATA_DIR@"
 
-// Atualização (0.9): cmake/SurrUpdate.cmake. A chave que assina as releases é
-// a fronteira de segurança: o ajudante root só instala o que ela assinou.
+// Update (0.9): cmake/SurrUpdate.cmake. The key that signs the releases is
+// the security boundary: the root helper only installs what it signed.
 #define SURR_UPDATE_RELEASES_URL "@SURR_UPDATE_RELEASES_URL@"
 #define SURR_UPDATE_KEY_FINGERPRINTS "@SURR_UPDATE_KEY_FINGERPRINTS@"
 #define SURR_UPDATE_KEYRING_INSTALLED "@SURR_UPDATE_KEYRING_INSTALLED@"

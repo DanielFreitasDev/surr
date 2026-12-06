@@ -14,11 +14,11 @@ class QTimer;
 namespace surr {
 
 /**
- * Captura do microfone. Vive inteiramente na thread de áudio.
+ * Microphone capture. Lives entirely on the audio thread.
  *
- * O `QAudioSource` não é seguro entre threads: é construído, iniciado, lido,
- * parado e destruído só aqui. Quem chama de fora usa `AudioRecorder`, que
- * enfileira as chamadas.
+ * `QAudioSource` is not safe across threads: it is constructed, started, read,
+ * stopped and destroyed only here. Outside callers use `AudioRecorder`, which
+ * queues the calls.
  */
 class AudioEngine : public QObject
 {
@@ -28,23 +28,23 @@ public:
     ~AudioEngine() override;
 
 public Q_SLOTS:
-    /// @p deviceId vazio usa o microfone padrão do sistema.
+    /// An empty @p deviceId uses the system's default microphone.
     void start(quint64 runId, const QString &deviceId, const QString &wavPath);
-    /// Zera o que chegar do microfone até @p epochMs (relógio de parede, ms):
-    /// o som de início tocando na caixa de som não entra na gravação.
+    /// Zeroes whatever arrives from the microphone until @p epochMs (wall
+    /// clock, ms): the start sound playing on the speaker does not enter the recording.
     Q_INVOKABLE void muteUntil(qint64 epochMs);
     void stop(quint64 runId);
-    /// Encerra e apaga o arquivo — usado quando o ditado é descartado.
+    /// Ends and deletes the file; used when the dictation is discarded.
     void abort(quint64 runId);
 
 Q_SIGNALS:
-    /// As primeiras amostras chegaram. Só aqui a captura está de fato viva:
-    /// o dispositivo leva ~140 ms até o primeiro byte, e dizer "gravando"
-    /// antes disso faria o usuário falar em cima do silêncio.
+    /// The first samples arrived. Only here is the capture really alive: the
+    /// device takes ~140 ms to the first byte, and saying "recording" before
+    /// that would make the user speak over silence.
     void captureStarted(quint64 runId);
     void captureFailed(quint64 runId, const QString &message);
     void captureFinished(quint64 runId, const QString &path, double seconds);
-    /// Pico do intervalo, 0..1 já em escala perceptual.
+    /// Peak of the interval, 0..1 already on a perceptual scale.
     void levelChanged(float level);
 
 private Q_SLOTS:
