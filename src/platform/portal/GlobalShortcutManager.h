@@ -35,7 +35,7 @@ public:
     static constexpr const char *kCancelId = "cancel";
 
     /// The list that goes to the portal. With the optionals off it is exactly
-    /// the 0.1.0 one (proved in a test and in the `atalhos-padrao` check).
+    /// the 0.1.0 one (proved in a test and in the `default-shortcuts` check).
     static PortalShortcutList buildShortcutList(const QString &preferredTrigger,
                                                 bool postProcessShortcut, bool cancelShortcut);
 

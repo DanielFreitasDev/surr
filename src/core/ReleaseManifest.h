@@ -47,7 +47,7 @@ namespace ReleaseFormat {
 
 /// Compares versions in the Debian standard (epoch, upstream version,
 /// revision), with dpkg's algorithm: the tilde sorts before everything
-/// (`0.9.0~teste1 < 0.9.0`) and numbers count by value (`0.10.0 > 0.9.0`).
+/// (`0.9.0~test1 < 0.9.0`) and numbers count by value (`0.10.0 > 0.9.0`).
 /// Negative, zero or positive.
 int compareVersions(const QString &a, const QString &b);
 

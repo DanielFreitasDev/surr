@@ -183,7 +183,7 @@ QVariantList ModelsBackend::entries() const
                        QLocale().toString(e.benchWer.value(QStringLiteral("fleurs")).toDouble(), 'f', 2),
                        QLocale().toString(e.benchWer.value(QStringLiteral("mupe")).toDouble(), 'f', 2),
                        QLocale().toString(e.benchWer.value(QStringLiteral("coraa")).toDouble(), 'f', 2),
-                       QLocale().toString(e.benchWer.value(QStringLiteral("media")).toDouble(), 'f', 2));
+                       QLocale().toString(e.benchWer.value(QStringLiteral("mean")).toDouble(), 'f', 2));
         }
         out.append(QVariantMap{
             {QStringLiteral("id"), e.id},

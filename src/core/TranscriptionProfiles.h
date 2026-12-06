@@ -25,8 +25,8 @@ struct TranscriptionProfile {
     };
     /// Where the key goes.
     enum class Auth {
-        Bearer, ///< `Authorization: Bearer <chave>`
-        Token,  ///< `Authorization: Token <chave>` (Deepgram)
+        Bearer, ///< `Authorization: Bearer <key>`
+        Token,  ///< `Authorization: Token <key>` (Deepgram)
         Header, ///< its own header, in `authHeader` (ElevenLabs: `xi-api-key`)
     };
     /// How the Vocabulary is sent.

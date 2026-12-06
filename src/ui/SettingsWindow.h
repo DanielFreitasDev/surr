@@ -201,7 +201,7 @@ class SettingsWindow : public QObject
 {
     Q_OBJECT
 public:
-    /// @p initialPage is the name of a page (`transcricao`, `historico`…).
+    /// @p initialPage is the name of a page (`transcription`, `history`…; the 0.9 ids still work).
     explicit SettingsWindow(QObject *parent = nullptr, const QString &initialPage = QString());
     ~SettingsWindow() override;
     void show();

@@ -386,6 +386,6 @@ para o pós-processamento do surr ([`NOTICE`](NOTICE)).
 Treinado e mantido pela conta [Daniel178452](https://huggingface.co/Daniel178452)
 para o projeto [surr](https://github.com/DanielFreitasDev/surr) (GPL-3.0). Os
 modelos de voz que o surr usa estão na
-[coleção do surr](https://huggingface.co/collections/Daniel178452/surr-ditado-por-voz-6b107df04369ea85b286266e).
+[coleção do surr](https://huggingface.co/collections/Daniel178452/surr-voice-dictation-6b107df04369ea85b286266e).
 Dúvidas e problemas: [issues do surr no GitHub](https://github.com/DanielFreitasDev/surr/issues)
 ou a aba **Community** desta página.

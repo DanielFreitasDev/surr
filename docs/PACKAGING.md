@@ -146,8 +146,8 @@ The update through surr itself only installs what the project's key signed
 - **Accepted risks** (clean-context review of 2026-12-03):
   - whoever can create a `v*` tag in the repository (the maintainer, or a leaked
     token of theirs) runs that tag's workflow with the secret and can take the
-    key. It is the price of the key on GitHub Actions. The tag rule "Tags de
-    versão" (a repository ruleset, since 2026-12-03) narrows the reach: only the
+    key. It is the price of the key on GitHub Actions. The tag rule "Version
+    tags" (a repository ruleset, since 2026-12-03) narrows the reach: only the
     administrator role creates, moves or deletes `v*`, and a published tag does
     not change;
   - the helper accepts any signed version higher than the installed one, not

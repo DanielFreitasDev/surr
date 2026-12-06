@@ -85,14 +85,14 @@ QString translateCatalogText(const QString &text);
  *
  * No address comes from outside at run time: the catalog is reviewed in the
  * repository, with a pinned revision and SHA-256. `validate()` is what the
- * `catalogo` check of verify.sh calls — and what the daemon calls on start.
+ * `catalog` check of verify.sh calls — and what the daemon calls on start.
  */
 class ModelCatalog
 {
 public:
     /// Reads the embedded catalog (`:/surr/catalog/models.json`).
     static ModelCatalog builtin();
-    /// Reads from a file (tests and the `catalogo` check).
+    /// Reads from a file (tests and the `catalog` check).
     static ModelCatalog fromFile(const QString &path, QString *error = nullptr);
     static ModelCatalog fromJson(const QByteArray &json, QString *error = nullptr);
 
