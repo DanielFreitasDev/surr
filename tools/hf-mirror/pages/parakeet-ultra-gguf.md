@@ -18,6 +18,8 @@ tags:
   - surr
 ---
 
+**English** · [Português (Brasil)](https://huggingface.co/{{repo}}/blob/main/README.pt-BR.md)
+
 <p align="center">
   <img src="{{badge}}" alt="Parakeet Ultra: NVIDIA's Parakeet v3, post-trained by Moondream, in GGUF, copied for surr" width="100%">
 </p>

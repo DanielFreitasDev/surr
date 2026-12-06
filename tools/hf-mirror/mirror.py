@@ -19,9 +19,12 @@ For each origin repository in the catalog (each model's `origin` field, or
    files, the SHA256SUMS, the origin's page unchanged (`ORIGIN.md`, at the
    pinned revision) and the origin's LICENSE and NOTICE (from the newest
    revision: the pinned one did not have them yet);
-3. in a second commit, the model card (`pages/<name>.md`, with the `{{…}}`
-   fields filled in) and the banner (`pages/badge.svg`, with the data from
-   `pages/badges.json`);
+3. in a second commit, the model card in English (`README.md`, from
+   `pages/<name>.md`, with the `{{…}}` fields filled in and validated by the
+   Hub) and its banner (`assets/badge.svg`, from `pages/badge.svg` with the
+   data from `pages/badges.json`), and the same page in Brazilian Portuguese
+   (`README.pt-BR.md` and `assets/badge.pt-BR.svg`, from `pages/pt-BR/`); a
+   language switcher at the top of each links to the other;
 4. checks the size and SHA-256 of each file through Hugging Face;
 5. with `--write`, points the catalog at the copy (`repository` and
    `revision`, the checked revision) and keeps the origin in `origin`.
@@ -38,7 +41,7 @@ import sys
 from xml.sax.saxutils import escape
 
 import yaml
-from huggingface_hub import CommitOperationAdd, HfApi, hf_hub_download
+from huggingface_hub import CommitOperationAdd, HfApi, ModelCard, hf_hub_download
 from huggingface_hub.errors import RepositoryNotFoundError
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -120,42 +123,119 @@ def quantization(filename):
     return filename.rsplit("-", 1)[1].removesuffix(".gguf")
 
 
-def page_fields(account, repo_id, repo, rev, models, origin_meta, collection):
+# What the tool writes into each page, per language. The English page is the
+# model card (README.md); the Portuguese one is a plain Markdown file next to it
+# (README.pt-BR.md), linked from the language switcher at the top of both.
+LOCALES = {
+    "en": {
+        "pages": PAGES,
+        "catalog_translation": None,
+        "readme": "README.md",
+        "badge": "assets/badge.svg",
+        "decimal": ".",
+        "table": "| File | Quantization | Size |",
+        "sums": "SHA-256 (the same as in `SHA256SUMS`):",
+        "notice": "> [!NOTE]\n"
+                  "> **Faithful copy, with no changes at all.** The files are those of "
+                  "[`{repo}`](https://huggingface.co/{repo}/tree/{rev}), at revision `{short}`, with the same SHA-256. "
+                  "The copy exists so [surr]({project}) can keep downloading the model if the origin changes or goes "
+                  "offline. The credit goes to whoever trained and whoever converted the model: see **Origin and "
+                  "license** at the end of the page.",
+        "names_joiner": " or ",
+        "in_surr": "1. Install surr: [instructions on GitHub]({project}#-installation) (`.deb` package for Kubuntu).\n"
+                   "2. In **Settings → Local models**, in the **Catalog**, click **Download** on {names}. surr 0.6 or "
+                   "newer downloads from this repository, checks the SHA-256 and stores the file in "
+                   "`~/.local/share/surr/models/`. The download continues with the window closed and resumes where it "
+                   "stopped.\n"
+                   "3. In **Settings → Transcription**, choose **Local**. In **Local models → Model in use**, choose "
+                   "the same model and click **Apply**.\n"
+                   "4. Hold **Pause**, speak and release: the text is pasted where the cursor was, and the audio never "
+                   "leaves the computer.\n\n"
+                   "For an audio or video file, from the terminal:\n\n"
+                   "```bash\nsurr --transcribe meeting.mp3 --provider local --model {model} \\\n"
+                   "     --language pt --output meeting.srt\n```",
+        "download": "With the Hugging Face CLI (`pip install -U huggingface_hub`):\n\n"
+                    "```bash\nhf download {repo_id} \\\n{files}  SHA256SUMS --local-dir .\nsha256sum -c SHA256SUMS\n```\n\n"
+                    "Or with just `curl`:\n\n```bash\nR=https://huggingface.co/{repo_id}/resolve/main\n{curls}\n"
+                    "curl -L -O $R/SHA256SUMS\nsha256sum -c SHA256SUMS --ignore-missing\n```",
+        "recording": "3.3 s",
+        "hint": "Hold Pause, speak, release.",
+        "raw": "RAW TRANSCRIPTION",
+        "final": "FINAL TEXT",
+    },
+    "pt-BR": {
+        "pages": PAGES / "pt-BR",
+        # The model names as the Portuguese interface shows them.
+        "catalog_translation": ROOT / "po/pt_BR/surr.po",
+        "readme": "README.pt-BR.md",
+        "badge": "assets/badge.pt-BR.svg",
+        "decimal": ",",
+        "table": "| Arquivo | Quantização | Tamanho |",
+        "sums": "SHA-256 (o mesmo do `SHA256SUMS`):",
+        "notice": "> [!NOTE]\n"
+                  "> **Cópia fiel, sem nenhuma alteração.** Os arquivos são os de "
+                  "[`{repo}`](https://huggingface.co/{repo}/tree/{rev}), na revisão `{short}`, com o mesmo SHA-256. "
+                  "A cópia existe para o [surr]({project}) continuar baixando o modelo se a origem mudar ou sair do "
+                  "ar. O mérito é de quem treinou e de quem converteu o modelo: veja **Origem e licença**, no fim da "
+                  "página.",
+        "names_joiner": " ou no ",
+        "in_surr": "1. Instale o surr: [instruções no GitHub]({project}/blob/main/README.pt-BR.md#-instalação) "
+                   "(pacote `.deb` para o Kubuntu).\n"
+                   "2. Em **Configurações → Modelos locais**, no **Catálogo**, clique em **Baixar** no {names}. O surr "
+                   "0.6 ou mais novo baixa deste repositório, confere o SHA-256 e guarda o arquivo em "
+                   "`~/.local/share/surr/models/`. O download continua com a janela fechada e retoma de onde parou.\n"
+                   "3. Em **Configurações → Transcrição**, escolha **Local**. Em **Modelos locais → Modelo em uso**, "
+                   "escolha o mesmo modelo e clique em **Aplicar**.\n"
+                   "4. Segure **Pause**, fale e solte: o texto é colado onde estava o cursor, e o áudio não sai do "
+                   "computador.\n\n"
+                   "Para um arquivo de áudio ou vídeo, pelo terminal:\n\n"
+                   "```bash\nsurr --transcribe reuniao.mp3 --provider local --model {model} \\\n"
+                   "     --language pt --output reuniao.srt\n```",
+        "download": "Pela CLI do Hugging Face (`pip install -U huggingface_hub`):\n\n"
+                    "```bash\nhf download {repo_id} \\\n{files}  SHA256SUMS --local-dir .\nsha256sum -c SHA256SUMS\n```\n\n"
+                    "Ou só com o `curl`:\n\n```bash\nR=https://huggingface.co/{repo_id}/resolve/main\n{curls}\n"
+                    "curl -L -O $R/SHA256SUMS\nsha256sum -c SHA256SUMS --ignore-missing\n```",
+        "recording": "3,3 s",
+        "hint": "Segure Pause, fale, solte.",
+        "raw": "TRANSCRIÇÃO CRUA",
+        "final": "TEXTO PRONTO",
+    },
+}
+
+
+def shown_name(name, words):
+    """A catalog model name as the interface shows it in the page's language
+    (the catalog's display texts are translated at runtime, through the .po)."""
+    po = words["catalog_translation"]
+    if po is None:
+        return name
+    key = 'msgid "%s"\nmsgstr "' % name
+    text = po.read_text(encoding="utf-8")
+    if key not in text:
+        return name
+    start = text.index(key) + len(key)
+    return text[start:text.index('"\n', start)] or name
+
+
+def page_fields(account, repo_id, repo, rev, models, origin_meta, collection, locale="en"):
+    words = LOCALES[locale]
     # The SHA-256 stays out of the table: at 64 characters it overflows the
     # Hub page's narrow column (seen in the 2026-12-02 screenshot).
-    rows = ["| File | Quantization | Size |", "|---|---|---|"]
+    rows = [words["table"], "|---|---|---|"]
     for m in models:
         url = "https://huggingface.co/%s/resolve/main/%s?download=true" % (repo_id, m["file"])
-        rows.append("| [`%s`](%s) | %s | %s |" % (m["file"], url, quantization(m["file"]), size(m["bytes"])))
-    rows += ["", "SHA-256 (the same as in `SHA256SUMS`):", "", "```text"]
+        rows.append("| [`%s`](%s) | %s | %s |"
+                    % (m["file"], url, quantization(m["file"]), size(m["bytes"]).replace(".", words["decimal"])))
+    rows += ["", words["sums"], "", "```text"]
     rows += ["%s  %s" % (m["sha256"], m["file"]) for m in models]
     rows += ["```"]
     languages = origin_meta.get("language") or []
-    notice = ("> [!NOTE]\n"
-              "> **Faithful copy, with no changes at all.** The files are those of "
-              "[`%s`](https://huggingface.co/%s/tree/%s), at revision `%s`, with the same SHA-256. The copy exists "
-              "so [surr](%s) can keep downloading the model if the origin changes or goes offline. The credit goes to "
-              "whoever trained and whoever converted the model: see **Origin and license** at the end of the page."
-              % (repo, repo, rev, rev[:7], PROJECT))
-    names = " or ".join("**%s**" % m["name"] for m in models)
-    in_surr = (
-        "1. Install surr: [instructions on GitHub](%s#-installation) (`.deb` package for Kubuntu).\n"
-        "2. In **Settings → Local models**, in the **Catalog**, click **Download** on %s. surr 0.6 or newer "
-        "downloads from this repository, checks the SHA-256 and stores the file in `~/.local/share/surr/models/`. The "
-        "download continues with the window closed and resumes where it stopped.\n"
-        "3. In **Settings → Transcription**, choose **Local**. In **Local models → Model in use**, choose the "
-        "same model and click **Apply**.\n"
-        "4. Hold **Pause**, speak and release: the text is pasted where the cursor was, and the audio never leaves the computer.\n\n"
-        "For an audio or video file, from the terminal:\n\n"
-        "```bash\nsurr --transcribe meeting.mp3 --provider local --model %s \\\n     --language pt --output meeting.srt\n```"
-        % (PROJECT, names, models[0]["id"]))
-    files = "".join("  %s \\\n" % m["file"] for m in models)
-    download = (
-        "With the Hugging Face CLI (`pip install -U huggingface_hub`):\n\n"
-        "```bash\nhf download %s \\\n%s  SHA256SUMS --local-dir .\nsha256sum -c SHA256SUMS\n```\n\n"
-        "Or with just `curl`:\n\n```bash\nR=https://huggingface.co/%s/resolve/main\n%s\ncurl -L -O $R/SHA256SUMS\n"
-        "sha256sum -c SHA256SUMS --ignore-missing\n```"
-        % (repo_id, files, repo_id, "\n".join("curl -L -O $R/%s" % m["file"] for m in models)))
+    notice = words["notice"].format(repo=repo, rev=rev, short=rev[:7], project=PROJECT)
+    names = words["names_joiner"].join("**%s**" % shown_name(m["name"], words) for m in models)
+    in_surr = words["in_surr"].format(project=PROJECT, names=names, model=models[0]["id"])
+    download = words["download"].format(
+        repo_id=repo_id, files="".join("  %s \\\n" % m["file"] for m in models),
+        curls="\n".join("curl -L -O $R/%s" % m["file"] for m in models))
     return {
         "account": account,
         "repo": repo_id,
@@ -168,7 +248,7 @@ def page_fields(account, repo_id, repo, rev, models, origin_meta, collection):
         "copy_notice": notice,
         "in_surr": in_surr,
         "download": download,
-        "badge": "https://huggingface.co/%s/resolve/main/assets/badge.svg" % repo_id,
+        "badge": "https://huggingface.co/%s/resolve/main/%s" % (repo_id, words["badge"]),
         "collection": collection,
     }
 
@@ -189,7 +269,7 @@ BARS = [(56, 18, 24, -0.10), (66, 14, 32, -0.30), (76, 10, 40, -0.55), (86, 16, 
           (156, 10, 40, -0.85), (166, 14, 32, -0.25), (176, 18, 24, -0.50), (186, 20, 20, -0.05)]
 
 
-def right_side(data):
+def right_side(data, words):
     """The capsule recording or, with "before" and "after", the raw transcription and the final text."""
     if "before" not in data:
         bars = "".join('<rect class="bar" x="%d" y="%d" width="5" height="%d" rx="2.5" style="animation-delay:%.2fs"/>'
@@ -198,9 +278,9 @@ def right_side(data):
                 '<rect width="260" height="60" rx="30" fill="#212126" fill-opacity="0.95" stroke="#ffffff" stroke-opacity="0.12"/>'
                 '<circle class="dot" cx="34" cy="30" r="6" fill="#e05252"/>'
                 '<g fill="url(#bars)">%s</g>'
-                '<text x="224" y="36" class="t" font-size="16" text-anchor="middle" fill="#f2f2f4">3.3 s</text></g>\n'
+                '<text x="224" y="36" class="t" font-size="16" text-anchor="middle" fill="#f2f2f4">%s</text></g>\n'
                 '  <text x="1078" y="196" class="t" font-size="15" text-anchor="middle" fill="#a9a6c9">'
-                'Hold Pause, speak, release.</text>' % bars)
+                '%s</text>' % (bars, escape(words["recording"]), escape(words["hint"])))
     lines = []
     for i, text in enumerate(data["before"]):
         lines.append('<text x="18" y="%d" font-size="15" fill="#c9c6e3">%s</text>' % (52 + 22 * i, escape(text)))
@@ -208,18 +288,20 @@ def right_side(data):
         lines.append('<text x="18" y="%d" font-size="15" fill="#f2f2f4">%s</text>' % (184 + 22 * i, escape(text)))
     return ('<g transform="translate(900 66)" class="t">'
             '<rect width="320" height="96" rx="16" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.12"/>'
-            '<text x="18" y="27" font-size="12" font-weight="700" letter-spacing="2" fill="#ff8f9b">RAW TRANSCRIPTION</text>'
+            '<text x="18" y="27" font-size="12" font-weight="700" letter-spacing="2" fill="#ff8f9b">%s</text>'
             '<path d="M160 104v18m-7-7 7 7 7-7" fill="none" stroke="#b9b2ff" stroke-width="2.5" stroke-linecap="round" '
             'stroke-linejoin="round"/>'
             '<rect y="130" width="320" height="96" rx="16" fill="#1fd1c1" fill-opacity="0.08" stroke="#3fd8c8" '
             'stroke-opacity="0.35"/>'
-            '<text x="18" y="159" font-size="12" font-weight="700" letter-spacing="2" fill="#5ce0d2">FINAL TEXT</text>'
-            '%s</g>' % "".join(lines))
+            '<text x="18" y="159" font-size="12" font-weight="700" letter-spacing="2" fill="#5ce0d2">%s</text>'
+            '%s</g>' % (escape(words["raw"]), escape(words["final"]), "".join(lines)))
 
 
-def banner(name):
-    """The banner at the top of the page: the `badge.svg` template with the model's data."""
-    data = json.loads((PAGES / "badges.json").read_text(encoding="utf-8"))[name]
+def banner(name, locale="en"):
+    """The banner at the top of the page: the `badge.svg` template with the
+    model's data, in English (`badges.json`) or Portuguese (`pt-BR/badges.json`)."""
+    words = LOCALES[locale]
+    data = json.loads((words["pages"] / "badges.json").read_text(encoding="utf-8"))[name]
     svg = (PAGES / "badge.svg").read_text(encoding="utf-8")
     # Labels with an estimated width: ~8.6 px per character at size 15,
     # semibold (checked in Chromium, which is what draws the page).
@@ -235,8 +317,8 @@ def banner(name):
     fields["labels"] = "\n      ".join(svg_groups)
     # The title takes up to ~640 px, so it does not touch the drawing on the right.
     fields["title_size"] = str(min(64, int(640 / (0.58 * len(data["title"])))))
-    fields["right"] = right_side(data)
-    return fill(svg, fields, "badge.svg (%s)" % name)
+    fields["right"] = right_side(data, words)
+    return fill(svg, fields, "badge.svg (%s, %s)" % (name, locale))
 
 
 def on_hub(api, repo_id):
@@ -333,17 +415,29 @@ def main():
                                              "NOTICE from revision %s of the origin (%s did not have them yet)."
                                              % (rev, head, rev[:12]))
 
-        # Step 3: the model card and the banner.
+        # Step 3: the model card and the banner, in English (README.md) and in
+        # Portuguese (README.pt-BR.md), each linking to the other at the top.
         if not a.files_only:
-            fields = page_fields(a.account, repo_id, repo, rev, models, metadata(origin_page), a.collection)
-            text = fill((PAGES / ("%s.md" % name)).read_text(encoding="utf-8"), fields, "%s.md" % name)
+            ops = []
+            for locale, words in LOCALES.items():
+                fields = page_fields(a.account, repo_id, repo, rev, models, metadata(origin_page), a.collection,
+                                     locale)
+                source = words["pages"] / ("%s.md" % name)
+                text = fill(source.read_text(encoding="utf-8"), fields, str(source.relative_to(ROOT)))
+                if words["readme"] == "README.md":
+                    # The same validator as a git push to the Hub: it refuses, for
+                    # example, a language code that does not exist.
+                    ModelCard(text).validate()
+                ops.append(CommitOperationAdd(path_in_repo=words["readme"], path_or_fileobj=text.encode("utf-8")))
+                ops.append(CommitOperationAdd(path_in_repo=words["badge"],
+                                              path_or_fileobj=banner(name, locale).encode("utf-8")))
             # A distinct message when the page already exists: the history ("Files and
             # versions") shows each change for what it is.
-            has_page = "assets/badge.svg" in on_hub(api, repo_id)[0]
+            has_page = "README.md" in on_hub(api, repo_id)[0]
             message = "Update the model card" if has_page else "Write the model card"
-            api.create_commit(repo_id, commit_message=message, operations=[
-                CommitOperationAdd(path_in_repo="README.md", path_or_fileobj=text.encode("utf-8")),
-                CommitOperationAdd(path_in_repo="assets/badge.svg", path_or_fileobj=banner(name).encode("utf-8"))])
+            api.create_commit(repo_id, commit_message=message, operations=ops,
+                              commit_description="README.md in English and README.pt-BR.md in Brazilian "
+                                                 "Portuguese, with their banners.")
 
         # Step 4: verification by Hugging Face itself.
         already, revision = on_hub(api, repo_id)
