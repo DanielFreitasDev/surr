@@ -17,6 +17,8 @@ tags:
   - surr
 ---
 
+**English** · [Português (Brasil)](https://huggingface.co/{{repo}}/blob/main/README.pt-BR.md)
+
 <p align="center">
   <img src="{{badge}}" alt="Qwen3-ASR 1.7B: Alibaba's (Qwen) speech recognition, in GGUF, copied for surr" width="100%">
 </p>

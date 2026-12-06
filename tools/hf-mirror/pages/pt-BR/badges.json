@@ -1,0 +1,81 @@
+{
+  "whisper-large-v3-turbo-gguf": {
+    "eyebrow": "SURR · MODELO DE VOZ",
+    "title": "Whisper Large v3 Turbo",
+    "subtitle": "Reconhecimento de fala da OpenAI, em GGUF",
+    "line": "Cópia fiel para o surr: os mesmos arquivos e o mesmo SHA-256 da origem.",
+    "labels": [
+      "Q8_0 · Q5_K_M",
+      "MIT",
+      "100 idiomas",
+      "809M parâmetros"
+    ]
+  },
+  "whisper-large-v3-gguf": {
+    "eyebrow": "SURR · MODELO DE VOZ",
+    "title": "Whisper Large v3",
+    "subtitle": "Reconhecimento de fala da OpenAI, em GGUF",
+    "line": "Cópia fiel para o surr: o mesmo arquivo e o mesmo SHA-256 da origem.",
+    "labels": [
+      "Q8_0",
+      "Apache 2.0",
+      "100 idiomas",
+      "1,55B parâmetros"
+    ]
+  },
+  "parakeet-ultra-gguf": {
+    "eyebrow": "SURR · MODELO DE VOZ",
+    "title": "Parakeet Ultra",
+    "subtitle": "O Parakeet v3 da NVIDIA pós-treinado pela Moondream",
+    "line": "Cópia fiel para o surr: o mesmo arquivo e o mesmo SHA-256 da origem.",
+    "labels": [
+      "Q8_0",
+      "CC-BY 4.0",
+      "25 idiomas",
+      "0,6B parâmetros"
+    ]
+  },
+  "parakeet-tdt-0.6b-v3-gguf": {
+    "eyebrow": "SURR · MODELO DE VOZ",
+    "title": "Parakeet TDT 0.6B v3",
+    "subtitle": "Reconhecimento de fala da NVIDIA, em GGUF",
+    "line": "Cópia fiel para o surr: o mesmo arquivo e o mesmo SHA-256 da origem.",
+    "labels": [
+      "Q8_0",
+      "CC-BY 4.0",
+      "25 idiomas",
+      "0,6B parâmetros"
+    ]
+  },
+  "Qwen3-ASR-1.7B-gguf": {
+    "eyebrow": "SURR · MODELO DE VOZ",
+    "title": "Qwen3-ASR 1.7B",
+    "subtitle": "Reconhecimento de fala da Alibaba (Qwen), em GGUF",
+    "line": "Cópia fiel para o surr: o mesmo arquivo e o mesmo SHA-256 da origem.",
+    "labels": [
+      "Q8_0",
+      "Apache 2.0",
+      "30 idiomas",
+      "22 dialetos chineses"
+    ]
+  },
+  "surr-ditado-e2b": {
+    "eyebrow": "SURR · PÓS-PROCESSAMENTO",
+    "title": "surr-ditado-e2b",
+    "subtitle": "Gemma 4 E2B ajustado para o ditado em português",
+    "line": "O acerto do gemma4:12b com 1,6 GiB de vídeo, ou só no processador.",
+    "labels": [
+      "GGUF Q4_0",
+      "Apache 2.0",
+      "pt-BR",
+      "Ollama · llama.cpp"
+    ],
+    "before": [
+      "vamos ser cinco, quer dizer, seis",
+      "pessoas na reunião"
+    ],
+    "after": [
+      "Vamos ser seis pessoas na reunião."
+    ]
+  }
+}

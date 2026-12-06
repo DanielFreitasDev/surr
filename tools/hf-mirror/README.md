@@ -35,20 +35,35 @@ For each origin repository, the tool:
    files, the `SHA256SUMS`, the origin's page unchanged (`ORIGIN.md`) and the
    origin's `LICENSE` and `NOTICE` (from the newest revision: the pinned one did
    not have them yet);
-3. in a second commit, the model card (`pages/<name>.md`) and the banner
-   (`assets/badge.svg`, drawn from `pages/badge.svg` with the data
-   from `pages/badges.json`);
+3. in a second commit, the model card in English (`README.md`, from
+   `pages/<name>.md`, validated by the Hub before the upload) and its banner
+   (`assets/badge.svg`, drawn from `pages/badge.svg` with the data from
+   `pages/badges.json`), and the same page in Brazilian Portuguese
+   (`README.pt-BR.md` and `assets/badge.pt-BR.svg`, from `pages/pt-BR/`);
 4. checks the size and SHA-256 of each file through Hugging Face itself;
 5. with `--write`, replaces the catalog's `repository` and `revision` with those
    of the verified copy and keeps the origin in the `origin` field.
 
 Nothing is deleted. Running again only uploads what changed: the Hub discards an
 identical file and does not create an empty commit. `--files-only` stops after
-step 2.
+step 2. (On 2026-12-06 the files with the old Portuguese names, `ORIGEM.md` and
+`assets/faixa.svg`, were removed by hand from the five copies, after their
+English replacements were up; the `.gguf` files were not touched.)
 
 ## The pages
 
-Each page in `pages/` is the full text, written by hand from the original page
+Each copy has two pages: the model card in English (`README.md`, the one the
+Hub shows) and a Brazilian Portuguese version (`README.pt-BR.md`, opened at
+`https://huggingface.co/<account>/<name>/blob/main/README.pt-BR.md`). A language
+switcher on the first line of each links to the other. The Portuguese page has
+no YAML (the metadata belong to the model card) and its own banner, drawn from
+the same template with `pages/pt-BR/badges.json`; the texts the tool writes into
+it (`{{in_surr}}`, `{{download}}`, the table, the notice, the numbers with a
+decimal comma and the model names as the Portuguese interface shows them, from
+`po/pt_BR/surr.po`) are in `LOCALES`, in `mirror.py`. A change to a page goes
+into both languages.
+
+Each page in `pages/` and `pages/pt-BR/` is the full text, written by hand from the original page
 (OpenAI's, NVIDIA's, Moondream's or Qwen's) and from surr's measurements. The
 data that must be exact comes in through the `{{…}}` fields, filled in by the
 tool: `{{files}}` (table and SHA-256), `{{copy_notice}}`, `{{in_surr}}`,

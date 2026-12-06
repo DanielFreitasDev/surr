@@ -16,6 +16,8 @@ tags:
   - surr
 ---
 
+**English** · [Português (Brasil)](https://huggingface.co/{{repo}}/blob/main/README.pt-BR.md)
+
 <p align="center">
   <img src="{{badge}}" alt="Whisper Large v3 Turbo: OpenAI's speech recognition, in GGUF, copied for surr" width="100%">
 </p>
