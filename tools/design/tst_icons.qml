@@ -3,7 +3,7 @@
 // theme's background color, the way Plasma loads them (through the KDE
 // platform theme, which paints currentColor and the ColorScheme-* classes).
 //
-// Usage: tools/design/icons.sh <folder> [--fonte DIR] [--escala 2], which sets
+// Usage: tools/design/icons.sh <folder> [--source DIR] [--scale 2], which sets
 // up the isolated XDG with the tree's icons and runs this sheet in both
 // themes. Saves icons-theme-<light|dark>.png in the current folder.
 import QtQuick

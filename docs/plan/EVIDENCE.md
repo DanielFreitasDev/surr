@@ -805,7 +805,7 @@ the time); the prose around them is in English.
 
 ## F8.7 — Fixed evaluation
 - When: 2026-12-01 03:45–04:05 · Commits: `4dc5b5d`, `f3da9c7`
-- `tools/eval/post-processing.json`: 26 cases. Ollama `qwen3:4b`, `--timeout 120 --esfriar` (`--esfriar` makes the probe wait for the
+- `tools/eval/post-processing.json`: 26 cases. Ollama `qwen3:4b`, `--timeout 120 --cooldown` (`--cooldown` makes the probe wait for the
   GPU to return to 65 °C before each case):
 
   | case | ok | ms | | case | ok | ms |
@@ -1051,7 +1051,7 @@ the time); the prose around them is in English.
 - ENGENHARIA §18:
   - The whole request and only it: R1–R22 of the REQUEST have an item in F3–F10; what is not a feature is a
     proof tool asked for by the plan (snapshots, e2e, probes, reds, evaluation).
-  - Line with no connection: `SURR_SOUND_GUARD_MS` and `--esfriar` stay (they are the F10.1 measurement and the
+  - Line with no connection: `SURR_SOUND_GUARD_MS` and `--cooldown` stay (they are the F10.1 measurement and the
     plan's temperature rule), documented where they live.
   - Extra abstraction: no new one without two uses; `Services` **removed** duplication (three assemblies became one).
   - Errors and resources: processes with a deadline and `deleteLater`; failure of the engine, VAD, LLM, hook and
@@ -1119,7 +1119,7 @@ the time); the prose around them is in English.
 - When: 2026-12-01 05:09–05:10 UTC · 0.2.0 daemon from F12.3 · `surrrc` copied (SHA kept) and restored
   by `trap`; changes only through `reloadSettings` (no restart, no dialog)
 - In all of them: `Delivery/autoPaste=false` (copy only, never pastes) and `Audio/inputDevice=surr_e2e_mic`;
-  `tools/e2e/dictation.sh --daemon-real --bin ~/.local/bin/surr --expect copied`:
+  `tools/e2e/dictation.sh --real-daemon --bin ~/.local/bin/surr --expect copied`:
 
   | Round | Service | Result | Record in the history |
   |---|---|---|---|

@@ -26,6 +26,6 @@ mkdir -p "$B/out"
 for eval_set in "$@"; do
   name=$(basename "$eval_set" .json)
   XDG_DATA_HOME="$T/data" XDG_CONFIG_HOME="$T/config" DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent" \
-    "$P" --provider "$provider" --model "$model" --eval "$eval_set" --mostrar --timeout 30 > "$B/out/$label-$name.txt" 2>&1
-  echo "$name: $(grep '^casos:' "$B/out/$label-$name.txt")"
+    "$P" --provider "$provider" --model "$model" --eval "$eval_set" --show --timeout 30 > "$B/out/$label-$name.txt" 2>&1
+  echo "$name: $(grep -E '^(cases|casos):' "$B/out/$label-$name.txt")"
 done

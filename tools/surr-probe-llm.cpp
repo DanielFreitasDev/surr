@@ -10,13 +10,11 @@
  * with the built-in one; --terms "a, b" sends the fixed spelling, as the
  * daemon does with the Vocabulary and the custom words (a case may have its
  * own "terms", and "replacements", the text Replacements, one rule per
- * line); --mostrar prints what would be delivered in each case; --pausa
+ * line); --show prints what would be delivered in each case; --pause
  * <ms> waits between cases (Groq's free plan returns HTTP 429 with a long
  * prompt: measured on 2026-12-01, the third request in a row already failed).
- * The option names --mostrar, --esfriar and --pausa stay in Portuguese: the
- * llm-bench scripts and the documented commands use them.
  *
- * With --esfriar, before each case the probe waits for the GPU to drop back to
+ * With --cooldown, before each case the probe waits for the GPU to drop back to
  * 65 °C if it went over 78 °C (rule of plan 0.2, §3.4): the local model heats
  * the card, and pausing the probe does not help — the model server generates.
  *
@@ -36,6 +34,8 @@
 #include "PromptLibrary.h"
 #include "ProxyResolver.h"
 #include "SecretStore.h"
+
+#include <KLocalizedString>
 
 #include <QCoreApplication>
 #include <QFile>
@@ -115,12 +115,16 @@ bool looksPortuguese(const QString &text)
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
+    // The core's messages go through i18n(); without a domain KI18n warns on
+    // every one of them.
+    KLocalizedString::setApplicationDomain(QByteArrayLiteral("surr"));
     QCoreApplication::setApplicationName(QStringLiteral("surr"));
     const QStringList a = app.arguments();
     const QString providerId = arg(a, QStringLiteral("--provider"));
     const LlmProfile *profile = LlmProfiles::find(providerId);
     if (!profile) {
-        say(QStringLiteral("usage: surr-probe-llm --provider <id> [--model m] [--prompt clean] (--text t | --eval file | --models)"));
+        say(QStringLiteral("usage: surr-probe-llm --provider <id> [--model m] [--prompt clean] [--base url] [--timeout s] [--terms \"a, b\"] [--prompt-file f]\n"
+                           "                       (--text t | --eval file [--max N] [--show] [--cooldown] [--pause ms] | --models)"));
         return 2;
     }
     ProxyResolver::applyToApplication();
@@ -148,7 +152,7 @@ int main(int argc, char **argv)
             }
             filePrompt = QString::fromUtf8(pf.readAll());
         }
-        const bool show = a.contains(QStringLiteral("--mostrar"));
+        const bool show = a.contains(QStringLiteral("--show"));
 
         if (a.contains(QStringLiteral("--models"))) {
             pp->client()->listModels(*profile, c.baseUrl, key, [](const QStringList &models, const QString &err) {
@@ -206,7 +210,7 @@ int main(int argc, char **argv)
                 qApp->exit(0);
                 return;
             }
-            if (a.contains(QStringLiteral("--esfriar")) && !tally->waited) {
+            if (a.contains(QStringLiteral("--cooldown")) && !tally->waited) {
                 tally->waited = true;
                 whenCool([=] { (*next)(i); });
                 return;
@@ -280,15 +284,16 @@ int main(int argc, char **argv)
                         .arg(k.value(QStringLiteral("id")).toString(), -14)
                         .arg(problems.isEmpty() ? QStringLiteral("✔") : QStringLiteral("✘"))
                         .arg(o.latencyMs, 6)
-                        // The "falhou:" marker is read by tools/llm-bench/analyze.py
-                        // (and by the saved outputs in tools/llm-bench/out/): keep it.
-                        .arg(o.ok ? QString() : QStringLiteral("[falhou: %1, original delivered] ").arg(o.failure))
+                        // The "[failed:" marker is read by tools/llm-bench/analyze.py and
+                        // tools/finetune/compare.py, which also accept the old Portuguese
+                        // "[falhou:" kept in the saved outputs under tools/*/out/.
+                        .arg(o.ok ? QString() : QStringLiteral("[failed: %1, original delivered] ").arg(o.failure))
                         .arg(problems.join(QStringLiteral("; "))));
                 if (show) {
                     QString shown = delivered;
                     say(QStringLiteral("                └ %1").arg(shown.replace(QLatin1Char('\n'), QStringLiteral(" ⏎ "))));
                 }
-                QTimer::singleShot(arg(a, QStringLiteral("--pausa"), QStringLiteral("0")).toInt(), qApp, [=] {
+                QTimer::singleShot(arg(a, QStringLiteral("--pause"), QStringLiteral("0")).toInt(), qApp, [=] {
                     if (*next) {
                         (*next)(i + 1);
                     }

@@ -22,6 +22,8 @@
 #include "Settings.h"
 #include "TextReplacer.h"
 
+#include <KLocalizedString>
+
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QNetworkAccessManager>
@@ -36,6 +38,9 @@ static void say(const QString &s) { std::printf("%s\n", qPrintable(s)); std::ffl
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
+    // The core's messages go through i18n(); without a domain KI18n warns on
+    // every one of them.
+    KLocalizedString::setApplicationDomain(QByteArrayLiteral("surr"));
     QCoreApplication::setApplicationName(QStringLiteral("surr"));
 
     if (argc < 2) {

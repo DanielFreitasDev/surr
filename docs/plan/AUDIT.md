@@ -187,9 +187,10 @@ List, without trying to work around:
 
 ## 6. Report
 
-Write `docs/plan/AUDIT-REPORT.md` in Brazilian Portuguese, direct and
-didactic (read `~/desenvolvimento/documentacao/COMUNICACAO_COMIGO.md`), in
-this order:
+Write `docs/plan/AUDIT-REPORT.md` in US English (the repository rule), direct
+and didactic, in this order (in the chat, the auditor may still summarize to
+the owner in Portuguese; read
+`~/desenvolvimento/documentacao/COMUNICACAO_COMIGO.md`):
 
 1. **Verdict** in three lines: whether what was delivered is ready, ready with
    caveats or not ready, and why.

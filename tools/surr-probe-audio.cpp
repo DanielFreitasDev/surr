@@ -5,6 +5,8 @@
  */
 #include "AudioRecorder.h"
 
+#include <KLocalizedString>
+
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QTimer>
@@ -19,6 +21,9 @@ int main(int argc, char **argv)
 {
     AudioRecorder::selectAudioBackend();
     QCoreApplication app(argc, argv);
+    // The core's messages go through i18n(); without a domain KI18n warns on
+    // every one of them.
+    KLocalizedString::setApplicationDomain(QByteArrayLiteral("surr"));
 
     say(QStringLiteral("Available microphones:"));
     for (const auto &[id, name] : AudioRecorder::availableInputs()) {

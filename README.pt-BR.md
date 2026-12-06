@@ -2,7 +2,7 @@
 
 [English](README.md) · **Português (Brasil)**
 
-<img src="docs/assets/banner.svg" alt="surr — segure, fale, solte. Ditado por voz para o KDE Plasma 6 no Wayland" width="100%">
+<img src="docs/assets/banner.pt-BR.svg" alt="surr — segure, fale, solte. Ditado por voz para o KDE Plasma 6 no Wayland" width="100%">
 
 <br>
 
@@ -24,7 +24,7 @@ Sem Electron, sem Python, sem `xdotool`, sem root.
 ---
 
 <div align="center">
-<img src="docs/assets/flow.svg" alt="Segure Pause → fale → solte → transcreve no Whisper → cola no cursor" width="100%">
+<img src="docs/assets/flow.pt-BR.svg" alt="Segure Pause → fale → solte → transcreve no Whisper → cola no cursor" width="100%">
 </div>
 
 ## ✨ Destaques
@@ -980,7 +980,7 @@ surr --preview --capsule-style neon --capsule-size large --capsule-position top
 ./build/bin/surr-probe-models      # catálogo e estado de cada modelo
 ./build/bin/surr-probe-history     # quantos registros e o último (sem o texto)
 ./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --text "teste"
-./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/dictation.json --mostrar
+./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/dictation.json --show
                                    # os 53 casos da medição dos modelos locais
 ./build/bin/surr-engine --devices  # placas de vídeo que o motor enxerga
 

@@ -13,6 +13,8 @@
 #include "ModelStore.h"
 #include "ProxyResolver.h"
 
+#include <KLocalizedString>
+
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QNetworkAccessManager>
@@ -26,6 +28,9 @@ using namespace surr;
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
+    // The core's messages go through i18n(); without a domain KI18n warns on
+    // every one of them.
+    KLocalizedString::setApplicationDomain(QByteArrayLiteral("surr"));
     const QStringList args = app.arguments().mid(1);
     QTextStream out(stdout);
     if (args.isEmpty()) {

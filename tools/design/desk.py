@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the light table for the visual refinement (docs/design/REQUEST.md, section 4).
 
-usage: python3 -I tools/design/desk.py <out.html> <label>=<folder> [<label>=<folder> …] [--diff] [--titulo T] [--tema-padrao dark]
+usage: python3 -I tools/design/desk.py <out.html> <label>=<folder> [<label>=<folder> …] [--diff] [--title T] [--default-theme dark]
 
 Each folder is a portrait (tools/design/portrait.sh). The table puts, row by
 row, the same image from every portrait (before, after…), and on the same row
@@ -58,7 +58,7 @@ def key_and_theme(rel, default="—"):
 def diff_image(a, b, out):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     here = os.path.dirname(os.path.abspath(__file__))
-    r = subprocess.run([sys.executable, "-I", os.path.join(here, "measure.py"), "diferenca", a, b,
+    r = subprocess.run([sys.executable, "-I", os.path.join(here, "measure.py"), "difference", a, b,
                         "-o", out], capture_output=True, text=True)
     return r.stdout.strip() or r.stderr.strip()
 
@@ -67,18 +67,18 @@ def main():
     args = sys.argv[1:]
     title = "Light table — surr"
     want_diff = False
-    if "--titulo" in args:
-        i = args.index("--titulo")
+    if "--title" in args:
+        i = args.index("--title")
         title = args[i + 1]
         del args[i:i + 2]
     if "--diff" in args:
         args.remove("--diff")
         want_diff = True
     # Theme for whatever does not say it in the name (the capsule lab from
-    # before 0.7, when it was always dark): --tema-padrao dark.
+    # before 0.7, when it was always dark): --default-theme dark.
     default_theme = "—"
-    if "--tema-padrao" in args:
-        i = args.index("--tema-padrao")
+    if "--default-theme" in args:
+        i = args.index("--default-theme")
         default_theme = args[i + 1]
         del args[i:i + 2]
     if len(args) < 2:

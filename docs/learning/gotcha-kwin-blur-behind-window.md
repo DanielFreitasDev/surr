@@ -32,7 +32,7 @@ The Settings sidebar lets the wallpaper show through, blurred by KWin
    only multiplies the output size, which KWin keeps at scale 1 (a test case in
    there read `Screen.devicePixelRatio` 1 on a 2800×1800 screen). The real scale
    goes in from inside, with `kscreen-doctor output.1.scale.2` after the socket
-   opens; `nested-kwin.sh --escala 2` does that and waits for the output to
+   opens; `nested-kwin.sh --scale 2` does that and waits for the output to
    confirm.
 
 **Why it matters:** without item 1 the effect simply does not show; without 2,
@@ -42,7 +42,7 @@ scale 2" comes out at scale 1, and the sharpness proven in it is false.
 
 **How to apply:** `QT_LOGGING_RULES="surr.ui.debug=true" surr --settings` shows
 `blur behind the sidebar: on|off`. To see the glass without touching the real
-session: `tools/design/nested-kwin.sh [--escala 2] -- <script>` with
+session: `tools/design/nested-kwin.sh [--scale 2] -- <script>` with
 `tools/design/kwin-window.sh` (the window over a wallpaper) or
 `tools/design/readme.sh` (the README images).
 

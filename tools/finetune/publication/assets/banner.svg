@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="surr-ditado-e2b: Gemma 4 E2B tuned for Portuguese dictation">
-  <!-- Top banner of the surr pages on Hugging Face. Template filled in
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="surr-ditado-e2b: Gemma 4 E2B fine-tuned for dictation in Portuguese">
+  <!-- Banner at the top of the surr pages on Hugging Face. Template filled in
        by tools/hf-mirror/mirror.py with the data from pages/badges.json;
        the look is that of docs/assets/banner.svg. -->
   <defs>
@@ -66,8 +66,8 @@
   <!-- Texts -->
   <text x="262" y="100" class="t" font-size="17" font-weight="700" letter-spacing="3" fill="#b9b2ff">SURR · POST-PROCESSING</text>
   <text x="258" y="168" class="t" font-size="64" font-weight="800" letter-spacing="-1.5" fill="url(#title)">surr-ditado-e2b</text>
-  <text x="262" y="212" class="t" font-size="24" font-weight="600" fill="#e8e6ff">Gemma 4 E2B tuned for Portuguese dictation</text>
-  <text x="262" y="246" class="t" font-size="17" fill="#a9a6c9">The accuracy of gemma4:12b in 1.6 GiB of VRAM, or on the CPU alone.</text>
+  <text x="262" y="212" class="t" font-size="24" font-weight="600" fill="#e8e6ff">Gemma 4 E2B fine-tuned for dictation in Portuguese</text>
+  <text x="262" y="246" class="t" font-size="17" fill="#a9a6c9">The accuracy of gemma4:12b with 1.6 GiB of video memory, or on the CPU alone.</text>
 
   <!-- Labels -->
   <g class="t" font-size="15" font-weight="600" transform="translate(262 274)">
@@ -77,5 +77,5 @@
       <g transform="translate(326 0)"><rect width="185" height="32" rx="16" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.14"/><text x="92" y="21" text-anchor="middle" fill="#d9d5ff">Ollama · llama.cpp</text></g>
   </g>
 
-  <g transform="translate(900 66)" class="t"><rect width="320" height="96" rx="16" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.12"/><text x="18" y="27" font-size="12" font-weight="700" letter-spacing="2" fill="#ff8f9b">RAW TRANSCRIPT</text><path d="M160 104v18m-7-7 7 7 7-7" fill="none" stroke="#b9b2ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect y="130" width="320" height="96" rx="16" fill="#1fd1c1" fill-opacity="0.08" stroke="#3fd8c8" stroke-opacity="0.35"/><text x="18" y="159" font-size="12" font-weight="700" letter-spacing="2" fill="#5ce0d2">CLEAN TEXT</text><text x="18" y="52" font-size="15" fill="#c9c6e3">vamos ser cinco, quer dizer, seis</text><text x="18" y="74" font-size="15" fill="#c9c6e3">pessoas na reunião</text><text x="18" y="184" font-size="15" fill="#f2f2f4">Vamos ser seis pessoas na reunião.</text></g>
+  <g transform="translate(900 66)" class="t"><rect width="320" height="96" rx="16" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.12"/><text x="18" y="27" font-size="12" font-weight="700" letter-spacing="2" fill="#ff8f9b">RAW TRANSCRIPTION</text><path d="M160 104v18m-7-7 7 7 7-7" fill="none" stroke="#b9b2ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect y="130" width="320" height="96" rx="16" fill="#1fd1c1" fill-opacity="0.08" stroke="#3fd8c8" stroke-opacity="0.35"/><text x="18" y="159" font-size="12" font-weight="700" letter-spacing="2" fill="#5ce0d2">FINAL TEXT</text><text x="18" y="52" font-size="15" fill="#c9c6e3">vamos ser cinco, quer dizer, seis</text><text x="18" y="74" font-size="15" fill="#c9c6e3">pessoas na reunião</text><text x="18" y="184" font-size="15" fill="#f2f2f4">Vamos ser seis pessoas na reunião.</text></g>
 </svg>

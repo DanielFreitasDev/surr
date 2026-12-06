@@ -69,7 +69,7 @@ with `build-dev` built (`cmake --build build-dev`).
 | `batch.sh`, `phase-*.sh` | the phases of the campaign, with their logs (`*.log`) |
 | `proxy.py` | HTTP proxy that injects fields into the body and records each request in the `.jsonl` |
 | `analyze.py` | per-configuration summary: passes, range, fallbacks, means, p50, p90 and each rule |
-| `cloud.sh` | a cloud model; the key comes from `SURR_BANCADA_CHAVE` and never touches the disk |
+| `cloud.sh` | a cloud model; the key comes from `SURR_BENCH_KEY` and never touches the disk |
 | `long.sh` + `long-dictation.txt` | long dictation (824 words, ~5 min of speech) |
 | `cold-cpu.sh` | first dictation on the CPU with the model out of memory |
 | `memory.sh`, `vram.sh` | real RAM and video memory per model |
@@ -86,7 +86,7 @@ tools/llm-bench/run.sh gpu-o40-gemma4-12b ollama http://127.0.0.1:11434 gemma4:1
 
 # a cloud model: 3 rounds of the 53 cases, 2 of the 26 and the long dictation.
 # The key goes in without echo and without reaching the shell history.
-read -rs SURR_BANCADA_CHAVE; export SURR_BANCADA_CHAVE
+read -rs SURR_BENCH_KEY; export SURR_BENCH_KEY
 tools/llm-bench/cloud.sh nuvem-haiku-5-5 anthropic claude-haiku-5-5 3 2
 ```
 

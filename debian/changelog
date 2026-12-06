@@ -1,3 +1,19 @@
+surr (0.10.0-1) resolute; urgency=medium
+
+  * The interface speaks English, Brazilian Portuguese and Spanish: pick
+    it under Settings → App → Interface language, or keep System to
+    follow Plasma. The settings window, the tray, the capsule and the
+    notifications switch at once, without a restart.
+  * A new install dictates in the desktop's language by default; an
+    existing one keeps Portuguese.
+  * The stored ids of the capsule styles, the natural dictation prompt and
+    the settings pages are English now; an existing configuration is
+    converted once, and the old ids are still accepted.
+  * The whole project (code, docs and commit history) is written in
+    English, so anyone can read and contribute to it.
+
+ -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Sun, 06 Dec 2026 20:00:00 -0300
+
 surr (0.9.2-1) resolute; urgency=medium
 
   * The new version only shows up for installed copies of Surr after the

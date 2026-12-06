@@ -38,6 +38,8 @@ written in English (they were pt-BR until 2026-12-06).
 - [FormCard paints over the footer](docs/learning/gotcha-formcard-paints-outside-clip.md) — the ShadowedRectangle ignores the clip; `layer.enabled` on the page cuts it.
 - [A "model" role leaves everything undefined in the delegate](docs/learning/gotcha-qml-model-role-collides-with-delegate.md) — never use `model`, `index` or `modelData` as a role.
 - [i18n in QML needs the KLocalizedContext](docs/learning/gotcha-klocalizedcontext-in-qml.md) — Kirigami Addons calls `i18ndc`; every QML engine needs `KLocalization::setupLocalizedContext`.
+- [Qt's qmltestrunner cannot load the app's QML](docs/learning/gotcha-stock-qmltestrunner-without-ki18n.md) — `KI18n.i18n` needs the localized context; run labs and QML tests through `surr-qmltest`.
+- [A KConfig is never empty on a Plasma desktop](docs/learning/gotcha-kconfig-merges-kdeglobals.md) — it merges `kdeglobals` from `XDG_CONFIG_DIRS`; to know whether `surrrc` exists, check the file.
 - [Opening the history creates the database](docs/learning/gotcha-sqlite-creates-file-on-open.md) — a read tool checks the file first; tests use a temporary XDG.
 - [QAudioDecoder reports an error and then "finished"](docs/learning/gotcha-qaudiodecoder-error-then-finished.md) — plan B (ffmpeg) fired twice.
 - [A .qrc resource in a static library](docs/learning/gotcha-qrc-resources-in-static-library.md) — without `Q_INIT_RESOURCE`, the linker discards it.
@@ -108,6 +110,7 @@ written in English (they were pt-BR until 2026-12-06).
 - [Transcription has Local and Cloud, and the Cloud is a catalog](docs/learning/decision-cloud-catalog.md) — a provider is an entry in `transcription.json`, two formats in code; a borrowed key only at the official address.
 - [Updating through surr itself is a transaction with a root helper](docs/learning/decision-self-update-transaction.md) — signed manifest, a helper through pkexec that checks again, a supervisor that only confirms with the new one up, automatic rollback and a journal with boot recovery.
 - [The models come from copies in the project's Hugging Face account](docs/learning/decision-model-copies-on-hugging-face.md) — same file and same SHA-256, origin in `origin`; a full page on each, in Portuguese; the surr model is installed by a button.
+- [The interface speaks three languages through KI18n](docs/learning/decision-interface-languages.md) — English source, pt_BR and es catalogs next to the binary, KLocalizedQmlContext switches live, JSON texts translated at use time.
 
 ## Approaches that did NOT work
 

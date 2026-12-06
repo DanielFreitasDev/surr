@@ -9,11 +9,6 @@ The working images live in `build-design/` (outside git, covered by the
 `.gitignore`'s `build-*/`). The portrait `build-design/before/` is the state
 before the refinement and is **never overwritten**.
 
-The options and subcommands of these tools (`--escala`, `--tamanho`, `--fonte`,
-`--binario`, `lupa`, `contraste`, `croma`…) keep their original Portuguese
-names: they are the tools' interface, quoted in the design plan and in the
-learning notes.
-
 The QML labs run on the project's own test runner, `build-dev/bin/surr-qmltest`
 (Qt's `qmltestrunner` plus KI18n): Qt's stock runner cannot load the app's QML.
 In the examples below, `$BUILD` is the build directory (`build-dev`).
@@ -72,28 +67,28 @@ itself, only the desk.
 
 ```sh
 M() { python3 -I tools/design/measure.py "$@"; }
-M lupa capture.png 450 220 160 80 -z 8 -o lupa.png   # magnify without interpolation
-M pixel capture.png 12 34                            # color of a pixel
-M contraste '#5c5873' '#ffffff'                      # WCAG 2.2 ratio
-M contraste '#ffffff99' '#121120'                    # front with alpha, composited
-M croma capture.png 296 314 250 18                   # colored fringe on text
-M corrida capture.png --linha 257 --limiar 60        # widths and steps (bars)
-M coluna capture.png --x 300 --y0 10 --y1 80         # the same vertically
-M oklch '#7c5cff' '#a48bff'                          # perceptual L, C, H
-M dooklch 0.62 0.20 290                              # an OKLCH point as hex
-M mistura '#e05252' '#ffffff' 0.3                    # OKLab × sRGB mix
-M diferenca before.png after.png -o mask.png         # pixels that change
-M lente capture.png -o lens.png                      # 25 % and blurred
-M lente capture.png -o gray.png --cinza              # values only
+M magnify capture.png 450 220 160 80 -z 8 -o magnified.png # magnify without interpolation
+M pixel capture.png 12 34                                # color of a pixel
+M contrast '#5c5873' '#ffffff'                           # WCAG 2.2 ratio
+M contrast '#ffffff99' '#121120'                         # front with alpha, composited
+M chroma capture.png 296 314 250 18                      # colored fringe on text
+M run capture.png --row 257 --threshold 60               # widths and steps (bars)
+M column capture.png --x 300 --y0 10 --y1 80             # the same vertically
+M oklch '#7c5cff' '#a48bff'                              # perceptual L, C, H
+M from-oklch 0.62 0.20 290                               # an OKLCH point as hex
+M mix '#e05252' '#ffffff' 0.3                            # OKLab × sRGB mix
+M difference before.png after.png -o mask.png            # pixels that change
+M lens capture.png -o lens.png                           # 25 % and blurred
+M lens capture.png -o gray.png --gray                    # values only
 ```
 
-- `croma` separates the text pixels (those that stand out from the background
+- `chroma` separates the text pixels (those that stand out from the background
   color) and counts how many have a color of their own. Gray text with
   grayscale smoothing has chroma near zero; subpixel (RGB) smoothing leaves |R−B|
   high on the stems' edges.
-- `corrida` measures marks along a line: with bars on the grid, widths and
+- `run` measures marks along a line: with bars on the grid, widths and
   steps are constant; off the grid, they alternate (5, 5, 6, 5…) and the edges
-  change color from one bar to the next (`--perfil` shows it).
+  change color from one bar to the next (`--profile` shows it).
 - 8-digit colors are `#rrggbbaa` (CSS); with `--qml`, `#aarrggbb` (QML).
 - Depends only on Pillow and numpy. Run with `python3 -I`.
 
@@ -101,8 +96,8 @@ M lente capture.png -o gray.png --cinza              # values only
 
 ```sh
 python3 -I tools/design/tokens.py            # contrast matrix, exits 1 if anything fails
-python3 -I tools/design/tokens.py --tabela   # each token in hex and OKLCH, in both themes
-python3 -I tools/design/tokens.py --falhas   # only what falls below the minimum
+python3 -I tools/design/tokens.py --table   # each token in hex and OKLCH, in both themes
+python3 -I tools/design/tokens.py --failures   # only what falls below the minimum
 ```
 
 Reads the `d ? dark : light` functions of `Brand.js` (and exits 1 if a form it
@@ -114,10 +109,10 @@ surface.
 
 ```sh
 python3 -I tools/design/sheet.py sheet.png a.png b.png -- c.png d.png \
-    --colunas 6 --zoom 2 --recorte auto --titulo "Primary button"
+    --columns 6 --zoom 2 --crop auto --title "Primary button"
 ```
 
-Joins captures side by side, with each one's name. `--recorte auto` crops the
+Joins captures side by side, with each one's name. `--crop auto` crops the
 component lab around the control; `--` starts another row.
 
 ## tst_contrast.qml — the contrast of each capsule style
@@ -154,7 +149,7 @@ with a compositor. `nested-kwin.sh` starts a KWin on the virtual framebuffer
 (nothing shows on screen), with its own D-Bus and XDG, and runs a script inside:
 
 ```sh
-tools/design/nested-kwin.sh [--escala 2] [--tamanho 1400x900] -- ./my-script.sh out/
+tools/design/nested-kwin.sh [--scale 2] [--size 1400x900] -- ./my-script.sh out/
 # inside the script:
 ( "$BUILD/bin/surr-qmltest" -input tools/design/wallpaper.qml Wallpaper::test_light ) &
 build-dev/bin/surr --preview --capsule-style aurora &
@@ -170,11 +165,11 @@ sleep 2.4; $KN_CAPTURE out/aurora.png        # the whole screen, as a PNG
   modes are the capsule lab's stage in fullscreen, with the blobs as radial
   gradients (without the circle outline of the others): the background of the
   README images.
-- `--escala 2` gives the clients a real scale of 2: the `--scale` of
+- `--scale 2` gives the clients a real scale of 2: the `--scale` of
   `kwin_wayland --virtual` only enlarged the output (2800×1800 at scale 1,
   `Screen.devicePixelRatio` 1, measured on 2026-12-02), and the script applies
   the scale from inside, with `kscreen-doctor`, before the script. The
-  `--tamanho` is that of the logical screen.
+  `--size` is that of the logical screen.
 - KWin's virtual output reports no subpixel: the text comes out in shades of
   gray, which suits the README images (they stay clean on any screen). The RGB
   fringe of the owner's screen does not reproduce here (measured on 2026-12-02).
@@ -189,15 +184,15 @@ wallpaper, and saves the screen. It is the shot that shows the window's shadow
 (KWindowShadow) and the sidebar's blur.
 
 ```sh
-tools/design/nested-kwin.sh --tamanho 1400x900 -- tools/design/kwin-window.sh \
-    out/light.png light [--binario build-dev/bin/surr] [--pagina history] \
-    [--papel dark] [--trocar-tema out/switched.png]
+tools/design/nested-kwin.sh --size 1400x900 -- tools/design/kwin-window.sh \
+    out/light.png light [--binary build-dev/bin/surr] [--page history] \
+    [--wallpaper dark] [--switch-theme out/switched.png]
 ```
 
 - The window talks to a D-Bus bus of its own, with no service activation:
   KWallet, the portal and the daemon fail at once (KWallet's notice shows up in
   the shot).
-- `--trocar-tema` switches the color scheme live like Plasma's panel
+- `--switch-theme` switches the color scheme live like Plasma's panel
   (`kdeglobals` + `KGlobalSettings.notifyChange(0, 0)`) and takes the second shot.
 - At 1400 × 900 the window (980 × 700) sits at (210, 100). To measure the
   shadow, also capture the wallpaper without the window and compare pixel by
@@ -221,7 +216,7 @@ table and generate.
 ## icons.sh and tst_icons.qml — the icons the way Plasma shows them
 
 ```sh
-tools/design/icons.sh out/ [--fonte <tree of another commit>] [--escala 2]
+tools/design/icons.sh out/ [--source <tree of another commit>] [--scale 2]
 ```
 
 A sheet with the app icon and the four tray ones (done, recording,
@@ -235,7 +230,7 @@ tree's. `portrait.sh` (the `icons` part) calls this script.
 ## readme.sh, readme.py and tst_readme.qml — the README images
 
 ```sh
-tools/design/readme.sh build-design/readme [--binario build-dev/bin/surr-snapshot]
+tools/design/readme.sh build-design/readme [--binary build-dev/bin/surr-snapshot]
 # look at the images; then: cp build-design/readme/*.png docs/assets/
 ```
 
@@ -269,8 +264,8 @@ change.
 ## What to measure in each capture (section 4 of the request)
 
 1. Is what jumps out first what matters most? (25 % lens)
-2. Do edges align, and does the same relation have the same distance? (`corrida`/`coluna`)
+2. Do edges align, and does the same relation have the same distance? (`run`/`column`)
 3. How many colors compete; is the accent only on action or state? (gray lens)
 4. Does the shadow tell a single light, from above?
-5. Magnified, is every edge, line, icon and letter clean? (`lupa`, `croma`)
+5. Magnified, is every edge, line, icon and letter clean? (`magnify`, `chroma`)
 6. Are light and dark the same drawing, with the same weight? (desk, side by side)

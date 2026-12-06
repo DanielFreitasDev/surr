@@ -12,7 +12,7 @@ words, unlike bash. On the command line, use `${=var}` or an array.
 - `for spec in "history light light" …; do set -- $spec` left
   `$1="history light light"`, and the files came out as
   `history light light--on-.kn.log`;
-- `M="python3 -I tools/design/measure.py"; $M croma …` answered "no such file or
+- `M="python3 -I tools/design/measure.py"; $M chroma …` answered "no such file or
   directory: python3 -I tools/design/measure.py": zsh looked for a program with
   that whole name.
 
@@ -20,7 +20,7 @@ words, unlike bash. On the command line, use `${=var}` or an array.
 "nonexistent" program) and costs a whole capture round.
 
 **How to apply:** `set -- ${=spec}`; `M=(python3 -I tools/design/measure.py);
-$M croma …`. The project's scripts have `#!/usr/bin/env bash` and do not suffer
+$M chroma …`. The project's scripts have `#!/usr/bin/env bash` and do not suffer
 from this; the gotcha is the typed command. Sister of
 `gotcha-pipestatus-in-zsh.md`.
 

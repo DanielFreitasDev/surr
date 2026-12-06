@@ -74,7 +74,7 @@ summary.
   transcription keys, things with their own "Save" button; the rest of the page follows the draft.
 - **Services assembled in one place** (`Services::makeTranscriber`, `Services::postProcessConfig`):
   daemon, window and command line assemble the same way, and the key is read from KWallet at that moment.
-- **Evaluation on Ollama with `--esfriar`:** the GPU went over 78 °C several times with qwen3:4b (the Android
+- **Evaluation on Ollama with `--cooldown`:** the GPU went over 78 °C several times with qwen3:4b (the Android
   emulator and Daniel's whisper-turbo-api share the card). Pausing the probe cools nothing —
   Ollama is the one generating —, so the probe waits for the card to get back to 65 °C before each case.
 

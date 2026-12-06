@@ -5,11 +5,11 @@
 # the only shot that shows what the compositor draws around the window: the
 # shadow (KWindowShadow) and the sidebar's blur.
 #
-#   tools/design/nested-kwin.sh [--escala 2] -- tools/design/kwin-window.sh \
-#       <out.png> <light|dark> [--binario B] [--pagina P] \
-#       [--papel light|dark|busy] [--trocar-tema <out2.png>]
+#   tools/design/nested-kwin.sh [--scale 2] -- tools/design/kwin-window.sh \
+#       <out.png> <light|dark> [--binary B] [--page P] \
+#       [--wallpaper light|dark|busy] [--switch-theme <out2.png>]
 #
-# --trocar-tema: after the first shot, switches the theme live (to the other
+# --switch-theme: after the first shot, switches the theme live (to the other
 # of the two) the way Plasma's color panel does: writes the scheme to
 # kdeglobals and emits KGlobalSettings.notifyChange(PaletteChanged). Takes the
 # second shot.
@@ -22,7 +22,7 @@
 
 set -u -o pipefail
 
-usage() { echo "usage: kwin-window.sh <out.png> <light|dark> [--binario B] [--pagina P] [--papel light|dark|busy] [--trocar-tema out2.png]"; exit 2; }
+usage() { echo "usage: kwin-window.sh <out.png> <light|dark> [--binary B] [--page P] [--wallpaper light|dark|busy] [--switch-theme out2.png]"; exit 2; }
 [ $# -ge 2 ] || usage
 OUT="$1"
 THEME="$2"
@@ -34,10 +34,10 @@ WALLPAPER="$THEME"
 SWITCH=""
 while [ $# -gt 0 ]; do
     case "$1" in
-        --binario) BIN="$2"; shift 2 ;;
-        --pagina) PAGE="$2"; shift 2 ;;
-        --papel) WALLPAPER="$2"; shift 2 ;;
-        --trocar-tema) SWITCH="$2"; shift 2 ;;
+        --binary) BIN="$2"; shift 2 ;;
+        --page) PAGE="$2"; shift 2 ;;
+        --wallpaper) WALLPAPER="$2"; shift 2 ;;
+        --switch-theme) SWITCH="$2"; shift 2 ;;
         *) usage ;;
     esac
 done

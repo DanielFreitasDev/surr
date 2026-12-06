@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="surr — segure, fale, solte. Ditado por voz para o KDE Plasma 6 no Wayland">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="surr — hold, speak, release. Voice dictation for KDE Plasma 6 on Wayland">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#120d2b"/>
@@ -47,7 +47,7 @@
   <rect width="1280" height="420" rx="24" fill="url(#glowA)"/>
   <rect width="1280" height="420" rx="24" fill="url(#glowB)"/>
 
-  <!-- Ícone: o mesmo microfone do app, em destaque -->
+  <!-- Icon: the same microphone as the app, highlighted -->
   <g transform="translate(96 112)">
     <circle cx="64" cy="64" r="70" fill="#7c5cff" opacity="0.55" filter="url(#soft)"/>
     <rect x="0" y="0" width="128" height="128" rx="34" fill="url(#mic)"/>
@@ -60,10 +60,10 @@
     </g>
   </g>
 
-  <!-- Título -->
+  <!-- Title -->
   <text x="268" y="196" class="t" font-size="104" font-weight="800" letter-spacing="-4" fill="url(#title)">surr</text>
-  <text x="272" y="246" class="t" font-size="30" font-weight="600" fill="#e8e6ff">Segure. Fale. Solte.</text>
-  <text x="272" y="284" class="t" font-size="20" fill="#a9a6c9">Ditado por voz push-to-talk, nativo para o KDE Plasma 6 no Wayland.</text>
+  <text x="272" y="246" class="t" font-size="30" font-weight="600" fill="#e8e6ff">Hold. Speak. Release.</text>
+  <text x="272" y="284" class="t" font-size="20" fill="#a9a6c9">Push-to-talk voice dictation, native to KDE Plasma 6 on Wayland.</text>
 
   <!-- Chips -->
   <g class="t" font-size="15" font-weight="600">
@@ -77,7 +77,7 @@
     </g>
     <g transform="translate(484 314)">
       <rect width="118" height="32" rx="16" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.14"/>
-      <text x="59" y="21" text-anchor="middle" fill="#d9d5ff">Portais XDG</text>
+      <text x="59" y="21" text-anchor="middle" fill="#d9d5ff">XDG portals</text>
     </g>
     <g transform="translate(612 314)">
       <rect width="80" height="32" rx="16" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.14"/>
@@ -89,7 +89,7 @@
     </g>
   </g>
 
-  <!-- A cápsula, como aparece na tela -->
+  <!-- The capsule, as it shows on screen -->
   <g transform="translate(888 150)">
     <rect x="0" y="0" width="300" height="64" rx="32" fill="#212126" fill-opacity="0.95" stroke="#ffffff" stroke-opacity="0.12"/>
     <circle class="dot" cx="40" cy="32" r="6" fill="#e05252"/>
@@ -112,11 +112,11 @@
     <text x="250" y="38" class="t" font-size="17" text-anchor="middle" fill="#f2f2f4">3.3 s</text>
   </g>
 
-  <!-- Tecla Pause -->
+  <!-- The Pause key -->
   <g transform="translate(976 254)" class="t">
     <rect x="0" y="6" width="124" height="58" rx="12" fill="#000000" fill-opacity="0.35"/>
     <rect x="0" y="0" width="124" height="58" rx="12" fill="#2a2b45" stroke="#ffffff" stroke-opacity="0.18"/>
     <text x="62" y="26" font-size="15" font-weight="700" text-anchor="middle" fill="#ffffff">Pause</text>
-    <text x="62" y="45" font-size="12" text-anchor="middle" fill="#a9a6c9">segure para falar</text>
+    <text x="62" y="45" font-size="12" text-anchor="middle" fill="#a9a6c9">hold to talk</text>
   </g>
 </svg>
