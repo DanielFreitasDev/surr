@@ -4,7 +4,10 @@
 # scale 2 and with both themes, inside the nested KWin (nothing shows on
 # screen, nothing of the session is read or written):
 #
-#   tools/design/readme.sh <folder> [--binary build-dev/bin/surr-snapshot]
+#   tools/design/readme.sh <folder> [--binary build-dev/bin/surr-snapshot] [--language en_US|pt_BR|es]
+#
+# The interface language defaults to en_US (README.md); README.pt-BR.md uses
+# the pt_BR images (*.pt-BR.png).
 #
 # Writes to the <folder>:
 # - capsule-states.png: the Classic recording, transcribing and done, in the
@@ -59,6 +62,7 @@ if [ "${1:-}" = "--inside" ]; then
     # --hold: the window stays on screen after its own photo, so KWin can
     # photograph the screen with the shadow and the blur.
     "$BIN" "$SNAP" --theme "$THEME" --pages "$PAGE" --samples --no-notice --shortcut Pause \
+        --language "$README_LANGUAGE" \
         --hold 10000 > "$XDG_RUNTIME_DIR/snapshot.log" 2>&1 &
     WINDOW=$!
     for _ in $(seq 1 300); do
@@ -82,19 +86,22 @@ if [ "${1:-}" = "--inside" ]; then
 fi
 
 if [ "${1:-}" = "--inside-capsule" ]; then
-    cd "$2" && "$BUILD_BIN/surr-qmltest" -input "$ROOT/tools/design/tst_readme.qml"
+    # The capsule texts follow LANGUAGE (KI18n), as in the test suite.
+    cd "$2" && LANGUAGE="$README_LANGUAGE" "$BUILD_BIN/surr-qmltest" -input "$ROOT/tools/design/tst_readme.qml"
     exit $?
 fi
 
 # ---- Outside: builds the images ---------------------------------------------
-usage() { echo "usage: readme.sh <folder> [--binary build-dev/bin/surr-snapshot]"; exit 2; }
+usage() { echo "usage: readme.sh <folder> [--binary build-dev/bin/surr-snapshot] [--language en_US|pt_BR|es]"; exit 2; }
 [ $# -ge 1 ] || usage
 OUT="$1"
 shift
 BIN="$ROOT/build-dev/bin/surr-snapshot"
+README_LANGUAGE=en_US
 while [ $# -gt 0 ]; do
     case "$1" in
         --binary) BIN="$2"; shift 2 ;;
+        --language) README_LANGUAGE="$2"; shift 2 ;;
         *) usage ;;
     esac
 done
@@ -103,6 +110,7 @@ BIN="$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")"
 # The project's QML test runner sits next to the snapshot tool; the nested
 # script reads it from here.
 export BUILD_BIN="$(dirname "$BIN")"
+export README_LANGUAGE
 mkdir -p "$OUT/raw" "$OUT/windows"
 OUT="$(cd "$OUT" && pwd)"
 PY="python3 -I $ROOT/tools/design/readme.py"
