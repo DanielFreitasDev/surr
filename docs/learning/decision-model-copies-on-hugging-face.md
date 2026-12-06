@@ -4,6 +4,7 @@ description: since 0.6 the catalog points to copies (same file, same SHA-256) on
 type: project
 category: decision
 date: 2026-12-02
+updated: 2026-12-06
 ---
 Since 0.6, the catalog's six voice models come from copies on the project's
 Hugging Face account (`Daniel178452/<origin name>`), with the same file and the
@@ -43,10 +44,13 @@ Cloudflare's R2) and the button in surr plus the README.
   measured recipe
   ([gotcha](gotcha-ollama-in-postprocessing.md), item 9;
   [architecture](../ARCHITECTURE.md)).
-- **Each repository has the full page, in Portuguese** (Daniel's request,
+- **Each repository has the full page** (Daniel's request,
   "everything we are entitled to"): banner, spec sheet, measured performance,
   license, `NOTICE`, `SHA256SUMS`, the origin's page kept (`ORIGIN.md`) and the
-  collection that gathers the six. The copies' pages come from
+  collection that gathers the six. Since 2026-12-06 the page is in English
+  (`README.md`), with a Brazilian Portuguese version (`README.pt-BR.md`) linked
+  from a language switcher at the top of both (Daniel: "English by default,
+  with a link to the Portuguese version"). The copies' pages come from
   `tools/hf-mirror/pages/`; the surr model's, from
   `tools/finetune/publication/` ([what the Hub does with them](gotcha-hugging-face-pages.md)).
 
