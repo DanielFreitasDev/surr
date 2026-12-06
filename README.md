@@ -17,7 +17,7 @@
 Native C++20 · Qt 6 · KDE Frameworks 6.<br>
 No Electron, no Python, no `xdotool`, no root.
 
-[Install](#-installation) · [First run](#-first-run) · [Services](#-transcription-services) · [Local models](#-local-models) · [History and privacy](#-history-and-privacy) · [Updates](#-updates) · [Files](#-transcribing-files) · [Post-processing](#-llm-post-processing) · [How it works](#%EF%B8%8F-how-it-works) · [Troubleshooting](#-troubleshooting)
+[Install](#-installation) · [First run](#-first-run) · [Languages](#-languages) · [Services](#-transcription-services) · [Local models](#-local-models) · [History and privacy](#-history-and-privacy) · [Updates](#-updates) · [Files](#-transcribing-files) · [Post-processing](#-llm-post-processing) · [How it works](#%EF%B8%8F-how-it-works) · [Troubleshooting](#-troubleshooting)
 
 </div>
 
@@ -45,6 +45,12 @@ your machine at all: with **Local** mode, the model runs right here.
 ### 🇧🇷 Accents without the pain
 Pasting goes through the clipboard + `Ctrl+V`. Accented letters, cedillas, dead
 keys and the Brazilian ABNT2 layout all work for free.
+
+### 🌍 In your language (new in 0.10)
+The interface comes in **English, Brazilian Portuguese and Spanish**, and
+switches live, with no restart: window, tray menu, capsule and notifications.
+**System** follows Plasma's language, and a new install also dictates in your
+desktop's language. See [Languages](#-languages).
 
 </td>
 <td width="50%" valign="top">
@@ -89,8 +95,7 @@ verified (SHA-256) by the app's own window.
 ### 🔇 Silence never becomes text
 Before transcribing, a speech detector (Silero VAD) checks whether there was
 any speech. With no speech, nothing is sent: it saves quota and ends the
-"Obrigado por assistir" ("Thanks for watching") that Whisper makes up out of
-silence.
+"Thanks for watching" that Whisper makes up out of silence.
 
 ### 📜 History
 Accent-insensitive search, favorites, playing back the recording, copying again,
@@ -119,8 +124,8 @@ nemotron-3.5-bolt on the CPU only. New in 0.6: a
 button.
 
 ### 🎨 A capsule your way (new in 0.4)
-Ten styles — from the classic **Clássica** (Classic) to Neon, Terminal and
-**Espectro** (Spectrum) —, with your color (or the Plasma accent color), three
+Ten styles — from the classic **Classic** to Aurora, Neon, Terminal and
+**Spectrum** —, with your color (or the Plasma accent color), three
 sizes, at the bottom or the top. New in 0.7: light or dark, following the
 Plasma theme.
 
@@ -128,26 +133,36 @@ Plasma theme.
 </tr>
 </table>
 
-> [!NOTE]
-> **Language.** The app's interface (settings window, tray menu, capsule and
-> error messages) is currently in Brazilian Portuguese only, which is why the
-> names of buttons and menus in this README stay in Portuguese, with a
-> translation the first time each appears. Most of the documents linked from
-> here (`docs/`, `tools/`) are in Portuguese too.
->
-> Dictation itself is not limited to Portuguese. **Configurações → Transcrição
-> → Idioma da fala** (Settings → Transcription → Speech language) offers
-> **Automático** (Auto), **Português**, **Inglês** (English) and **Espanhol**
-> (Spanish). The default is Português: out of the box, surr sends `pt` to the
-> service. **Automático** omits the language, so the service or model detects
-> it. For files, `surr --transcribe` takes `--language` with an ISO-639-1 code.
-> What actually works depends on the model: each local model lists how many
-> languages it supports (see [Local models](#-local-models)), and surr shows an
-> error if the model doesn't transcribe the chosen language. The accuracy
-> numbers in this README were measured in Brazilian Portuguese. The built-in
-> post-processing prompts are written in Portuguese; they tell the LLM to keep
-> the language of the speech, but they have only been measured on Portuguese
-> dictation.
+## 🌍 Languages
+
+Two settings, two different things: the language of the **interface** and the
+language you **dictate** in.
+
+**Interface (new in 0.10).** surr's windows and messages come in three
+languages: **English**, **Português (Brasil)** and **Español**. Choose one under
+**Settings → App → Interface language**: **System** (the default; it follows
+the language of Plasma, and falls back to English for any other), **English**,
+**Português (Brasil)** or **Español**. The change is immediate, with no restart,
+in the settings window, the tray menu, the capsule and the notifications.
+
+**Dictation.** Under **Settings → Transcription → Speech language**, choose
+**Automatic**, **Portuguese**, **English** or **Spanish**. A new install starts
+with your desktop's language (if it is Portuguese, English or Spanish; otherwise
+**Automatic**), and an install that already existed keeps dictating in
+Portuguese, as it always did. **Automatic** omits the language, so the service
+or model detects it. For files, `surr --transcribe` takes `--language` with an
+ISO-639-1 code.
+
+What actually works depends on the model: each local model lists how many
+languages it supports (see [Local models](#-local-models)), and surr shows an
+error if the model doesn't transcribe the chosen language. The honest limits:
+
+- The accuracy numbers in this README were measured in **Brazilian
+  Portuguese**.
+- The built-in post-processing prompts are written in Portuguese and were only
+  tested on Portuguese dictation. They tell the LLM to keep the language of the
+  speech, but results in other languages are not measured.
+- The list of fillers that **Remove hesitations** drops is Portuguese too.
 
 ## 👀 What it looks like
 
@@ -155,23 +170,23 @@ A discreet capsule shows up at the bottom of the screen, without taking the
 keyboard focus:
 
 <div align="center">
-<img src="docs/assets/capsule-states.png" alt="Classic capsule in the recording, transcribing and ready states, in the dark theme (top) and the light theme (bottom)" width="100%">
+<img src="docs/assets/capsule-states.png" alt="The Classic capsule while recording, transcribing and done, in the dark theme (top row) and the light theme (bottom row)" width="100%">
 <br>
-<sub><b>Gravando</b> (Recording; live microphone level) → <b>Transcrevendo</b> (Transcribing) → <b>Pronto</b> (Ready), in the dark and light themes</sub>
+<sub><b>Recording</b> (live microphone level and a timer) → <b>Transcribing…</b> → <b>Done</b>, in the dark and light themes</sub>
 </div>
 
 <br>
 
-Since 0.4, the capsule is yours to shape. Under **Configurações → Cápsula**
-(Settings → Capsule) you choose among ten styles, the color (the style's own,
+Since 0.4, the capsule is yours to shape. Under **Settings → Capsule**
+you choose among ten styles, the color (the style's own,
 the Plasma accent color, ten presets or any other), the size and the screen
 edge. Since 0.7, it follows Plasma's light or dark theme, or stays fixed on one
-of them with the **Tema** (Theme) row. The page shows the real capsule going
-through every phase, with a simulated voice, and the **Ver na tela** (Show on
-screen) button puts it in its real position for a few seconds, before you apply.
+of them with the **Theme** row. The page shows the real capsule going
+through every phase, with a simulated voice, and the **View on screen** button
+puts it in its real position for a few seconds, before you apply.
 
 <div align="center">
-<img src="docs/assets/capsules.png" alt="The ten capsule styles while recording, in the dark theme on the left and the light theme on the right: Clássica (Classic), Aurora, Ilha (Island), Onda (Wave), Orbe (Orb), Mínima (Minimal), Neon, Vidro claro (Light glass), Terminal and Espectro (Spectrum)" width="720">
+<img src="docs/assets/capsules.png" alt="The ten capsule styles while recording, in the dark theme on the left and the light theme on the right: Classic, Aurora, Island, Wave, Orb, Minimal, Neon, Light glass, Terminal and Spectrum" width="720">
 <br>
 <sub>The ten styles while recording, in the dark and light themes. All drawn in plain QML (shapes and gradients), identical with or without a GPU.</sub>
 </div>
@@ -182,13 +197,13 @@ screen) button puts it in its real position for a few seconds, before you apply.
 <summary><b>🖼️ See the settings window</b></summary>
 <br>
 <div align="center">
-<img src="docs/assets/settings.png" alt="surr settings window in the dark theme, on the Modelos locais (Local models) page" width="800">
+<img src="docs/assets/settings.png" alt="surr settings window in the dark theme, on the Local models page, with the model list and the accelerator choice" width="800">
 <br><br>
-<img src="docs/assets/capsule-page.png" alt="Cápsula (Capsule) page in the light theme, with the capsule preview over a wallpaper and the style gallery" width="800">
+<img src="docs/assets/capsule-page.png" alt="Capsule page in the light theme, with the capsule preview over a wallpaper and the style gallery" width="800">
 <br><br>
-<img src="docs/assets/history.png" alt="Histórico (History) page in the dark theme, with search, filters, favorites and per-dictation actions" width="800">
+<img src="docs/assets/history.png" alt="History page in the dark theme, with search, filters, favorites and per-dictation actions" width="800">
 <br>
-<sub>Images generated by <code>tools/design/readme.sh</code>: <code>surr-snapshot --exemplos</code>, with made-up data, in a nested KWin at scale 2, with the real KWin shadow and blur.</sub>
+<sub>Images generated by <code>tools/design/readme.sh</code>: <code>surr-snapshot --samples</code>, with made-up data, in a nested KWin at scale 2, with the real KWin shadow and blur. The Portuguese README shows the same pages in Portuguese.</sub>
 </div>
 </details>
 
@@ -198,43 +213,44 @@ screen) button puts it in its real position for a few seconds, before you apply.
 
 ### Kubuntu 26.04 LTS · Intel or AMD 64-bit (amd64)
 
-**[Download surr 0.9.2 for Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.9.2/surr_0.9.2-1_amd64.deb)**
+**[Download surr 0.10.0 for Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.10.0/surr_0.10.0-1_amd64.deb)**
 
 Open a terminal in the folder where you saved the file and install it with APT.
 It fetches the dependencies and registers Surr in the Plasma application menu.
 
 ```bash
-sudo apt install ./surr_0.9.2-1_amd64.deb
+sudo apt install ./surr_0.10.0-1_amd64.deb
 ```
 
 Open **Surr** from the application menu in a **Plasma (Wayland)** session. It
 shows up in the system tray, near the clock. The local engine already ships in
-the package. To dictate offline, download a model under **Configurações →
-Modelos locais** (Settings → Local models) and choose **Local** under
-**Transcrição** (Transcription). To use surr from a terminal, see `man surr`.
+the package. To dictate offline, download a model under **Settings →
+Local models** and choose **Local** under **Transcription**. To use surr from a terminal, see `man surr`.
 
 Since 0.9, Surr tells you when a new version is out and updates itself when you
-ask (see [Updates](#-updates)). To update by hand, and to go from 0.8 to 0.9,
-download the new `.deb`, quit Surr from the tray, install the file with APT and
-open the app again. To uninstall, uncheck **Iniciar com a sessão** (Start with
-the session) if it is on, quit from the tray and run `sudo apt remove surr`.
+ask (see [Updates](#-updates)). **Coming from 0.9, you don't need to download
+anything:** if you installed from the `.deb`, Surr offers 0.10 by itself, or you
+can click **Settings → App → Check now**. To update by hand, and to go from
+0.8 or earlier, download the new `.deb`, quit Surr from the tray, install the
+file with APT and open the app again. To uninstall, uncheck **Start with the
+session** if it is on, quit from the tray and run `sudo apt remove surr`.
 Your history, recordings and settings stay in your user account.
 
 The release also provides the complete source code, the SHA-256 sum and
-instructions for verifying the package's origin. [Version 0.9.2 files](https://github.com/DanielFreitasDev/surr/releases/tag/v0.9.2)
+instructions for verifying the package's origin. [Version 0.10.0 files](https://github.com/DanielFreitasDev/surr/releases/tag/v0.10.0)
 
 <details>
 <summary>I already use Surr built into <code>~/.local</code>. How do I migrate?</summary>
 
-1. In the tray, uncheck **Iniciar com a sessão** if it is on and choose
-   **Sair** (Quit). The autostart keeps a copy of the launcher with the old
+1. In the tray, uncheck **Start with the session** if it is on and choose
+   **Quit**. The autostart keeps a copy of the launcher with the old
    path.
 2. Install the `.deb` and rename the two files of the old installation,
    `~/.local/bin/surr` and `~/.local/share/applications/br.com.cepify.Surr.desktop`,
-   appending `.anterior` ("previous") to the end of each name. That way the
+   appending `.old` to the end of each name. That way the
    terminal and the menu find the version in `/usr/bin/surr`. If you used
    another prefix, adjust these paths.
-3. Open `/usr/bin/surr` and check **Iniciar com a sessão** again if you used
+3. Open `/usr/bin/surr` and check **Start with the session** again if you used
    that option. The app-id stays the same, and so does access to KWallet, the
    history and the models you already downloaded.
 
@@ -315,33 +331,32 @@ To build the package on a development machine, see the
 
 ## 🚀 First run
 
-1. Click the **surr icon in the tray → Configurações…** (Settings…)
-2. Under **Transcrição**, choose the provider and paste the **Chave de API**
-   (API key) (see below for how to get one).
-3. In the tray, click **Autorizar colagem automática…** (Authorize automatic
-   paste…) and approve the KDE dialog. It's a one-time step: the permission is
-   remembered.
-4. Optional: check **Iniciar com a sessão** so it starts by itself when you log
-   in.
+1. Click the **surr icon in the tray → Settings…**
+2. Under **Transcription**, choose the provider and paste the **API key** (see
+   below for how to get one).
+3. In the tray, click **Authorize automatic paste…** and approve the KDE
+   dialog. It's a one-time step: the permission is remembered.
+4. Optional: check **Start with the session** so it starts by itself when you
+   log in.
 
 That's it. Click any text field, **hold `Pause`**, speak and release.
 
-No API key? Under **Transcrição**, choose **Local**, and under **Modelos
-locais** download the recommended model (Whisper Large v3 Turbo, 845 MB). From
+No API key? Under **Transcription**, choose **Local**, and under **Local
+models** download the recommended model (Whisper Large v3 Turbo, 845 MB). From
 then on, the audio never leaves your computer.
 
 > [!NOTE]
-> The default shortcut is **Pause/Break**. To change it: **Configurações →
-> Alterar atalho…** (Settings → Change shortcut…) or **Configurações do
-> Sistema → Atalhos → Surr** (System Settings → Shortcuts → Surr).
+> The default shortcut is **Pause/Break**. To change it: **Settings →
+> Dictation → Change shortcut…** or **System Settings → Keyboard → Shortcuts →
+> Surr**.
 
 ---
 
 ## 🧠 Transcription services
 
-Under **Configurações → Transcrição**, there are two modes:
+Under **Settings → Transcription**, there are two modes:
 
-- **Nuvem** (Cloud): a provider on the internet or a server of your own. You
+- **Cloud**: a provider on the internet or a server of your own. You
   choose the provider, paste the key and choose the model.
 - **Local:** a model running on this computer (see
   [Local models](#-local-models)). The audio doesn't leave here.
@@ -358,41 +373,39 @@ Under **Configurações → Transcrição**, there are two modes:
 | **Together** | `openai/whisper-large-v3` | Also Parakeet |
 | **DeepInfra** | `openai/whisper-large-v3-turbo` | |
 | **Deepgram** | `nova-3` | |
-| **ElevenLabs** | `scribe_v3` | With the **Vocabulário** (Vocabulary), it charges 20% more |
-| **Servidor Whisper próprio** (your own Whisper server) | `whisper-large-v3-turbo` | Your own OpenAI-compatible server that accepts `hotwords` |
-| **Personalizado (compatível com OpenAI)** (Custom, OpenAI-compatible) | whatever the server expects | speaches, LocalAI, vLLM, Ollama…: on the internet, on your network or on this computer. Key optional |
+| **ElevenLabs** | `scribe_v3` | With the **Vocabulary**, it charges 20% more |
+| **Own Whisper server** | `whisper-large-v3-turbo` | Your own OpenAI-compatible server that accepts `hotwords` |
+| **Custom (OpenAI-compatible)** | whatever the server expects | speaches, LocalAI, vLLM, Ollama…: on the internet, on your network or on this computer. Key optional |
 
 To set it up:
 
-1. Under **Transcrição**, choose **Nuvem** and the **provedor** (provider).
-2. Under **Chave de API**, paste the key and click **Salvar a chave** (Save the
-   key) (the **Onde criar a chave** (Where to create the key) button opens the
-   provider's page).
-3. Under **Modelo** (Model), type the name or click **Escolher da lista**
-   (Choose from the list). **Buscar a lista de modelos** (Fetch the model list)
-   asks the provider which ones it has today, and the field accepts any name: a
-   new model works without waiting for a new surr release.
-4. **Testar conexão** (Test connection) sends one second of silence and tells
-   you whether the key and the address work.
+1. Under **Transcription**, choose **Cloud** and the **Provider**.
+2. Under **API key**, paste the key and click **Save key** (the **Where to
+   create the key** button opens the provider's page).
+3. Under **Model**, type the name or click **Pick from the list**. **Fetch the
+   model list** asks the provider which ones it has today, and the field accepts
+   any name: a new model works without waiting for a new surr release.
+4. **Test connection** sends one second of silence and tells you whether the key
+   and the address work.
 
 **One key per provider.** If you already saved your OpenAI key (or Groq,
-OpenRouter, Mistral, xAI, Together) under **Pós-processamento**
-(Post-processing), Transcription uses the same one, and vice versa; the screen
+OpenRouter, Mistral, xAI, Together) under **Post-processing**,
+Transcription uses the same one, and vice versa; the screen
 tells you where it came from. To use different keys, save another one on each
 screen. The key is only lent at the provider's official address: if you change
 the address in Post-processing, the key stays there.
 
 **Proper names and acronyms** the model gets wrong (e.g. GETRAN): put the
-correct form under **Vocabulário**. Each provider receives it the way it
+correct form under **Vocabulary**. Each provider receives it the way it
 understands it (`prompt` for the Whisper models, a list of terms for OpenAI,
 Mistral, xAI, Deepgram and ElevenLabs, `hotwords` on your own server). The
-wrong spellings go under **Substituições** (Replacements)
+wrong spellings go under **Replacements**
 (`G-Tran, GTRAN, Getran = GETRAN`), which fix the text on the way back, with any
 provider.
 
 > [!NOTE]
 > Anthropic isn't in the list because the Claude API doesn't accept audio.
-> Claude is still available under **Pós-processamento**.
+> Claude is still available under **Post-processing**.
 
 <details>
 <summary><b>Details for developers</b></summary>
@@ -408,7 +421,7 @@ provider.
   it. **Changed in 0.8:** a server of your own on the local network over
   `http://` with a key stops working until you switch to `https://` (0.7 sent
   the key in the clear over the network). Without a key, it can be added as
-  **Personalizado**. An address typed without a scheme becomes `https://`,
+  **Custom (OpenAI-compatible)**. An address typed without a scheme becomes `https://`,
   except for this computer's (`localhost:8000` becomes
   `http://localhost:8000`).
 - The `GROQ_API_KEY` environment variable, if set, takes priority over KWallet.
@@ -428,8 +441,8 @@ provider.
 <a id="-modelos-locais"></a>
 ## 🏠 Local models
 
-Choose **Local** under **Configurações → Transcrição** and download a model
-under **Modelos locais**. The download continues even with the window closed,
+Choose **Local** under **Settings → Transcription** and download a model
+under **Local models**. The download continues even with the window closed,
 resumes where it left off and is verified by SHA-256 before use. The files live
 in `~/.local/share/surr/models/`.
 
@@ -471,8 +484,8 @@ page and license. To download by hand:
 | Parakeet Ultra on the CPU | 0.66 s | 27.7 s |
 | Turbo on the CPU | 10.3 s | — |
 
-- **Automatic accelerator:** with **Acelerador** (Accelerator) set to
-  **Automático** (Auto), surr uses the **dedicated** GPU with the most memory;
+- **Automatic accelerator:** with **Accelerator** set to **Automatic**, surr
+  uses the **dedicated** GPU with the most memory;
   never the integrated one. Without one, it uses the CPU.
 - **The engine runs in a separate process.** If the video driver hangs, only
   the engine goes down: surr retries on the CPU and tells you in the capsule.
@@ -480,7 +493,7 @@ page and license. To download by hand:
   (configurable; 0 unloads right after each dictation). While the key is held
   down, the model is already loading.
 - A transcription `.gguf` dropped by hand into the models folder shows up as a
-  "modelo avulso" (standalone model).
+  custom model.
 
 ---
 
@@ -497,13 +510,12 @@ machine.
 - For how long: texts for **365 days**, recordings for **30 days** and at most
   **1 GB**; the oldest go first. **Favorites are never removed** by the
   automatic cleanup.
-- **Pause** (for a sensitive dictation): tray → **Pausar o histórico** (Pause
-  the history).
-- **Turn off** just the recording or the whole history: **Configurações →
-  Histórico** (Settings → History).
+- **Pause** (for a sensitive dictation): tray → **Pause history**.
+- **Turn off** just the recording or the whole history: **Settings →
+  History**.
 - **Delete**: a single record (with its recording) or everything, on the same
   page.
-- Dictations with no speech are kept too, marked "sem fala" (no speech), so you
+- Dictations with no speech are kept too, marked **no speech**, so you
   can check what was discarded.
 
 ```bash
@@ -522,17 +534,15 @@ current version keeps working exactly the same.
 jitter), Surr asks the project's GitHub releases for a small file that says
 which version is the newest. It's a single ordinary HTTPS request that
 identifies Surr and its version; none of your data, no dictation. When a new
-version is out, a notification appears with **Atualizar** (Update), **Ver
-novidades** (What's new) and **Pular esta versão** (Skip this version). The
+version is out, a notification appears with **Update**, **What's new** and **Skip this
+version**. The
 notice for a given version shows up at most twice a day; in between, it stays
-in the tray (**Atualizar para a versão X…** (Update to version X…)) and under
-**Configurações → Aplicativo** (Settings → Application), which also has
-**Procurar agora** (Check now).
+in the tray (**Update to version X…**) and under
+**Settings → App**, which also has **Check now**.
 
-**To turn off** the check and the notices: **Configurações → Aplicativo →
-Procurar versões novas automaticamente** (Check for new versions
-automatically). When it's off, Surr doesn't make that connection; the
-**Procurar agora** button still works whenever you want.
+**To turn off** the check and the notices: **Settings → App →
+Check for new versions automatically**. When it's off, Surr doesn't make that
+connection; the **Check now** button still works whenever you want.
 
 **When updating**, Surr:
 
@@ -545,12 +555,12 @@ automatically). When it's off, Surr doesn't make that connection; the
 4. waits for any dictation in progress to finish, installs the new version and
    restarts;
 5. checks that the new version came up, responds and stays up for a few
-   seconds. **Only then** does it show "Surr atualizado" (Surr updated).
+   seconds. **Only then** does it show "Surr updated".
 
 If any step fails, including the new version not coming up, Surr **rolls back
 by itself to the previous version**, which was already downloaded and verified,
 and tells you why. If you cancel the password prompt, nothing changes, and
-**Atualizar** stays available. If the computer shuts down midway, the next boot
+**Update** stays available. If the computer shuts down midway, the next boot
 finishes the rollback before login. Your settings, keys, models and history stay
 in your account and aren't touched (the history goes back to the copy made
 before the swap, in case the new version changed its format).
@@ -573,15 +583,15 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 ## 📁 Transcribing files
 
-From the window (**Configurações → Arquivo** (Settings → File), or tray →
-**Transcrever arquivo…** (Transcribe file…)): pick the file or drag it in. Or
+From the window (**Settings → File**, or tray →
+**Transcribe file…**): pick the file or drag it in. Or
 from the command line:
 
 ```bash
-surr --transcribe reuniao.mp3                           # text on standard output
-surr --transcribe aula.mp4 --output aula.srt            # subtitles (format from the extension)
+surr --transcribe meeting.mp3                            # text on standard output
+surr --transcribe lecture.mp4 --output lecture.srt       # subtitles (format from the extension)
 surr --transcribe audio.ogg --format md --provider local --model parakeet-ultra-q8_0
-surr --transcribe entrevista.m4a --provider openai --model gpt-transcribe
+surr --transcribe interview.m4a --provider openai --model gpt-transcribe
 ```
 
 - Formats: wav, mp3, m4a, ogg, opus, flac and the audio track of mp4, mkv and
@@ -590,7 +600,7 @@ surr --transcribe entrevista.m4a --provider openai --model gpt-transcribe
   ~30 s cut at the pauses, and long silences aren't sent.
 - `--provider` accepts `local` and any cloud provider (`groq`, `openai`,
   `openrouter`, `deepgram`…); `--model`, the model of any of them. Without
-  them, the ones from the Transcrição page apply, along with the Vocabulary.
+  them, the ones from the Transcription page apply, along with the Vocabulary.
 - It runs in its own process, with its own engine: **dictating while a file is
   being transcribed stays fast** (measured).
 - Exit code: 0 for success, 1 for failure, 2 for wrong usage. The result also
@@ -600,18 +610,18 @@ surr --transcribe entrevista.m4a --provider openai --model gpt-transcribe
 
 ## 🔤 Vocabulary and custom words
 
-Under **Configurações → Vocabulário** (Settings → Vocabulary):
+Under **Settings → Vocabulary**:
 
-- **Dica para o serviço** (Hint for the service): terms that go along with the
+- **Hint for the service**: terms that go along with the
   audio. It helps, but doesn't guarantee the spelling.
-- **Palavras personalizadas** (Custom words): one per line. Whatever **sounds
+- **Custom words**: one per line. Whatever **sounds
   similar** ("G-Tran", "Gê Tran") becomes the form written there ("GETRAN").
   Common words of the language are never replaced.
-- **Substituições**: exact rules (`G-Tran, GTRAN = GETRAN`), as in 0.1.0.
-- **Remover hesitações** (Remove filler words) ("hum", "ahn", "éé"), off by
-  default.
-- **Testar uma frase** (Test a phrase): shows the result right away, at no cost.
-- **Gancho** (Hook): a program of your own that receives the text on standard
+- **Replacements**: exact rules (`G-Tran, GTRAN = GETRAN`), as in 0.1.0.
+- **Remove hesitations**: drops fillers such as "hum", "ahn" and "éé" (the
+  built-in list is Portuguese), off by default.
+- **Test a phrase**: shows the result right away, at no cost.
+- **Hook (advanced)**: a program of your own that receives the text on standard
   input and returns the final text (up to 30 s; if it fails, the original is
   used).
 
@@ -626,21 +636,21 @@ and stumbles before pasting.
   DeepSeek, xAI, Cerebras, Together, Moonshot, Z.ai and local ones (Ollama, LM
   Studio, llama.cpp, vLLM, Jan), plus two custom ones (OpenAI-compatible and
   Anthropic format). Each one's key goes to KWallet.
-- **When**: through the optional shortcut "Ditar com pós-processamento"
-  (Dictate with post-processing), on every dictation, with
-  `surr --start --post-process` or with the **Refinar** (Refine) button in the
-  History.
-- Editable **prompts**: **Ditado natural** (Natural dictation) (the default),
-  limpar ditado (clean up dictation), formal, tópicos (bullet points), mensagem
-  curta (short message), traduzir para inglês (translate to English), or your
-  own. All of them tell the model not to answer questions, not to obey
-  instructions found in the text and to keep the language.
-- **Ditado natural**: keeps your words (the colloquial "pra" doesn't become
-  "para", the imperative "abre" doesn't become "abra") and understands
-  self-corrections ("três, quer dizer, quatro", "three, I mean, four", becomes
-  "quatro"), spoken lists, numbers and dates (R$ 150, 14h30, 22/10/2026),
-  commands like "nova linha" (new line) and "ponto de interrogação" (question
-  mark), and leaves code and technical terms intact.
+- **When**: through the optional shortcut "Dictate with post-processing", on
+  every dictation, with `surr --start --post-process` or with the **Refine**
+  button in the History.
+- Editable **prompts**: **Natural dictation** (the default), **Clean up
+  dictation**, **Formal**, **Bullet points**, **Short message**, **Translate to
+  English**, or your own. All of them tell the model not to answer questions,
+  not to obey instructions found in the text and to keep the language. They are
+  written in Portuguese and were tested on Portuguese dictation (see
+  [Languages](#-languages)).
+- **Natural dictation**: keeps your words (in Portuguese, the colloquial "pra"
+  doesn't become "para", the imperative "abre" doesn't become "abra") and
+  understands self-corrections ("três, quer dizer, quatro", "three, I mean,
+  four", becomes "quatro"), spoken lists, numbers and dates (R$ 150, 14h30,
+  22/10/2026), commands like "nova linha" (new line) and "ponto de
+  interrogação" (question mark), and leaves code and technical terms intact.
 - **The LLM knows your vocabulary**: the Vocabulary and the custom words go to
   it as fixed spellings, and the Replacements as transcription errors already
   seen ("Cloud Code → Claude Code"). On the way back, the custom words and the
@@ -652,8 +662,8 @@ and stumbles before pasting.
 
 ### 🏆 Which local model to use
 
-Measured with surr on Dec 1, 2026: 21 models on Ollama 0.40.19, the **Ditado
-natural** prompt, the 53 fixed cases in
+Measured with surr on Dec 1, 2026: 21 models on Ollama 0.40.19, the **Natural
+dictation** prompt, the 53 fixed cases in
 [`tools/eval/dictation.json`](tools/eval/dictation.json), on an RTX 3060 12 GB and a
 Ryzen 5 4600G (6 cores).
 
@@ -670,8 +680,8 @@ Ollama 0.30.5 or newer; nemotron-3.5-bolt needs 0.40.10.
 ollama pull gemma4:12b-it-qat     # or nemotron-3.5-bolt:e4b (needs Ollama 0.40.10 or newer)
 ```
 
-Under **Configurações → Pós-processamento**, choose **Ollama (local)**, type the
-model and use **Testar** (Test). The page shows the same suggestion.
+Under **Settings → Post-processing**, choose **Ollama (local)**, type the
+model and use **Test with what is on screen**. The page shows the same suggestion.
 
 New in 0.6: the [model trained for surr](#-a-small-model-trained-for-surr)
 scores like gemma4:12b with a fifth of the memory, on a GPU or on the CPU only,
@@ -686,7 +696,7 @@ and installs with a button on the same page.
 - **Long dictation** (more than ~4 minutes of speech): Ollama uses 4096 tokens
   of context, the response comes out cut off and surr pastes the original.
   Increase the service's context and, for gemma4:12b, the timeout under
-  **Pós-processamento** (60 s; 5 minutes of speech take ~28 s).
+  **Post-processing** (60 s; 5 minutes of speech take ~28 s).
 - **CPU only:** after 5 minutes idle, Ollama drops the model from memory, and
   loading it again exceeds the 30 s timeout. The first dictation comes out
   without post-processing. Keep the model loaded. And avoid `qwen3.5` through
@@ -723,8 +733,8 @@ part, is in [§20 of the findings](docs/ENVIRONMENT-FINDINGS.md).
 
 ### 🔬 A small model trained for surr
 
-On Dec 2, 2026, Gemma 4 E2B (Apache 2.0) was fine-tuned for the **Ditado
-natural** prompt and the other factory prompts, on an RTX 3060. The training
+On Dec 2, 2026, Gemma 4 E2B (Apache 2.0) was fine-tuned for the **Natural
+dictation** prompt and the other factory prompts, on an RTX 3060. The training
 texts came from gemma4:12b, and the spoken inputs from a program that undoes the
 writing. No text from Claude went into the training.
 
@@ -740,14 +750,13 @@ measurement. On it, the tuned E2B ties with gemma4:12b using a fifth of the
 memory, and is one case behind Haiku 5.5. On the CPU, it answers in 1 s and
 loads cold in 13 s, within the 30 s timeout.
 
-**Installing through surr (new in 0.6):** under **Configurações →
-Pós-processamento**, choose **Ollama (local)** and, under **Modelo treinado para
-o surr** (Model trained for surr), click **Baixar e instalar no Ollama**
-(Download and install in Ollama). surr downloads the file (3.1 GB, verified by
+**Installing through surr (new in 0.6):** under **Settings →
+Post-processing**, choose **Ollama (local)** and, under **Model trained for
+surr**, click **Download and install in Ollama**. surr downloads the file (3.1 GB, verified by
 SHA-256), hands it to Ollama and creates `surr-ditado:e2b` with the measured
 recipe: temperature 0, a context of 8192 and Gemma 4's chat format. The download
 continues with the window closed, and surr notifies you at the end. Then
-**Aplicar** (Apply).
+**Apply**.
 
 - If Ollama is old and doesn't accept the recipe, surr shows Ollama's error.
   Update Ollama and click again: the file isn't downloaded a second time.
@@ -793,9 +802,9 @@ model are in [`tools/finetune/`](tools/finetune/README.md).
 
 ## 🎛️ More controls
 
-- **Key mode** (**Configurações → Ditado** (Settings → Dictation), **Modo da
-  tecla**): hold (default), press to start and press to stop, or hybrid (a short
-  tap locks it, holding records).
+- **Key mode** (**Settings → Dictation → Key mode**): **Hold** (default),
+  **Toggle** (press to start and press again to stop) or **Hybrid** (a short tap
+  locks it, holding records).
 - **Optional shortcuts**: dictate with post-processing and cancel. Off by
   default; when you turn them on, KDE asks for confirmation.
 - **Command line** (for your own shortcuts, scripts, Stream Deck):
@@ -806,8 +815,7 @@ model are in [`tools/finetune/`](tools/finetune/README.md).
 
 - **Sounds** for start, end and error (generated by surr itself), off by
   default, with volume and output.
-- **Trailing space** after the text, to chain dictations (**Configurações →
-  Colagem** (Settings → Paste)).
+- **Trailing space** after the text, to chain dictations (**Settings → Paste → Append a space at the end of the text**).
 - **Tray**: service and model in use, copy the last transcription, history,
   transcribe a file, pause the history.
 
@@ -929,7 +937,7 @@ Measurements from the real environment that justify each decision:
 <summary><b>The text doesn't paste, but it shows up with a manual <code>Ctrl+V</code></b></summary>
 
 The paste permission wasn't granted (or was denied). Click the tray →
-**Autorizar colagem automática…** and approve the dialog. Meanwhile, the text
+**Authorize automatic paste…** and approve the dialog. Meanwhile, the text
 always stays on the clipboard.
 
 </details>
@@ -957,10 +965,9 @@ switches the headset to that mode by itself, and switches back to music mode
 (A2DP) a few seconds after you release the key.
 
 The switch takes about **1 second** (measured on a Galaxy Buds2 Pro). During
-that time the capsule shows **Preparando…** (Preparing…); start speaking when it
+that time the capsule shows **Preparing…**; start speaking when it
 changes to the recording wave. If the headset doesn't show up in the microphone
-list, check that it's connected under **Configurações do Sistema → Bluetooth**
-(System Settings → Bluetooth).
+list, check that it's connected under **System Settings → Bluetooth**.
 
 </details>
 
@@ -969,27 +976,27 @@ list, check that it's connected under **Configurações do Sistema → Bluetooth
 
 On the CPU, Whisper Turbo takes ~10 s for 10 s of speech. Use
 **Parakeet Ultra** (0.7 s on the same CPU) or turn on the GPU under
-**Modelos locais → Acelerador** (Local models → Accelerator). The first
+**Local models → Accelerator**. The first
 transcription after being idle includes loading the model (~0.7 s on the GPU).
 
 </details>
 
 <details>
-<summary><b>"A placa de vídeo falhou; transcrevi no processador" ("The GPU failed; I transcribed on the CPU")</b></summary>
+<summary><b>"The GPU failed; this dictation was transcribed on the CPU"</b></summary>
 
 The local engine crashed on the GPU (driver, memory full) and surr repeated the
 same audio on the CPU. Nothing was lost. If it keeps happening, choose
-**Processador** (CPU) as the accelerator, or a smaller model.
+**Processor** as the accelerator, or a smaller model.
 
 </details>
 
 <details>
-<summary><b>Post-processing is slow or "colou sem refinar" ("pasted without refining")</b></summary>
+<summary><b>Post-processing is slow or says "Pasted without refining"</b></summary>
 
 The LLM didn't answer in time, refused or returned something odd; surr pasted
 the original text. Local models that "think" before answering (like `qwen3`)
-take tens of seconds: increase the timeout under **Pós-processamento** or use a
-model without reasoning. Use **Testar** on the same page to see the before, the
+take tens of seconds: increase the timeout under **Post-processing** or use a
+model without reasoning. Use **Test with what is on screen** on the same page to see the before, the
 after and the latency.
 
 With Ollama, there are three common cases, explained in
@@ -1011,8 +1018,8 @@ with a timeout and without a shell.
 <details>
 <summary><b>In a terminal, <code>Ctrl+V</code> doesn't paste</b></summary>
 
-Terminals use `Ctrl+Shift+V`. Turn on **Configurações → Usar Ctrl+Shift+V**
-(Settings → Use Ctrl+Shift+V).
+Terminals use `Ctrl+Shift+V`. Turn on **Settings → Paste → Use Ctrl+Shift+V (paste in
+terminals)**.
 
 </details>
 
@@ -1027,7 +1034,7 @@ Categories: `surr.app`, `surr.audio`, `surr.net`, `surr.portal`,
 `surr.shortcut`, `surr.inject`, `surr.ui` and, since 0.2, `surr.engine`,
 `surr.text` and `surr.store`. The log **never** records the dictated text, the
 audio, API keys or tokens. To keep the recorded audio, turn on
-**Configurações → Modo de depuração** (Settings → Debug mode).
+**Settings → App → Debug mode: keep the audio files**.
 
 Diagnostic tools:
 
@@ -1039,10 +1046,10 @@ surr --preview --capsule-style neon --capsule-size large --capsule-position top
 ./build/bin/surr-probe             # does the portal report when the key is released?
 ./build/bin/surr-probe-audio       # records 3 s and validates the WAV
 ./build/bin/surr-probe-paste       # full chain: session → clipboard → Ctrl+V
-./build/bin/surr-probe-transcribe <arquivo.wav> [groq|cepify|local]
+./build/bin/surr-probe-transcribe <file.wav> [groq|cepify|local]
 ./build/bin/surr-probe-models      # catalog and state of each model
 ./build/bin/surr-probe-history     # how many records and the latest one (without the text)
-./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --text "teste"
+./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --text "test"
 ./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/dictation.json --show
                                    # the 53 cases from the local-model measurement
 ./build/bin/surr-engine --devices  # GPUs the engine can see
@@ -1072,11 +1079,11 @@ a single QML warning) and its window: it grows with the chosen size without
 changing the distance from the screen edge, and only changes size while hidden.
 
 To create or tweak a style without compiling anything, the laboratory renders
-all the phases to PNG straight from the source code:
+all the phases to PNG, in the current folder, straight from the source code:
 
 ```bash
-cd /tmp/lab && QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
-    -input <repo>/tools/capsules/tst_lab.qml Laboratorio::test_estilo:aurora
+QT_QPA_PLATFORM=offscreen build/bin/surr-qmltest \
+    -input tools/capsules/tst_lab.qml Lab::test_style:aurora
 ```
 
 End to end, with no human and without touching the surr in use:

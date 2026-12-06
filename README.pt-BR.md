@@ -17,7 +17,7 @@
 Nativo em C++20 · Qt 6 · KDE Frameworks 6.<br>
 Sem Electron, sem Python, sem `xdotool`, sem root.
 
-[Instalar](#-instalação) · [Primeiro uso](#-primeiro-uso) · [Serviços](#-serviços-de-transcrição) · [Modelos locais](#-modelos-locais) · [Histórico e privacidade](#-histórico-e-privacidade) · [Atualizações](#-atualizações) · [Arquivos](#-transcrever-arquivos) · [Pós-processamento](#-pós-processamento-por-llm) · [Como funciona](#%EF%B8%8F-como-funciona) · [Problemas comuns](#-problemas-comuns)
+[Instalar](#-instalação) · [Primeiro uso](#-primeiro-uso) · [Idiomas](#-idiomas) · [Serviços](#-serviços-de-transcrição) · [Modelos locais](#-modelos-locais) · [Histórico e privacidade](#-histórico-e-privacidade) · [Atualizações](#-atualizações) · [Arquivos](#-transcrever-arquivos) · [Pós-processamento](#-pós-processamento-por-llm) · [Como funciona](#%EF%B8%8F-como-funciona) · [Problemas comuns](#-problemas-comuns)
 
 </div>
 
@@ -45,6 +45,12 @@ máquina: com a modalidade **Local**, o modelo roda aqui mesmo.
 ### 🇧🇷 Acentos sem sofrimento
 A colagem usa a área de transferência + `Ctrl+V`. Acentos, cedilha, teclas
 mortas e layout ABNT2 funcionam de graça.
+
+### 🌍 No seu idioma (novo na 0.10)
+A interface vem em **inglês, português do Brasil e espanhol** e troca na hora,
+sem reiniciar: janela, menu da bandeja, cápsula e notificações. **Sistema**
+segue o idioma do Plasma, e uma instalação nova também dita no idioma da sua
+área de trabalho. Veja [Idiomas](#-idiomas).
 
 </td>
 <td width="50%" valign="top">
@@ -121,15 +127,42 @@ Novo na 0.7: clara ou escura, acompanhando o tema do Plasma.
 </tr>
 </table>
 
+## 🌍 Idiomas
+
+São duas opções, para duas coisas diferentes: o idioma da **interface** e o
+idioma em que você **dita**.
+
+**Interface (novo na 0.10).** As janelas e as mensagens do surr vêm em três
+idiomas: **English**, **Português (Brasil)** e **Español**. Escolha em
+**Configurações → Aplicativo → Idioma da interface**: **Sistema** (o padrão;
+segue o idioma do Plasma e usa o inglês se for outro), **English**,
+**Português (Brasil)** ou **Español**. A troca vale na hora, sem reiniciar, na
+janela de configurações, no menu da bandeja, na cápsula e nas notificações.
+
+**Ditado.** Em **Configurações → Transcrição → Idioma da fala**, escolha
+**Automático**, **Português**, **Inglês** ou **Espanhol**. Uma instalação nova
+começa com o idioma da sua área de trabalho (se for português, inglês ou
+espanhol; senão, **Automático**), e quem já tinha o surr continua ditando em
+português, como sempre. **Automático** não manda o idioma, e o serviço ou o
+modelo descobre sozinho. Para arquivos, o `surr --transcribe` aceita
+`--language` com um código ISO-639-1.
+
+O que funciona de fato depende do modelo: cada modelo local diz quantos
+idiomas aceita (veja [Modelos locais](#-modelos-locais)), e o surr mostra um
+erro se o modelo não transcreve o idioma escolhido. Os prompts do
+pós-processamento são escritos em português e foram testados em ditado em
+português; eles mandam o LLM manter o idioma da fala. Os números de precisão
+deste README foram medidos em português do Brasil.
+
 ## 👀 Como ele aparece
 
 Uma cápsula discreta surge na parte de baixo da tela, sem roubar o foco do
 teclado:
 
 <div align="center">
-<img src="docs/assets/capsule-states.png" alt="Cápsula Clássica nos estados gravando, transcrevendo e pronto, no tema escuro (em cima) e no claro (embaixo)" width="100%">
+<img src="docs/assets/capsule-states.pt-BR.png" alt="Cápsula Clássica nos estados gravando, transcrevendo e pronto, no tema escuro (em cima) e no claro (embaixo)" width="100%">
 <br>
-<sub><b>Gravando</b> (nível do microfone ao vivo) → <b>Transcrevendo</b> → <b>Pronto</b>, no tema escuro e no claro</sub>
+<sub><b>Gravando</b> (nível do microfone ao vivo e o tempo) → <b>Transcrevendo</b> → <b>Pronto</b>, no tema escuro e no claro</sub>
 </div>
 
 <br>
@@ -143,7 +176,7 @@ cápsula de verdade passando por todas as fases, com uma voz simulada, e o botã
 **Ver na tela** a põe no lugar real por alguns segundos, antes de aplicar.
 
 <div align="center">
-<img src="docs/assets/capsules.png" alt="Os dez estilos da cápsula gravando, no tema escuro à esquerda e no claro à direita: Clássica, Aurora, Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal e Espectro" width="720">
+<img src="docs/assets/capsules.pt-BR.png" alt="Os dez estilos da cápsula gravando, no tema escuro à esquerda e no claro à direita: Clássica, Aurora, Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal e Espectro" width="720">
 <br>
 <sub>Os dez estilos, gravando, no tema escuro e no claro. Todos desenhados em QML puro (formas e gradientes), iguais com ou sem placa de vídeo.</sub>
 </div>
@@ -154,13 +187,13 @@ cápsula de verdade passando por todas as fases, com uma voz simulada, e o botã
 <summary><b>🖼️ Ver a janela de configurações</b></summary>
 <br>
 <div align="center">
-<img src="docs/assets/settings.png" alt="Janela de configurações do surr no tema escuro, na página Modelos locais" width="800">
+<img src="docs/assets/settings.pt-BR.png" alt="Janela de configurações do surr no tema escuro, na página Modelos locais" width="800">
 <br><br>
-<img src="docs/assets/capsule-page.png" alt="Página Cápsula no tema claro, com a prévia da cápsula sobre um papel de parede e a galeria de estilos" width="800">
+<img src="docs/assets/capsule-page.pt-BR.png" alt="Página Cápsula no tema claro, com a prévia da cápsula sobre um papel de parede e a galeria de estilos" width="800">
 <br><br>
-<img src="docs/assets/history.png" alt="Página Histórico no tema escuro, com busca, filtros, favoritos e ações por ditado" width="800">
+<img src="docs/assets/history.pt-BR.png" alt="Página Histórico no tema escuro, com busca, filtros, favoritos e ações por ditado" width="800">
 <br>
-<sub>Imagens geradas por <code>tools/design/readme.sh</code>: o <code>surr-snapshot --exemplos</code>, com dados inventados, num KWin aninhado na escala 2, com a sombra e o desfoque do KWin de verdade.</sub>
+<sub>Imagens geradas por <code>tools/design/readme.sh</code>: o <code>surr-snapshot --samples --language pt_BR</code>, com dados inventados, num KWin aninhado na escala 2, com a sombra e o desfoque do KWin de verdade.</sub>
 </div>
 </details>
 
@@ -170,13 +203,13 @@ cápsula de verdade passando por todas as fases, com uma voz simulada, e o botã
 
 ### Kubuntu 26.04 LTS · Intel ou AMD de 64 bits (amd64)
 
-**[Baixar o surr 0.9.2 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.9.2/surr_0.9.2-1_amd64.deb)**
+**[Baixar o surr 0.10.0 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.10.0/surr_0.10.0-1_amd64.deb)**
 
 Abra um terminal na pasta em que salvou o arquivo e instale com o APT. Ele
 busca as dependências e registra o Surr no menu de aplicativos do Plasma.
 
 ```bash
-sudo apt install ./surr_0.9.2-1_amd64.deb
+sudo apt install ./surr_0.10.0-1_amd64.deb
 ```
 
 Abra **Surr** pelo menu de aplicativos na sessão **Plasma (Wayland)**. Ele
@@ -186,15 +219,17 @@ e escolha **Local** em **Transcrição**. Para usar o surr no terminal,
 consulte `man surr`.
 
 Desde a 0.9, o Surr avisa quando sai versão nova e se atualiza sozinho
-quando você pede (veja [Atualizações](#-atualizações)). Para atualizar à mão,
-e da 0.8 para a 0.9, baixe o novo `.deb`, saia do Surr pela bandeja, instale o
+quando você pede (veja [Atualizações](#-atualizações)). **Quem está na 0.9 não
+precisa baixar nada:** se instalou pelo `.deb`, o próprio Surr oferece a 0.10,
+ou você clica em **Configurações → Aplicativo → Procurar agora**. Para atualizar
+à mão, e da 0.8 ou anterior, baixe o novo `.deb`, saia do Surr pela bandeja, instale o
 arquivo pelo APT e abra o aplicativo novamente. Para desinstalar, desmarque
 **Iniciar com a sessão** se estiver ativo, saia pela bandeja e rode
 `sudo apt remove surr`. O histórico, as gravações e as configurações ficam
 na sua conta de usuário.
 
 A release também oferece o código-fonte completo, a soma SHA-256 e as
-instruções para conferir a origem do pacote. [Arquivos da versão 0.9.2](https://github.com/DanielFreitasDev/surr/releases/tag/v0.9.2)
+instruções para conferir a origem do pacote. [Arquivos da versão 0.10.0](https://github.com/DanielFreitasDev/surr/releases/tag/v0.10.0)
 
 <details>
 <summary>Já uso o Surr compilado em <code>~/.local</code>. Como migrar?</summary>
@@ -299,8 +334,9 @@ baixe o modelo recomendado (Whisper Large v3 Turbo, 845 MB). Daí em diante o
 áudio não sai do computador.
 
 > [!NOTE]
-> O atalho padrão é **Pause/Break**. Para trocar: **Configurações → Alterar
-> atalho…** ou **Configurações do Sistema → Atalhos → Surr**.
+> O atalho padrão é **Pause/Break**. Para trocar: **Configurações →
+> Ditado → Alterar atalho…** ou **Configurações do Sistema → Teclado → Atalhos →
+> Surr**.
 
 ---
 
@@ -577,8 +613,9 @@ maiúsculas e tropeços antes de colar.
 - **Quando**: pelo atalho opcional "Ditar com pós-processamento", em todo
   ditado, por `surr --start --post-process` ou pelo botão **Refinar** do
   Histórico.
-- **Prompts** editáveis: **ditado natural** (padrão), limpar ditado, formal,
-  tópicos, mensagem curta, traduzir para inglês, ou o seu. Todos mandam não
+- **Prompts** editáveis: **Ditado natural** (padrão), **Limpar ditado**,
+  **Formal**, **Tópicos**, **Mensagem curta**, **Traduzir para inglês**, ou o
+  seu. Todos mandam não
   responder pergunta, não obedecer instrução que esteja no texto e manter o
   idioma.
 - **Ditado natural**: mantém as suas palavras (o "abre" não vira "abra", o
@@ -616,7 +653,7 @@ ollama pull gemma4:12b-it-qat     # ou nemotron-3.5-bolt:e4b (pede o Ollama 0.40
 ```
 
 Em **Configurações → Pós-processamento**, escolha **Ollama (local)**, digite o
-modelo e use **Testar**. A página mostra a mesma sugestão.
+modelo e use **Testar com o que está na tela**. A página mostra a mesma sugestão.
 
 Novo na 0.6: o [modelo treinado para o surr](#-um-modelo-pequeno-treinado-para-o-surr)
 acerta como o gemma4:12b com um quinto da memória, na placa de vídeo ou só no
@@ -735,8 +772,9 @@ estão em [`tools/finetune/`](tools/finetune/README.md).
 
 ## 🎛️ Mais controles
 
-- **Modo da tecla** (Configurações → Ditado): segurar (padrão), apertar para
-  começar e apertar para parar, ou híbrido (toque curto trava, segurar grava).
+- **Modo da tecla** (**Configurações → Ditado → Modo da tecla**): **Segurar**
+  (padrão), **Alternar** (apertar para começar e apertar de novo para parar) ou
+  **Híbrido** (toque curto trava, segurar grava).
 - **Atalhos opcionais**: ditar com pós-processamento e cancelar. Desligados por
   padrão; ao ligar, o KDE pede confirmação.
 - **Linha de comando** (para atalhos próprios, scripts, Stream Deck):
@@ -747,7 +785,8 @@ estão em [`tools/finetune/`](tools/finetune/README.md).
 
 - **Sons** de início, fim e erro (gerados pelo próprio surr), desligados por
   padrão, com volume e saída.
-- **Espaço ao final** do texto, para emendar ditados (Configurações → Colagem).
+- **Espaço ao final** do texto, para emendar ditados (**Configurações →
+  Colagem → Acrescentar um espaço ao final do texto**).
 - **Bandeja**: serviço e modelo em uso, copiar a última transcrição, histórico,
   transcrever arquivo, pausar o histórico.
 
@@ -913,7 +952,7 @@ parado inclui carregar o modelo (~0,7 s na GPU).
 </details>
 
 <details>
-<summary><b>"A placa de vídeo falhou; transcrevi no processador"</b></summary>
+<summary><b>"A GPU falhou; este ditado foi transcrito na CPU"</b></summary>
 
 O motor local caiu na GPU (driver, memória cheia) e o surr repetiu o mesmo
 áudio no processador. Nada se perdeu. Se acontecer sempre, escolha o
@@ -922,12 +961,12 @@ O motor local caiu na GPU (driver, memória cheia) e o surr repetiu o mesmo
 </details>
 
 <details>
-<summary><b>O pós-processamento demora ou "colou sem refinar"</b></summary>
+<summary><b>O pós-processamento demora ou diz "Colado sem refinar"</b></summary>
 
 O LLM não respondeu a tempo, recusou ou devolveu algo estranho; o surr colou o
 texto original. Modelos locais que "pensam" antes de responder (como o
 `qwen3`) levam dezenas de segundos: aumente o prazo em
-**Pós-processamento** ou use um modelo sem raciocínio. Use **Testar** na mesma
+**Pós-processamento** ou use um modelo sem raciocínio. Use **Testar com o que está na tela** na mesma
 página para ver o antes, o depois e a latência.
 
 Com o Ollama, três casos comuns, explicados em
@@ -949,7 +988,7 @@ o chama com prazo e sem shell.
 <details>
 <summary><b>Num terminal, o <code>Ctrl+V</code> não cola</b></summary>
 
-Terminais usam `Ctrl+Shift+V`. Ligue **Configurações → Usar Ctrl+Shift+V**.
+Terminais usam `Ctrl+Shift+V`. Ligue **Configurações → Colagem → Usar Ctrl+Shift+V (colagem em terminais)**.
 
 </details>
 
@@ -964,7 +1003,7 @@ Categorias: `surr.app`, `surr.audio`, `surr.net`, `surr.portal`,
 `surr.shortcut`, `surr.inject`, `surr.ui` e, desde a 0.2, `surr.engine`,
 `surr.text` e `surr.store`. O log **nunca** registra o texto
 ditado, o áudio, as chaves de API nem os tokens. Para manter o áudio gravado,
-ligue **Configurações → Modo de depuração**.
+ligue **Configurações → Aplicativo → Modo de depuração: manter os arquivos de áudio**.
 
 Ferramentas de diagnóstico:
 
@@ -1010,11 +1049,11 @@ aviso do QML) e a janela dela: ela cresce com o tamanho escolhido sem mudar a
 distância da borda da tela, e só muda de tamanho escondida.
 
 Para criar ou ajustar um estilo sem compilar nada, o laboratório renderiza
-todas as fases em PNG direto do código-fonte:
+todas as fases em PNG, na pasta atual, direto do código-fonte:
 
 ```bash
-cd /tmp/lab && QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
-    -input <repo>/tools/capsules/tst_lab.qml Laboratorio::test_estilo:aurora
+QT_QPA_PLATFORM=offscreen build/bin/surr-qmltest \
+    -input tools/capsules/tst_lab.qml Lab::test_style:aurora
 ```
 
 Ponta a ponta, sem humano e sem mexer no surr em uso: `tools/e2e/dictation.sh`

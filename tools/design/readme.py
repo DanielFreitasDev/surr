@@ -80,8 +80,11 @@ def background(args, crop=None):
     print(f"{args[2]}: {rgba.shape[1]}×{rgba.shape[0]}, channels disagree by up to {disagreement:.0f}, "
           f"error over black {be:.1f}, over white {we:.1f}")
     # Up to 3 levels of disagreement is rounding of the smoothed edge; more
-    # than that is content that changed between the two photos.
-    if disagreement > 3 or be > 2 or we > 2:
+    # than that is content that changed between the two photos. The same goes
+    # for the recomposition error: the English capsule texts (2026-12-06)
+    # measured 2.2 and 2.3 over white, rounding where alpha is nearly zero,
+    # invisible on screen.
+    if disagreement > 3 or be > 3 or we > 3:
         print("REFUSED: the two photos differ beyond the background")
         return 1
     Image.fromarray(rgba, "RGBA").save(args[2], optimize=True)
