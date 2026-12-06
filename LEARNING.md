@@ -39,6 +39,7 @@ written in English (they were pt-BR until 2026-12-06).
 - [A "model" role leaves everything undefined in the delegate](docs/learning/gotcha-qml-model-role-collides-with-delegate.md) — never use `model`, `index` or `modelData` as a role.
 - [i18n in QML needs the KLocalizedContext](docs/learning/gotcha-klocalizedcontext-in-qml.md) — Kirigami Addons calls `i18ndc`; every QML engine needs `KLocalization::setupLocalizedContext`.
 - [Qt's qmltestrunner cannot load the app's QML](docs/learning/gotcha-stock-qmltestrunner-without-ki18n.md) — `KI18n.i18n` needs the localized context; run labs and QML tests through `surr-qmltest`.
+- [gettext ignores the chosen language in the C locale](docs/learning/gotcha-gettext-ignores-language-in-c-locale.md) — with LC_MESSAGES=C/C.UTF-8, KI18n returns English; `apply()` switches LC_MESSAGES to an installed UTF-8 locale.
 - [A KConfig is never empty on a Plasma desktop](docs/learning/gotcha-kconfig-merges-kdeglobals.md) — it merges `kdeglobals` from `XDG_CONFIG_DIRS`; to know whether `surrrc` exists, check the file.
 - [Opening the history creates the database](docs/learning/gotcha-sqlite-creates-file-on-open.md) — a read tool checks the file first; tests use a temporary XDG.
 - [QAudioDecoder reports an error and then "finished"](docs/learning/gotcha-qaudiodecoder-error-then-finished.md) — plan B (ffmpeg) fired twice.

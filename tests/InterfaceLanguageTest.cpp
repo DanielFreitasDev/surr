@@ -12,6 +12,8 @@
 #include <QQmlEngine>
 #include <QTest>
 
+#include <clocale>
+
 using namespace surr;
 
 class InterfaceLanguageTest : public QObject
@@ -49,11 +51,32 @@ private Q_SLOTS:
     void switchesCppStringsAtRuntime()
     {
         InterfaceLanguage::apply(QStringLiteral("pt_BR"));
+        if (!InterfaceLanguage::canTranslate()) {
+            QSKIP("C/POSIX locale and no UTF-8 locale installed: gettext cannot translate here");
+        }
         QCOMPARE(i18n("Quit"), QStringLiteral("Sair"));
         InterfaceLanguage::apply(QStringLiteral("es"));
         QCOMPARE(i18n("Quit"), QStringLiteral("Salir"));
         InterfaceLanguage::apply(QStringLiteral("en_US"));
         QCOMPARE(i18n("Quit"), QStringLiteral("Quit"));
+    }
+
+    // A system in the C locale still gets the chosen language, as long as
+    // any UTF-8 locale is installed (debhelper runs the suite with
+    // LC_ALL=C.UTF-8; this is what failed in the 0.10.0 package build).
+    void translatesUnderTheCLocale()
+    {
+        const QByteArray saved = std::setlocale(LC_MESSAGES, nullptr);
+        std::setlocale(LC_MESSAGES, "C.UTF-8");
+        InterfaceLanguage::apply(QStringLiteral("en_US"));
+        InterfaceLanguage::apply(QStringLiteral("pt_BR"));
+        const bool can = InterfaceLanguage::canTranslate();
+        const QString quit = i18n("Quit");
+        std::setlocale(LC_MESSAGES, saved.constData());
+        if (!can) {
+            QSKIP("no UTF-8 locale installed besides C.UTF-8");
+        }
+        QCOMPARE(quit, QStringLiteral("Sair"));
     }
 
     void reportsWhetherTheLanguageChanged()
@@ -76,6 +99,9 @@ private Q_SLOTS:
         QCOMPARE(object->property("label").toString(), QStringLiteral("Quit"));
 
         InterfaceLanguage::apply(QStringLiteral("pt_BR"));
+        if (!InterfaceLanguage::canTranslate()) {
+            QSKIP("C/POSIX locale and no UTF-8 locale installed: gettext cannot translate here");
+        }
         QTRY_COMPARE(object->property("label").toString(), QStringLiteral("Sair"));
         InterfaceLanguage::apply(QStringLiteral("es"));
         QTRY_COMPARE(object->property("label").toString(), QStringLiteral("Salir"));
