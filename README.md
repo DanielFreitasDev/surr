@@ -1,221 +1,252 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="surr — segure, fale, solte. Ditado por voz para o KDE Plasma 6 no Wayland" width="100%">
+**English** · [Português (Brasil)](README.pt-BR.md)
+
+<img src="docs/assets/banner.svg" alt="surr — hold, speak, release. Voice dictation for KDE Plasma 6 on Wayland" width="100%">
 
 <br>
 
 [![KDE Plasma 6](https://img.shields.io/badge/KDE_Plasma-6-1d99f3?style=for-the-badge&logo=kde&logoColor=white)](https://kde.org/plasma-desktop/)
-[![Wayland](https://img.shields.io/badge/Wayland-nativo-ffbc00?style=for-the-badge&logo=wayland&logoColor=black)](https://wayland.freedesktop.org/)
+[![Wayland](https://img.shields.io/badge/Wayland-native-ffbc00?style=for-the-badge&logo=wayland&logoColor=black)](https://wayland.freedesktop.org/)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599c?style=for-the-badge&logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/20)
 [![Qt 6](https://img.shields.io/badge/Qt-6-41cd52?style=for-the-badge&logo=qt&logoColor=white)](https://www.qt.io/)
-[![Licença GPL-3.0](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-7c5cff?style=for-the-badge)](LICENSE)
+[![License GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-7c5cff?style=for-the-badge)](LICENSE)
 
-**Segure a tecla, fale, solte. O texto aparece onde o cursor já estava.**
+**Hold the key, speak, release. The text appears right where your cursor was.**
 
-Nativo em C++20 · Qt 6 · KDE Frameworks 6.<br>
-Sem Electron, sem Python, sem `xdotool`, sem root.
+Native C++20 · Qt 6 · KDE Frameworks 6.<br>
+No Electron, no Python, no `xdotool`, no root.
 
-[Instalar](#-instalação) · [Primeiro uso](#-primeiro-uso) · [Serviços](#-serviços-de-transcrição) · [Modelos locais](#-modelos-locais) · [Histórico e privacidade](#-histórico-e-privacidade) · [Atualizações](#-atualizações) · [Arquivos](#-transcrever-arquivos) · [Pós-processamento](#-pós-processamento-por-llm) · [Como funciona](#%EF%B8%8F-como-funciona) · [Problemas comuns](#-problemas-comuns)
+[Install](#-installation) · [First run](#-first-run) · [Services](#-transcription-services) · [Local models](#-local-models) · [History and privacy](#-history-and-privacy) · [Updates](#-updates) · [Files](#-transcribing-files) · [Post-processing](#-llm-post-processing) · [How it works](#%EF%B8%8F-how-it-works) · [Troubleshooting](#-troubleshooting)
 
 </div>
 
 ---
 
 <div align="center">
-<img src="docs/assets/fluxo.svg" alt="Segure Pause → fale → solte → transcreve no Whisper → cola no cursor" width="100%">
+<img src="docs/assets/fluxo.svg" alt="Hold Pause → speak → release → Whisper transcribes → pastes at the cursor" width="100%">
 </div>
 
-## ✨ Destaques
+## ✨ Highlights
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-### 🎙️ Push-to-talk de verdade
-Grava enquanto a tecla está **apertada** e para quando você **solta**. O
-atalho é global: funciona em qualquer janela, sem trocar o foco.
+### 🎙️ True push-to-talk
+Records while the key is **held down** and stops when you **release** it. The
+shortcut is global: it works in any window, without switching focus.
 
-### ⚡ Direto ao ponto
-O áudio vai direto para o provedor de transcrição que você escolher, e o texto
-volta e é colado inteiro de uma vez, não letra por letra. Ou nem sai da
-máquina: com a modalidade **Local**, o modelo roda aqui mesmo.
+### ⚡ Straight to the point
+The audio goes directly to the transcription provider you choose, and the text
+comes back and is pasted all at once, not letter by letter. Or it never leaves
+your machine at all: with **Local** mode, the model runs right here.
 
-### 🇧🇷 Acentos sem sofrimento
-A colagem usa a área de transferência + `Ctrl+V`. Acentos, cedilha, teclas
-mortas e layout ABNT2 funcionam de graça.
+### 🇧🇷 Accents without the pain
+Pasting goes through the clipboard + `Ctrl+V`. Accented letters, cedillas, dead
+keys and the Brazilian ABNT2 layout all work for free.
 
 </td>
 <td width="50%" valign="top">
 
-### 🔐 Privado por padrão
-Chaves de API no **KWallet**. O log nunca registra o texto ditado, o áudio nem
-as chaves. Desde a 0.2, o **histórico** guarda cada ditado neste computador,
-com a gravação (só para você, `0600`); dá para pausar, desligar ou apagar —
-veja [Histórico e privacidade](#-histórico-e-privacidade).
+### 🔐 Private by default
+API keys live in **KWallet**. The log never records the dictated text, the
+audio or the keys. Since 0.2, the **history** stores each dictation on this
+computer, along with the recording (readable only by you, `0600`); you can
+pause it, turn it off or delete it — see
+[History and privacy](#-history-and-privacy).
 
-### 🧩 Feito para o Wayland
-Atalho, área de transferência e colagem passam pelos **portais XDG** e pela
-**libei**, os caminhos oficiais do Plasma 6. Nada de hack de X11.
+### 🧩 Built for Wayland
+The shortcut, the clipboard and pasting go through the **XDG portals** and
+**libei**, the official paths on Plasma 6. No X11 hacks.
 
-### 🛟 Nunca perde uma transcrição
-Se a colagem falhar, o texto **continua na área de transferência**. O erro
-aparece só na cápsula, nunca vira texto colado.
+### 🛟 Never loses a transcription
+If pasting fails, the text **stays on the clipboard**. The error shows up only
+in the capsule and never gets pasted as text.
 
-### 🔄 Atualiza sem risco (novo na 0.9)
-Avisa quando sai versão nova e só atualiza se você pedir. Instala só o que a
-chave do projeto assinou, confere se a versão nova funciona e, se algo der
-errado, **volta sozinho para a anterior**. Veja [Atualizações](#-atualizações).
+### 🔄 Safe updates (new in 0.9)
+Tells you when a new version is out and only updates if you ask. It installs
+only what the project's key has signed, checks that the new version works and,
+if anything goes wrong, **rolls back to the previous one by itself**. See
+[Updates](#-updates).
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 
-### ☁️ O provedor que você quiser (novo na 0.8)
+### ☁️ Any provider you like (new in 0.8)
 Groq, OpenAI, OpenRouter, Mistral, xAI, Together, DeepInfra, Deepgram,
-ElevenLabs, o seu servidor Whisper ou qualquer servidor no padrão OpenAI. Você
-escolhe o provedor, a chave e o modelo; a chave do pós-processamento do mesmo
-provedor vale aqui também.
+ElevenLabs, your own Whisper server or any OpenAI-compatible server. You choose
+the provider, the key and the model; the post-processing key from the same
+provider works here too.
 
-### 🖥️ Transcrição local (novo na 0.2)
-Whisper Large v3 Turbo ou Parakeet rodando **neste computador**, na placa de
-vídeo (Vulkan) ou no processador. Sem internet, sem cota. O modelo é baixado e
-conferido (SHA-256) pela própria janela.
+### 🖥️ Local transcription (new in 0.2)
+Whisper Large v3 Turbo or Parakeet running **on this computer**, on the GPU
+(Vulkan) or the CPU. No internet, no quota. The model is downloaded and
+verified (SHA-256) by the app's own window.
 
-### 🔇 Silêncio não vira texto
-Antes de transcrever, um detector de fala (Silero VAD) confere se houve fala.
-Sem fala, nada é enviado: economiza cota e acaba com o "Obrigado por assistir"
-que o Whisper inventa no silêncio.
+### 🔇 Silence never becomes text
+Before transcribing, a speech detector (Silero VAD) checks whether there was
+any speech. With no speech, nothing is sent: it saves quota and ends the
+"Obrigado por assistir" ("Thanks for watching") that Whisper makes up out of
+silence.
 
-### 📜 Histórico
-Busca sem acento, favoritos, ouvir a gravação, copiar de novo, retranscrever
-com outro serviço.
+### 📜 History
+Accent-insensitive search, favorites, playing back the recording, copying again,
+re-transcribing with another service.
 
 </td>
 <td width="50%" valign="top">
 
-### 📁 Arquivos
-Transcreve áudio e vídeo (mp3, m4a, ogg, opus, flac, wav, mp4, mkv, webm) pela
-janela ou por `surr --transcribe`, com saída em txt, md, srt ou vtt.
+### 📁 Files
+Transcribes audio and video (mp3, m4a, ogg, opus, flac, wav, mp4, mkv, webm)
+from the window or with `surr --transcribe`, with output in txt, md, srt or
+vtt.
 
-### 🔤 Palavras personalizadas
-Siglas e nomes do seu dia a dia ("GETRAN", "Renach") escritos certo, mesmo
-quando o modelo ouve "G-Tran".
+### 🔤 Custom words
+Acronyms and names from your day-to-day work (such as the Brazilian
+traffic-agency terms "GETRAN" and "Renach") spelled correctly, even when the
+model hears "G-Tran".
 
-### ✨ Pós-processamento (opcional)
-Um LLM — local (Ollama, LM Studio, llama.cpp) ou na nuvem (Anthropic, OpenAI,
-Groq, Gemini…) — arruma pontuação e tropeços antes de colar. Se falhar, cola o
-original. Novo na 0.5: o [modelo local medido](#-qual-modelo-local-usar) —
-gemma4:12b com placa de vídeo, nemotron-3.5-bolt só no processador. Novo na
-0.6: um [modelo treinado para o surr](#-um-modelo-pequeno-treinado-para-o-surr),
-instalado por um botão.
+### ✨ Post-processing (optional)
+An LLM — local (Ollama, LM Studio, llama.cpp) or in the cloud (Anthropic,
+OpenAI, Groq, Gemini…) — fixes punctuation and stumbles before pasting. If it
+fails, the original is pasted. New in 0.5: the
+[measured local model](#-which-local-model-to-use) — gemma4:12b with a GPU,
+nemotron-3.5-bolt on the CPU only. New in 0.6: a
+[model trained for surr](#-a-small-model-trained-for-surr), installed with one
+button.
 
-### 🎨 Cápsula do seu jeito (novo na 0.4)
-Dez estilos — da Clássica de sempre ao Neon, ao Terminal e ao Espectro —, com
-a sua cor (ou a de destaque do Plasma), três tamanhos e embaixo ou em cima.
-Novo na 0.7: clara ou escura, acompanhando o tema do Plasma.
+### 🎨 A capsule your way (new in 0.4)
+Ten styles — from the classic **Clássica** (Classic) to Neon, Terminal and
+**Espectro** (Spectrum) —, with your color (or the Plasma accent color), three
+sizes, at the bottom or the top. New in 0.7: light or dark, following the
+Plasma theme.
 
 </td>
 </tr>
 </table>
 
-## 👀 Como ele aparece
+> [!NOTE]
+> **Language.** The app's interface (settings window, tray menu, capsule and
+> error messages) is currently in Brazilian Portuguese only, which is why the
+> names of buttons and menus in this README stay in Portuguese, with a
+> translation the first time each appears. Most of the documents linked from
+> here (`docs/`, `tools/`) are in Portuguese too.
+>
+> Dictation itself is not limited to Portuguese. **Configurações → Transcrição
+> → Idioma da fala** (Settings → Transcription → Speech language) offers
+> **Automático** (Auto), **Português**, **Inglês** (English) and **Espanhol**
+> (Spanish). The default is Português: out of the box, surr sends `pt` to the
+> service. **Automático** omits the language, so the service or model detects
+> it. For files, `surr --transcribe` takes `--language` with an ISO-639-1 code.
+> What actually works depends on the model: each local model lists how many
+> languages it supports (see [Local models](#-local-models)), and surr shows an
+> error if the model doesn't transcribe the chosen language. The accuracy
+> numbers in this README were measured in Brazilian Portuguese. The built-in
+> post-processing prompts are written in Portuguese; they tell the LLM to keep
+> the language of the speech, but they have only been measured on Portuguese
+> dictation.
 
-Uma cápsula discreta surge na parte de baixo da tela, sem roubar o foco do
-teclado:
+## 👀 What it looks like
+
+A discreet capsule shows up at the bottom of the screen, without taking the
+keyboard focus:
 
 <div align="center">
-<img src="docs/assets/capsula-estados.png" alt="Cápsula Clássica nos estados gravando, transcrevendo e pronto, no tema escuro (em cima) e no claro (embaixo)" width="100%">
+<img src="docs/assets/capsula-estados.png" alt="Classic capsule in the recording, transcribing and ready states, in the dark theme (top) and the light theme (bottom)" width="100%">
 <br>
-<sub><b>Gravando</b> (nível do microfone ao vivo) → <b>Transcrevendo</b> → <b>Pronto</b>, no tema escuro e no claro</sub>
+<sub><b>Gravando</b> (Recording; live microphone level) → <b>Transcrevendo</b> (Transcribing) → <b>Pronto</b> (Ready), in the dark and light themes</sub>
 </div>
 
 <br>
 
-Desde a 0.4, a cápsula é do seu jeito. Em **Configurações → Cápsula** você
-escolhe entre dez estilos, a cor (a do estilo, a de destaque do Plasma, dez
-prontas ou qualquer outra), o tamanho e a borda da tela. Desde a 0.7, ela
-acompanha o tema claro ou escuro do Plasma, ou fica fixa num deles pela linha
-**Tema**. A página mostra a
-cápsula de verdade passando por todas as fases, com uma voz simulada, e o botão
-**Ver na tela** a põe no lugar real por alguns segundos, antes de aplicar.
+Since 0.4, the capsule is yours to shape. Under **Configurações → Cápsula**
+(Settings → Capsule) you choose among ten styles, the color (the style's own,
+the Plasma accent color, ten presets or any other), the size and the screen
+edge. Since 0.7, it follows Plasma's light or dark theme, or stays fixed on one
+of them with the **Tema** (Theme) row. The page shows the real capsule going
+through every phase, with a simulated voice, and the **Ver na tela** (Show on
+screen) button puts it in its real position for a few seconds, before you apply.
 
 <div align="center">
-<img src="docs/assets/capsulas.png" alt="Os dez estilos da cápsula gravando, no tema escuro à esquerda e no claro à direita: Clássica, Aurora, Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal e Espectro" width="720">
+<img src="docs/assets/capsulas.png" alt="The ten capsule styles while recording, in the dark theme on the left and the light theme on the right: Clássica (Classic), Aurora, Ilha (Island), Onda (Wave), Orbe (Orb), Mínima (Minimal), Neon, Vidro claro (Light glass), Terminal and Espectro (Spectrum)" width="720">
 <br>
-<sub>Os dez estilos, gravando, no tema escuro e no claro. Todos desenhados em QML puro (formas e gradientes), iguais com ou sem placa de vídeo.</sub>
+<sub>The ten styles while recording, in the dark and light themes. All drawn in plain QML (shapes and gradients), identical with or without a GPU.</sub>
 </div>
 
 <br>
 
 <details>
-<summary><b>🖼️ Ver a janela de configurações</b></summary>
+<summary><b>🖼️ See the settings window</b></summary>
 <br>
 <div align="center">
-<img src="docs/assets/configuracoes.png" alt="Janela de configurações do surr no tema escuro, na página Modelos locais" width="800">
+<img src="docs/assets/configuracoes.png" alt="surr settings window in the dark theme, on the Modelos locais (Local models) page" width="800">
 <br><br>
-<img src="docs/assets/capsula-pagina.png" alt="Página Cápsula no tema claro, com a prévia da cápsula sobre um papel de parede e a galeria de estilos" width="800">
+<img src="docs/assets/capsula-pagina.png" alt="Cápsula (Capsule) page in the light theme, with the capsule preview over a wallpaper and the style gallery" width="800">
 <br><br>
-<img src="docs/assets/historico.png" alt="Página Histórico no tema escuro, com busca, filtros, favoritos e ações por ditado" width="800">
+<img src="docs/assets/historico.png" alt="Histórico (History) page in the dark theme, with search, filters, favorites and per-dictation actions" width="800">
 <br>
-<sub>Imagens geradas por <code>tools/design/readme.sh</code>: o <code>surr-snapshot --exemplos</code>, com dados inventados, num KWin aninhado na escala 2, com a sombra e o desfoque do KWin de verdade.</sub>
+<sub>Images generated by <code>tools/design/readme.sh</code>: <code>surr-snapshot --exemplos</code>, with made-up data, in a nested KWin at scale 2, with the real KWin shadow and blur.</sub>
 </div>
 </details>
 
 ---
 
-## 📦 Instalação
+## 📦 Installation
 
-### Kubuntu 26.04 LTS · Intel ou AMD de 64 bits (amd64)
+### Kubuntu 26.04 LTS · Intel or AMD 64-bit (amd64)
 
-**[Baixar o surr 0.9.2 para Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.9.2/surr_0.9.2-1_amd64.deb)**
+**[Download surr 0.9.2 for Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.9.2/surr_0.9.2-1_amd64.deb)**
 
-Abra um terminal na pasta em que salvou o arquivo e instale com o APT. Ele
-busca as dependências e registra o Surr no menu de aplicativos do Plasma.
+Open a terminal in the folder where you saved the file and install it with APT.
+It fetches the dependencies and registers Surr in the Plasma application menu.
 
 ```bash
 sudo apt install ./surr_0.9.2-1_amd64.deb
 ```
 
-Abra **Surr** pelo menu de aplicativos na sessão **Plasma (Wayland)**. Ele
-aparece na bandeja, perto do relógio. O motor local já vem no pacote. Para
-ditar sem internet, baixe um modelo em **Configurações → Modelos locais**
-e escolha **Local** em **Transcrição**. Para usar o surr no terminal,
-consulte `man surr`.
+Open **Surr** from the application menu in a **Plasma (Wayland)** session. It
+shows up in the system tray, near the clock. The local engine already ships in
+the package. To dictate offline, download a model under **Configurações →
+Modelos locais** (Settings → Local models) and choose **Local** under
+**Transcrição** (Transcription). To use surr from a terminal, see `man surr`.
 
-Desde a 0.9, o Surr avisa quando sai versão nova e se atualiza sozinho
-quando você pede (veja [Atualizações](#-atualizações)). Para atualizar à mão,
-e da 0.8 para a 0.9, baixe o novo `.deb`, saia do Surr pela bandeja, instale o
-arquivo pelo APT e abra o aplicativo novamente. Para desinstalar, desmarque
-**Iniciar com a sessão** se estiver ativo, saia pela bandeja e rode
-`sudo apt remove surr`. O histórico, as gravações e as configurações ficam
-na sua conta de usuário.
+Since 0.9, Surr tells you when a new version is out and updates itself when you
+ask (see [Updates](#-updates)). To update by hand, and to go from 0.8 to 0.9,
+download the new `.deb`, quit Surr from the tray, install the file with APT and
+open the app again. To uninstall, uncheck **Iniciar com a sessão** (Start with
+the session) if it is on, quit from the tray and run `sudo apt remove surr`.
+Your history, recordings and settings stay in your user account.
 
-A release também oferece o código-fonte completo, a soma SHA-256 e as
-instruções para conferir a origem do pacote. [Arquivos da versão 0.9.2](https://github.com/DanielFreitasDev/surr/releases/tag/v0.9.2)
+The release also provides the complete source code, the SHA-256 sum and
+instructions for verifying the package's origin. [Version 0.9.2 files](https://github.com/DanielFreitasDev/surr/releases/tag/v0.9.2)
 
 <details>
-<summary>Já uso o Surr compilado em <code>~/.local</code>. Como migrar?</summary>
+<summary>I already use Surr built into <code>~/.local</code>. How do I migrate?</summary>
 
-1. Na bandeja, desmarque **Iniciar com a sessão** se estiver ativo e escolha
-   **Sair**. O autostart guarda uma cópia do lançador com o caminho antigo.
-2. Instale o `.deb` e renomeie os dois arquivos da instalação antiga
-   `~/.local/bin/surr` e `~/.local/share/applications/br.com.cepify.Surr.desktop`,
-   acrescentando `.anterior` ao fim de cada nome. Assim o terminal e o menu
-   encontram a versão em `/usr/bin/surr`. Se usou outro prefixo, ajuste esses caminhos.
-3. Abra `/usr/bin/surr` e volte a marcar **Iniciar com a sessão** se usava
-   essa opção. O app-id continua o mesmo, assim como o acesso ao KWallet,
-   ao histórico e aos modelos já baixados.
+1. In the tray, uncheck **Iniciar com a sessão** if it is on and choose
+   **Sair** (Quit). The autostart keeps a copy of the launcher with the old
+   path.
+2. Install the `.deb` and rename the two files of the old installation,
+   `~/.local/bin/surr` and `~/.local/share/applications/br.com.cepify.Surr.desktop`,
+   appending `.anterior` ("previous") to the end of each name. That way the
+   terminal and the menu find the version in `/usr/bin/surr`. If you used
+   another prefix, adjust these paths.
+3. Open `/usr/bin/surr` and check **Iniciar com a sessão** again if you used
+   that option. The app-id stays the same, and so does access to KWallet, the
+   history and the models you already downloaded.
 
 </details>
 
 <details>
-<summary>Compilar a partir do código-fonte</summary>
+<summary>Build from source</summary>
 
-Testado no **Kubuntu 26.04**. Em outras distribuições com Plasma 6,
-os nomes das dependências podem mudar.
+Tested on **Kubuntu 26.04**. On other distributions with Plasma 6, the
+dependency names may differ.
 
-#### 1. Dependências
+#### 1. Dependencies
 
 ```bash
 sudo apt install -y \
@@ -228,16 +259,16 @@ sudo apt install -y \
   libkf6guiaddons-dev libkf6colorscheme-dev libkf6kio-dev libkirigami-dev \
   liblayershellqtinterface-dev libei-dev libxkbcommon-dev
 
-# Desde a 0.2: motor local (Vulkan), histórico, janela nova e arquivos
+# Since 0.2: local engine (Vulkan), history, new window and files
 sudo apt install -y \
   libvulkan-dev glslc spirv-headers libqt6sql6-sqlite \
   qml6-module-org-kde-kirigami qml6-module-qtquick-shapes qml6-module-qtquick-effects \
   qml6-module-qtmultimedia qml6-module-qtquick-dialogs
-# Opcional: ffmpeg, plano B para formatos que o Qt não abre
+# Optional: ffmpeg, a fallback for formats Qt can't open
 sudo apt install -y ffmpeg
 ```
 
-#### 2. Compilar e instalar (sem root)
+#### 2. Build and install (no root)
 
 ```bash
 git clone --recurse-submodules https://github.com/DanielFreitasDev/surr.git
@@ -248,270 +279,290 @@ cmake --build build
 cmake --install build
 ```
 
-Prefere instalar para todos os usuários? Use `sudo cmake --install build` sem
-o `CMAKE_INSTALL_PREFIX` (vai para `/usr/local`).
+Prefer to install for all users? Use `sudo cmake --install build` without
+`CMAKE_INSTALL_PREFIX` (it goes to `/usr/local`).
 
-O primeiro build também compila o motor local (`surr-engine`, com a
-[transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) e o Vulkan):
-uns 2 a 3 minutos a mais. Já clonou sem `--recurse-submodules`? Rode
+The first build also compiles the local engine (`surr-engine`, with
+[transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) and Vulkan):
+about 2 to 3 extra minutes. Cloned without `--recurse-submodules`? Run
 `git submodule update --init`.
 
 > [!IMPORTANT]
-> **O `cmake --install` é obrigatório.** O portal do sistema só reconhece o
-> app se o arquivo `.desktop` estiver instalado. Rodando direto da pasta
-> `build/`, a permissão de colagem acaba registrada no nome do terminal, não
-> no do surr.
+> **`cmake --install` is mandatory.** The system portal only recognizes the
+> app if the `.desktop` file is installed. When you run straight from the
+> `build/` folder, the paste permission ends up registered under the terminal's
+> name, not surr's.
 
-#### 3. Rodar
+#### 3. Run
 
 ```bash
 surr
 ```
 
-Ele sobe direto na **bandeja do sistema** (perto do relógio), sem abrir janela.
+It starts straight in the **system tray** (near the clock), without opening a
+window.
 
 > [!TIP]
-> Se o comando `surr` não for encontrado, o `~/.local/bin` não está no seu
-> `PATH`. Abra um terminal novo ou rode `~/.local/bin/surr`.
+> If the `surr` command isn't found, `~/.local/bin` is not in your `PATH`.
+> Open a new terminal or run `~/.local/bin/surr`.
 
 </details>
 
-Para gerar o pacote em uma máquina de desenvolvimento, veja o
-[guia de empacotamento](docs/EMPACOTAMENTO.md).
+To build the package on a development machine, see the
+[packaging guide](docs/EMPACOTAMENTO.md).
 
 ---
 
-## 🚀 Primeiro uso
+## 🚀 First run
 
-1. Clique no **ícone do surr na bandeja → Configurações…**
-2. Em **Transcrição**, escolha o provedor e cole a **chave de API** (veja
-   abaixo como conseguir uma).
-3. Na bandeja, clique em **Autorizar colagem automática…** e aprove o diálogo
-   do KDE. É uma vez só: a permissão fica guardada.
-4. Opcional: marque **Iniciar com a sessão** para ele subir sozinho no login.
+1. Click the **surr icon in the tray → Configurações…** (Settings…)
+2. Under **Transcrição**, choose the provider and paste the **Chave de API**
+   (API key) (see below for how to get one).
+3. In the tray, click **Autorizar colagem automática…** (Authorize automatic
+   paste…) and approve the KDE dialog. It's a one-time step: the permission is
+   remembered.
+4. Optional: check **Iniciar com a sessão** so it starts by itself when you log
+   in.
 
-Pronto. Clique em qualquer campo de texto, **segure `Pause`**, fale e solte.
+That's it. Click any text field, **hold `Pause`**, speak and release.
 
-Sem chave de API? Em **Transcrição**, escolha **Local**, e em **Modelos locais**
-baixe o modelo recomendado (Whisper Large v3 Turbo, 845 MB). Daí em diante o
-áudio não sai do computador.
+No API key? Under **Transcrição**, choose **Local**, and under **Modelos
+locais** download the recommended model (Whisper Large v3 Turbo, 845 MB). From
+then on, the audio never leaves your computer.
 
 > [!NOTE]
-> O atalho padrão é **Pause/Break**. Para trocar: **Configurações → Alterar
-> atalho…** ou **Configurações do Sistema → Atalhos → Surr**.
+> The default shortcut is **Pause/Break**. To change it: **Configurações →
+> Alterar atalho…** (Settings → Change shortcut…) or **Configurações do
+> Sistema → Atalhos → Surr** (System Settings → Shortcuts → Surr).
 
 ---
 
-## 🧠 Serviços de transcrição
+## 🧠 Transcription services
 
-Em **Configurações → Transcrição**, duas modalidades:
+Under **Configurações → Transcrição**, there are two modes:
 
-- **Nuvem:** um provedor na internet ou um servidor seu. Você escolhe o
-  provedor, cola a chave e escolhe o modelo.
-- **Local:** um modelo rodando neste computador (veja
-  [Modelos locais](#-modelos-locais)). O áudio não sai daqui.
+- **Nuvem** (Cloud): a provider on the internet or a server of your own. You
+  choose the provider, paste the key and choose the model.
+- **Local:** a model running on this computer (see
+  [Local models](#-local-models)). The audio doesn't leave here.
 
-### ☁️ Provedores da nuvem
+### ☁️ Cloud providers
 
-| Provedor | Modelo padrão | Bom saber |
+| Provider | Default model | Good to know |
 |---|---|---|
-| **Groq** (recomendado para começar) | `whisper-large-v3-turbo` | Rápido e com plano gratuito. Também `whisper-large-v3`, o mais preciso |
-| **OpenAI** | `gpt-transcribe` | `whisper-1` e os `gpt-4o-*-transcribe` saem do ar em 26/02/2027 |
-| **OpenRouter** | `openai/whisper-large-v3-turbo` | Um cadastro só para os modelos de vários fornecedores (Deepgram, ElevenLabs, Google, Mistral…). O áudio passa pelo OpenRouter |
+| **Groq** (recommended to start with) | `whisper-large-v3-turbo` | Fast, with a free plan. Also `whisper-large-v3`, the most accurate |
+| **OpenAI** | `gpt-transcribe` | `whisper-1` and the `gpt-4o-*-transcribe` models go offline on Feb 26, 2027 |
+| **OpenRouter** | `openai/whisper-large-v3-turbo` | One signup for models from several vendors (Deepgram, ElevenLabs, Google, Mistral…). The audio passes through OpenRouter |
 | **Mistral** | `voxtral-mini-latest` | |
 | **xAI (Grok)** | `grok-voice-transcribe-2.0` | |
-| **Together** | `openai/whisper-large-v3` | Também o Parakeet |
+| **Together** | `openai/whisper-large-v3` | Also Parakeet |
 | **DeepInfra** | `openai/whisper-large-v3-turbo` | |
 | **Deepgram** | `nova-3` | |
-| **ElevenLabs** | `scribe_v3` | Com o Vocabulário, cobra 20% a mais |
-| **Servidor Whisper próprio** | `whisper-large-v3-turbo` | O seu servidor no padrão OpenAI que aceita `hotwords` |
-| **Personalizado (compatível com OpenAI)** | o que o servidor espera | speaches, LocalAI, vLLM, Ollama…: na internet, na sua rede ou neste computador. Chave opcional |
+| **ElevenLabs** | `scribe_v3` | With the **Vocabulário** (Vocabulary), it charges 20% more |
+| **Servidor Whisper próprio** (your own Whisper server) | `whisper-large-v3-turbo` | Your own OpenAI-compatible server that accepts `hotwords` |
+| **Personalizado (compatível com OpenAI)** (Custom, OpenAI-compatible) | whatever the server expects | speaches, LocalAI, vLLM, Ollama…: on the internet, on your network or on this computer. Key optional |
 
-Para configurar:
+To set it up:
 
-1. Em **Transcrição**, escolha **Nuvem** e o **provedor**.
-2. Em **Chave de API**, cole a chave e clique em **Salvar a chave** (o botão
-   **Onde criar a chave** abre a página do provedor).
-3. Em **Modelo**, digite o nome ou clique em **Escolher da lista**. **Buscar a
-   lista de modelos** pergunta ao provedor quais ele tem hoje, e o campo aceita
-   qualquer nome: modelo novo funciona sem esperar versão nova do surr.
-4. **Testar conexão** manda um segundo de silêncio e diz se a chave e o
-   endereço funcionam.
+1. Under **Transcrição**, choose **Nuvem** and the **provedor** (provider).
+2. Under **Chave de API**, paste the key and click **Salvar a chave** (Save the
+   key) (the **Onde criar a chave** (Where to create the key) button opens the
+   provider's page).
+3. Under **Modelo** (Model), type the name or click **Escolher da lista**
+   (Choose from the list). **Buscar a lista de modelos** (Fetch the model list)
+   asks the provider which ones it has today, and the field accepts any name: a
+   new model works without waiting for a new surr release.
+4. **Testar conexão** (Test connection) sends one second of silence and tells
+   you whether the key and the address work.
 
-**Uma chave por provedor.** Se você já salvou a chave da OpenAI (ou da Groq,
-OpenRouter, Mistral, xAI, Together) no **Pós-processamento**, a Transcrição usa
-a mesma, e vice-versa; a tela diz de onde ela veio. Para usar chaves
-diferentes, salve outra em cada tela. A chave só é emprestada no endereço
-oficial do provedor: com um endereço trocado no Pós-processamento, ela fica lá.
+**One key per provider.** If you already saved your OpenAI key (or Groq,
+OpenRouter, Mistral, xAI, Together) under **Pós-processamento**
+(Post-processing), Transcription uses the same one, and vice versa; the screen
+tells you where it came from. To use different keys, save another one on each
+screen. The key is only lent at the provider's official address: if you change
+the address in Post-processing, the key stays there.
 
-**Nomes próprios e siglas** que o modelo erra (ex.: GETRAN): ponha a forma
-certa em **Vocabulário**. Cada provedor recebe do jeito que entende (`prompt`
-nos Whisper, lista de termos na OpenAI, Mistral, xAI, Deepgram e ElevenLabs,
-`hotwords` no servidor próprio). As grafias erradas vão em **Substituições**
-(`G-Tran, GTRAN, Getran = GETRAN`), que corrigem o texto na volta, em qualquer
-provedor.
+**Proper names and acronyms** the model gets wrong (e.g. GETRAN): put the
+correct form under **Vocabulário**. Each provider receives it the way it
+understands it (`prompt` for the Whisper models, a list of terms for OpenAI,
+Mistral, xAI, Deepgram and ElevenLabs, `hotwords` on your own server). The
+wrong spellings go under **Substituições** (Replacements)
+(`G-Tran, GTRAN, Getran = GETRAN`), which fix the text on the way back, with any
+provider.
 
 > [!NOTE]
-> A Anthropic não aparece na lista porque a API do Claude não recebe áudio.
-> O Claude continua disponível no **Pós-processamento**.
+> Anthropic isn't in the list because the Claude API doesn't accept audio.
+> Claude is still available under **Pós-processamento**.
 
 <details>
-<summary><b>Detalhes para quem desenvolve</b></summary>
+<summary><b>Details for developers</b></summary>
 
-- Os provedores moram em [`src/core/catalog/transcription.json`](src/core/catalog/transcription.json):
-  endereço, caminho, onde vai a chave, o nome de cada campo, o Vocabulário,
-  os limites e os modelos sugeridos, conferidos na documentação oficial de
-  cada um. Provedor novo que fala o formato da OpenAI (o formulário com arquivo
-  em `/audio/transcriptions`) ou o da Deepgram (o áudio cru) é só uma entrada
-  nesse arquivo.
-- A chave só vai por `https://`, ou por `http://` para este computador
-  (`localhost`); para outro computador sem criptografia, o surr se recusa a
-  enviá-la. **Mudou na 0.8:** um servidor próprio na rede local em `http://`
-  com chave para de funcionar até passar para `https://` (a 0.7 mandava a
-  chave aberta pela rede). Sem chave, ele pode entrar como **Personalizado**.
-  Endereço digitado sem esquema vira `https://`, menos o deste computador
-  (`localhost:8000` vira `http://localhost:8000`).
-- A variável de ambiente `GROQ_API_KEY`, se definida, tem prioridade sobre o
-  KWallet. Serve para testar outra chave sem mexer na carteira, e **nunca** é
-  gravada em disco.
-- Se você usava o **Sussurro**, o surr encontra a chave antiga em
-  `~/.config/sussurro/config.json` e oferece importá-la para o KWallet. O
-  arquivo original não é alterado.
-- O surr se identifica com `User-Agent: surr/<versão>`. Algumas proteções
-  anti-bot (como a da Cloudflare) bloqueiam o `User-Agent` padrão dos SDKs da
-  OpenAI com erro 403.
+- The providers live in [`src/core/catalog/transcription.json`](src/core/catalog/transcription.json):
+  address, path, where the key goes, the name of each field, the Vocabulary,
+  the limits and the suggested models, all checked against each provider's
+  official documentation. A new provider that speaks the OpenAI format (the
+  form with a file at `/audio/transcriptions`) or Deepgram's (raw audio) is
+  just one entry in that file.
+- The key only travels over `https://`, or over `http://` to this computer
+  (`localhost`); for another computer without encryption, surr refuses to send
+  it. **Changed in 0.8:** a server of your own on the local network over
+  `http://` with a key stops working until you switch to `https://` (0.7 sent
+  the key in the clear over the network). Without a key, it can be added as
+  **Personalizado**. An address typed without a scheme becomes `https://`,
+  except for this computer's (`localhost:8000` becomes
+  `http://localhost:8000`).
+- The `GROQ_API_KEY` environment variable, if set, takes priority over KWallet.
+  It's meant for trying another key without touching the wallet, and it is
+  **never** written to disk.
+- If you used **Sussurro**, surr finds the old key in
+  `~/.config/sussurro/config.json` and offers to import it into KWallet. The
+  original file is not changed.
+- surr identifies itself with `User-Agent: surr/<version>`. Some anti-bot
+  protections (like Cloudflare's) block the default `User-Agent` of the OpenAI
+  SDKs with a 403 error.
 
 </details>
 
 ---
 
-## 🏠 Modelos locais
+<a id="-modelos-locais"></a>
+## 🏠 Local models
 
-Escolha **Local** em **Configurações → Transcrição** e baixe um modelo em
-**Modelos locais**. O download continua mesmo com a janela fechada, retoma de
-onde parou e é conferido pelo SHA-256 antes de ser usado. Os arquivos ficam em
-`~/.local/share/surr/models/`.
+Choose **Local** under **Configurações → Transcrição** and download a model
+under **Modelos locais**. The download continues even with the window closed,
+resumes where it left off and is verified by SHA-256 before use. The files live
+in `~/.local/share/surr/models/`.
 
-| Modelo | Tamanho | Idiomas | Licença | Erro em pt-BR (média*) | Melhor em |
+| Model | Size | Languages | License | pt-BR error (average*) | Best for |
 |---|---|---|---|---|---|
-| Whisper Large v3 Turbo (Q8_0) — **padrão** | 845 MB | 100 | MIT | 13,51% | placa de vídeo |
-| Whisper Large v3 Turbo (Q5_K_M) | 591 MB | 100 | MIT | 13,53% | pouco disco |
-| Parakeet Ultra (Q8_0) | 706 MB | 25 | CC-BY 4.0 | 12,95% | **processador** (e GPU) |
-| Parakeet TDT 0.6B v3 (Q8_0) | 705 MB | 25 | CC-BY 4.0 | 13,64% | processador |
-| Qwen3-ASR 1.7B (Q8_0) | 2,0 GB | 30 | Apache 2.0 | 13,64% | placa de vídeo |
-| Whisper Large v3 (Q8_0) | 1,6 GB | 100 | Apache 2.0 | 13,00% | placa de vídeo |
+| Whisper Large v3 Turbo (Q8_0) — **default** | 845 MB | 100 | MIT | 13.51% | GPU |
+| Whisper Large v3 Turbo (Q5_K_M) | 591 MB | 100 | MIT | 13.53% | little disk space |
+| Parakeet Ultra (Q8_0) | 706 MB | 25 | CC-BY 4.0 | 12.95% | **CPU** (and GPU) |
+| Parakeet TDT 0.6B v3 (Q8_0) | 705 MB | 25 | CC-BY 4.0 | 13.64% | CPU |
+| Qwen3-ASR 1.7B (Q8_0) | 2.0 GB | 30 | Apache 2.0 | 13.64% | GPU |
+| Whisper Large v3 (Q8_0) | 1.6 GB | 100 | Apache 2.0 | 13.00% | GPU |
 
-\* WER (taxa de erro de palavras; menor é melhor), média de FLEURS, MuPe e
-CORAA, medida em 30/11/2026 nesta máquina. Os arquivos GGUF são os mesmos que
-o [Handy](https://github.com/cjpais/Handy) usa (quantizações de
-`handy-computer` no Hugging Face). Atribuições completas em
+\* WER (word error rate; lower is better), averaged over FLEURS, MuPe and
+CORAA, measured on Nov 30, 2026 on the developer's machine. The GGUF files are
+the same ones [Handy](https://github.com/cjpais/Handy) uses (quantizations from
+`handy-computer` on Hugging Face). Full attributions in
 [`docs/TERCEIROS.md`](docs/TERCEIROS.md).
 
-**De onde vêm (novo na 0.6):** de cópias na conta do projeto no Hugging Face,
-com os mesmos arquivos e o mesmo SHA-256 dos originais. Se a origem sair do
-ar, o download continua. Cada cópia leva a página e a licença da origem.
-Para baixar à mão:
+**Where they come from (new in 0.6):** from copies on the project's Hugging Face
+account, with the same files and the same SHA-256 as the originals. If the
+origin goes offline, the download keeps working. Each copy carries the origin's
+page and license. To download by hand:
 
-| Modelo | Arquivo | Tamanho | Páginas |
+| Model | File | Size | Pages |
 |---|---|---|---|
-| Whisper Large v3 Turbo (Q8_0) | [whisper-large-v3-turbo-Q8_0.gguf](https://huggingface.co/Daniel178452/whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q8_0.gguf?download=true) | 845 MB | [cópia](https://huggingface.co/Daniel178452/whisper-large-v3-turbo-gguf) · [origem](https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf) |
-| Whisper Large v3 Turbo (Q5_K_M) | [whisper-large-v3-turbo-Q5_K_M.gguf](https://huggingface.co/Daniel178452/whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q5_K_M.gguf?download=true) | 591 MB | [cópia](https://huggingface.co/Daniel178452/whisper-large-v3-turbo-gguf) · [origem](https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf) |
-| Parakeet Ultra (Q8_0) | [parakeet-ultra-Q8_0.gguf](https://huggingface.co/Daniel178452/parakeet-ultra-gguf/resolve/main/parakeet-ultra-Q8_0.gguf?download=true) | 706 MB | [cópia](https://huggingface.co/Daniel178452/parakeet-ultra-gguf) · [origem](https://huggingface.co/handy-computer/parakeet-ultra-gguf) |
-| Parakeet TDT 0.6B v3 (Q8_0) | [parakeet-tdt-0.6b-v3-Q8_0.gguf](https://huggingface.co/Daniel178452/parakeet-tdt-0.6b-v3-gguf/resolve/main/parakeet-tdt-0.6b-v3-Q8_0.gguf?download=true) | 705 MB | [cópia](https://huggingface.co/Daniel178452/parakeet-tdt-0.6b-v3-gguf) · [origem](https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf) |
-| Qwen3-ASR 1.7B (Q8_0) | [Qwen3-ASR-1.7B-Q8_0.gguf](https://huggingface.co/Daniel178452/Qwen3-ASR-1.7B-gguf/resolve/main/Qwen3-ASR-1.7B-Q8_0.gguf?download=true) | 2,0 GB | [cópia](https://huggingface.co/Daniel178452/Qwen3-ASR-1.7B-gguf) · [origem](https://huggingface.co/handy-computer/Qwen3-ASR-1.7B-gguf) |
-| Whisper Large v3 (Q8_0) | [whisper-large-v3-Q8_0.gguf](https://huggingface.co/Daniel178452/whisper-large-v3-gguf/resolve/main/whisper-large-v3-Q8_0.gguf?download=true) | 1,6 GB | [cópia](https://huggingface.co/Daniel178452/whisper-large-v3-gguf) · [origem](https://huggingface.co/handy-computer/whisper-large-v3-gguf) |
+| Whisper Large v3 Turbo (Q8_0) | [whisper-large-v3-turbo-Q8_0.gguf](https://huggingface.co/Daniel178452/whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q8_0.gguf?download=true) | 845 MB | [copy](https://huggingface.co/Daniel178452/whisper-large-v3-turbo-gguf) · [origin](https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf) |
+| Whisper Large v3 Turbo (Q5_K_M) | [whisper-large-v3-turbo-Q5_K_M.gguf](https://huggingface.co/Daniel178452/whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q5_K_M.gguf?download=true) | 591 MB | [copy](https://huggingface.co/Daniel178452/whisper-large-v3-turbo-gguf) · [origin](https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf) |
+| Parakeet Ultra (Q8_0) | [parakeet-ultra-Q8_0.gguf](https://huggingface.co/Daniel178452/parakeet-ultra-gguf/resolve/main/parakeet-ultra-Q8_0.gguf?download=true) | 706 MB | [copy](https://huggingface.co/Daniel178452/parakeet-ultra-gguf) · [origin](https://huggingface.co/handy-computer/parakeet-ultra-gguf) |
+| Parakeet TDT 0.6B v3 (Q8_0) | [parakeet-tdt-0.6b-v3-Q8_0.gguf](https://huggingface.co/Daniel178452/parakeet-tdt-0.6b-v3-gguf/resolve/main/parakeet-tdt-0.6b-v3-Q8_0.gguf?download=true) | 705 MB | [copy](https://huggingface.co/Daniel178452/parakeet-tdt-0.6b-v3-gguf) · [origin](https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf) |
+| Qwen3-ASR 1.7B (Q8_0) | [Qwen3-ASR-1.7B-Q8_0.gguf](https://huggingface.co/Daniel178452/Qwen3-ASR-1.7B-gguf/resolve/main/Qwen3-ASR-1.7B-Q8_0.gguf?download=true) | 2.0 GB | [copy](https://huggingface.co/Daniel178452/Qwen3-ASR-1.7B-gguf) · [origin](https://huggingface.co/handy-computer/Qwen3-ASR-1.7B-gguf) |
+| Whisper Large v3 (Q8_0) | [whisper-large-v3-Q8_0.gguf](https://huggingface.co/Daniel178452/whisper-large-v3-gguf/resolve/main/whisper-large-v3-Q8_0.gguf?download=true) | 1.6 GB | [copy](https://huggingface.co/Daniel178452/whisper-large-v3-gguf) · [origin](https://huggingface.co/handy-computer/whisper-large-v3-gguf) |
 
-**Quanto tempo leva** (RTX 3060 / Ryzen 5 4600G, medido):
+**How long it takes** (RTX 3060 / Ryzen 5 4600G, measured):
 
-| | Clipe de 10 s | Arquivo de 5 min |
+| | 10 s clip | 5 min file |
 |---|---|---|
-| Turbo na GPU | 0,34 s | 6,9 s |
-| Parakeet Ultra na GPU | 0,13 s | 5,2 s |
-| Parakeet Ultra na CPU | 0,66 s | 27,7 s |
-| Turbo na CPU | 10,3 s | — |
+| Turbo on the GPU | 0.34 s | 6.9 s |
+| Parakeet Ultra on the GPU | 0.13 s | 5.2 s |
+| Parakeet Ultra on the CPU | 0.66 s | 27.7 s |
+| Turbo on the CPU | 10.3 s | — |
 
-- **Acelerador automático** usa a placa de vídeo **dedicada** de mais memória;
-  nunca a integrada. Sem ela, usa o processador.
-- **O motor roda em processo separado.** Se o driver de vídeo travar, só ele
-  cai: o surr repete no processador e avisa na cápsula.
-- **A memória de vídeo é devolvida** depois de 5 minutos sem ditar
-  (configurável; 0 descarrega logo após cada ditado). Enquanto a tecla está
-  apertada, o modelo já vai carregando.
-- Um `.gguf` de transcrição posto à mão na pasta de modelos aparece como
-  "modelo avulso".
+- **Automatic accelerator:** with **Acelerador** (Accelerator) set to
+  **Automático** (Auto), surr uses the **dedicated** GPU with the most memory;
+  never the integrated one. Without one, it uses the CPU.
+- **The engine runs in a separate process.** If the video driver hangs, only
+  the engine goes down: surr retries on the CPU and tells you in the capsule.
+- **Video memory is given back** after 5 minutes without dictating
+  (configurable; 0 unloads right after each dictation). While the key is held
+  down, the model is already loading.
+- A transcription `.gguf` dropped by hand into the models folder shows up as a
+  "modelo avulso" (standalone model).
 
 ---
 
-## 📜 Histórico e privacidade
+## 📜 History and privacy
 
-**O que muda na 0.2:** até a 0.1.0, o áudio era apagado logo depois do envio.
-Agora, com o histórico ligado (o padrão), **cada ditado fica guardado neste
-computador**: o texto como o serviço devolveu, o texto final, o serviço e o
-modelo, a duração e **a gravação**. Nada disso sai da máquina.
+**What changed in 0.2:** up to 0.1.0, the audio was deleted right after being
+sent. Now, with the history on (the default), **each dictation is stored on this
+computer**: the text as the service returned it, the final text, the service
+and the model, the duration and **the recording**. None of it leaves the
+machine.
 
-- Onde: `~/.local/share/surr/history.sqlite3` e `~/.local/share/surr/recordings/`,
-  com permissão só sua (`0600`, pasta `0700`).
-- Por quanto tempo: textos por **365 dias**, gravações por **30 dias** e no
-  máximo **1 GB**; o mais antigo sai primeiro. **Favoritos nunca saem** na
-  limpeza automática.
-- **Pausar** (para um ditado sensível): bandeja → **Pausar o histórico**.
-- **Desligar** só a gravação ou o histórico inteiro: **Configurações → Histórico**.
-- **Apagar**: um registro (com a gravação) ou tudo, na mesma página.
-- Ditados sem fala também ficam, marcados "sem fala", para você conferir o que
-  foi descartado.
+- Where: `~/.local/share/surr/history.sqlite3` and `~/.local/share/surr/recordings/`,
+  with permissions for you only (`0600`, folder `0700`).
+- For how long: texts for **365 days**, recordings for **30 days** and at most
+  **1 GB**; the oldest go first. **Favorites are never removed** by the
+  automatic cleanup.
+- **Pause** (for a sensitive dictation): tray → **Pausar o histórico** (Pause
+  the history).
+- **Turn off** just the recording or the whole history: **Configurações →
+  Histórico** (Settings → History).
+- **Delete**: a single record (with its recording) or everything, on the same
+  page.
+- Dictations with no speech are kept too, marked "sem fala" (no speech), so you
+  can check what was discarded.
 
 ```bash
-surr --history                  # abre a janela direto no Histórico
+surr --history                  # opens the window straight on History
 ```
 
 ---
 
-## 🔄 Atualizações
+## 🔄 Updates
 
-Desde a 0.9, o Surr procura versões novas sozinho e avisa; **a atualização só
-começa se você pedir**. Se você não atualizar, nada muda: a versão atual
-continua funcionando igual.
+Since 0.9, Surr looks for new versions by itself and lets you know; **the
+update only starts if you ask**. If you don't update, nothing changes: the
+current version keeps working exactly the same.
 
-**A consulta.** Dois minutos depois de abrir e a cada hora (com alguns minutos
-de variação), o Surr pede às releases do projeto no GitHub um arquivo pequeno
-que diz qual é a versão mais nova. Vai só um pedido HTTPS comum, que identifica
-o Surr e a versão dele; nenhum dado seu, nenhum ditado. Quando sai versão nova,
-aparece uma notificação com **Atualizar**, **Ver novidades** e **Pular esta
-versão**. O aviso de uma mesma versão aparece no máximo duas vezes por dia; no
-intervalo, ela fica na bandeja (**Atualizar para a versão X…**) e em
-**Configurações → Aplicativo**, que também tem **Procurar agora**.
+**The check.** Two minutes after starting and every hour (with a few minutes of
+jitter), Surr asks the project's GitHub releases for a small file that says
+which version is the newest. It's a single ordinary HTTPS request that
+identifies Surr and its version; none of your data, no dictation. When a new
+version is out, a notification appears with **Atualizar** (Update), **Ver
+novidades** (What's new) and **Pular esta versão** (Skip this version). The
+notice for a given version shows up at most twice a day; in between, it stays
+in the tray (**Atualizar para a versão X…** (Update to version X…)) and under
+**Configurações → Aplicativo** (Settings → Application), which also has
+**Procurar agora** (Check now).
 
-**Para desligar** a consulta e os avisos: **Configurações → Aplicativo →
-Procurar versões novas automaticamente**. Desligada, o Surr não faz essa
-conexão; o botão **Procurar agora** continua funcionando quando você quiser.
+**To turn off** the check and the notices: **Configurações → Aplicativo →
+Procurar versões novas automaticamente** (Check for new versions
+automatically). When it's off, Surr doesn't make that connection; the
+**Procurar agora** button still works whenever you want.
 
-**Ao atualizar**, o Surr:
+**When updating**, Surr:
 
-1. procura de novo qual é a mais nova naquele instante (se saiu outra depois
-   do aviso, é ela que vem) e baixa a versão nova e também a que está
-   instalada (é ela que garante a volta);
-2. confere a assinatura de cada uma com a chave do projeto, que vem no pacote:
-   nada sem a assinatura certa é instalado;
-3. pede a senha de administrador, no diálogo do sistema;
-4. espera o ditado em curso terminar, instala a versão nova e reinicia;
-5. confere se a versão nova subiu, responde e continua de pé por alguns
-   segundos. **Só então** avisa "Surr atualizado".
+1. checks again which version is the newest at that moment (if another one came
+   out after the notice, that's the one you get) and downloads the new version
+   and also the installed one (that's what guarantees the way back);
+2. verifies the signature of each one with the project's key, which ships in the
+   package: nothing without the right signature is installed;
+3. asks for the administrator password, in the system dialog;
+4. waits for any dictation in progress to finish, installs the new version and
+   restarts;
+5. checks that the new version came up, responds and stays up for a few
+   seconds. **Only then** does it show "Surr atualizado" (Surr updated).
 
-Se qualquer passo falhar, inclusive a versão nova não subir, o Surr **volta
-sozinho para a versão anterior**, que já estava baixada e conferida, e diz o
-motivo. Se você cancelar a senha, nada muda, e o **Atualizar** continua à
-disposição. Se o computador desligar no meio, o próximo boot termina a volta antes
-do login. Suas configurações, chaves, modelos e histórico ficam na sua conta e
-não são tocados (o histórico volta à cópia feita antes da troca, caso a versão
-nova tenha mudado o formato dele).
+If any step fails, including the new version not coming up, Surr **rolls back
+by itself to the previous version**, which was already downloaded and verified,
+and tells you why. If you cancel the password prompt, nothing changes, and
+**Atualizar** stays available. If the computer shuts down midway, the next boot
+finishes the rollback before login. Your settings, keys, models and history stay
+in your account and aren't touched (the history goes back to the copy made
+before the swap, in case the new version changed its format).
 
-A atualização pelo próprio Surr vale para quem instalou pelo `.deb`. Compilado
-no `~/.local`, ele só avisa: atualize pelo mesmo caminho em que instalou.
+Updating through Surr itself works for those who installed from the `.deb`.
+If you built it into `~/.local`, it only notifies you: update the same way you
+installed.
 
-**Conferir uma versão à mão.** Cada release traz o `SHA256SUMS` e a assinatura
-dele, `SHA256SUMS.sig`. Com a chave do projeto
-([`data/chaves/atualizacoes.gpg`](data/chaves/atualizacoes.gpg), impressão
-digital `5049 8349 6D58 A082 17F4  F005 8CA2 513B B2E4 2AC9`):
+**Verifying a version by hand.** Each release ships `SHA256SUMS` and its
+signature, `SHA256SUMS.sig`. With the project's key
+([`data/chaves/atualizacoes.gpg`](data/chaves/atualizacoes.gpg), fingerprint
+`5049 8349 6D58 A082 17F4  F005 8CA2 513B B2E4 2AC9`):
 
 ```bash
 gpgv --keyring ./atualizacoes.gpg SHA256SUMS.sig SHA256SUMS
@@ -520,310 +571,322 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 ---
 
-## 📁 Transcrever arquivos
+## 📁 Transcribing files
 
-Pela janela (**Configurações → Arquivo**, ou bandeja → **Transcrever
-arquivo…**): escolha ou arraste o arquivo. Ou pela linha de comando:
+From the window (**Configurações → Arquivo** (Settings → File), or tray →
+**Transcrever arquivo…** (Transcribe file…)): pick the file or drag it in. Or
+from the command line:
 
 ```bash
-surr --transcribe reuniao.mp3                           # texto na saída padrão
-surr --transcribe aula.mp4 --output aula.srt            # legenda (formato pela extensão)
+surr --transcribe reuniao.mp3                           # text on standard output
+surr --transcribe aula.mp4 --output aula.srt            # subtitles (format from the extension)
 surr --transcribe audio.ogg --format md --provider local --model parakeet-ultra-q8_0
 surr --transcribe entrevista.m4a --provider openai --model gpt-transcribe
 ```
 
-- Formatos: wav, mp3, m4a, ogg, opus, flac e a trilha de áudio de mp4, mkv e
-  webm. O que o Qt não abrir vai pelo `ffmpeg`, se instalado.
-- O modelo local recebe o arquivo inteiro; os serviços de nuvem recebem pedaços
-  de ~30 s cortados nas pausas, e o silêncio longo não é enviado.
-- `--provider` aceita `local` e qualquer provedor da nuvem (`groq`, `openai`,
-  `openrouter`, `deepgram`…); `--model`, o modelo de qualquer um deles. Sem
-  eles, valem os da página Transcrição, com o Vocabulário.
-- Roda em processo próprio, com motor próprio: **ditar enquanto um arquivo
-  transcreve continua rápido** (medido).
-- Código de saída: 0 deu certo, 1 falhou, 2 uso errado. O resultado também vai
-  para o histórico (sem cópia do áudio: o arquivo é seu).
+- Formats: wav, mp3, m4a, ogg, opus, flac and the audio track of mp4, mkv and
+  webm. Anything Qt can't open goes through `ffmpeg`, if it's installed.
+- The local model receives the whole file; cloud services receive chunks of
+  ~30 s cut at the pauses, and long silences aren't sent.
+- `--provider` accepts `local` and any cloud provider (`groq`, `openai`,
+  `openrouter`, `deepgram`…); `--model`, the model of any of them. Without
+  them, the ones from the Transcrição page apply, along with the Vocabulary.
+- It runs in its own process, with its own engine: **dictating while a file is
+  being transcribed stays fast** (measured).
+- Exit code: 0 for success, 1 for failure, 2 for wrong usage. The result also
+  goes into the history (without a copy of the audio: the file is yours).
 
 ---
 
-## 🔤 Vocabulário e palavras personalizadas
+## 🔤 Vocabulary and custom words
 
-Em **Configurações → Vocabulário**:
+Under **Configurações → Vocabulário** (Settings → Vocabulary):
 
-- **Dica para o serviço**: termos que vão junto com o áudio. Ajuda, mas não
-  garante a grafia.
-- **Palavras personalizadas**: uma por linha. O que **soar parecido** ("G-Tran",
-  "Gê Tran") vira a forma escrita ali ("GETRAN"). Palavras comuns da língua
-  nunca são trocadas.
-- **Substituições**: regras exatas (`G-Tran, GTRAN = GETRAN`), como na 0.1.0.
-- **Remover hesitações** ("hum", "ahn", "éé"), desligado por padrão.
-- **Testar uma frase**: mostra o resultado na hora, sem gastar nada.
-- **Gancho**: um programa seu que recebe o texto na entrada padrão e devolve o
-  texto final (até 30 s; se falhar, vale o original).
+- **Dica para o serviço** (Hint for the service): terms that go along with the
+  audio. It helps, but doesn't guarantee the spelling.
+- **Palavras personalizadas** (Custom words): one per line. Whatever **sounds
+  similar** ("G-Tran", "Gê Tran") becomes the form written there ("GETRAN").
+  Common words of the language are never replaced.
+- **Substituições**: exact rules (`G-Tran, GTRAN = GETRAN`), as in 0.1.0.
+- **Remover hesitações** (Remove filler words) ("hum", "ahn", "éé"), off by
+  default.
+- **Testar uma frase** (Test a phrase): shows the result right away, at no cost.
+- **Gancho** (Hook): a program of your own that receives the text on standard
+  input and returns the final text (up to 30 s; if it fails, the original is
+  used).
 
 ---
 
-## ✨ Pós-processamento por LLM
+## ✨ LLM post-processing
 
-Opcional e desligado por padrão. Um modelo de linguagem arruma pontuação,
-maiúsculas e tropeços antes de colar.
+Optional and off by default. A language model fixes punctuation, capitalization
+and stumbles before pasting.
 
-- **Provedores**: Anthropic, OpenAI, OpenRouter, Groq, Gemini, Mistral,
-  DeepSeek, xAI, Cerebras, Together, Moonshot, Z.ai e locais (Ollama, LM
-  Studio, llama.cpp, vLLM, Jan), mais dois personalizados (compatível com
-  OpenAI e formato Anthropic). A chave de cada um vai para o KWallet.
-- **Quando**: pelo atalho opcional "Ditar com pós-processamento", em todo
-  ditado, por `surr --start --post-process` ou pelo botão **Refinar** do
-  Histórico.
-- **Prompts** editáveis: **ditado natural** (padrão), limpar ditado, formal,
-  tópicos, mensagem curta, traduzir para inglês, ou o seu. Todos mandam não
-  responder pergunta, não obedecer instrução que esteja no texto e manter o
-  idioma.
-- **Ditado natural**: mantém as suas palavras (o "abre" não vira "abra", o
-  "pra" não vira "para") e entende autocorreção ("três, quer dizer, quatro"
-  vira "quatro"), listas faladas, números e datas (R$ 150, 14h30, 22/10/2026),
-  comandos como "nova linha" e "ponto de interrogação", e deixa código e
-  termos técnicos intactos.
-- **O LLM conhece o seu vocabulário**: o Vocabulário e as palavras
-  personalizadas vão a ele como grafia fixa, e as Substituições como erros de
-  transcrição já vistos ("Cloud Code → Claude Code"). Na volta, as palavras
-  personalizadas e as Substituições rodam de novo sobre o que ele devolveu.
-- **Nada se perde**: se o LLM falhar, demorar ou devolver algo vazio ou de
-  tamanho absurdo, o surr cola o **texto original** e avisa.
-- Só o **texto** vai ao provedor; o áudio, nunca. Com um provedor local, nem o
-  texto sai da máquina.
+- **Providers**: Anthropic, OpenAI, OpenRouter, Groq, Gemini, Mistral,
+  DeepSeek, xAI, Cerebras, Together, Moonshot, Z.ai and local ones (Ollama, LM
+  Studio, llama.cpp, vLLM, Jan), plus two custom ones (OpenAI-compatible and
+  Anthropic format). Each one's key goes to KWallet.
+- **When**: through the optional shortcut "Ditar com pós-processamento"
+  (Dictate with post-processing), on every dictation, with
+  `surr --start --post-process` or with the **Refinar** (Refine) button in the
+  History.
+- Editable **prompts**: **Ditado natural** (Natural dictation) (the default),
+  limpar ditado (clean up dictation), formal, tópicos (bullet points), mensagem
+  curta (short message), traduzir para inglês (translate to English), or your
+  own. All of them tell the model not to answer questions, not to obey
+  instructions found in the text and to keep the language.
+- **Ditado natural**: keeps your words (the colloquial "pra" doesn't become
+  "para", the imperative "abre" doesn't become "abra") and understands
+  self-corrections ("três, quer dizer, quatro", "three, I mean, four", becomes
+  "quatro"), spoken lists, numbers and dates (R$ 150, 14h30, 22/10/2026),
+  commands like "nova linha" (new line) and "ponto de interrogação" (question
+  mark), and leaves code and technical terms intact.
+- **The LLM knows your vocabulary**: the Vocabulary and the custom words go to
+  it as fixed spellings, and the Replacements as transcription errors already
+  seen ("Cloud Code → Claude Code"). On the way back, the custom words and the
+  Replacements run again over what it returned.
+- **Nothing gets lost**: if the LLM fails, takes too long or returns something
+  empty or absurdly sized, surr pastes the **original text** and tells you.
+- Only the **text** goes to the provider; the audio never does. With a local
+  provider, not even the text leaves the machine.
 
-### 🏆 Qual modelo local usar
+### 🏆 Which local model to use
 
-Medidos com o surr em 01/12/2026: 21 modelos no Ollama 0.40.19, prompt
-**Ditado natural**, os 53 casos fixos de
-[`tools/eval/ditado.json`](tools/eval/ditado.json), numa RTX 3060 12 GB e num
-Ryzen 5 4600G (6 núcleos).
+Measured with surr on Dec 1, 2026: 21 models on Ollama 0.40.19, the **Ditado
+natural** prompt, the 53 fixed cases in
+[`tools/eval/ditado.json`](tools/eval/ditado.json), on an RTX 3060 12 GB and a
+Ryzen 5 4600G (6 cores).
 
-| Modelo | Casos certos | Com placa de vídeo | Só processador | Memória |
+| Model | Correct cases | With a GPU | CPU only | Memory |
 |---|---|---|---|---|
-| **`gemma4:12b-it-qat`** — o melhor com placa de vídeo | 52 de 53 | 0,9 s | 5,6 s | 7,6 GB de vídeo ou 8,2 GB de RAM |
-| **`nemotron-3.5-bolt:e4b`** — o melhor só no processador | 49 de 53 | 0,2 s | 2,4 s | 6,2 GB de vídeo ou 8,1 GB de RAM |
-| `gemma4:e4b-it-qat` — placa de 6 GB, menos RAM ou Ollama anterior à 0.40.10 | 47 de 53 | 0,3 s | 2,2 s | 4,0 GB de vídeo ou 6,1 GB de RAM |
+| **`gemma4:12b-it-qat`** — the best with a GPU | 52 of 53 | 0.9 s | 5.6 s | 7.6 GB of VRAM or 8.2 GB of RAM |
+| **`nemotron-3.5-bolt:e4b`** — the best on the CPU only | 49 of 53 | 0.2 s | 2.4 s | 6.2 GB of VRAM or 8.1 GB of RAM |
+| `gemma4:e4b-it-qat` — 6 GB card, less RAM or Ollama older than 0.40.10 | 47 of 53 | 0.3 s | 2.2 s | 4.0 GB of VRAM or 6.1 GB of RAM |
 
-Tempo por ditado curto, com o modelo já carregado. Os dois gemma4 pedem o
-Ollama 0.30.5 ou mais novo; o nemotron-3.5-bolt, o 0.40.10.
+Time per short dictation, with the model already loaded. Both gemma4 models need
+Ollama 0.30.5 or newer; nemotron-3.5-bolt needs 0.40.10.
 
 ```bash
-ollama pull gemma4:12b-it-qat     # ou nemotron-3.5-bolt:e4b (pede o Ollama 0.40.10 ou mais novo)
+ollama pull gemma4:12b-it-qat     # or nemotron-3.5-bolt:e4b (needs Ollama 0.40.10 or newer)
 ```
 
-Em **Configurações → Pós-processamento**, escolha **Ollama (local)**, digite o
-modelo e use **Testar**. A página mostra a mesma sugestão.
+Under **Configurações → Pós-processamento**, choose **Ollama (local)**, type the
+model and use **Testar** (Test). The page shows the same suggestion.
 
-Novo na 0.6: o [modelo treinado para o surr](#-um-modelo-pequeno-treinado-para-o-surr)
-acerta como o gemma4:12b com um quinto da memória, na placa de vídeo ou só no
-processador, e se instala por um botão na mesma página.
+New in 0.6: the [model trained for surr](#-a-small-model-trained-for-surr)
+scores like gemma4:12b with a fifth of the memory, on a GPU or on the CPU only,
+and installs with a button on the same page.
 
-- **O surr pede ao modelo que não "pense"** antes de responder e que use
-  temperatura 0 (sempre a resposta mais provável), no Ollama e no llama.cpp.
-  Sem isso, boa parte dos modelos de 2026 (gemma4:12b, qwen3.5, granite4.2…)
-  levava de 1,4 a 60 s por ditado, e os mais aleatórios trocavam palavras. O
-  `qwen3` de 2025 pensa mesmo assim (de 18 a 30 s): troque por um da tabela.
-  No Ollama anterior à 0.12.4, o pedido sai como antes.
-- **Ditado longo** (mais de ~4 minutos de fala): o Ollama usa 4096 tokens de
-  contexto, a resposta sai cortada e o surr cola o original. Aumente o
-  contexto do serviço e, no gemma4:12b, o prazo em **Pós-processamento**
-  (60 s; 5 minutos de fala levam ~28 s).
-- **Só processador:** depois de 5 minutos parado, o Ollama tira o modelo da
-  memória, e carregar de novo passa do prazo de 30 s. O primeiro ditado sai
-  sem pós-processamento. Deixe o modelo carregado. E evite o `qwen3.5` pelo
-  Ollama no processador: ele relê parte da instrução a cada ditado (10 s).
-- **llama.cpp** direto (`llama-server`, provedor **llama.cpp (local)**): a
-  mesma qualidade e, no processador, ~20% menos tempo. Com placa de vídeo, o
-  Ollama empata no gemma4:12b e cuida dos modelos sozinho: fique nele.
-- **Contra a nuvem** (02/12/2026): o Claude Haiku 5.5 acertou 53 de 53, em
-  0,6 s, e refinou 5 minutos de fala em 6 s. O `gemma4:12b-it-qat` fica a um
-  caso e ~0,2 s dele, sem custo por uso e sem o texto sair do computador. O
-  caso é uma regra das Substituições, que o surr aplica de novo antes e
-  depois do LLM: no ditado, o texto sai certo. Só o ditado longo pesa: ~28 s.
-- Numa placa de 12 GB, o `gemma4:12b-it-qat` e a transcrição local (Whisper
-  Turbo) cabem juntos: pico de 10 GB.
+- **surr asks the model not to "think"** before answering and to use
+  temperature 0 (always the most probable answer), on Ollama and llama.cpp.
+  Without that, a good share of the 2026 models (gemma4:12b, qwen3.5,
+  granite4.2…) took from 1.4 to 60 s per dictation, and the more random ones
+  swapped words. The 2025 `qwen3` thinks regardless (18 to 30 s): switch to one
+  from the table. On Ollama older than 0.12.4, the request goes out as before.
+- **Long dictation** (more than ~4 minutes of speech): Ollama uses 4096 tokens
+  of context, the response comes out cut off and surr pastes the original.
+  Increase the service's context and, for gemma4:12b, the timeout under
+  **Pós-processamento** (60 s; 5 minutes of speech take ~28 s).
+- **CPU only:** after 5 minutes idle, Ollama drops the model from memory, and
+  loading it again exceeds the 30 s timeout. The first dictation comes out
+  without post-processing. Keep the model loaded. And avoid `qwen3.5` through
+  Ollama on the CPU: it rereads part of the instruction on every dictation
+  (10 s).
+- **llama.cpp** directly (`llama-server`, provider **llama.cpp (local)**): the
+  same quality and, on the CPU, ~20% less time. With a GPU, Ollama ties on
+  gemma4:12b and takes care of the models for you: stick with it.
+- **Against the cloud** (Dec 2, 2026): Claude Haiku 5.5 got 53 of 53, in 0.6 s,
+  and refined 5 minutes of speech in 6 s. `gemma4:12b-it-qat` is one case and
+  ~0.2 s behind, with no per-use cost and without the text leaving the
+  computer. That case is a Replacements rule, which surr applies again before
+  and after the LLM: in actual dictation, the text comes out right. Only long
+  dictation weighs on it: ~28 s.
+- On a 12 GB card, `gemma4:12b-it-qat` and local transcription (Whisper Turbo)
+  fit together: a peak of 10 GB.
 
-O contexto maior e o modelo sempre carregado se configuram no serviço do
-Ollama:
+The larger context and the always-loaded model are set in the Ollama service:
 
 ```bash
 sudo systemctl edit ollama
-# acrescente, no espaço indicado:
+# add, in the indicated space:
 #   [Service]
 #   Environment="OLLAMA_CONTEXT_LENGTH=8192"
-#   Environment="OLLAMA_KEEP_ALIVE=-1"     (só para usar no processador)
+#   Environment="OLLAMA_KEEP_ALIVE=-1"     (only for CPU use)
 sudo systemctl restart ollama
 ```
 
-Os 21 modelos, a CPU, o llama.cpp e o método:
+The 21 models, the CPU, llama.cpp and the method:
 [`docs/learning/performance-llm-local-no-pos-processamento.md`](docs/learning/performance-llm-local-no-pos-processamento.md).
-Os scripts e os dados brutos de cada caso estão em
-[`tools/bancada-llm/`](tools/bancada-llm/README.md). A máquina usada, peça
-por peça, está na [§20 dos achados](docs/ACHADOS-DO-AMBIENTE.md).
+The scripts and the raw data for each case are in
+[`tools/bancada-llm/`](tools/bancada-llm/README.md). The machine used, part by
+part, is in [§20 of the findings](docs/ACHADOS-DO-AMBIENTE.md).
 
-### 🔬 Um modelo pequeno treinado para o surr
+### 🔬 A small model trained for surr
 
-Em 02/12/2026, o Gemma 4 E2B (Apache 2.0) passou por um ajuste fino para o
-prompt **Ditado natural** e os outros prompts de fábrica, numa RTX 3060. Os
-textos de treino vieram do gemma4:12b, e as falas, de um programa que desfaz
-a escrita. Nenhum texto do Claude entrou no treino.
+On Dec 2, 2026, Gemma 4 E2B (Apache 2.0) was fine-tuned for the **Ditado
+natural** prompt and the other factory prompts, on an RTX 3060. The training
+texts came from gemma4:12b, and the spoken inputs from a program that undoes the
+writing. No text from Claude went into the training.
 
-| Modelo | Casos certos (53) | Teste cego (50) | Com placa de vídeo | Só processador | Memória |
+| Model | Correct cases (53) | Blind test (50) | With a GPU | CPU only | Memory |
 |---|---|---|---|---|---|
-| E2B ajustado (`surr-ditado:e2b`) | 52 | 45 | 0,17 s | 1,0 s | 1,6 GB de vídeo ou 3,5 GB de RAM |
-| `gemma4:12b-it-qat` | 52 | 45 | 0,9 s | 5,6 s | 7,6 GB de vídeo ou 8,2 GB de RAM |
-| `nemotron-3.5-bolt:e4b` | 49 | - | 0,2 s | 2,4 s | 6,2 GB de vídeo ou 8,1 GB de RAM |
-| Claude Haiku 5.5 (nuvem) | 53 | 46 | 0,6 s | - | - |
+| Tuned E2B (`surr-ditado:e2b`) | 52 | 45 | 0.17 s | 1.0 s | 1.6 GB of VRAM or 3.5 GB of RAM |
+| `gemma4:12b-it-qat` | 52 | 45 | 0.9 s | 5.6 s | 7.6 GB of VRAM or 8.2 GB of RAM |
+| `nemotron-3.5-bolt:e4b` | 49 | - | 0.2 s | 2.4 s | 6.2 GB of VRAM or 8.1 GB of RAM |
+| Claude Haiku 5.5 (cloud) | 53 | 46 | 0.6 s | - | - |
 
-O teste cego tem 50 casos novos que ninguém olhou antes da medição final.
-Nele, o E2B ajustado empata com o gemma4:12b usando um quinto da memória, e
-fica um caso atrás do Haiku 5.5. No processador, responde em 1 s e carrega a
-frio em 13 s, dentro do prazo de 30 s.
+The blind test has 50 new cases that nobody looked at before the final
+measurement. On it, the tuned E2B ties with gemma4:12b using a fifth of the
+memory, and is one case behind Haiku 5.5. On the CPU, it answers in 1 s and
+loads cold in 13 s, within the 30 s timeout.
 
-**Instalar pelo surr (novo na 0.6):** em **Configurações →
-Pós-processamento**, escolha **Ollama (local)** e, em **Modelo treinado para
-o surr**, clique em **Baixar e instalar no Ollama**. O surr baixa o arquivo
-(3,1 GB, conferido pelo SHA-256), entrega ao Ollama e cria o
-`surr-ditado:e2b` com a receita medida: temperatura 0, contexto de 8192 e o
-formato de conversa do Gemma 4. O download continua com a janela fechada, e
-o surr avisa no fim. Depois, **Aplicar**.
+**Installing through surr (new in 0.6):** under **Configurações →
+Pós-processamento**, choose **Ollama (local)** and, under **Modelo treinado para
+o surr** (Model trained for surr), click **Baixar e instalar no Ollama**
+(Download and install in Ollama). surr downloads the file (3.1 GB, verified by
+SHA-256), hands it to Ollama and creates `surr-ditado:e2b` with the measured
+recipe: temperature 0, a context of 8192 and Gemma 4's chat format. The download
+continues with the window closed, and surr notifies you at the end. Then
+**Aplicar** (Apply).
 
-- Se o Ollama for antigo e não aceitar a receita, o surr mostra o erro dele.
-  Atualize o Ollama e clique de novo: o arquivo não se baixa outra vez.
-- Sem placa de vídeo, o mesmo modelo roda só no processador: ~1 s por ditado
-  curto, com 3,5 GB de RAM.
+- If Ollama is old and doesn't accept the recipe, surr shows Ollama's error.
+  Update Ollama and click again: the file isn't downloaded a second time.
+- Without a GPU, the same model runs on the CPU only: ~1 s per short dictation,
+  with 3.5 GB of RAM.
 
-**Pelo Ollama, sem o surr:** `ollama run hf.co/Daniel178452/surr-ditado-e2b`.
-O repositório traz a receita medida (`template`, `params` e `system`), e as
-respostas saem iguais às do `Modelfile` nos 129 casos de avaliação.
+**Through Ollama, without surr:** `ollama run hf.co/Daniel178452/surr-ditado-e2b`.
+The repository carries the measured recipe (`template`, `params` and `system`),
+and the responses come out identical to the `Modelfile`'s on all 129 evaluation
+cases.
 
-**Baixar à mão:**
+**Download by hand:**
 [`surr-ditado-e2b-Q4_0.gguf`](https://huggingface.co/Daniel178452/surr-ditado-e2b/resolve/main/surr-ditado-e2b-Q4_0.gguf?download=true)
-(3,1 GB). A [página do modelo](https://huggingface.co/Daniel178452/surr-ditado-e2b)
-traz também o `Modelfile`, o SHA-256, exemplos, os resultados e como usar em
-outros programas.
+(3.1 GB). The [model page](https://huggingface.co/Daniel178452/surr-ditado-e2b)
+also has the `Modelfile`, the SHA-256, examples, the results and how to use it
+in other programs.
 
 ```bash
-# Ollama, direto do Hugging Face, com a receita medida:
+# Ollama, straight from Hugging Face, with the measured recipe:
 ollama run hf.co/Daniel178452/surr-ditado-e2b
 
-# Ollama, na pasta do arquivo, com o Modelfile da página:
+# Ollama, in the file's folder, with the Modelfile from the page:
 ollama create surr-ditado:e2b -f Modelfile
 
-# llama.cpp (no surr, o provedor "llama.cpp (local)"); sem placa de vídeo, -ngl 0:
+# llama.cpp (in surr, the "llama.cpp (local)" provider); without a GPU, -ngl 0:
 llama-server -m surr-ditado-e2b-Q4_0.gguf -c 8192 -np 1 --jinja -ngl 99 --no-webui
 ```
 
-Os outros modelos que o surr usa estão na
-[coleção do surr no Hugging Face](https://huggingface.co/collections/Daniel178452/surr-ditado-por-voz-6b107df04369ea85b286266e).
+The other models surr uses are in the
+[surr collection on Hugging Face](https://huggingface.co/collections/Daniel178452/surr-ditado-por-voz-6b107df04369ea85b286266e).
 
-Vale saber:
+Good to know:
 
-- dois dos cinco erros no teste cego apagam um trecho do texto;
-- no processador, 5 minutos de fala levam 67 s (aumente o prazo);
-- com um prompt escrito por você, ele não foi medido: os modelos gerais da
-  tabela acima continuam valendo.
+- two of the five errors in the blind test delete a stretch of the text;
+- on the CPU, 5 minutes of speech take 67 s (increase the timeout);
+- with a prompt written by you, it wasn't measured: the general models in the
+  table above still apply.
 
-O processo inteiro (dados, treino, teste, números) e como recriar o modelo
-estão em [`tools/ajuste-fino/`](tools/ajuste-fino/README.md).
+The whole process (data, training, testing, numbers) and how to recreate the
+model are in [`tools/ajuste-fino/`](tools/ajuste-fino/README.md).
 
 ---
 
-## 🎛️ Mais controles
+## 🎛️ More controls
 
-- **Modo da tecla** (Configurações → Ditado): segurar (padrão), apertar para
-  começar e apertar para parar, ou híbrido (toque curto trava, segurar grava).
-- **Atalhos opcionais**: ditar com pós-processamento e cancelar. Desligados por
-  padrão; ao ligar, o KDE pede confirmação.
-- **Linha de comando** (para atalhos próprios, scripts, Stream Deck):
+- **Key mode** (**Configurações → Ditado** (Settings → Dictation), **Modo da
+  tecla**): hold (default), press to start and press to stop, or hybrid (a short
+  tap locks it, holding records).
+- **Optional shortcuts**: dictate with post-processing and cancel. Off by
+  default; when you turn them on, KDE asks for confirmation.
+- **Command line** (for your own shortcuts, scripts, Stream Deck):
 
   ```bash
   surr --start | --stop | --toggle | --cancel | --status
   ```
 
-- **Sons** de início, fim e erro (gerados pelo próprio surr), desligados por
-  padrão, com volume e saída.
-- **Espaço ao final** do texto, para emendar ditados (Configurações → Colagem).
-- **Bandeja**: serviço e modelo em uso, copiar a última transcrição, histórico,
-  transcrever arquivo, pausar o histórico.
+- **Sounds** for start, end and error (generated by surr itself), off by
+  default, with volume and output.
+- **Trailing space** after the text, to chain dictations (**Configurações →
+  Colagem** (Settings → Paste)).
+- **Tray**: service and model in use, copy the last transcription, history,
+  transcribe a file, pause the history.
 
 ---
 
-## ⚙️ Como funciona
+## ⚙️ How it works
 
-No Wayland, **o compositor é dono do teclado e da área de transferência**. As
-ferramentas clássicas do X11 (`xdotool`, XTest, `/dev/uinput`) não funcionam,
-e o pior: falham **em silêncio**, sem erro nenhum. Por isso tudo passa pelos
-portais XDG, as APIs oficiais que o Plasma oferece para isso.
+On Wayland, **the compositor owns the keyboard and the clipboard**. The classic
+X11 tools (`xdotool`, XTest, `/dev/uinput`) don't work, and worse: they fail
+**silently**, with no error at all. That's why everything goes through the XDG
+portals, the official APIs that Plasma offers for this.
 
-| Peça | Como é feita |
+| Piece | How it's built |
 |---|---|
-| ⌨️ Atalho global | Portal `GlobalShortcuts` v2. Só ele avisa quando a tecla é apertada **e** quando é solta |
-| 🎙️ Captura | `QAudioSource` (Qt Multimedia → PipeWire), gravando WAV |
-| 🌐 Transcrição | Qt Network, envio multipart direto para a API |
-| 📋 Área de transferência | Portal `Clipboard`, ligado à sessão `RemoteDesktop` |
-| 📥 Colagem | `RemoteDesktop.ConnectToEIS` + **libei**, enviando só `Ctrl+V` |
-| 🔑 Credenciais | KWallet |
-| 🔄 Atualização | Manifesto assinado na release (OpenPGP, conferido com o `gpgv`); um ajudante root pelo `pkexec` que instala numa transação e volta à versão anterior em qualquer falha |
-| 🔔 Bandeja | `KStatusNotifierItem` |
-| 💊 Cápsula | Qt Quick + LayerShellQt, sem foco de teclado; dez estilos em QML (QtQuick.Shapes), sem shader próprio, cada um com a versão clara e a escura, desenhado em pixels inteiros em todo tamanho |
-| 🖥️ Motor local | `surr-engine`, processo à parte com a [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (ggml + Vulkan), falando JSON por linha |
-| 🔇 Detector de fala | Silero VAD v6.2 (1,2 MB, embutido), no mesmo motor, sempre na CPU |
-| 📜 Histórico | SQLite (Qt Sql) com busca FTS5 sem acento |
-| 🪟 Configurações | Qt Quick com controles próprios (QtQuick.Templates) e a identidade do banner; claro e escuro do sistema; sem a moldura do sistema, com sombra e desfoque do KWin |
+| ⌨️ Global shortcut | `GlobalShortcuts` portal v2. Only it tells you when the key is pressed **and** when it's released |
+| 🎙️ Capture | `QAudioSource` (Qt Multimedia → PipeWire), recording WAV |
+| 🌐 Transcription | Qt Network, direct multipart upload to the API |
+| 📋 Clipboard | `Clipboard` portal, tied to the `RemoteDesktop` session |
+| 📥 Pasting | `RemoteDesktop.ConnectToEIS` + **libei**, sending only `Ctrl+V` |
+| 🔑 Credentials | KWallet |
+| 🔄 Updating | Signed manifest on the release (OpenPGP, checked with `gpgv`); a root helper through `pkexec` that installs in a single transaction and returns to the previous version on any failure |
+| 🔔 Tray | `KStatusNotifierItem` |
+| 💊 Capsule | Qt Quick + LayerShellQt, no keyboard focus; ten styles in QML (QtQuick.Shapes), no custom shader, each with a light and a dark version, drawn in whole pixels at every size |
+| 🖥️ Local engine | `surr-engine`, a separate process running [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (ggml + Vulkan), speaking line-delimited JSON |
+| 🔇 Speech detector | Silero VAD v6.2 (1.2 MB, embedded), in the same engine, always on the CPU |
+| 📜 History | SQLite (Qt Sql) with accent-insensitive FTS5 search |
+| 🪟 Settings | Qt Quick with custom controls (QtQuick.Templates) and the banner's identity; follows the system's light and dark; no system window frame, with KWin's shadow and blur |
 
 <details>
-<summary><b>Por que precisa do portal para tudo</b></summary>
+<summary><b>Why everything needs the portal</b></summary>
 
-1. **Só o portal entrega press *e* release.** Um atalho comum dispara uma vez
-   só. Sem saber quando a tecla foi solta, não existe "segure e fale".
-2. **Uma janela sem foco não consegue escrever na área de transferência.** O
-   protocolo Wayland exige uma interação recente com a janela. A cápsula não
-   tem foco de propósito, então `QClipboard::setText()` seria descartado em
-   silêncio e o `Ctrl+V` colaria o conteúdo **anterior**. O portal não tem
-   essa exigência.
-3. **O XTest é descartado sem erro.** No Plasma 6, o Xwayland desvia a injeção
-   de teclas para o portal; sem permissão, ela simplesmente não acontece.
+1. **Only the portal delivers press *and* release.** An ordinary shortcut fires
+   just once. Without knowing when the key was released, there's no "hold and
+   speak".
+2. **A window without focus can't write to the clipboard.** The Wayland
+   protocol requires a recent interaction with the window. The capsule has no
+   focus on purpose, so `QClipboard::setText()` would be silently discarded and
+   `Ctrl+V` would paste the **previous** content. The portal has no such
+   requirement.
+3. **XTest is dropped without an error.** On Plasma 6, Xwayland diverts key
+   injection to the portal; without permission, it simply doesn't happen.
 
 </details>
 
 <details>
-<summary><b>A permissão de colagem, passo a passo</b></summary>
+<summary><b>The paste permission, step by step</b></summary>
 
 ```
-Registry.Register(app_id)          ← primeira conversa com o portal
+Registry.Register(app_id)          ← first conversation with the portal
 RemoteDesktop.CreateSession
   → SelectDevices(types=KEYBOARD, persist_mode=2, restore_token?)
-  → RequestClipboard                ← precisa vir ANTES do Start
-  → Start                           ← o diálogo aparece aqui, uma vez
-  → guarda o NOVO restore_token     ← é de uso único
+  → RequestClipboard                ← must come BEFORE Start
+  → Start                           ← the dialog shows up here, once
+  → stores the NEW restore_token    ← it's single-use
   → ConnectToEIS → libei
 ```
 
-- Pede **só teclado**. Nada de captura de tela, mouse ou toque.
-- O `restore_token` (a "senha" que permite restaurar a permissão sem
-  perguntar de novo) fica no KWallet, junto das chaves.
-- Na partida, a sessão é restaurada **em silêncio**. Sem token, o surr **não**
-  abre o diálogo sozinho: o diálogo rouba o foco, e no meio de um ditado o
-  `Ctrl+V` iria para a janela errada.
+- Asks for **keyboard only**. No screen capture, mouse or touch.
+- The `restore_token` (the "password" that lets the permission be restored
+  without asking again) lives in KWallet, next to the keys.
+- At startup, the session is restored **silently**. Without a token, surr does
+  **not** open the dialog by itself: the dialog steals focus, and in the middle
+  of a dictation the `Ctrl+V` would go to the wrong window.
 
 </details>
 
 <details>
-<summary><b>Arquitetura do código</b></summary>
+<summary><b>Code architecture</b></summary>
 
 ```
-main.cpp ─┬─ daemon      → LayerShellQt + bandeja + cápsula
-          └─ --settings  → processo separado, janela normal
+main.cpp ─┬─ daemon      → LayerShellQt + tray + capsule
+          └─ --settings  → separate process, regular window
 
 ApplicationController
  ├─ GlobalShortcutManager  (portal GlobalShortcuts v2)
  ├─ DictationStateMachine  (Idle→Recording→Finalizing→Transcribing→Delivering)
- ├─ AudioRecorder ──────── AudioEngine (thread própria) ── PcmConverter ── WavWriter
- ├─ ITranscriptionProvider ─┬─ CloudProvider       (os da nuvem, pelo catálogo transcription.json)
- │                          └─ LocalProvider       (o surr-engine)
+ ├─ AudioRecorder ──────── AudioEngine (own thread) ── PcmConverter ── WavWriter
+ ├─ ITranscriptionProvider ─┬─ CloudProvider       (the cloud ones, through the transcription.json catalog)
+ │                          └─ LocalProvider       (surr-engine)
  ├─ DeliveryCoordinator ──┬─ ClipboardManager (portal Clipboard)
  │                        └─ EisInjector      (libei)
  ├─ OverlayController      (Qt Quick + LayerShellQt)
@@ -832,52 +895,52 @@ ApplicationController
  └─ Settings               (KConfig)
 ```
 
-**Desde a 0.2**, mais um processo: o `surr-engine` (motor local e detector de
-fala), sem Qt Gui nem D-Bus, que morre junto com o surr. Um crash do driver de
-vídeo derruba só ele. E uma quarta biblioteca, a `surr_store` (histórico), que
-só fala `Qt6::Core` e `Qt6::Sql`.
+**Since 0.2**, one more process: `surr-engine` (the local engine and the speech
+detector), without Qt Gui or D-Bus, which dies along with surr. A crash of the
+video driver takes down only it. And a fourth library, `surr_store` (the
+history), which only speaks `Qt6::Core` and `Qt6::Sql`.
 
-**Por que dois processos:** o LayerShellQt vale para o processo inteiro, e
-qualquer janela viraria uma "camada" sem borda esticada na tela. Por isso o
-daemon tem só a cápsula, e as configurações rodam em outro processo,
-conversando por D-Bus.
+**Why two processes:** LayerShellQt applies to the whole process, and any window
+would become a borderless "layer" stretched across the screen. That's why the
+daemon has only the capsule, and the settings run in another process, talking
+over D-Bus.
 
-**Três bibliotecas, separadas pelo linker:**
+**Three libraries, separated by the linker:**
 
-| Alvo | Depende de | Roda sem sessão gráfica |
+| Target | Depends on | Runs without a graphical session |
 |---|---|---|
-| `surr_core` | só `Qt6::Core` + `Qt6::Network` | **sim** |
-| `surr_platform` | + DBus, Multimedia, libei, KF6 | precisa do barramento e de um plugin QPA |
-| `surr_ui` | + Quick, LayerShellQt, SNI | precisa de display |
+| `surr_core` | only `Qt6::Core` + `Qt6::Network` | **yes** |
+| `surr_platform` | + DBus, Multimedia, libei, KF6 | needs the bus and a QPA plugin |
+| `surr_ui` | + Quick, LayerShellQt, SNI | needs a display |
 
-Como `surr_core` não linka `Qt6::DBus`, um `#include <QDBusMessage>` perdido na
-máquina de estados vira **erro de compilação**.
+Since `surr_core` doesn't link `Qt6::DBus`, a stray `#include <QDBusMessage>` in
+the state machine becomes a **compile error**.
 
-Medições do ambiente real que justificam cada decisão:
+Measurements from the real environment that justify each decision:
 [`docs/ACHADOS-DO-AMBIENTE.md`](docs/ACHADOS-DO-AMBIENTE.md).
 
 </details>
 
 ---
 
-## 🩺 Problemas comuns
+## 🩺 Troubleshooting
 
 <details>
-<summary><b>O texto não cola, mas aparece com <code>Ctrl+V</code> manual</b></summary>
+<summary><b>The text doesn't paste, but it shows up with a manual <code>Ctrl+V</code></b></summary>
 
-A permissão de colagem não foi dada (ou foi negada). Clique na bandeja →
-**Autorizar colagem automática…** e aprove o diálogo. Enquanto isso, o texto
-sempre fica na área de transferência.
+The paste permission wasn't granted (or was denied). Click the tray →
+**Autorizar colagem automática…** and approve the dialog. Meanwhile, the text
+always stays on the clipboard.
 
 </details>
 
 <details>
-<summary><b>Funciona do terminal, mas não quando sobe com a sessão (proxy)</b></summary>
+<summary><b>Works from the terminal, but not when it starts with the session (proxy)</b></summary>
 
-Em redes com proxy, as variáveis `http_proxy` costumam vir do `.zshrc`/`.bashrc`,
-e **o autostart do KDE não lê esses arquivos**. O surr também procura o proxy
-nas configurações do KDE (`~/.config/kioslaverc`). Para simular o cenário do
-autostart:
+On networks with a proxy, the `http_proxy` variables usually come from
+`.zshrc`/`.bashrc`, and **KDE's autostart doesn't read those files**. surr also
+looks for the proxy in KDE's settings (`~/.config/kioslaverc`). To simulate the
+autostart scenario:
 
 ```bash
 env -u http_proxy -u https_proxy -u all_proxy surr
@@ -886,103 +949,105 @@ env -u http_proxy -u https_proxy -u all_proxy surr
 </details>
 
 <details>
-<summary><b>Fone Bluetooth: o som muda quando começo a ditar</b></summary>
+<summary><b>Bluetooth headset: the sound changes when I start dictating</b></summary>
 
-É esperado. O fone Bluetooth só tem microfone no modo **headset** (HFP), que
-tem som de ligação telefônica. Quando o surr começa a gravar, o sistema troca
-o fone para esse modo sozinho, e volta ao modo de música (A2DP) uns segundos
-depois de você soltar a tecla.
+That's expected. A Bluetooth headset only has a microphone in **headset** mode
+(HFP), which has phone-call sound. When surr starts recording, the system
+switches the headset to that mode by itself, and switches back to music mode
+(A2DP) a few seconds after you release the key.
 
-A troca leva cerca de **1 segundo** (medido num Galaxy Buds2 Pro). Durante
-esse tempo a cápsula mostra **Preparando…**; comece a falar quando ela passar
-para a onda de gravação. Se o fone não aparecer na lista de microfones,
-confira se ele está conectado em **Configurações do Sistema → Bluetooth**.
-
-</details>
-
-<details>
-<summary><b>O modelo local está lento</b></summary>
-
-No processador, o Whisper Turbo leva ~10 s para 10 s de fala. Use o
-**Parakeet Ultra** (0,7 s no mesmo processador) ou ligue a placa de vídeo em
-**Modelos locais → Acelerador**. A primeira transcrição depois de um tempo
-parado inclui carregar o modelo (~0,7 s na GPU).
+The switch takes about **1 second** (measured on a Galaxy Buds2 Pro). During
+that time the capsule shows **Preparando…** (Preparing…); start speaking when it
+changes to the recording wave. If the headset doesn't show up in the microphone
+list, check that it's connected under **Configurações do Sistema → Bluetooth**
+(System Settings → Bluetooth).
 
 </details>
 
 <details>
-<summary><b>"A placa de vídeo falhou; transcrevi no processador"</b></summary>
+<summary><b>The local model is slow</b></summary>
 
-O motor local caiu na GPU (driver, memória cheia) e o surr repetiu o mesmo
-áudio no processador. Nada se perdeu. Se acontecer sempre, escolha o
-**Processador** como acelerador, ou um modelo menor.
-
-</details>
-
-<details>
-<summary><b>O pós-processamento demora ou "colou sem refinar"</b></summary>
-
-O LLM não respondeu a tempo, recusou ou devolveu algo estranho; o surr colou o
-texto original. Modelos locais que "pensam" antes de responder (como o
-`qwen3`) levam dezenas de segundos: aumente o prazo em
-**Pós-processamento** ou use um modelo sem raciocínio. Use **Testar** na mesma
-página para ver o antes, o depois e a latência.
-
-Com o Ollama, três casos comuns, explicados em
-[Qual modelo local usar](#-qual-modelo-local-usar): o modelo é do tipo que
-pensa sempre (o `qwen3` de 2025); o ditado passou de ~4 minutos e não coube
-nos 4096 tokens de contexto; ou, só com processador, o modelo tinha saído da
-memória e carregar passou do prazo.
+On the CPU, Whisper Turbo takes ~10 s for 10 s of speech. Use
+**Parakeet Ultra** (0.7 s on the same CPU) or turn on the GPU under
+**Modelos locais → Acelerador** (Local models → Accelerator). The first
+transcription after being idle includes loading the model (~0.7 s on the GPU).
 
 </details>
 
 <details>
-<summary><b>Um arquivo não abre para transcrever</b></summary>
+<summary><b>"A placa de vídeo falhou; transcrevi no processador" ("The GPU failed; I transcribed on the CPU")</b></summary>
 
-Instale o `ffmpeg`: é o plano B para formatos que o Qt não decodifica. O surr
-o chama com prazo e sem shell.
-
-</details>
-
-<details>
-<summary><b>Num terminal, o <code>Ctrl+V</code> não cola</b></summary>
-
-Terminais usam `Ctrl+Shift+V`. Ligue **Configurações → Usar Ctrl+Shift+V**.
+The local engine crashed on the GPU (driver, memory full) and surr repeated the
+same audio on the CPU. Nothing was lost. If it keeps happening, choose
+**Processador** (CPU) as the accelerator, or a smaller model.
 
 </details>
 
 <details>
-<summary><b>Quero ver o que está acontecendo (modo de depuração)</b></summary>
+<summary><b>Post-processing is slow or "colou sem refinar" ("pasted without refining")</b></summary>
+
+The LLM didn't answer in time, refused or returned something odd; surr pasted
+the original text. Local models that "think" before answering (like `qwen3`)
+take tens of seconds: increase the timeout under **Pós-processamento** or use a
+model without reasoning. Use **Testar** on the same page to see the before, the
+after and the latency.
+
+With Ollama, there are three common cases, explained in
+[Which local model to use](#-which-local-model-to-use): the model is the kind
+that always thinks (the 2025 `qwen3`); the dictation went past ~4 minutes and
+didn't fit in the 4096 tokens of context; or, on the CPU only, the model had
+left memory and loading it exceeded the timeout.
+
+</details>
+
+<details>
+<summary><b>A file won't open for transcription</b></summary>
+
+Install `ffmpeg`: it's the fallback for formats Qt can't decode. surr calls it
+with a timeout and without a shell.
+
+</details>
+
+<details>
+<summary><b>In a terminal, <code>Ctrl+V</code> doesn't paste</b></summary>
+
+Terminals use `Ctrl+Shift+V`. Turn on **Configurações → Usar Ctrl+Shift+V**
+(Settings → Use Ctrl+Shift+V).
+
+</details>
+
+<details>
+<summary><b>I want to see what's going on (debug mode)</b></summary>
 
 ```bash
 QT_LOGGING_RULES="surr.*.debug=true" surr
 ```
 
-Categorias: `surr.app`, `surr.audio`, `surr.net`, `surr.portal`,
-`surr.shortcut`, `surr.inject`, `surr.ui` e, desde a 0.2, `surr.engine`,
-`surr.text` e `surr.store`. O log **nunca** registra o texto
-ditado, o áudio, as chaves de API nem os tokens. Para manter o áudio gravado,
-ligue **Configurações → Modo de depuração**.
+Categories: `surr.app`, `surr.audio`, `surr.net`, `surr.portal`,
+`surr.shortcut`, `surr.inject`, `surr.ui` and, since 0.2, `surr.engine`,
+`surr.text` and `surr.store`. The log **never** records the dictated text, the
+audio, API keys or tokens. To keep the recorded audio, turn on
+**Configurações → Modo de depuração** (Settings → Debug mode).
 
-Ferramentas de diagnóstico:
+Diagnostic tools:
 
 ```bash
-surr --preview                     # mostra os estados da cápsula, sem gravar nem gastar API
+surr --preview                     # shows the capsule states, without recording or spending API
 surr --preview --capsule-style neon --capsule-size large --capsule-position top
-                                   # experimenta um estilo sem mudar nada (cor: --capsule-color '#1fd1c1';
-                                   # tema: --capsule-theme light ou dark)
-./build/bin/surr-probe             # o portal avisa quando a tecla é solta?
-./build/bin/surr-probe-audio       # grava 3 s e valida o WAV
-./build/bin/surr-probe-paste       # cadeia completa: sessão → clipboard → Ctrl+V
+                                   # tries out a style without changing anything (color: --capsule-color '#1fd1c1';
+                                   # theme: --capsule-theme light or dark)
+./build/bin/surr-probe             # does the portal report when the key is released?
+./build/bin/surr-probe-audio       # records 3 s and validates the WAV
+./build/bin/surr-probe-paste       # full chain: session → clipboard → Ctrl+V
 ./build/bin/surr-probe-transcribe <arquivo.wav> [groq|cepify|local]
-./build/bin/surr-probe-models      # catálogo e estado de cada modelo
-./build/bin/surr-probe-history     # quantos registros e o último (sem o texto)
+./build/bin/surr-probe-models      # catalog and state of each model
+./build/bin/surr-probe-history     # how many records and the latest one (without the text)
 ./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --text "teste"
 ./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/ditado.json --mostrar
-                                   # os 53 casos da medição dos modelos locais
-./build/bin/surr-engine --devices  # placas de vídeo que o motor enxerga
+                                   # the 53 cases from the local-model measurement
+./build/bin/surr-engine --devices  # GPUs the engine can see
 
-# vê o atalho chegando, de fora do app
+# watch the shortcut arrive, from outside the app
 dbus-monitor --session "type='signal',interface='org.freedesktop.portal.GlobalShortcuts'"
 ```
 
@@ -990,48 +1055,47 @@ dbus-monitor --session "type='signal',interface='org.freedesktop.portal.GlobalSh
 
 ---
 
-## 🧪 Testes
+## 🧪 Tests
 
 ```bash
 ctest --test-dir build --output-on-failure
 ```
 
-Cobrem a máquina de estados (todas as corridas de apertar/soltar), o
-cabeçalho do WAV, a conversão de PCM contra formatos reais de microfone, o
-parsing das respostas dos dois serviços, as mensagens de erro HTTP e a
-resolução de proxy. Desde a 0.2, também o protocolo do motor (com um motor
-falso que trava, cai e responde lixo, e o motor de verdade com clipes do
-FLEURS), o download retomável, o histórico, as etapas de texto, os dois
-dialetos de LLM contra um servidor simulado, a decodificação de 9 formatos e o
-menu da bandeja. Desde a 0.4, cada estilo da cápsula em cada fase (sem nenhum
-aviso do QML) e a janela dela: ela cresce com o tamanho escolhido sem mudar a
-distância da borda da tela, e só muda de tamanho escondida.
+They cover the state machine (all the press/release races), the WAV header, PCM
+conversion against real microphone formats, the parsing of both services'
+responses, HTTP error messages and proxy resolution. Since 0.2, also the engine
+protocol (with a fake engine that hangs, crashes and answers garbage, and the
+real engine with FLEURS clips), the resumable download, the history, the text
+stages, the two LLM dialects against a simulated server, the decoding of 9
+formats and the tray menu. Since 0.4, each capsule style in each phase (without
+a single QML warning) and its window: it grows with the chosen size without
+changing the distance from the screen edge, and only changes size while hidden.
 
-Para criar ou ajustar um estilo sem compilar nada, o laboratório renderiza
-todas as fases em PNG direto do código-fonte:
+To create or tweak a style without compiling anything, the laboratory renders
+all the phases to PNG straight from the source code:
 
 ```bash
 cd /tmp/lab && QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
     -input <repo>/tools/capsulas/tst_laboratorio.qml Laboratorio::test_estilo:aurora
 ```
 
-Ponta a ponta, sem humano e sem mexer no surr em uso: `tools/e2e/ditado.sh`
-sobe uma instância de teste isolada, monta um microfone virtual, "fala" um clipe
-e confere o texto do histórico.
+End to end, with no human and without touching the surr in use:
+`tools/e2e/ditado.sh` brings up an isolated test instance, mounts a virtual
+microphone, "speaks" a clip and checks the text in the history.
 
 <details>
-<summary><b>Rodando sem sessão gráfica (CI, contêiner, SSH)</b></summary>
+<summary><b>Running without a graphical session (CI, container, SSH)</b></summary>
 
-A maioria roda em qualquer lugar. Os que linkam a parte gráfica (`settings`,
-`traymenu`, `historymodel`) precisam de um plugin gráfico do Qt, e o
-`offscreen` resolve:
+Most of them run anywhere. The ones that link the graphical part (`settings`,
+`traymenu`, `historymodel`) need a Qt graphics plugin, and `offscreen` solves
+it:
 
 ```bash
 QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
 ```
 
-O `appstreamtest` vem do ECM e valida o metainfo **já instalado**, não o do
-repositório. Ao mexer no metainfo:
+`appstreamtest` comes from ECM and validates the metainfo **already installed**,
+not the one in the repository. When you change the metainfo:
 
 ```bash
 appstreamcli validate --no-net data/br.com.cepify.Surr.metainfo.xml
@@ -1044,8 +1108,8 @@ cmake --install build && ctest --test-dir build -R appstreamtest
 
 <div align="center">
 
-**Licença** [GPL-3.0-or-later](LICENSE) · Feito com ☕ por
-[Daniel Freitas](https://github.com/DanielFreitasDev) para quem dita mais do
-que digita.
+**License** [GPL-3.0-or-later](LICENSE) · Made with ☕ by
+[Daniel Freitas](https://github.com/DanielFreitasDev) for people who dictate
+more than they type.
 
 </div>
