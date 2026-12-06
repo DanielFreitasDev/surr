@@ -1,34 +1,33 @@
 #!/usr/bin/env bash
-# Monta, numa pasta, as releases de TESTE da atualização no mesmo desenho de
-# endereços do GitHub, para um servidor local servir aos pacotes de teste
-# (test-package.sh):
-#   releases/download/v<versão>/{surr_<versão>-1_amd64.deb, surr-atualizacao.json(.sig), SHA256SUMS(.sig)}
-#   releases/latest/download/surr-atualizacao.json   (o manifesto de <a mais nova>)
+# Builds, in a folder, the update's TEST releases in the same address layout as
+# GitHub, for a local server to serve to the test packages (test-package.sh):
+#   releases/download/v<version>/{surr_<version>-1_amd64.deb, surr-atualizacao.json(.sig), SHA256SUMS(.sig)}
+#   releases/latest/download/surr-atualizacao.json   (the manifest of <the newest>)
 #
-# Uso: GNUPGHOME=<pasta com a chave de teste> \
-#        tools/update/test-release.sh <pasta> <chaveiro.gpg> <impressão digital> <a mais nova> <pacote.deb>...
-# Servir: python3 -m http.server <porta> --bind 127.0.0.1 --directory <pasta>
+# Usage: GNUPGHOME=<folder with the test key> \
+#        tools/update/test-release.sh <folder> <keyring.gpg> <fingerprint> <the newest> <package.deb>...
+# Serve: python3 -m http.server <port> --bind 127.0.0.1 --directory <folder>
 set -euo pipefail
 
-pasta="${1:?uso: test-release.sh <pasta> <chaveiro.gpg> <impressão digital> <a mais nova> <pacote.deb>...}"
-chaveiro="${2:?falta o chaveiro}"
-impressao="${3:?falta a impressão digital}"
-mais_nova="${4:?falta a versão mais nova}"
+folder="${1:?usage: test-release.sh <folder> <keyring.gpg> <fingerprint> <the newest> <package.deb>...}"
+keyring="${2:?missing the keyring}"
+fingerprint="${3:?missing the fingerprint}"
+newest="${4:?missing the newest version}"
 shift 4
-aqui=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")" && pwd)
 
 for deb in "$@"; do
-    versao_pacote=$(dpkg-deb --field "$deb" Version)
-    versao=${versao_pacote%-*}
-    destino="$pasta/releases/download/v$versao"
-    mkdir -p "$destino"
-    cp "$deb" "$destino/"
-    bash "$aqui/manifest.sh" "$destino/$(basename "$deb")" > "$destino/surr-atualizacao.json"
-    (cd "$destino" && sha256sum "$(basename "$deb")" surr-atualizacao.json > SHA256SUMS)
-    bash "$aqui/sign.sh" "$destino" "$chaveiro" "$impressao"
+    package_version=$(dpkg-deb --field "$deb" Version)
+    version=${package_version%-*}
+    destination="$folder/releases/download/v$version"
+    mkdir -p "$destination"
+    cp "$deb" "$destination/"
+    bash "$here/manifest.sh" "$destination/$(basename "$deb")" > "$destination/surr-atualizacao.json"
+    (cd "$destination" && sha256sum "$(basename "$deb")" surr-atualizacao.json > SHA256SUMS)
+    bash "$here/sign.sh" "$destination" "$keyring" "$fingerprint"
 done
 
-[[ -f "$pasta/releases/download/v$mais_nova/surr-atualizacao.json" ]] || { echo "a $mais_nova não foi publicada aqui" >&2; exit 1; }
-mkdir -p "$pasta/releases/latest/download"
-cp "$pasta/releases/download/v$mais_nova/surr-atualizacao.json" "$pasta/releases/latest/download/"
-echo "releases de teste em $pasta; a mais nova é a $mais_nova"
+[[ -f "$folder/releases/download/v$newest/surr-atualizacao.json" ]] || { echo "$newest was not published here" >&2; exit 1; }
+mkdir -p "$folder/releases/latest/download"
+cp "$folder/releases/download/v$newest/surr-atualizacao.json" "$folder/releases/latest/download/"
+echo "test releases in $folder; the newest is $newest"

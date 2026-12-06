@@ -1,7 +1,7 @@
-// Configuração da nuvem (0.8): o modelo e o endereço de cada provedor, o
-// contrato da 0.1.0 (groqModel e cepifyBaseUrl seguem valendo) e a chave
-// emprestada entre Transcrição e Pós-processamento. Roda com o refúgio em
-// arquivo num XDG temporário: nunca toca no KWallet nem no surrrc do usuário.
+// Cloud configuration (0.8): the model and address of each provider, the 0.1.0
+// contract (groqModel and cepifyBaseUrl still hold) and the key borrowed
+// between Transcription and Post-processing. Runs with the file fallback in a
+// temporary XDG: it never touches the user's KWallet or surrrc.
 #include "CloudProvider.h"
 #include "SecretStore.h"
 #include "Services.h"
@@ -22,8 +22,8 @@ class CloudSetupTest : public QObject
     QTemporaryDir m_dir;
     SecretStore *m_secrets = nullptr;
 
-    /// Começa cada caso sem configuração nem chave nenhuma. Cada caso cria o
-    /// seu Settings: o anterior já gravou e foi destruído.
+    /// Starts each case with no configuration or key at all. Each case creates
+    /// its own Settings: the previous one already saved and was destroyed.
     void wipe()
     {
         QFile::remove(m_dir.filePath(QStringLiteral("config/surrrc")));
@@ -53,7 +53,7 @@ private Q_SLOTS:
 
     void keyNamesStayWhereTheyWere()
     {
-        // Quem já tinha chave da Groq ou do servidor próprio não perde nada.
+        // Whoever already had a Groq or custom server key loses nothing.
         QCOMPARE(SecretStore::transcriptionKeyName(QStringLiteral("groq")), QStringLiteral("groq.apiKey"));
         QCOMPARE(SecretStore::transcriptionKeyName(QStringLiteral("cepify")), QStringLiteral("cepify.apiKey"));
         QCOMPARE(SecretStore::transcriptionKeyName(QStringLiteral("openai")), QStringLiteral("stt.openai.apiKey"));
@@ -63,14 +63,14 @@ private Q_SLOTS:
     void oldKeysKeepTheirMeaning()
     {
         Settings s;
-        // Contrato da 0.1.0: os padrões continuam os mesmos.
+        // The 0.1.0 contract: the defaults stay the same.
         QCOMPARE(s.provider(), QStringLiteral("groq"));
         QCOMPARE(s.transcriptionModel(QStringLiteral("groq")), QStringLiteral("whisper-large-v3-turbo"));
         s.setTranscriptionModel(QStringLiteral("groq"), QStringLiteral("whisper-large-v3"));
         QCOMPARE(s.groqModel(), QStringLiteral("whisper-large-v3"));
-        s.setTranscriptionBaseUrl(QStringLiteral("cepify"), QStringLiteral("https://whisper.exemplo.com.br"));
-        QCOMPARE(s.cepifyBaseUrl(), QStringLiteral("https://whisper.exemplo.com.br"));
-        // Os novos guardam no grupo de cada um, com o padrão do catálogo.
+        s.setTranscriptionBaseUrl(QStringLiteral("cepify"), QStringLiteral("https://whisper.example.com"));
+        QCOMPARE(s.cepifyBaseUrl(), QStringLiteral("https://whisper.example.com"));
+        // The new ones store in each one's group, with the catalog default.
         QCOMPARE(s.transcriptionModel(QStringLiteral("openai")), QStringLiteral("gpt-transcribe"));
         s.setTranscriptionModel(QStringLiteral("openai"), QStringLiteral("whisper-1"));
         QCOMPARE(s.transcriptionModel(QStringLiteral("openai")), QStringLiteral("whisper-1"));
@@ -80,23 +80,23 @@ private Q_SLOTS:
     void cloudProviderComesBackAfterLocal()
     {
         Settings s;
-        // Quem veio da 0.7 no servidor próprio volta a ele ao sair do Local.
+        // Whoever came from 0.7 on the custom server goes back to it on leaving Local.
         s.setProvider(QStringLiteral("cepify"));
         QCOMPARE(s.cloudProvider(), QStringLiteral("cepify"));
         s.setProvider(QStringLiteral("local"));
         s.setCloudProvider(QStringLiteral("openai"));
         QCOMPARE(s.cloudProvider(), QStringLiteral("openai"));
-        // Id fora do catálogo cai na Groq, como sempre caiu.
-        s.setCloudProvider(QStringLiteral("provedor-do-futuro"));
+        // An id outside the catalog falls back to Groq, as it always did.
+        s.setCloudProvider(QStringLiteral("provider-of-the-future"));
         QCOMPARE(Services::cloudProviderId(s), QStringLiteral("groq"));
     }
 
     void localKeepsTheCloudProviderOnDisk()
     {
-        // Achado da revisão da 0.8: quem vinha da 0.7 no servidor próprio,
-        // sem `cloudProvider` gravado, passava pelo Local e voltava na Groq.
+        // Found in the 0.8 review: someone coming from 0.7 on the custom server,
+        // with no `cloudProvider` saved, went through Local and came back on Groq.
         {
-            // O surrrc como a 0.7 deixava: provider, sem cloudProvider.
+            // The surrrc as 0.7 left it: provider, no cloudProvider.
             QDir().mkpath(m_dir.filePath(QStringLiteral("config")));
             QFile f(m_dir.filePath(QStringLiteral("config/surrrc")));
             QVERIFY(f.open(QIODevice::WriteOnly));
@@ -104,13 +104,13 @@ private Q_SLOTS:
         }
         {
             Settings s;
-            s.setProvider(QStringLiteral("local")); // só isto: a janela não grava cloudProvider
+            s.setProvider(QStringLiteral("local")); // only this: the window does not save cloudProvider
             s.save();
         }
         Settings reread;
         QCOMPARE(reread.provider(), QStringLiteral("local"));
         QCOMPARE(reread.cloudProvider(), QStringLiteral("cepify"));
-        // Local de novo não apaga a lembrança.
+        // Local again does not erase the memory.
         reread.setProvider(QStringLiteral("local"));
         QCOMPARE(reread.cloudProvider(), QStringLiteral("cepify"));
     }
@@ -118,24 +118,24 @@ private Q_SLOTS:
     void ownKeyWins()
     {
         Settings s;
-        QVERIFY(m_secrets->write(SecretStore::transcriptionKeyName(QStringLiteral("openai")), QStringLiteral("propria")));
-        QVERIFY(m_secrets->write(SecretStore::llmKeyName(QStringLiteral("openai")), QStringLiteral("do-pos")));
+        QVERIFY(m_secrets->write(SecretStore::transcriptionKeyName(QStringLiteral("openai")), QStringLiteral("own")));
+        QVERIFY(m_secrets->write(SecretStore::llmKeyName(QStringLiteral("openai")), QStringLiteral("from-post")));
         const Services::ProviderKey k = Services::transcriptionKey(QStringLiteral("openai"), s, *m_secrets);
-        QCOMPARE(k.key, QStringLiteral("propria"));
+        QCOMPARE(k.key, QStringLiteral("own"));
         QCOMPARE(k.source, Services::KeySource::Own);
     }
 
     void borrowsFromPostProcessOnTheOfficialAddress()
     {
         Settings s;
-        QVERIFY(m_secrets->write(SecretStore::llmKeyName(QStringLiteral("openai")), QStringLiteral("do-pos")));
+        QVERIFY(m_secrets->write(SecretStore::llmKeyName(QStringLiteral("openai")), QStringLiteral("from-post")));
         Services::ProviderKey k = Services::transcriptionKey(QStringLiteral("openai"), s, *m_secrets);
-        QCOMPARE(k.key, QStringLiteral("do-pos"));
+        QCOMPARE(k.key, QStringLiteral("from-post"));
         QCOMPARE(k.source, Services::KeySource::Borrowed);
 
-        // Com o endereço trocado no Pós-processamento, a chave de lá foi feita
-        // para outro host: não vem.
-        s.setPostProcessBaseUrl(QStringLiteral("openai"), QStringLiteral("https://proxy.exemplo.com.br/v1"));
+        // With the address changed in Post-processing, the key there was made
+        // for another host: it does not come along.
+        s.setPostProcessBaseUrl(QStringLiteral("openai"), QStringLiteral("https://proxy.example.com/v1"));
         k = Services::transcriptionKey(QStringLiteral("openai"), s, *m_secrets);
         QVERIFY(k.key.isEmpty());
         QCOMPARE(k.source, Services::KeySource::None);
@@ -144,24 +144,25 @@ private Q_SLOTS:
     void postProcessBorrowsFromTranscription()
     {
         Settings s;
-        QVERIFY(m_secrets->write(SecretStore::transcriptionKeyName(QStringLiteral("openrouter")), QStringLiteral("da-transcricao")));
-        QCOMPARE(Services::transcriptionKeyForLlm(QStringLiteral("openrouter"), s, *m_secrets), QStringLiteral("da-transcricao"));
-        // A Groq, como desde a 0.2, pela chave de sempre.
-        QVERIFY(m_secrets->write(SecretStore::transcriptionKeyName(QStringLiteral("groq")), QStringLiteral("gsk-teste")));
-        QCOMPARE(Services::transcriptionKeyForLlm(QStringLiteral("groq"), s, *m_secrets), QStringLiteral("gsk-teste"));
-        // Endereço trocado no Pós-processamento: nada.
-        s.setPostProcessBaseUrl(QStringLiteral("openrouter"), QStringLiteral("https://outro.exemplo.com.br/v1"));
+        QVERIFY(m_secrets->write(SecretStore::transcriptionKeyName(QStringLiteral("openrouter")), QStringLiteral("from-transcription")));
+        QCOMPARE(Services::transcriptionKeyForLlm(QStringLiteral("openrouter"), s, *m_secrets), QStringLiteral("from-transcription"));
+        // Groq, as since 0.2, through the usual key.
+        QVERIFY(m_secrets->write(SecretStore::transcriptionKeyName(QStringLiteral("groq")), QStringLiteral("gsk-test")));
+        QCOMPARE(Services::transcriptionKeyForLlm(QStringLiteral("groq"), s, *m_secrets), QStringLiteral("gsk-test"));
+        // Address changed in Post-processing: nothing.
+        s.setPostProcessBaseUrl(QStringLiteral("openrouter"), QStringLiteral("https://other.example.com/v1"));
         QVERIFY(Services::transcriptionKeyForLlm(QStringLiteral("openrouter"), s, *m_secrets).isEmpty());
-        // Provedor do pós sem par na transcrição: nada.
+        // A post-processing provider with no counterpart in transcription: nothing.
         QVERIFY(Services::transcriptionKeyForLlm(QStringLiteral("anthropic"), s, *m_secrets).isEmpty());
     }
 
     void borrowedKeyNeverComesBack()
     {
         Settings s;
-        // Só a do Pós existe: a Transcrição empresta, e o Pós não "pega de
-        // volta" uma emprestada (ele já tem a dele).
-        QVERIFY(m_secrets->write(SecretStore::llmKeyName(QStringLiteral("openai")), QStringLiteral("do-pos")));
+        // Only the Post-processing one exists: Transcription borrows, and
+        // Post-processing does not "take back" a borrowed one (it already has
+        // its own).
+        QVERIFY(m_secrets->write(SecretStore::llmKeyName(QStringLiteral("openai")), QStringLiteral("from-post")));
         QVERIFY(Services::transcriptionKeyForLlm(QStringLiteral("openai"), s, *m_secrets).isEmpty());
     }
 
@@ -169,11 +170,11 @@ private Q_SLOTS:
     {
         Settings s;
         for (const QString &llm : {QStringLiteral("openai"), QStringLiteral("groq"), QStringLiteral("custom-openai")}) {
-            QVERIFY(m_secrets->write(SecretStore::llmKeyName(llm), QStringLiteral("do-pos")));
+            QVERIFY(m_secrets->write(SecretStore::llmKeyName(llm), QStringLiteral("from-post")));
         }
         QCOMPARE(Services::transcriptionKey(QStringLiteral("custom"), s, *m_secrets).source, Services::KeySource::None);
         QCOMPARE(Services::transcriptionKey(QStringLiteral("cepify"), s, *m_secrets).source, Services::KeySource::None);
-        // Provedor sem par no Pós-processamento também não.
+        // A provider with no counterpart in Post-processing does not either.
         QCOMPARE(Services::transcriptionKey(QStringLiteral("deepgram"), s, *m_secrets).source, Services::KeySource::None);
     }
 
@@ -183,15 +184,15 @@ private Q_SLOTS:
         s.setProvider(QStringLiteral("openai"));
         s.setTranscriptionModel(QStringLiteral("openai"), QStringLiteral("whisper-1"));
         s.setHotwords(QStringLiteral("GETRAN, DETRAN"));
-        QVERIFY(m_secrets->write(SecretStore::llmKeyName(QStringLiteral("openai")), QStringLiteral("do-pos")));
+        QVERIFY(m_secrets->write(SecretStore::llmKeyName(QStringLiteral("openai")), QStringLiteral("from-post")));
         QNetworkAccessManager nam;
         CloudProvider p(TranscriptionProfiles::get(QStringLiteral("groq")), &nam);
         Services::configureCloud(&p, Services::cloudProviderId(s), QString(), s, *m_secrets);
         QCOMPARE(p.id(), QStringLiteral("openai"));
         QCOMPARE(p.model(), QStringLiteral("whisper-1"));
         QCOMPARE(p.endpoint().toString(), QStringLiteral("https://api.openai.com/v1/audio/transcriptions"));
-        QVERIFY(p.isConfigured()); // com a chave emprestada
-        // O modelo pedido na linha de comando vence o gravado.
+        QVERIFY(p.isConfigured()); // with the borrowed key
+        // The model requested on the command line beats the saved one.
         Services::configureCloud(&p, QStringLiteral("openai"), QStringLiteral("gpt-transcribe"), s, *m_secrets);
         QCOMPARE(p.model(), QStringLiteral("gpt-transcribe"));
     }
@@ -202,9 +203,9 @@ private Q_SLOTS:
         s.setHotwords(QStringLiteral("GETRAN, DETRAN\nRenave"));
         s.setCustomWords(QStringLiteral("Cepify\nDETRAN"));
         const Services::Vocabulary v = Services::vocabulary(s);
-        // O texto é o que a Groq e o servidor próprio sempre receberam.
+        // The text is what Groq and the custom server always received.
         QCOMPARE(v.text, QStringLiteral("GETRAN, DETRAN\nRenave, Cepify, DETRAN"));
-        // Os termos vão um a um, sem repetição.
+        // The terms go one by one, without repetition.
         QCOMPARE(v.terms, (QStringList{QStringLiteral("GETRAN"), QStringLiteral("DETRAN"), QStringLiteral("Renave"),
                                        QStringLiteral("Cepify")}));
     }
@@ -215,9 +216,9 @@ private Q_SLOTS:
         QNetworkAccessManager nam;
         QString problem;
         QVERIFY(!Services::makeTranscriber(QStringLiteral("openai"), QString(), s, *m_secrets, &nam, this, nullptr, &problem));
-        QVERIFY2(problem.contains(QStringLiteral("chave")), qPrintable(problem));
+        QVERIFY2(problem.contains(QStringLiteral("key")), qPrintable(problem));
         QVERIFY(!Services::makeTranscriber(QStringLiteral("cepify"), QString(), s, *m_secrets, &nam, this, nullptr, &problem));
-        QVERIFY2(problem.contains(QStringLiteral("endereço")), qPrintable(problem));
+        QVERIFY2(problem.contains(QStringLiteral("address")), qPrintable(problem));
     }
 };
 

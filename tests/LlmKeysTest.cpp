@@ -1,6 +1,6 @@
-// Chaves de LLM (F8.4): uma por provedor, no cofre de segredos e nunca no
-// surrrc. Roda com o refúgio em arquivo num XDG temporário: o teste nunca
-// toca no KWallet do usuário.
+// LLM keys (F8.4): one per provider, in the secret store and never in surrrc.
+// Runs with the file fallback in a temporary XDG: the test never touches the
+// user's KWallet.
 #include "SecretStore.h"
 #include "Settings.h"
 
@@ -39,20 +39,20 @@ private Q_SLOTS:
         a.open();
         QVERIFY(ready.count() == 1 || ready.wait(5000));
         QVERIFY(a.isUsingFallback());
-        QVERIFY(a.write(SecretStore::llmKeyName(QStringLiteral("anthropic")), QStringLiteral("sk-ant-teste-123")));
-        QVERIFY(a.write(SecretStore::llmKeyName(QStringLiteral("openai")), QStringLiteral("sk-openai-teste-456")));
+        QVERIFY(a.write(SecretStore::llmKeyName(QStringLiteral("anthropic")), QStringLiteral("sk-ant-test-123")));
+        QVERIFY(a.write(SecretStore::llmKeyName(QStringLiteral("openai")), QStringLiteral("sk-openai-test-456")));
 
-        // Outro processo (a janela grava, o daemon lê): refresh enxerga.
+        // Another process (the window writes, the daemon reads): refresh sees it.
         SecretStore b;
         QSignalSpy readyB(&b, &SecretStore::readyChanged);
         b.open();
         QVERIFY(readyB.count() == 1 || readyB.wait(5000));
         b.refresh();
-        QCOMPARE(b.read(SecretStore::llmKeyName(QStringLiteral("anthropic"))), QStringLiteral("sk-ant-teste-123"));
-        QCOMPARE(b.read(SecretStore::llmKeyName(QStringLiteral("openai"))), QStringLiteral("sk-openai-teste-456"));
+        QCOMPARE(b.read(SecretStore::llmKeyName(QStringLiteral("anthropic"))), QStringLiteral("sk-ant-test-123"));
+        QCOMPARE(b.read(SecretStore::llmKeyName(QStringLiteral("openai"))), QStringLiteral("sk-openai-test-456"));
         QVERIFY(!b.has(SecretStore::llmKeyName(QStringLiteral("groq"))));
 
-        // A configuração do provedor vai para o surrrc; a chave, nunca.
+        // The provider configuration goes to surrrc; the key never does.
         {
             Settings s;
             s.setPostProcessProvider(QStringLiteral("anthropic"));
@@ -65,17 +65,17 @@ private Q_SLOTS:
             QFile f(it.next());
             QVERIFY(f.open(QIODevice::ReadOnly));
             const QByteArray content = f.readAll();
-            QVERIFY2(!content.contains("sk-ant-teste") && !content.contains("sk-openai-teste"), qPrintable(f.fileName()));
+            QVERIFY2(!content.contains("sk-ant-test") && !content.contains("sk-openai-test"), qPrintable(f.fileName()));
             ++configs;
         }
         QVERIFY(configs >= 1);
 
-        // Remover é por provedor.
+        // Removing is per provider.
         QVERIFY(b.remove(SecretStore::llmKeyName(QStringLiteral("openai"))));
         QVERIFY(!b.has(SecretStore::llmKeyName(QStringLiteral("openai"))));
         QVERIFY(b.has(SecretStore::llmKeyName(QStringLiteral("anthropic"))));
 
-        // O refúgio em disco é só do usuário (0600).
+        // The on-disk fallback is the user's only (0600).
         const QString secrets = m_dir.filePath(QStringLiteral("data/surr/secrets.json"));
         QVERIFY(QFile::exists(secrets));
         QCOMPARE(QFile::permissions(secrets) & (QFileDevice::ReadGroup | QFileDevice::ReadOther), QFileDevice::Permissions());

@@ -1,70 +1,72 @@
 ---
-name: Os modelos vêm de cópias na conta do projeto no Hugging Face
-description: desde a 0.6 o catálogo aponta para cópias (mesmo arquivo, mesmo SHA-256) na conta do projeto, com a origem em `origin`; o modelo do surr mora ali e se instala no Ollama por um botão.
+name: The models come from copies on the project's Hugging Face account
+description: since 0.6 the catalog points to copies (same file, same SHA-256) on the project's account, with the origin in `origin`; the surr model lives there and is installed in Ollama by a button.
 type: project
 category: decision
 date: 2026-12-02
 ---
-Desde a 0.6, os seis modelos de voz do catálogo vêm de cópias na conta do
-projeto no Hugging Face (`Daniel178452/<nome da origem>`), com o mesmo arquivo e
-o mesmo SHA-256 da origem (`handy-computer`). O modelo de pós-processamento
-do surr (`Daniel178452/surr-ditado-e2b`) mora na mesma conta, e um botão da
-página Pós-processamento o instala no Ollama.
+Since 0.6, the catalog's six voice models come from copies on the project's
+Hugging Face account (`Daniel178452/<origin name>`), with the same file and the
+same SHA-256 as the origin (`handy-computer`). surr's post-processing model
+(`Daniel178452/surr-ditado-e2b`) lives on the same account, and a button on the
+Post-processing page installs it in Ollama.
 
-**Problema/Contexto:** pedido do Daniel em 2026-12-02, por voz: "um
-repositório meu, um link de download para cada um, sendo meu, em vez de
-depender de terceiros". Se a origem sumir, quem instala o surr não consegue
-baixar modelo nenhum. Perguntado, ele escolheu o Hugging Face na conta dele
-(não o R2 da Cloudflare) e o botão no surr mais o README.
+**Problem/Context:** a request from Daniel on 2026-12-02, by voice: "a
+repository of mine, a download link for each one, being mine, instead of
+depending on third parties". If the origin disappears, whoever installs surr
+cannot download any model. Asked, he chose Hugging Face on his account (not
+Cloudflare's R2) and the button in surr plus the README.
 
-**Por que assim:**
+**Why this way:**
 
-- **Mesmo arquivo, mesma soma.** O catálogo só troca `repository` e
-  `revision`; nenhum código de download muda, e o check `catalogo` continua
-  valendo. A origem fica em `origin` (repositório e revisão fixa), para a
-  atribuição e para refazer a cópia (`tools/hf-mirror/mirror.py`).
-- **Hugging Face, não GitHub Releases.** O GitHub limita cada arquivo de
-  release a 2 GiB: o Qwen3-ASR tem 2,19 GB e o E2B, 3,35 GB. O Hugging Face
-  já era o host do catálogo. Os downloads redirecionam para `*.hf.co`
-  (`us.aws.cdn.hf.co` em 2026-12-02), que o `hf.co` dos hosts padrão cobre.
-- **Só o que o surr baixa.** As outras quantizações da origem somam 32,9 GB
-  sem uso; a cópia leva 6,84 GB de modelos de voz, mais os 3,35 GB do E2B.
-- **Licenças.** Apache 2.0 (Whisper, Qwen3-ASR, Gemma 4) e CC-BY 4.0
-  (Parakeet) permitem redistribuir com atribuição. Cada cópia leva a página
-  da origem, na revisão copiada, com um aviso de cópia no alto. Na revisão,
-  o crédito do Parakeet Ultra foi corrigido: o ajuste é da Moondream
-  (`moondream/parakeet-ultra`); a `handy-computer` só quantizou.
-- **O botão instala pela API do Ollama**, não pelo `ollama pull hf.co/…`:
-  baixa pelo `ModelDownloader` (SHA-256, retomada, progresso) e cria com o
-  `RENDERER gemma4`, o da medição. O `pull` também serve desde que o
-  repositório traz `template`, `params` e `system`: sem eles, o Hub entregava o
-  Gemma 4 sem a receita medida
-  ([pegadinha](gotcha-ollama-in-postprocessing.md), item 9;
-  [arquitetura](../ARCHITECTURE.md)).
-- **Cada repositório tem a página completa, em português** (pedido do Daniel,
-  "tudo que tiver direito"): faixa, ficha técnica, desempenho medido, licença,
-  `NOTICE`, `SHA256SUMS`, a página da origem guardada (`ORIGEM.md`) e a
-  coleção que junta os seis. As páginas das cópias saem de
-  `tools/hf-mirror/pages/`; a do modelo do surr, de
-  `tools/finetune/publication/` ([o que o Hub faz com elas](gotcha-hugging-face-pages.md)).
+- **Same file, same sum.** The catalog only swaps `repository` and `revision`;
+  no download code changes, and the `catalog` check still holds. The origin
+  stays in `origin` (repository and pinned revision), for attribution and for
+  redoing the copy (`tools/hf-mirror/mirror.py`).
+- **Hugging Face, not GitHub Releases.** GitHub limits each release file to
+  2 GiB: Qwen3-ASR is 2.19 GB and the E2B, 3.35 GB. Hugging Face was already the
+  catalog's host. The downloads redirect to `*.hf.co` (`us.aws.cdn.hf.co` on
+  2026-12-02), which the `hf.co` in the default hosts covers.
+- **Only what surr downloads.** The origin's other quantizations add up to
+  32.9 GB with no use; the copy takes 6.84 GB of voice models, plus the E2B's
+  3.35 GB.
+- **Licenses.** Apache 2.0 (Whisper, Qwen3-ASR, Gemma 4) and CC-BY 4.0
+  (Parakeet) allow redistribution with attribution. Each copy carries the
+  origin's page, at the copied revision, with a copy notice at the top. In the
+  review, Parakeet Ultra's credit was corrected: the tuning is Moondream's
+  (`moondream/parakeet-ultra`); `handy-computer` only quantized it.
+- **The button installs through Ollama's API**, not through
+  `ollama pull hf.co/…`: it downloads through `ModelDownloader` (SHA-256,
+  resume, progress) and creates with `RENDERER gemma4`, the one from the
+  measurement. `pull` also works as long as the repository carries `template`,
+  `params` and `system`: without them, the Hub delivered Gemma 4 without the
+  measured recipe
+  ([gotcha](gotcha-ollama-in-postprocessing.md), item 9;
+  [architecture](../ARCHITECTURE.md)).
+- **Each repository has the full page, in Portuguese** (Daniel's request,
+  "everything we are entitled to"): banner, spec sheet, measured performance,
+  license, `NOTICE`, `SHA256SUMS`, the origin's page kept (`ORIGIN.md`) and the
+  collection that gathers the six. The copies' pages come from
+  `tools/hf-mirror/pages/`; the surr model's, from
+  `tools/finetune/publication/` ([what the Hub does with them](gotcha-hugging-face-pages.md)).
 
-**Alternativas descartadas:** o R2 da Cloudflare, que é infraestrutura da
-empresa; copiar o repositório inteiro da origem; e o `ollama pull hf.co/…`
-no botão.
+**Discarded alternatives:** Cloudflare's R2, which is the company's
+infrastructure; copying the origin's entire repository; and
+`ollama pull hf.co/…` in the button.
 
-**Como aplicar:** modelo novo no catálogo entra pela ferramenta
-([`tools/hf-mirror/`](../../tools/hf-mirror/README.md)). Para trocar de
-conta, rode a ferramenta com a conta nova e `--gravar`. A origem nunca sai do
-catálogo nem do `docs/THIRD-PARTY.md`.
+**How to apply:** a new model in the catalog enters through the tool
+([`tools/hf-mirror/`](../../tools/hf-mirror/README.md)). To change account, run
+the tool with the new account and `--write`. The origin never leaves the
+catalog nor `docs/THIRD-PARTY.md`.
 
-**Evidência:** em 2026-12-02, `tools/hf-mirror/mirror.py` criou as cinco
-cópias (`Daniel178452/whisper-large-v3-turbo-gguf`, `parakeet-ultra-gguf`,
+**Evidence:** on 2026-12-02, `tools/hf-mirror/mirror.py` created the five
+copies (`Daniel178452/whisper-large-v3-turbo-gguf`, `parakeet-ultra-gguf`,
 `parakeet-tdt-0.6b-v3-gguf`, `Qwen3-ASR-1.7B-gguf`, `whisper-large-v3-gguf`)
-e conferiu, pela API do Hub, o tamanho e o SHA-256 de cada um dos seis
-arquivos. O `--gravar` fixou as revisões no catálogo, com a origem em
-`origin`, e cada cópia ganhou a etiqueta `surr-0.6.0` nessa revisão. O
-`surr-probe-models download`, com o catálogo novo, baixou os seis numa pasta
-temporária e conferiu o SHA-256 (886 MB em 23 s); os downloads redirecionam
-para `us.aws.cdn.hf.co`. O `Daniel178452/surr-ditado-e2b` tem o GGUF conferido
-pelo Hub (`134fe565…`), e o `tools/e2e/post-model.sh` instalou o modelo dali
-num Ollama isolado pelo botão (D-Bus).
+and checked, through the Hub's API, the size and SHA-256 of each of the six
+files. `--write` pinned the revisions in the catalog, with the origin in
+`origin`, and each copy got the `surr-0.6.0` tag at that revision.
+`surr-probe-models download`, with the new catalog, downloaded the six into a
+temporary folder and checked the SHA-256 (886 MB in 23 s); the downloads
+redirect to `us.aws.cdn.hf.co`. `Daniel178452/surr-ditado-e2b` has its GGUF
+checked by the Hub (`134fe565…`), and `tools/e2e/post-model.sh` installed the
+model from there into an isolated Ollama through the button (D-Bus).

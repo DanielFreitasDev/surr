@@ -18,7 +18,7 @@
 
 using namespace surr;
 
-// QVERIFY num auxiliar só sai do auxiliar (gotcha-qverify-in-helper-function.md).
+// A QVERIFY in a helper only leaves the helper (gotcha-qverify-in-helper-function.md).
 #define SURR_STEP(statement)                                                                                           \
     do {                                                                                                               \
         statement;                                                                                                     \
@@ -28,12 +28,13 @@ using namespace surr;
     } while (false)
 
 /**
- * O Atualizar procura de novo na hora do clique (escolha do Daniel na prova
- * humana da 0.9, 2026-12-03): instala a mais nova publicada naquele instante,
- * para se a versão avisada saiu do ar e, sem resposta, segue com a já
- * conferida. Releases assinadas de verdade no servidor falso, XDG temporário
- * e bandeja sem ícone. A preparação sempre para antes do supervisor (o .deb
- * da volta some do servidor): nenhum processo sobe.
+ * Update checks again at the moment of the click (Daniel's choice in the 0.9
+ * human proof, 2026-12-03): it installs the newest published at that instant,
+ * stops if the announced version was taken down and, with no answer, goes on
+ * with the one already checked. Really signed releases on the fake server,
+ * temporary XDG and a tray without an icon. The preparation always stops
+ * before the supervisor (the rollback .deb disappears from the server): no
+ * process starts.
  */
 class UpdateManagerTest : public QObject
 {
@@ -71,9 +72,9 @@ private:
 void UpdateManagerTest::initTestCase()
 {
     if (const QString missing = SignedReleases::missingTools(); !missing.isEmpty()) {
-        QSKIP(qPrintable(QStringLiteral("sem %1 nesta máquina").arg(missing)));
+        QSKIP(qPrintable(QStringLiteral("no %1 on this machine").arg(missing)));
     }
-    // Como no main: sem domínio, cada texto da bandeja avisa.
+    // As in main: without a domain, every tray text warns.
     KLocalizedString::setApplicationDomain(QByteArrayLiteral("surr"));
     QVERIFY(m_signed.setUp());
     m_old = m_signed.make(QStringLiteral("0.9.0-1"));
@@ -88,7 +89,7 @@ void UpdateManagerTest::init()
 {
     m_xdg = std::make_unique<QTemporaryDir>();
     QVERIFY(m_xdg->isValid());
-    // Configuração, marca e downloads num lugar só do teste.
+    // Configuration, marker and downloads in a place of the test's own.
     qputenv("XDG_CONFIG_HOME", m_xdg->filePath(QStringLiteral("config")).toUtf8());
     qputenv("XDG_DATA_HOME", m_xdg->filePath(QStringLiteral("data")).toUtf8());
     qputenv("XDG_CACHE_HOME", m_xdg->filePath(QStringLiteral("cache")).toUtf8());
@@ -98,8 +99,8 @@ void UpdateManagerTest::init()
     m_settings = std::make_unique<Settings>();
     m_tray = std::make_unique<TrayIcon>(nullptr, false);
     m_manager = std::make_unique<UpdateManager>(m_settings.get(), m_tray.get(), &m_nam);
-    // O "supervisor" do teste é o true: sai na hora, como um supervisor cuja
-    // senha foi cancelada. O binário do teste nunca é chamado.
+    // The test's "supervisor" is `true`: it exits at once, like a supervisor
+    // whose password was canceled. The test binary is never called.
     m_manager->startForTest(m_signed.source(*m_http), QStringLiteral("0.9.0-1"),
                             QStandardPaths::findExecutable(QStringLiteral("true")));
 }
@@ -129,7 +130,7 @@ void UpdateManagerTest::becomeAvailable()
     m_manager->checkNow();
     QVERIFY(waitForState(QStringLiteral("available")));
     QCOMPARE(status().value(QLatin1String("available")).toString(), QStringLiteral("0.9.1"));
-    // Sem o .deb da volta, a preparação para antes do supervisor.
+    // Without the rollback .deb, the preparation stops before the supervisor.
     m_http->routes.remove("/releases/download/v0.9.0/surr_0.9.0-1_amd64.deb");
     m_http->requests.clear();
 }
@@ -137,7 +138,7 @@ void UpdateManagerTest::becomeAvailable()
 void UpdateManagerTest::installPicksTheNewestAtTheClick()
 {
     SURR_STEP(becomeAvailable());
-    // A 0.9.2 sai entre a última verificação e o clique.
+    // 0.9.2 comes out between the last check and the click.
     SignedReleases::publish(*m_http, m_newer, true);
     m_manager->install();
     QVERIFY(waitForState(QStringLiteral("failed")));
@@ -149,12 +150,12 @@ void UpdateManagerTest::installPicksTheNewestAtTheClick()
 void UpdateManagerTest::installStopsWhenTheVersionIsGone()
 {
     SURR_STEP(becomeAvailable());
-    // A 0.9.1 sai do ar: a mais nova publicada volta a ser a instalada.
+    // 0.9.1 is taken down: the newest published is the installed one again.
     SignedReleases::publish(*m_http, m_old, true);
     m_manager->install();
     QVERIFY(waitForState(QStringLiteral("up-to-date")));
     QVERIFY(status().value(QLatin1String("available")).toString().isEmpty());
-    // Só a pergunta da mais nova: nada da volta nem de pacote.
+    // Only the question about the newest: nothing about the rollback or a package.
     QCOMPARE(m_http->requests.size(), 1);
     QCOMPARE(m_http->requests.at(0).path, QByteArray("/releases/latest/download/surr-atualizacao.json"));
 }
@@ -162,21 +163,21 @@ void UpdateManagerTest::installStopsWhenTheVersionIsGone()
 void UpdateManagerTest::installKeepsTheCheckedVersionWhenTheCheckFails()
 {
     SURR_STEP(becomeAvailable());
-    // A pergunta do clique falha: vale a 0.9.1 já conferida (assinada).
+    // The click's question fails: the already checked 0.9.1 (signed) stands.
     m_http->routes["/releases/latest/download/surr-atualizacao.json"] = {{500, "{}"}};
     m_manager->install();
     QVERIFY(waitForState(QStringLiteral("failed")));
     QCOMPARE(status().value(QLatin1String("available")).toString(), QStringLiteral("0.9.1"));
-    // A preparação seguiu com ela: buscou a release da volta.
+    // The preparation went on with it: it fetched the rollback release.
     QVERIFY(requested("/releases/download/v0.9.0/surr-atualizacao.json"));
 }
 
 void UpdateManagerTest::aSupervisorThatEndsWithoutUpdatingOffersTheVersionAgain()
 {
-    // Senha cancelada, ajudante recusou, atualização adiada: o supervisor sai
-    // e este daemon fica. A versão volta a ser oferecida, e o Atualizar e o
-    // "Procurar agora" voltam a valer (até a prova humana da 0.9, o estado
-    // ficava em "installing" até o próximo login).
+    // Password canceled, helper refused, update postponed: the supervisor exits
+    // and this daemon stays. The version is offered again, and Update and
+    // "Check now" work again (until the 0.9 human proof, the state stayed on
+    // "installing" until the next login).
     m_manager->checkNow();
     QVERIFY(waitForState(QStringLiteral("available")));
     QStringList states;
@@ -189,7 +190,7 @@ void UpdateManagerTest::aSupervisorThatEndsWithoutUpdatingOffersTheVersionAgain(
                              20'000),
              qPrintable(states.join(QLatin1Char(' '))));
     QCOMPARE(status().value(QLatin1String("available")).toString(), QStringLiteral("0.9.1"));
-    // E o "Procurar agora" volta a perguntar.
+    // And "Check now" asks again.
     m_http->requests.clear();
     m_manager->checkNow();
     QVERIFY(QTest::qWaitFor([this] { return requested("/releases/latest/download/surr-atualizacao.json"); }, 10'000));

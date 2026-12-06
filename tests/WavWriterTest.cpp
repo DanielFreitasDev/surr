@@ -7,8 +7,9 @@
 
 using namespace surr;
 
-/// Um WAV com header errado é aceito pelo disco e recusado pela API, o que
-/// aparece como "erro de transcrição" e manda procurar no lugar errado.
+/// A WAV with a wrong header is accepted by the disk and rejected by the API,
+/// which shows up as a "transcription error" and sends you looking in the wrong
+/// place.
 class WavWriterTest : public QObject
 {
     Q_OBJECT
@@ -45,7 +46,7 @@ void WavWriterTest::headerIsCanonical()
     QCOMPARE(h.mid(8, 4), QByteArrayLiteral("WAVE"));
     QCOMPARE(h.mid(12, 4), QByteArrayLiteral("fmt "));
     QCOMPARE(h.mid(36, 4), QByteArrayLiteral("data"));
-    QCOMPARE(le32(h, 16), 16u); // bloco fmt PCM
+    QCOMPARE(le32(h, 16), 16u); // PCM fmt block
     QCOMPARE(le16(h, 20), quint16(1)); // WAVE_FORMAT_PCM
 }
 
@@ -55,12 +56,12 @@ void WavWriterTest::headerCarriesFormat_data()
     QTest::addColumn<int>("channels");
     QTest::addColumn<int>("bits");
 
-    // Os formatos que os microfones desta máquina realmente expõem, além do
-    // alvo de 16 kHz mono: nenhum dispositivo daqui oferece o alvo nativamente.
-    QTest::newRow("alvo 16k mono s16") << 16000 << 1 << 16;
-    QTest::newRow("webcam 32k estéreo") << 32000 << 2 << 16;
-    QTest::newRow("usb 48k estéreo") << 48000 << 2 << 16;
-    QTest::newRow("interno 48k s32") << 48000 << 2 << 32;
+    // The formats the microphones on this machine actually expose, besides the
+    // 16 kHz mono target: no device here offers the target natively.
+    QTest::newRow("target 16k mono s16") << 16000 << 1 << 16;
+    QTest::newRow("webcam 32k stereo") << 32000 << 2 << 16;
+    QTest::newRow("usb 48k stereo") << 48000 << 2 << 16;
+    QTest::newRow("internal 48k s32") << 48000 << 2 << 32;
 }
 
 void WavWriterTest::headerCarriesFormat()
@@ -78,8 +79,8 @@ void WavWriterTest::headerCarriesFormat()
     QCOMPARE(le16(h, 32), blockAlign);
     QCOMPARE(le16(h, 34), quint16(bits));
     QCOMPARE(le32(h, 28), quint32(rate) * blockAlign); // byte rate
-    QCOMPARE(le32(h, 40), 1000u);                      // tamanho dos dados
-    QCOMPARE(le32(h, 4), 36u + 1000u);                 // tamanho do RIFF
+    QCOMPARE(le32(h, 40), 1000u);                      // data size
+    QCOMPARE(le32(h, 4), 36u + 1000u);                 // RIFF size
 }
 
 void WavWriterTest::sizesAreFixedOnFinalize()
@@ -91,7 +92,7 @@ void WavWriterTest::sizesAreFixedOnFinalize()
     WavWriter w;
     QVERIFY(w.open(path, {16000, 1, 16}));
 
-    const QByteArray samples(3200, '\0'); // 0,1 s a 16 kHz mono s16
+    const QByteArray samples(3200, '\0'); // 0.1 s at 16 kHz mono s16
     QVERIFY(w.write(samples));
     QVERIFY(w.write(samples));
     QVERIFY(w.finalize());
@@ -101,8 +102,8 @@ void WavWriterTest::sizesAreFixedOnFinalize()
     const QByteArray content = f.readAll();
 
     QCOMPARE(content.size(), 44 + 6400);
-    // Este é o ponto: o header foi escrito com zero e precisa ter voltado
-    // atrás para registrar o tamanho real.
+    // This is the point: the header was written with zero and must have gone
+    // back to record the real size.
     QCOMPARE(le32(content, 40), 6400u);
     QCOMPARE(le32(content, 4), 36u + 6400u);
 }
@@ -126,7 +127,7 @@ void WavWriterTest::fileIsPrivate()
     QVERIFY(w.open(path, {16000, 1, 16}));
     w.finalize();
 
-    // A gravação é a voz do usuário; outras contas da máquina não devem lê-la.
+    // The recording is the user's voice; other accounts on the machine must not read it.
     const auto perms = QFile(path).permissions();
     QVERIFY(perms.testFlag(QFileDevice::ReadOwner));
     QVERIFY(!perms.testFlag(QFileDevice::ReadGroup));
@@ -150,7 +151,7 @@ void WavWriterTest::rejectsInvalidFormat()
     WavWriter w;
     QVERIFY(!w.open(dir.filePath(QStringLiteral("e.wav")), {0, 1, 16}));
     QVERIFY(!w.open(dir.filePath(QStringLiteral("e.wav")), {16000, 0, 16}));
-    // 8 bits em WAV é unsigned; o resto do aplicativo é signed.
+    // 8-bit WAV is unsigned; the rest of the application is signed.
     QVERIFY(!w.open(dir.filePath(QStringLiteral("e.wav")), {16000, 1, 8}));
     QVERIFY(!w.errorString().isEmpty());
 }
@@ -162,8 +163,8 @@ void WavWriterTest::finalizeIsIdempotent()
     QVERIFY(w.open(dir.filePath(QStringLiteral("f.wav")), {16000, 1, 16}));
     w.write(QByteArray(100, '\0'));
     QVERIFY(w.finalize());
-    // O caminho de erro também chama finalize(); chamar duas vezes não pode
-    // corromper o arquivo nem falhar.
+    // The error path also calls finalize(); calling it twice must not corrupt
+    // the file or fail.
     QVERIFY(w.finalize());
 }
 

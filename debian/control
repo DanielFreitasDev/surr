@@ -70,10 +70,12 @@ Depends:
  xdg-desktop-portal,
  xdg-desktop-portal-kde,
 Recommends: ffmpeg
-Description: Ditado por voz para KDE Plasma 6 no Wayland
- Segure uma tecla, fale e solte para colar a transcrição no aplicativo
- em uso. O surr usa os portais do Plasma e guarda as credenciais no KWallet.
+Description: Voice dictation for KDE Plasma 6 on Wayland
+ Hold a key, speak and release to paste the transcription into the
+ application in use. surr uses the Plasma portals and stores credentials in
+ KWallet.
  .
- Transcreve pela Groq, por um servidor Whisper próprio ou por um modelo
- local na CPU ou na GPU com Vulkan. Inclui o motor local e o detector de
- fala. Os modelos de transcrição podem ser baixados na janela do aplicativo.
+ It transcribes through Groq, through your own Whisper server or with a
+ local model on the CPU or on the GPU with Vulkan. It includes the local
+ engine and the speech detector. The transcription models can be downloaded
+ from the application window.

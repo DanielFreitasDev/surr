@@ -5,22 +5,23 @@
 
 namespace surr::engine {
 
-/// Áudio no formato que o motor e o VAD aceitam: 16 kHz, mono, float em [-1, 1].
+/// Audio in the format the engine and the VAD accept: 16 kHz, mono, float in [-1, 1].
 struct Pcm16k {
     std::vector<float> samples;
     double seconds() const { return samples.size() / 16000.0; }
 };
 
 /**
- * Lê um WAV de 16 kHz mono, PCM de 16 bits ou float de 32 bits.
+ * Reads a 16 kHz mono WAV, 16-bit PCM or 32-bit float.
  *
- * Não reamostra de propósito: quem grava (o daemon) e quem decodifica arquivos
- * (a janela) já entregam 16 kHz mono. Formato diferente é erro de quem chamou,
- * e devolver erro é melhor do que transcrever lixo em silêncio.
+ * It does not resample, on purpose: whoever records (the daemon) and whoever
+ * decodes files (the window) already deliver 16 kHz mono. A different format
+ * is the caller's mistake, and returning an error is better than silently
+ * transcribing garbage.
  */
 bool readWav(const std::string &path, Pcm16k &out, std::string &error);
 
-/// Grava 16 kHz mono PCM 16 bits, com permissão 0600 (é a voz do usuário).
+/// Writes 16 kHz mono 16-bit PCM, with permission 0600 (it is the user's voice).
 bool writeWav(const std::string &path, const float *samples, size_t count, std::string &error);
 
 } // namespace surr::engine

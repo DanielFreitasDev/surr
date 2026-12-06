@@ -1,29 +1,31 @@
 /*
- * Os controles próprios da janela (src/qml/components) fazem o que os do
- * Kirigami/FormCard faziam, e mais:
- *   - a linha inteira liga e desliga o interruptor (clique e Espaço);
- *   - o segmentado devolve o valor da opção clicada;
- *   - o filete aparece só entre linhas visíveis, e acompanha quem some;
- *   - a roda do mouse não troca combo nem número: rola a página (o combo
- *     antigo engolia a roda, e a página parava);
- *   - o número só avisa mudança feita pelo usuário, e o digitado sem Enter
- *     vale ao sair do campo;
- *   - o combo anda pelas setas, e o segmentado também;
- *   - o atalho "Ctrl++" vira as teclas Ctrl e "+";
- *   - no diálogo, Enter confirma a ação comum e cancela a destrutiva;
- *   - a barra de rolagem da página não rouba largura do conteúdo (senão o
- *     texto que quebra diferente faz a barra aparecer e sumir sem fim, e a
- *     janela trava — visto no contêiner do CI).
- *   - o brilho que segue o mouse chega até a borda do cartão e respeita o
- *     canto arredondado (antes, um recorte reto aparecia como um quadrado).
- *   - a pílula que liga e desliga engrossa o texto sem mudar de largura
- *     (antes, marcar um chip de fase o alargava e empurrava os vizinhos).
- *   - o apagar de cada item de uma lista (dangerQuiet) tem o texto dos
- *     vizinhos e a lixeira vermelha, e fica todo vermelho com o foco.
- *   - o ícone de linha lê sobre o quadradinho tingido, com a cor de toda
- *     página e de todo estado, nos dois temas (3:1 no claro, 4,5:1 no
- *     escuro; antes, o violeta ficava a 2,46:1 no escuro).
- * Cada caso fica vermelho se o comportamento correspondente sumir.
+ * The window's own controls (src/qml/components) do what the Kirigami/FormCard
+ * ones did, and more:
+ *   - the whole row toggles the switch (click and Space);
+ *   - the segmented control returns the value of the clicked option;
+ *   - the divider shows only between visible rows, and follows the ones that
+ *     disappear;
+ *   - the mouse wheel changes neither a combo nor a number: it scrolls the
+ *     page (the old combo swallowed the wheel, and the page stopped);
+ *   - the number only reports changes made by the user, and what is typed
+ *     without Enter counts when the field loses focus;
+ *   - the combo moves with the arrow keys, and so does the segmented control;
+ *   - the shortcut "Ctrl++" becomes the keys Ctrl and "+";
+ *   - in the dialog, Enter confirms the ordinary action and cancels the
+ *     destructive one;
+ *   - the page scroll bar does not steal width from the content (otherwise
+ *     text that wraps differently makes the bar appear and disappear forever,
+ *     and the window freezes; seen in the CI container).
+ *   - the glow that follows the mouse reaches the edge of the card and respects
+ *     the rounded corner (before, a straight clip showed up as a square).
+ *   - the pill that toggles makes the text bolder without changing width
+ *     (before, checking a phase chip widened it and pushed its neighbors).
+ *   - the delete button of each list item (dangerQuiet) has its neighbors'
+ *     text and a red trash can, and turns all red with focus.
+ *   - the row icon reads over the tinted little square, with the color of
+ *     every page and every state, in both themes (3:1 on light, 4.5:1 on dark;
+ *     before, violet was at 2.46:1 on dark).
+ * Each case turns red if the corresponding behavior goes away.
  */
 import QtQuick
 import QtQuick.Controls as QQC2
@@ -51,15 +53,15 @@ Item {
             Card {
                 SettingRow { id: rowA; title: "A"; visible: false }
                 SettingRow { id: rowB; title: "B" }
-                SwitchRow { id: sw; text: "Ligar"; description: "Uma descrição." }
+                SwitchRow { id: sw; text: "Turn on"; description: "A description." }
             }
             Segmented {
                 id: seg
                 property var last: null
                 options: [
-                    { value: "a", label: "Um" },
-                    { value: "b", label: "Dois" },
-                    { value: "c", label: "Três" }
+                    { value: "a", label: "One" },
+                    { value: "b", label: "Two" },
+                    { value: "c", label: "Three" }
                 ]
                 value: "a"
                 onActivated: (value) => last = value
@@ -79,15 +81,15 @@ Item {
             }
             Field { id: otherField }
             KeyCombo { id: keys }
-            ToggleLabel { id: pillLabel; text: "Transcrevendo" }
-            QQC2.Label { id: pillRegular; text: "Transcrevendo" }
-            ActionButton { id: quietDelete; tone: "dangerQuiet"; text: "Apagar"; icon.name: "edit-delete-symbolic" }
-            RowText { id: rowIcon; title: "Linha"; iconName: "configure-symbolic" }
+            ToggleLabel { id: pillLabel; text: "Transcribing" }
+            QQC2.Label { id: pillRegular; text: "Transcribing" }
+            ActionButton { id: quietDelete; tone: "dangerQuiet"; text: "Delete"; icon.name: "edit-delete-symbolic" }
+            RowText { id: rowIcon; title: "Row"; iconName: "configure-symbolic" }
             Item { Layout.preferredHeight: 1600 }
         }
     }
 
-    // Uma página que transborda: a barra de rolagem aparece.
+    // A page that overflows: the scroll bar shows up.
     Item {
         x: 700
         width: 360
@@ -95,12 +97,12 @@ Item {
         SurrPage {
             id: longPage
             anchors.fill: parent
-            title: "Página longa"
+            title: "Long page"
             Repeater {
                 model: 30
                 delegate: HelpText {
                     required property int index
-                    text: "Linha " + index + " de um texto que quebra conforme a largura disponível da coluna."
+                    text: "Line " + index + " of a text that wraps according to the available width of the column."
                 }
             }
         }
@@ -110,8 +112,8 @@ Item {
         id: plainDialog
         property int accepts: 0
         property int rejects: 0
-        title: "Retranscrever?"
-        confirmText: "Retranscrever"
+        title: "Transcribe again?"
+        confirmText: "Transcribe again"
         confirmTone: "primary"
         onAccepted: accepts++
         onRejected: rejects++
@@ -120,19 +122,19 @@ Item {
         id: dangerDialog
         property int accepts: 0
         property int rejects: 0
-        title: "Apagar?"
+        title: "Delete?"
         onAccepted: accepts++
         onRejected: rejects++
     }
-    // Só para medir: o teste dos recuos não mexe nos contadores dos outros.
+    // Only for measuring: the padding test does not touch the others' counters.
     ConfirmDialog {
         id: layoutDialog
-        title: "Apagar este registro?"
-        message: "O texto e a gravação saem do disco. Não dá para desfazer."
+        title: "Delete this record?"
+        message: "The text and the recording are removed from disk. This cannot be undone."
     }
 
-    // O brilho que segue o mouse, sobre um fundo preto opaco, dentro da
-    // janela do teste (o instantâneo recorta a janela).
+    // The glow that follows the mouse, over an opaque black background, inside
+    // the test window (the snapshot clips to the window).
     Rectangle {
         id: spotBox
         x: 420
@@ -155,14 +157,14 @@ Item {
     }
 
     TestCase {
-        name: "Componentes"
+        name: "Components"
         when: windowShown
 
         function divider(row) {
             return findChild(row, "rowDivider")
         }
 
-        // Cada caso começa do mesmo lugar: uma falha não contamina a seguinte.
+        // Each case starts from the same place: a failure does not contaminate the next.
         function init() {
             rowA.visible = false
             sw.checked = false
@@ -174,77 +176,77 @@ Item {
             wait(50)
         }
 
-        function test_fileteSoEntreLinhasVisiveis() {
-            verify(!divider(rowB).visible, "B é a primeira visível: sem filete")
-            verify(divider(sw).visible, "o interruptor vem depois de B: com filete")
+        function test_dividerOnlyBetweenVisibleRows() {
+            verify(!divider(rowB).visible, "B is the first visible: no divider")
+            verify(divider(sw).visible, "the switch comes after B: with divider")
             rowA.visible = true
             wait(50)
-            verify(!divider(rowA).visible, "A voltou a ser a primeira")
-            verify(divider(rowB).visible, "B ganhou o filete")
+            verify(!divider(rowA).visible, "A is the first again")
+            verify(divider(rowB).visible, "B got the divider")
         }
 
-        function test_linhaInteiraLigaOInterruptor() {
-            // Clique no texto, longe do desenho do interruptor.
+        function test_wholeRowTogglesTheSwitch() {
+            // Click on the text, away from the switch drawing.
             mouseClick(sw, 30, sw.height / 2)
-            verify(sw.checked, "clique no título ligou")
+            verify(sw.checked, "click on the title turned it on")
             sw.forceActiveFocus()
             keyClick(Qt.Key_Space)
-            verify(!sw.checked, "Espaço desligou")
+            verify(!sw.checked, "Space turned it off")
         }
 
-        function test_segmentadoDevolveOValor() {
+        function test_segmentedReturnsTheValue() {
             mouseClick(seg, seg.width * 5 / 6, seg.height / 2)
             compare(seg.last, "c")
             mouseClick(seg, seg.width / 2, seg.height / 2)
             compare(seg.last, "b")
         }
 
-        function test_rodaRolaAPaginaENaoMudaValores() {
+        function test_wheelScrollsThePageAndChangesNoValues() {
             const flick = sv.contentItem
             mouseWheel(combo, 10, combo.height / 2, 0, -120)
             mouseWheel(stepper, 10, stepper.height / 2, 0, -120)
             wait(400)
-            compare(combo.currentIndex, 0, "a roda não trocou o combo")
-            compare(stepper.value, 50, "a roda não mexeu no número")
+            compare(combo.currentIndex, 0, "the wheel did not change the combo")
+            compare(stepper.value, 50, "the wheel did not touch the number")
             compare(stepper.modified, 0)
-            verify(flick.contentY > 0, "a página rolou: " + flick.contentY)
+            verify(flick.contentY > 0, "the page scrolled: " + flick.contentY)
         }
 
-        function test_quebraSemPalavraSozinha() {
-            // A última palavra vai junto da penúltima, e a palavra de uma
-            // letra junto da seguinte: só espaços viram inseparáveis.
+        function test_wrappingLeavesNoLoneWord() {
+            // The last word goes with the one before it, and a one-letter word
+            // with the next: only spaces become non-breaking.
             const nb = " "
-            compare(Brand.typeset("Escolha o estilo, a cor, o tema, o tamanho e o lugar."),
-                    "Escolha o" + nb + "estilo, a" + nb + "cor, o" + nb + "tema, o" + nb + "tamanho e" + nb + "o" + nb + "lugar.")
-            compare(Brand.typeset("Partida"), "Partida")
+            compare(Brand.typeset("Pick a style, a color, a theme, a size and a place."),
+                    "Pick a" + nb + "style, a" + nb + "color, a" + nb + "theme, a" + nb + "size and a" + nb + "place.")
+            compare(Brand.typeset("Start"), "Start")
             compare(Brand.typeset(""), "")
-            const frase = "O aviso que aparece na tela enquanto você dita."
-            compare(Brand.typeset(frase).replace(/ /g, " "), frase)
+            const sentence = "The notice that shows on screen while you dictate."
+            compare(Brand.typeset(sentence).replace(/ /g, " "), sentence)
         }
 
-        function test_brilhoDoCabecalhoSegueOIcone() {
-            // O Settings.qml desenha o brilho atrás da página, fora do recorte
-            // dela, no centro do ícone do cabeçalho: a página diz onde ele
-            // está, já com a rolagem, e o diâmetro (zero sem ícone).
-            compare(longPage.glowSize, 0, "sem ícone, sem brilho")
+        function test_headerGlowFollowsTheIcon() {
+            // Settings.qml draws the glow behind the page, outside its clip, at
+            // the center of the header icon: the page says where it is, already
+            // accounting for scrolling, and its diameter (zero without an icon).
+            compare(longPage.glowSize, 0, "no icon, no glow")
             longPage.iconName = "input-keyboard-symbolic"
             longPage.flickable.contentY = 0
             waitForRendering(longPage)
-            const icone = Math.round(Kirigami.Units.gridUnit * 3)
-            fuzzyCompare(longPage.glowSize, icone * 2.4, 0.01)
-            fuzzyCompare(longPage.glowCenter.x, Math.round(Kirigami.Units.gridUnit * 1.6) + icone / 2, 1)
-            fuzzyCompare(longPage.glowCenter.y, Math.round(Kirigami.Units.gridUnit * 0.5) + icone / 2, 1)
-            const parado = longPage.glowCenter.y
+            const icon = Math.round(Kirigami.Units.gridUnit * 3)
+            fuzzyCompare(longPage.glowSize, icon * 2.4, 0.01)
+            fuzzyCompare(longPage.glowCenter.x, Math.round(Kirigami.Units.gridUnit * 1.6) + icon / 2, 1)
+            fuzzyCompare(longPage.glowCenter.y, Math.round(Kirigami.Units.gridUnit * 0.5) + icon / 2, 1)
+            const still = longPage.glowCenter.y
             longPage.flickable.contentY = 40
-            fuzzyCompare(longPage.glowCenter.y, parado - 40, 0.01)
+            fuzzyCompare(longPage.glowCenter.y, still - 40, 0.01)
             longPage.flickable.contentY = 0
             longPage.iconName = ""
             compare(longPage.glowSize, 0)
         }
 
-        function test_numeroSoAvisaMudancaDoUsuario() {
+        function test_numberOnlyReportsUserChanges() {
             stepper.value = 30
-            compare(stepper.modified, 0, "mudança pelo programa não conta")
+            compare(stepper.modified, 0, "a change from code does not count")
             const spin = findChild(stepper, "spin")
             verify(spin !== null)
             mouseClick(spin, spin.width - 8, spin.height / 2)
@@ -252,55 +254,55 @@ Item {
             compare(stepper.modified, 1)
         }
 
-        function test_numeroDigitadoValeAoSairDoCampo() {
+        function test_typedNumberCountsWhenLeavingTheField() {
             const spin = findChild(stepper, "spin")
             spin.forceActiveFocus()
             spin.contentItem.selectAll()
             keyClick(Qt.Key_7)
             keyClick(Qt.Key_0)
-            compare(stepper.modified, 0, "ainda digitando")
+            compare(stepper.modified, 0, "still typing")
             otherField.forceActiveFocus()
             compare(stepper.value, 70)
-            compare(stepper.modified, 1, "confirmado ao perder o foco")
+            compare(stepper.modified, 1, "confirmed on losing focus")
         }
 
-        function test_segmentadoAndaPelasSetas() {
+        function test_segmentedMovesWithArrows() {
             mouseClick(seg, seg.width / 6, seg.height / 2)
             compare(seg.last, "a")
             keyClick(Qt.Key_Right)
-            compare(seg.last, "b", "seta para a direita escolhe a próxima")
+            compare(seg.last, "b", "right arrow picks the next one")
             seg.value = "b"
             keyClick(Qt.Key_Left)
             compare(seg.last, "a")
         }
 
-        function test_atalhoComMaisVira2Teclas() {
+        function test_shortcutWithPlusBecomesTwoKeys() {
             compare(keys.keys("Ctrl++"), ["Ctrl", "+"])
             compare(keys.keys("Meta+Shift+D"), ["Meta", "Shift", "D"])
             compare(keys.keys("Pause, Meta+D"), ["Pause"])
             compare(keys.keys(""), [])
         }
 
-        function test_enterNoDialogo() {
+        function test_enterInTheDialog() {
             plainDialog.open()
             tryCompare(plainDialog, "opened", true)
             keyClick(Qt.Key_Return)
             tryCompare(plainDialog, "visible", false)
-            compare(plainDialog.accepts, 1, "Enter confirmou a ação comum")
+            compare(plainDialog.accepts, 1, "Enter confirmed the ordinary action")
 
             dangerDialog.open()
             tryCompare(dangerDialog, "opened", true)
             keyClick(Qt.Key_Return)
             tryCompare(dangerDialog, "visible", false)
-            compare(dangerDialog.accepts, 0, "Enter nunca apaga")
+            compare(dangerDialog.accepts, 0, "Enter never deletes")
             compare(dangerDialog.rejects, 1)
         }
 
-        // O rodapé de um T.Dialog fica colado na borda de baixo. Os botões têm
-        // de ficar com o mesmo recuo da direita e de baixo, e o vão até o
-        // conteúdo também: antes da 0.7, o botão vermelho encostava na borda
-        // (0 px embaixo, 36 px em cima).
-        function test_botoesDoDialogoComRecuoIgual() {
+        // The footer of a T.Dialog sticks to the bottom edge. The buttons must
+        // have the same padding on the right and bottom, and so must the gap
+        // to the content: before 0.7, the red button touched the edge (0 px
+        // below, 36 px above).
+        function test_dialogButtonsHaveEqualPadding() {
             layoutDialog.open()
             tryCompare(layoutDialog, "opened", true)
             const row = layoutDialog.footer.children[0]
@@ -311,24 +313,24 @@ Item {
             const content = layoutDialog.contentItem.mapToItem(surface, 0, 0)
             const gap = p.y - (content.y + layoutDialog.contentItem.height)
             const step = layoutDialog.padding
-            // Fecha antes de conferir: aberto, o fundo escurecido estragaria
-            // os testes seguintes se este falhasse.
+            // Close before checking: left open, the dimmed backdrop would ruin
+            // the following tests if this one failed.
             layoutDialog.close()
             tryCompare(layoutDialog, "visible", false)
-            verify(Math.abs(below - step) <= 1, "recuo de baixo " + below + ", o passo é " + step)
-            verify(Math.abs(right - step) <= 1, "recuo da direita " + right + ", o passo é " + step)
-            verify(Math.abs(gap - step) <= 1, "vão até o conteúdo " + gap + ", o passo é " + step)
+            verify(Math.abs(below - step) <= 1, "bottom padding " + below + ", the step is " + step)
+            verify(Math.abs(right - step) <= 1, "right padding " + right + ", the step is " + step)
+            verify(Math.abs(gap - step) <= 1, "gap to the content " + gap + ", the step is " + step)
         }
 
-        function test_barraDeRolagemNaoRoubaLargura() {
+        function test_scrollBarDoesNotStealWidth() {
             const flick = longPage.contentItem as Flickable
-            tryVerify(() => flick.contentHeight > flick.height, 2000, "a página transborda")
+            tryVerify(() => flick.contentHeight > flick.height, 2000, "the page overflows")
             const bar = longPage.QQC2.ScrollBar.vertical
-            verify(bar.visible, "a barra de rolagem aparece")
-            compare(longPage.availableWidth, longPage.width, "o conteúdo usa a largura toda")
+            verify(bar.visible, "the scroll bar shows up")
+            compare(longPage.availableWidth, longPage.width, "the content uses the whole width")
         }
 
-        function test_comboAndaPelasSetas() {
+        function test_comboMovesWithArrows() {
             combo.forceActiveFocus()
             keyClick(Qt.Key_Down)
             compare(combo.currentIndex, 1)
@@ -336,34 +338,34 @@ Item {
             compare(combo.currentIndex, 0)
         }
 
-        function test_pilulaMarcadaNaoMudaDeLargura() {
+        function test_checkedPillDoesNotChangeWidth() {
             pillLabel.strong = false
             const off = pillLabel.implicitWidth
             pillLabel.strong = true
-            compare(pillLabel.implicitWidth, off, "marcar não muda a largura")
-            // A reserva é necessária: o negrito é mais largo que o regular.
-            verify(pillRegular.implicitWidth < off, "regular " + pillRegular.implicitWidth + " × reservado " + off)
+            compare(pillLabel.implicitWidth, off, "checking does not change the width")
+            // The reservation is needed: bold is wider than regular.
+            verify(pillRegular.implicitWidth < off, "regular " + pillRegular.implicitWidth + " x reserved " + off)
             pillLabel.strong = false
         }
 
-        // Um "Apagar" vermelho em cada cartão do Histórico competia com o
-        // texto ditado: em repouso ele tem o texto dos vizinhos, e o
-        // vermelho fica na lixeira; acende todo quando a ação está por vir.
-        function test_apagarDiscretoAcendeComOFoco() {
+        // A red "Delete" on every History card competed with the dictated text:
+        // at rest it has its neighbors' text, and the red stays on the trash
+        // can; it lights up entirely when the action is about to happen.
+        function test_quietDeleteLightsUpWithFocus() {
             const dark = quietDelete.dark
             verify(Qt.colorEqual(quietDelete.foreground, Brand.text(dark)),
-                   "em repouso, o texto dos vizinhos: " + quietDelete.foreground)
+                   "at rest, the neighbors' text: " + quietDelete.foreground)
             verify(Qt.colorEqual(quietDelete.iconColor, Brand.danger(dark)),
-                   "a lixeira segue vermelha: " + quietDelete.iconColor)
+                   "the trash can stays red: " + quietDelete.iconColor)
             quietDelete.forceActiveFocus(Qt.TabFocusReason)
-            verify(quietDelete.visualFocus, "foco pelo teclado")
+            verify(quietDelete.visualFocus, "keyboard focus")
             verify(Qt.colorEqual(quietDelete.foreground, Brand.danger(dark)),
-                   "com o foco, todo vermelho: " + quietDelete.foreground)
+                   "with focus, all red: " + quietDelete.foreground)
             quietDelete.focus = false
-            verify(Qt.colorEqual(quietDelete.foreground, Brand.text(dark)), "sem o foco, volta")
+            verify(Qt.colorEqual(quietDelete.foreground, Brand.text(dark)), "without focus, it goes back")
         }
 
-        function test_iconeDeLinhaLeSobreOQuadradinho() {
+        function test_rowIconReadsOverTheLittleSquare() {
             const tints = Brand.hues.map(pair => pair[1]).concat(Brand.hues.map(pair => pair[0]))
                 .concat([Brand.teal, Brand.violet])
             const ratio = c => CapsuleTokens.contrast(CapsuleTokens.luminance(CapsuleTokens.toRgb(c)),
@@ -377,26 +379,26 @@ Item {
                     rowIcon.tint = tint
                     const r = ratio(rowIcon.glyph)
                     if (r < need - 0.005) {
-                        failures.push((dark ? "escuro " : "claro ") + tint + ": " + r.toFixed(2))
+                        failures.push((dark ? "dark " : "light ") + tint + ": " + r.toFixed(2))
                     }
                 }
             }
             verify(failures.length === 0, failures.join("; "))
         }
 
-        // O brilho é desenhado com a forma do cartão. Antes, um recorte reto
-        // 6 px para dentro da borda cortava o brilho, e o corte aparecia como
-        // um quadrado quando o mouse chegava perto da borda.
-        function test_brilhoChegaNaBordaERespeitaOCanto() {
+        // The glow is drawn with the shape of the card. Before, a straight clip
+        // 6 px inside the edge cut the glow, and the cut showed up as a square
+        // when the mouse got close to the edge.
+        function test_glowReachesTheEdgeAndRespectsTheCorner() {
             spotItem.pointX = 100
             spotItem.pointY = 0
             let img = grabImage(spotBox)
-            verify(img.pixel(100, 3).r > 0.25, "aceso logo abaixo da borda de cima: " + img.pixel(100, 3).r)
+            verify(img.pixel(100, 3).r > 0.25, "lit just below the top edge: " + img.pixel(100, 3).r)
             spotItem.pointX = 2
             spotItem.pointY = 2
             img = grabImage(spotBox)
-            compare(img.pixel(1, 1).r, 0, "nada aceso fora do canto arredondado")
-            verify(img.pixel(8, 8).r > 0.25, "aceso dentro do canto: " + img.pixel(8, 8).r)
+            compare(img.pixel(1, 1).r, 0, "nothing lit outside the rounded corner")
+            verify(img.pixel(8, 8).r > 0.25, "lit inside the corner: " + img.pixel(8, 8).r)
         }
     }
 }

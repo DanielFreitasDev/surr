@@ -1,29 +1,29 @@
 ---
-name: Redimensionar uma janela viva e destruí-la em seguida perde o tamanho
-description: com a janela de plataforma criada, QWindow::resize só vale quando a plataforma confirma; destroy() antes disso descarta o tamanho novo. Destrua antes, redimensione depois.
+name: Resizing a live window and then destroying it loses the size
+description: with the platform window created, QWindow::resize only takes effect when the platform confirms; destroy() before that discards the new size. Destroy first, resize after.
 type: project
 category: gotcha
 date: 2026-12-01
 ---
-Para recriar a superfície com outro tamanho, chame `destroy()` **antes** de
+To recreate the surface with another size, call `destroy()` **before**
 `resize()`.
 
-**Problema/Contexto:** a cápsula recria a superfície do layer-shell quando o
-tamanho muda, porque numa superfície já criada o tamanho novo não pega de forma
-confiável. A primeira versão do `applyGeometry()` fazia `resize()` e depois
-`destroy()`, e a janela continuava com o tamanho velho.
+**Problem/Context:** the capsule recreates the layer-shell surface when the size
+changes, because on an already created surface the new size does not take
+reliably. The first version of `applyGeometry()` did `resize()` and then
+`destroy()`, and the window kept the old size.
 
-**Causa:** com a janela de plataforma existindo, `QWindow::resize()` só repassa o
-pedido a ela. O `geometry()` do `QWindow` muda quando a plataforma confirma, num
-evento posterior. O `destroy()` logo em seguida apaga a janela de plataforma
-antes da confirmação, e o tamanho novo se perde. Sem janela de plataforma, o
-`resize()` grava o tamanho na hora.
+**Cause:** with the platform window existing, `QWindow::resize()` only passes the
+request on to it. `QWindow`'s `geometry()` changes when the platform confirms, in
+a later event. The `destroy()` right after deletes the platform window before the
+confirmation, and the new size is lost. Without a platform window, `resize()`
+stores the size at once.
 
-**Como aplicar:** destrua primeiro e redimensione depois; o próximo `show()`
-cria a superfície já no tamanho certo. Vale para qualquer janela que se recria
-para mudar tamanho ou âncora.
+**How to apply:** destroy first and resize after; the next `show()` creates the
+surface already at the right size. It applies to any window that is recreated to
+change size or anchor.
 
-**Evidência:** `tests/OverlayAppearanceTest.cpp`, caso
-`geometryWaitsForTheCapsuleToHide`, falhou com a ordem antiga (a janela ficou
-com 560 de largura depois do `dismiss()`) e passa com a nova (2026-12-01,
-plataforma `offscreen`).
+**Evidence:** `tests/OverlayAppearanceTest.cpp`, case
+`geometryWaitsForTheCapsuleToHide`, failed with the old order (the window stayed
+560 wide after `dismiss()`) and passes with the new (2026-12-01, `offscreen`
+platform).

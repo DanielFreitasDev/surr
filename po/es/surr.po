@@ -54,7 +54,8 @@ msgstr "El servicio devolvió una respuesta que no se pudo leer."
 msgid "The service responded without the transcribed text."
 msgstr "El servicio respondió sin el texto transcrito."
 
-#: src/core/CloudProvider.cpp:521 src/core/DictationStateMachine.cpp:368 src/core/LocalProvider.cpp:341
+#: src/core/CloudProvider.cpp:521 src/core/DictationStateMachine.cpp:368
+#: src/core/LocalProvider.cpp:341
 msgid "Nothing was recognized in the audio."
 msgstr "No se reconoció nada en el audio."
 
@@ -74,7 +75,8 @@ msgstr "dirección sin https: la clave no se envía"
 msgid "the key was refused"
 msgstr "la clave fue rechazada"
 
-#: src/core/DictationStateMachine.cpp:239 src/core/DictationStateMachine.cpp:247
+#: src/core/DictationStateMachine.cpp:239
+#: src/core/DictationStateMachine.cpp:247
 msgid "Recording too short — hold the key while you speak."
 msgstr "Grabación demasiado corta — mantén la tecla mientras hablas."
 
@@ -82,7 +84,9 @@ msgstr "Grabación demasiado corta — mantén la tecla mientras hablas."
 msgid "No audio was captured. Check the microphone."
 msgstr "No se capturó ningún audio. Revisa el micrófono."
 
-#: src/core/DictationStateMachine.cpp:313 src/core/DictationStateMachine.cpp:335 src/main.cpp:485 src/qml/pages/PageCapsule.qml:77
+#: src/core/DictationStateMachine.cpp:313
+#: src/core/DictationStateMachine.cpp:335 src/main.cpp:485
+#: src/qml/pages/PageCapsule.qml:77
 msgid "No speech detected"
 msgstr "No se detectó voz"
 
@@ -745,8 +749,8 @@ msgid "Testing only: does not talk to the portal (no shortcut and no pasting)."
 msgstr "Solo para pruebas: no se comunica con el portal (sin atajo ni pegado)."
 
 #: src/main.cpp:108
-msgid "With --settings: opens on this page (historico, arquivo, modelos…)."
-msgstr "Con --settings: se abre en esta página (historico, arquivo, modelos…)."
+msgid "With --settings: opens on this page (history, file, models…)."
+msgstr "Con --settings: abre en esta página (history, file, models…)."
 
 #: src/main.cpp:109
 msgctxt "@info:shell value name"
@@ -754,8 +758,8 @@ msgid "page"
 msgstr "página"
 
 #: src/main.cpp:113
-msgid "With --preview: capsule style (classica, aurora, ilha…)."
-msgstr "Con --preview: estilo de la cápsula (classica, aurora, ilha…)."
+msgid "With --preview: capsule style (classic, aurora, island…)."
+msgstr "Con --preview: estilo de la cápsula (classic, aurora, island…)."
 
 #: src/main.cpp:114
 msgctxt "@info:shell value name"
@@ -882,7 +886,8 @@ msgstr "Copiado — permite el pegado en Configuración"
 msgid "A file is already being transcribed."
 msgstr "Ya se está transcribiendo un archivo."
 
-#: src/platform/FileTranscriptionJob.cpp:47 src/platform/FileTranscriptionJob.cpp:77
+#: src/platform/FileTranscriptionJob.cpp:47
+#: src/platform/FileTranscriptionJob.cpp:77
 msgid "Converting audio…"
 msgstr "Convirtiendo el audio…"
 
@@ -906,7 +911,8 @@ msgstr "No hay voz en este archivo."
 msgid "Transcribing %1 of %2…"
 msgstr "Transcribiendo %1 de %2…"
 
-#: src/platform/FileTranscriptionJob.cpp:144 src/qml/capsules/CapsuleView.qml:85 src/ui/TrayIcon.cpp:154
+#: src/platform/FileTranscriptionJob.cpp:144
+#: src/qml/capsules/CapsuleView.qml:85 src/ui/TrayIcon.cpp:154
 msgid "Transcribing…"
 msgstr "Transcribiendo…"
 
@@ -954,11 +960,13 @@ msgstr "No se pudo crear la sesión de atajos."
 msgid "Hold to dictate"
 msgstr "Mantener para dictar"
 
-#: src/platform/portal/GlobalShortcutManager.cpp:125 src/qml/pages/PageDictation.qml:113
+#: src/platform/portal/GlobalShortcutManager.cpp:125
+#: src/qml/pages/PageDictation.qml:113
 msgid "Dictate with post-processing"
 msgstr "Dictar con posprocesamiento"
 
-#: src/platform/portal/GlobalShortcutManager.cpp:131 src/qml/pages/PageDictation.qml:121
+#: src/platform/portal/GlobalShortcutManager.cpp:131
+#: src/qml/pages/PageDictation.qml:121
 msgid "Cancel dictation"
 msgstr "Cancelar el dictado"
 
@@ -982,7 +990,8 @@ msgstr "KWallet no está disponible."
 msgid "Could not open the KDE wallet."
 msgstr "No se pudo abrir la cartera de KDE."
 
-#: src/qml/Settings.qml:92 src/qml/Settings.qml:93 src/qml/Settings.qml:94 src/qml/Settings.qml:95
+#: src/qml/Settings.qml:92 src/qml/Settings.qml:93 src/qml/Settings.qml:94
+#: src/qml/Settings.qml:95
 msgctxt "@title:group sidebar"
 msgid "Capture"
 msgstr "Captura"
@@ -1008,7 +1017,8 @@ msgctxt "@title:group sidebar"
 msgid "Text"
 msgstr "Texto"
 
-#: src/qml/Settings.qml:96 src/qml/pages/PageVocabulary.qml:17 src/qml/pages/PageVocabulary.qml:29 src/qml/pages/PageVocabulary.qml:35
+#: src/qml/Settings.qml:96 src/qml/pages/PageVocabulary.qml:17
+#: src/qml/pages/PageVocabulary.qml:29 src/qml/pages/PageVocabulary.qml:35
 msgid "Vocabulary"
 msgstr "Vocabulario"
 
@@ -1025,7 +1035,8 @@ msgctxt "@title:group sidebar"
 msgid "Library"
 msgstr "Biblioteca"
 
-#: src/qml/Settings.qml:99 src/qml/pages/PageFile.qml:18 src/qml/pages/PageFile.qml:37
+#: src/qml/Settings.qml:99 src/qml/pages/PageFile.qml:18
+#: src/qml/pages/PageFile.qml:37
 msgid "File"
 msgstr "Archivo"
 
@@ -1104,7 +1115,9 @@ msgctxt "@action:button"
 msgid "Apply"
 msgstr "Aplicar"
 
-#: src/qml/Settings.qml:776 src/qml/components/ConfirmDialog.qml:143 src/qml/pages/PageFile.qml:161 src/qml/pages/PageModels.qml:215 src/qml/pages/PagePostProcess.qml:239
+#: src/qml/Settings.qml:776 src/qml/components/ConfirmDialog.qml:143
+#: src/qml/pages/PageFile.qml:161 src/qml/pages/PageModels.qml:217
+#: src/qml/pages/PagePostProcess.qml:239
 msgctxt "@action:button"
 msgid "Cancel"
 msgstr "Cancelar"
@@ -1325,7 +1338,8 @@ msgstr "Tono"
 msgid "Color code, in hexadecimal"
 msgstr "Código del color, en hexadecimal"
 
-#: src/qml/components/ConfirmDialog.qml:21 src/qml/pages/PageHistory.qml:341 src/qml/pages/PageModels.qml:223 src/qml/pages/PageModels.qml:250
+#: src/qml/components/ConfirmDialog.qml:21 src/qml/pages/PageHistory.qml:341
+#: src/qml/pages/PageModels.qml:225 src/qml/pages/PageModels.qml:252
 msgctxt "@action:button"
 msgid "Delete"
 msgstr "Eliminar"
@@ -1519,8 +1533,8 @@ msgid "Third-party components"
 msgstr "Componentes de terceros"
 
 #: src/qml/pages/PageApp.qml:278
-msgid "transcribe.cpp and ggml (MIT); Silero VAD (MIT); Whisper models (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); FLEURS test clips (CC-BY 4.0). Details in docs/TERCEIROS.md."
-msgstr "transcribe.cpp y ggml (MIT); Silero VAD (MIT); modelos Whisper (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); clips de prueba de FLEURS (CC-BY 4.0). Detalles en docs/TERCEIROS.md."
+msgid "transcribe.cpp and ggml (MIT); Silero VAD (MIT); Whisper models (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); FLEURS test clips (CC-BY 4.0). Details in docs/THIRD-PARTY.md."
+msgstr "transcribe.cpp y ggml (MIT); Silero VAD (MIT); modelos Whisper (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); clips de prueba de FLEURS (CC-BY 4.0). Detalles en docs/THIRD-PARTY.md."
 
 #: src/qml/pages/PageAudio.qml:11
 msgid "The microphone and the notification sounds."
@@ -1785,7 +1799,8 @@ msgstr "Duración mínima"
 msgid "Taps shorter than this are discarded without calling any service (hold and hybrid modes)."
 msgstr "Las pulsaciones más cortas que esto se descartan sin llamar a ningún servicio (modos mantener e híbrido)."
 
-#: src/qml/pages/PageDictation.qml:58 src/qml/pages/PageDictation.qml:82 src/qml/pages/PageDictation.qml:96
+#: src/qml/pages/PageDictation.qml:58 src/qml/pages/PageDictation.qml:82
+#: src/qml/pages/PageDictation.qml:96
 msgctxt "@item:valuesuffix milliseconds"
 msgid "ms"
 msgstr "ms"
@@ -2185,7 +2200,10 @@ msgstr "Transcripción en este equipo, sin internet: el audio nunca sale de la m
 msgid "Model in use"
 msgstr "Modelo en uso"
 
-#: src/qml/pages/PageModels.qml:23 src/qml/pages/PageModels.qml:35 src/qml/pages/PagePostProcess.qml:122 src/qml/pages/PagePostProcess.qml:137 src/qml/pages/PageTranscription.qml:132 src/qml/pages/PageTranscription.qml:149
+#: src/qml/pages/PageModels.qml:23 src/qml/pages/PageModels.qml:35
+#: src/qml/pages/PagePostProcess.qml:122 src/qml/pages/PagePostProcess.qml:137
+#: src/qml/pages/PageTranscription.qml:132
+#: src/qml/pages/PageTranscription.qml:149
 msgid "Model"
 msgstr "Modelo"
 
@@ -2302,24 +2320,24 @@ msgstr "también rinde bien en el procesador"
 msgid "Error rate: %1"
 msgstr "Tasa de error: %1"
 
-#: src/qml/pages/PageModels.qml:191
+#: src/qml/pages/PageModels.qml:193
 msgid "License %1 · %2"
 msgstr "Licencia %1 · %2"
 
-#: src/qml/pages/PageModels.qml:192
+#: src/qml/pages/PageModels.qml:194
 msgid "License %1"
 msgstr "Licencia %1"
 
-#: src/qml/pages/PageModels.qml:207
+#: src/qml/pages/PageModels.qml:209
 msgctxt "@action:button"
 msgid "Download"
 msgstr "Descargar"
 
-#: src/qml/pages/PageModels.qml:248
+#: src/qml/pages/PageModels.qml:250
 msgid "Delete the model?"
 msgstr "¿Eliminar el modelo?"
 
-#: src/qml/pages/PageModels.qml:249
+#: src/qml/pages/PageModels.qml:251
 msgid "\"%1\" is removed from the disk. To use it again, you will have to download it again."
 msgstr "«%1» se elimina del disco. Para volver a usarlo, tendrás que descargarlo de nuevo."
 
@@ -2384,7 +2402,9 @@ msgstr "En cada dictado"
 msgid "Also on the regular shortcut. Each dictation takes a few seconds longer."
 msgstr "También en el atajo normal. Cada dictado tarda unos segundos más."
 
-#: src/qml/pages/PagePostProcess.qml:46 src/qml/pages/PagePostProcess.qml:64 src/qml/pages/PageTranscription.qml:81 src/qml/pages/PageTranscription.qml:105
+#: src/qml/pages/PagePostProcess.qml:46 src/qml/pages/PagePostProcess.qml:64
+#: src/qml/pages/PageTranscription.qml:81
+#: src/qml/pages/PageTranscription.qml:105
 msgid "Provider"
 msgstr "Proveedor"
 
@@ -2408,11 +2428,15 @@ msgstr "%1 (en este equipo)"
 msgid "Address"
 msgstr "Dirección"
 
-#: src/qml/pages/PagePostProcess.qml:82 src/qml/pages/PagePostProcess.qml:95 src/qml/pages/PageTranscription.qml:188 src/qml/pages/PageTranscription.qml:204 src/qml/pages/PageTranscription.qml:230
+#: src/qml/pages/PagePostProcess.qml:82 src/qml/pages/PagePostProcess.qml:95
+#: src/qml/pages/PageTranscription.qml:188
+#: src/qml/pages/PageTranscription.qml:204
+#: src/qml/pages/PageTranscription.qml:230
 msgid "API key"
 msgstr "Clave de API"
 
-#: src/qml/pages/PagePostProcess.qml:82 src/qml/pages/PagePostProcess.qml:95 src/qml/pages/PageTranscription.qml:204
+#: src/qml/pages/PagePostProcess.qml:82 src/qml/pages/PagePostProcess.qml:95
+#: src/qml/pages/PageTranscription.qml:204
 msgid "Key (optional)"
 msgstr "Clave (opcional)"
 
@@ -2436,11 +2460,13 @@ msgstr "•••••••• (la de Transcripción)"
 msgid "paste the key here"
 msgstr "pega la clave aquí"
 
-#: src/qml/pages/PagePostProcess.qml:104 src/qml/pages/PageTranscription.qml:237
+#: src/qml/pages/PagePostProcess.qml:104
+#: src/qml/pages/PageTranscription.qml:237
 msgid "Save key"
 msgstr "Guardar clave"
 
-#: src/qml/pages/PagePostProcess.qml:112 src/qml/pages/PageTranscription.qml:244
+#: src/qml/pages/PagePostProcess.qml:112
+#: src/qml/pages/PageTranscription.qml:244
 msgid "Remove key"
 msgstr "Quitar clave"
 
@@ -2452,15 +2478,18 @@ msgstr "Predeterminado: %1."
 msgid "Pick from the list or type the name."
 msgstr "Elige de la lista o escribe el nombre."
 
-#: src/qml/pages/PagePostProcess.qml:147 src/qml/pages/PageTranscription.qml:159
+#: src/qml/pages/PagePostProcess.qml:147
+#: src/qml/pages/PageTranscription.qml:159
 msgid "Pick from the list"
 msgstr "Elige de la lista"
 
-#: src/qml/pages/PagePostProcess.qml:149 src/qml/pages/PageTranscription.qml:161
+#: src/qml/pages/PagePostProcess.qml:149
+#: src/qml/pages/PageTranscription.qml:161
 msgid "Pick the model from the list"
 msgstr "Elige el modelo de la lista"
 
-#: src/qml/pages/PagePostProcess.qml:152 src/qml/pages/PageTranscription.qml:165
+#: src/qml/pages/PagePostProcess.qml:152
+#: src/qml/pages/PageTranscription.qml:165
 msgid "Fetch the model list"
 msgstr "Obtener la lista de modelos"
 
@@ -2658,7 +2687,8 @@ msgstr "Local"
 msgid "On this computer, no internet. The audio never leaves here."
 msgstr "En este equipo, sin internet. El audio nunca sale de aquí."
 
-#: src/qml/pages/PageTranscription.qml:118 src/qml/pages/PageTranscription.qml:127
+#: src/qml/pages/PageTranscription.qml:118
+#: src/qml/pages/PageTranscription.qml:127
 msgid "Server address"
 msgstr "Dirección del servidor"
 
@@ -2978,7 +3008,8 @@ msgstr "Registro eliminado, junto con la grabación."
 msgid "History deleted, along with all the recordings."
 msgstr "Historial eliminado, junto con todas las grabaciones."
 
-#: src/ui/PagesBackend.cpp:513 src/ui/PagesBackend.cpp:522 src/ui/PagesBackend.cpp:684 src/ui/PagesBackend.cpp:690
+#: src/ui/PagesBackend.cpp:513 src/ui/PagesBackend.cpp:522
+#: src/ui/PagesBackend.cpp:684 src/ui/PagesBackend.cpp:690
 msgid "Could not write the file."
 msgstr "No se pudo escribir el archivo."
 
@@ -3024,7 +3055,8 @@ msgstr "Iniciando…"
 msgid "Done: %1 s of audio in %2 s"
 msgstr "Listo: %1 s de audio en %2 s"
 
-#: src/ui/PagesBackend.cpp:835 src/ui/PagesBackend.cpp:1113 src/ui/SettingsWindow.cpp:490 src/ui/SettingsWindow.cpp:503
+#: src/ui/PagesBackend.cpp:835 src/ui/PagesBackend.cpp:1113
+#: src/ui/SettingsWindow.cpp:490 src/ui/SettingsWindow.cpp:503
 msgid "Could not save the key."
 msgstr "No se pudo guardar la clave."
 

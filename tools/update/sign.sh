@@ -1,30 +1,30 @@
 #!/usr/bin/env bash
-# Assina o manifesto da atualização e o SHA256SUMS de uma pasta de release e
-# confere as duas assinaturas como o surr confere: gpgv, o chaveiro informado e
-# a impressão digital esperada. Usado pelo workflow do pacote: no ensaio, com
-# uma chave descartável; na release, com a chave do environment "assinatura".
-# Se a chave do segredo não for a do chaveiro do repositório, a release para
-# aqui, antes de publicar qualquer arquivo.
+# Signs the update manifest and the SHA256SUMS of a release folder and checks
+# both signatures the way surr checks them: gpgv, the given keyring and the
+# expected fingerprint. Used by the package workflow: in the rehearsal, with a
+# disposable key; in the release, with the key of the "assinatura" environment.
+# If the secret's key is not the one in the repository's keyring, the release
+# stops here, before publishing any file.
 #
-# Uso: GNUPGHOME=<pasta com a chave privada> \
-#        tools/update/sign.sh <pasta da release> <chaveiro.gpg> <impressão digital>
+# Usage: GNUPGHOME=<folder with the private key> \
+#        tools/update/sign.sh <release folder> <keyring.gpg> <fingerprint>
 set -euo pipefail
 
-pasta="${1:?uso: sign.sh <pasta> <chaveiro.gpg> <impressão digital>}"
-chaveiro=$(realpath "${2:?falta o chaveiro}")
-esperada="${3:?falta a impressão digital}"
-[[ "$esperada" =~ ^[0-9A-F]{40}$ ]] || { echo "impressão digital inválida: $esperada" >&2; exit 2; }
+folder="${1:?usage: sign.sh <folder> <keyring.gpg> <fingerprint>}"
+keyring=$(realpath "${2:?missing the keyring}")
+expected="${3:?missing the fingerprint}"
+[[ "$expected" =~ ^[0-9A-F]{40}$ ]] || { echo "invalid fingerprint: $expected" >&2; exit 2; }
 
-for arquivo in surr-atualizacao.json SHA256SUMS; do
-    alvo="$pasta/$arquivo"
-    [[ -f "$alvo" ]] || { echo "falta $alvo" >&2; exit 2; }
-    gpg --batch --yes --pinentry-mode loopback --passphrase '' --local-user "$esperada" \
-        --output "$alvo.sig" --detach-sign "$alvo"
-    status=$(gpgv --status-fd 1 --keyring "$chaveiro" "$alvo.sig" "$alvo" 2>/dev/null) \
-        || { echo "o gpgv recusou a assinatura de $arquivo" >&2; exit 1; }
-    # VALIDSIG <chave> <data> <instante> <validade> <versão> <reservado>
-    # <algoritmo> <hash> <classe> <chave primária>
-    grep -Eq "^\[GNUPG:\] VALIDSIG ([^ ]+ ){9}$esperada\$" <<<"$status" \
-        || { echo "$arquivo não saiu assinado por $esperada" >&2; exit 1; }
-    echo "$arquivo assinado e conferido ($esperada)"
+for file in surr-atualizacao.json SHA256SUMS; do
+    target="$folder/$file"
+    [[ -f "$target" ]] || { echo "missing $target" >&2; exit 2; }
+    gpg --batch --yes --pinentry-mode loopback --passphrase '' --local-user "$expected" \
+        --output "$target.sig" --detach-sign "$target"
+    status=$(gpgv --status-fd 1 --keyring "$keyring" "$target.sig" "$target" 2>/dev/null) \
+        || { echo "gpgv refused the signature of $file" >&2; exit 1; }
+    # VALIDSIG <key> <date> <instant> <expiry> <version> <reserved>
+    # <algorithm> <hash> <class> <primary key>
+    grep -Eq "^\[GNUPG:\] VALIDSIG ([^ ]+ ){9}$expected\$" <<<"$status" \
+        || { echo "$file was not signed by $expected" >&2; exit 1; }
+    echo "$file signed and verified ($expected)"
 done

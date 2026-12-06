@@ -1,30 +1,34 @@
 ---
-name: Link para título com emoji no GitHub
-description: emoji com seletor de variação (⚙️, 🎛️) deixa um U+FE0F invisível no id que o GitHub gera para o título; o link #-como-funciona do README não tinha destino. Confira os links no HTML que o gh api devolve.
+name: Link to a heading with an emoji on GitHub
+description: an emoji with a variation selector (⚙️, 🎛️) leaves an invisible U+FE0F in the id GitHub generates for the heading; the README link #-how-it-works had no target. Check the links in the HTML that gh api returns.
 type: project
 category: gotcha
 date: 2026-12-01
 ---
-No GitHub, o id de um título que começa com emoji de seletor de variação
-começa com esse seletor, que é invisível. Um link escrito pelo padrão dos
-outros títulos (`#-como-funciona`) não leva a lugar nenhum.
+On GitHub, the id of a heading that starts with a variation-selector emoji
+starts with that selector, which is invisible. A link written in the pattern of
+the other headings (`#-how-it-works`) leads nowhere; the right one is
+`#%EF%B8%8F-how-it-works`.
 
-**Problema/Contexto:** o link "Como funciona" do sumário do README apontava
-para `#-como-funciona`, um id que o README renderizado não tem. Os outros
-links do sumário levavam ao título certo. Achado em 2026-12-01, ao conferir
-o README renderizado da 0.5.0; o link já estava assim na `main`.
+**Problem/Context:** the "How it works" link in the README's table of contents
+pointed to `#-como-funciona` (the README was in Portuguese then), an id the
+rendered README does not have. The
+other table-of-contents links led to the right heading. Found on 2026-12-01,
+while checking the rendered README of 0.5.0; the link was already like that on
+`main`.
 
-**Causa:** alguns emojis são dois caracteres: o símbolo e o seletor de
-variação U+FE0F, invisível, que pede o desenho colorido. No README, são o ⚙️
-(U+2699 U+FE0F) e o 🎛️ (U+1F39B U+FE0F). Ao gerar o id, o GitHub descarta o
-símbolo, mas guarda o U+FE0F: `## ⚙️ Como funciona` vira
-`%EF%B8%8F-como-funciona`. Emoji de um caractere só (📦, 🚀, 🏆) não deixa
-nada, e o id começa em `-` (`#-instalação`).
+**Cause:** some emojis are two characters: the symbol and the variation selector
+U+FE0F, invisible, which asks for the colored drawing. In the README, they are
+⚙️ (U+2699 U+FE0F) and 🎛️ (U+1F39B U+FE0F). When generating the id, GitHub
+discards the symbol but keeps U+FE0F: `## ⚙️ Como funciona` (today
+`## ⚙️ How it works`) becomes `%EF%B8%8F-como-funciona` (today
+`%EF%B8%8F-how-it-works`). A single-character emoji (📦, 🚀, 🏆) leaves
+nothing, and the id starts with `-` (`#-instalação`).
 
-**Como aplicar:** num link para título com emoji, copie o id do HTML
-renderizado; para o ⚙️ e o 🎛️, escreva `#%EF%B8%8F-…`. Para conferir todos
-os links internos de uma vez, peça ao GitHub o README de um branch já
-enviado e compare os `href="#…"` com os `id="user-content-…"`:
+**How to apply:** for a link to a heading with an emoji, copy the id from the
+rendered HTML; for ⚙️ and 🎛️, write `#%EF%B8%8F-…`. To check all the internal
+links at once, ask GitHub for the README of a branch already pushed and compare
+the `href="#…"` with the `id="user-content-…"`:
 
 ```bash
 gh api -H "Accept: application/vnd.github.html+json" \
@@ -34,17 +38,17 @@ import re, sys, urllib.parse
 h = open(sys.argv[1], encoding="utf-8").read()
 ids = set(re.findall(r'id="user-content-([^"]+)"', h))
 links = {urllib.parse.unquote(l) for l in re.findall(r'href="#([^"]+)"', h)}
-print(sorted(l for l in links if l not in ids) or "todo link tem destino")
+print(sorted(l for l in links if l not in ids) or "every link has a target")
 EOF
 ```
 
-Decodifique o `href` antes de comparar: os acentos chegam como `%C3%A7`, e
-sem o `unquote` todo link com acento parece quebrado. O `verify.sh` não
-faz essa conferência, porque ela depende da rede e do GitHub.
+Decode the `href` before comparing: accents arrive as `%C3%A7`, and without
+`unquote` every link with an accent looks broken. `verify.sh` does not do this
+check, because it depends on the network and on GitHub.
 
-**Evidência:** o HTML que o GitHub devolveu para o README do branch
-`feat/pos-modelo-local` tem os ids `️-como-funciona` e `️-mais-controles`,
-com o U+FE0F na frente (`%EF%B8%8F` codificado). Antes do conserto, só o
-`#-como-funciona` não tinha destino; depois de f43452e
-(`docs(readme): conserta o link do sumário para Como funciona`), nenhum dos
-32 destinos internos ficou sem título.
+**Evidence:** the HTML GitHub returned for the README of the
+`feat/pos-modelo-local` branch has the ids `️-como-funciona` and
+`️-mais-controles`, with U+FE0F in front (`%EF%B8%8F` encoded). Before the fix,
+only `#-como-funciona` had no target; after f43452e
+(`docs(readme): conserta o link do sumário para Como funciona`), none of the 32
+internal targets was left without a heading.

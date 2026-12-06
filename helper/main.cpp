@@ -1,10 +1,10 @@
-// surr-update-helper — o ajudante root da atualização do surr (0.9).
+// surr-update-helper: the root helper of the surr update (0.9).
 //
-//   pkexec surr-update-helper apply --source <pasta> --from <versão> --to <versão>
-//   surr-update-helper recover        (a unidade de boot; também como root)
+//   pkexec surr-update-helper apply --source <folder> --from <version> --to <version>
+//   surr-update-helper recover        (the boot unit; also as root)
 //
-// Instala só o que a chave do projeto assinou, num passo de cada vez, e volta
-// à versão anterior em qualquer falha. Desenho: docs/plan/0.9-UPDATE.md.
+// Installs only what the project key signed, one step at a time, and goes back
+// to the previous version on any failure. Design: docs/plan/0.9-UPDATE.md.
 
 #include "HelperSystem.h"
 #include "Transaction.h"
@@ -25,7 +25,7 @@ namespace {
 int usage()
 {
     std::fprintf(stderr,
-                 "uso: surr-update-helper apply --source <pasta> --from <versão> --to <versão>\n"
+                 "usage: surr-update-helper apply --source <folder> --from <version> --to <version>\n"
                  "     surr-update-helper recover\n");
     return ExitUsage;
 }
@@ -34,8 +34,8 @@ int usage()
 
 int main(int argc, char **argv)
 {
-    // Se o supervisor cair no meio, o ajudante precisa terminar a volta, e não
-    // morrer na próxima escrita no stdout (SIGPIPE) nem com o fim da sessão.
+    // If the supervisor dies midway, the helper must finish the rollback, and not
+    // die on the next write to stdout (SIGPIPE) nor with the end of the session.
     std::signal(SIGPIPE, SIG_IGN);
     std::signal(SIGHUP, SIG_IGN);
     ::umask(022);
@@ -43,7 +43,7 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
     const QStringList args = QCoreApplication::arguments();
     if (::geteuid() != 0) {
-        std::fprintf(stderr, "surr-update-helper: precisa rodar como root (pelo pkexec)\n");
+        std::fprintf(stderr, "surr-update-helper: must run as root (through pkexec)\n");
         return ExitNotRoot;
     }
 
@@ -60,11 +60,11 @@ int main(int argc, char **argv)
     }
     if (args.size() == 8 && args.at(1) == QLatin1String("apply") && args.at(2) == QLatin1String("--source")
         && args.at(4) == QLatin1String("--from") && args.at(6) == QLatin1String("--to")) {
-        // O pkexec diz quem pediu; os arquivos têm de ser dessa pessoa.
+        // pkexec says who asked; the files must belong to that person.
         bool ok = false;
         const uint owner = qEnvironmentVariable("PKEXEC_UID").toUInt(&ok);
         if (!ok) {
-            std::fprintf(stderr, "surr-update-helper: sem PKEXEC_UID; rode pelo pkexec\n");
+            std::fprintf(stderr, "surr-update-helper: no PKEXEC_UID; run it through pkexec\n");
             return ExitUsage;
         }
         ApplyRequest request;

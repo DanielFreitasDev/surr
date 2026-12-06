@@ -1,26 +1,27 @@
 ---
-name: O som de início silencia o comecinho da gravação
-description: o som sai na caixa e volta pelo microfone; a captura zera o que chega até 380 ms depois de tocar.
+name: The start sound mutes the beginning of the recording
+description: the sound comes out of the speaker and returns through the microphone; the capture zeroes what arrives up to 380 ms after it plays.
 type: project
 category: decision
 date: 2026-12-01
 ---
-**Problema/Contexto:** o pedido exigia sons de início, fim e erro, e que o som
-de início **não vazasse** para a gravação. O microfone abre ao mesmo tempo que o
-som toca.
+**Problem/Context:** the request demanded start, end and error sounds, and that
+the start sound **not leak** into the recording. The microphone opens at the
+same time the sound plays.
 
-**Decisão:** em vez de atrasar a gravação até o som acabar (o usuário perderia
-o começo da fala se falasse logo), a captura começa na hora e o que chega até
-`FeedbackSounds::startSoundGuardMs()` (130 ms de som + 250 ms de latências de
-saída e de captura) vira zero (`AudioEngine::muteUntil`). O som de fim toca
-quando a captura já parou. Os sons são sintetizados (sem arquivo de terceiros) e
-nascem desligados.
+**Decision:** instead of delaying the recording until the sound ends (the user
+would lose the beginning of the speech if they spoke right away), the capture
+starts immediately and what arrives up to `FeedbackSounds::startSoundGuardMs()`
+(130 ms of sound + 250 ms of output and capture latencies) becomes zero
+(`AudioEngine::muteUntil`). The end sound plays when the capture has already
+stopped. The sounds are synthesized (no third-party file) and are born turned
+off.
 
-**Alternativas descartadas:** tocar o som e só então abrir o microfone
-(atrasaria em ~400 ms cada ditado com os sons ligados); filtrar o som por
-correlação (complexo demais para 130 ms).
+**Discarded alternatives:** play the sound and only then open the microphone
+(it would delay every dictation by ~400 ms with the sounds on); filter the sound
+by correlation (too complex for 130 ms).
 
-**Evidência:** microfone virtual cujo monitor recebe a saída dos sons (pior
-caso): sem guarda, RMS ~4600 nos primeiros 150 ms; com guarda, zero
-(`docs/ENVIRONMENT-FINDINGS.md` §18, F10.1). `SURR_SOUND_GUARD_MS` só existe
-para refazer essa medição.
+**Evidence:** a virtual microphone whose monitor receives the sounds' output
+(worst case): without the guard, RMS ~4600 in the first 150 ms; with the guard,
+zero (`docs/ENVIRONMENT-FINDINGS.md` §18, F10.1). `SURR_SOUND_GUARD_MS` exists
+only to redo this measurement.

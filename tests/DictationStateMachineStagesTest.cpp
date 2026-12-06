@@ -9,9 +9,9 @@ using AbortReason = DictationStateMachine::AbortReason;
 using Mode = DictationStateMachine::ShortcutMode;
 
 /**
- * As etapas e os modos da 0.2: análise (VAD), pós-processamento, modos
- * alternar e híbrido, controle externo. Os testes da 0.1.0 ficam intactos em
- * DictationStateMachineTest.cpp; aqui é uma função por corrida nova.
+ * The 0.2 stages and modes: analysis (VAD), post-processing, toggle and hybrid
+ * modes, external control. The 0.1.0 tests stay untouched in
+ * DictationStateMachineTest.cpp; here there is one function per new race.
  */
 class DictationStateMachineStagesTest : public QObject
 {
@@ -68,7 +68,7 @@ private:
         m->onCaptureStarted();
         m->stopExternal();
         m->onCaptureFinalized(QStringLiteral("/tmp/a.wav"), 1.0);
-        m->onTranscriptionSucceeded(QStringLiteral("texto bruto"));
+        m->onTranscriptionSucceeded(QStringLiteral("raw text"));
     }
 
     DictationStateMachine *m = nullptr;
@@ -83,9 +83,9 @@ void DictationStateMachineStagesTest::stagesOffKeepTheOldSequence()
     QVERIFY(!m->analysisEnabled());
     driveToFinalized();
     QCOMPARE(analysis.count(), 0);
-    QCOMPARE(transcription.count(), 1); // logo depois de onCaptureFinalized
+    QCOMPARE(transcription.count(), 1); // right after onCaptureFinalized
     QCOMPARE(m->state(), State::Transcribing);
-    m->onTranscriptionSucceeded(QStringLiteral("olá"));
+    m->onTranscriptionSucceeded(QStringLiteral("hello"));
     QCOMPARE(refine.count(), 0);
     QCOMPARE(delivery.count(), 1);
 }
@@ -100,9 +100,9 @@ void DictationStateMachineStagesTest::analysisPassesTrimmedAudioToTranscription(
     QCOMPARE(analysis.count(), 1);
     QCOMPARE(analysis.first().at(1).toString(), QStringLiteral("/tmp/a.wav"));
     QCOMPARE(transcription.count(), 0);
-    m->onAnalysisFinished(1500, QStringLiteral("/tmp/a.recorte.wav"));
+    m->onAnalysisFinished(1500, QStringLiteral("/tmp/a.trimmed.wav"));
     QCOMPARE(m->state(), State::Transcribing);
-    QCOMPARE(transcription.first().at(1).toString(), QStringLiteral("/tmp/a.recorte.wav"));
+    QCOMPARE(transcription.first().at(1).toString(), QStringLiteral("/tmp/a.trimmed.wav"));
 }
 
 void DictationStateMachineStagesTest::noSpeechEndsCycleWithoutTranscribing()
@@ -116,7 +116,7 @@ void DictationStateMachineStagesTest::noSpeechEndsCycleWithoutTranscribing()
     QCOMPARE(m->state(), State::Idle);
     QCOMPARE(transcription.count(), 0);
     QCOMPARE(aborted.first().at(1).value<AbortReason>(), AbortReason::NoSpeech);
-    QCOMPARE(aborted.first().at(2).toString(), QStringLiteral("Não ouvi fala"));
+    QCOMPARE(aborted.first().at(2).toString(), QStringLiteral("No speech detected"));
 }
 
 void DictationStateMachineStagesTest::analysisFailureFallsBackToOriginalAudio()
@@ -139,7 +139,7 @@ void DictationStateMachineStagesTest::cancelDuringAnalysisIgnoresLateResult()
     m->cancel();
     QCOMPARE(cancelVad.count(), 1);
     QCOMPARE(aborted.first().at(1).value<AbortReason>(), AbortReason::Cancelled);
-    m->onAnalysisFinished(3000, QString()); // chega atrasado
+    m->onAnalysisFinished(3000, QString()); // arrives late
     QCOMPARE(transcription.count(), 0);
     QCOMPARE(m->state(), State::Idle);
 }
@@ -162,21 +162,21 @@ void DictationStateMachineStagesTest::postProcessRefinesBeforeDelivery()
     QSignalSpy done(m, &DictationStateMachine::cycleCompleted);
     driveToPostProcessing();
     QCOMPARE(m->state(), State::PostProcessing);
-    QCOMPARE(refine.first().at(1).toString(), QStringLiteral("texto bruto"));
+    QCOMPARE(refine.first().at(1).toString(), QStringLiteral("raw text"));
     QCOMPARE(delivery.count(), 0);
-    m->onPostProcessFinished(QStringLiteral("Texto refinado."));
-    QCOMPARE(delivery.first().at(1).toString(), QStringLiteral("Texto refinado."));
+    m->onPostProcessFinished(QStringLiteral("Refined text."));
+    QCOMPARE(delivery.first().at(1).toString(), QStringLiteral("Refined text."));
     m->onDeliveryFinished(true);
-    QCOMPARE(done.first().at(1).toString(), QStringLiteral("Texto refinado."));
+    QCOMPARE(done.first().at(1).toString(), QStringLiteral("Refined text."));
 }
 
 void DictationStateMachineStagesTest::postProcessFailureDeliversOriginal()
 {
     QSignalSpy delivery(m, &DictationStateMachine::deliveryRequested);
     driveToPostProcessing();
-    m->onPostProcessFailed(QStringLiteral("prazo"));
+    m->onPostProcessFailed(QStringLiteral("deadline"));
     QCOMPARE(m->state(), State::Delivering);
-    QCOMPARE(delivery.first().at(1).toString(), QStringLiteral("texto bruto"));
+    QCOMPARE(delivery.first().at(1).toString(), QStringLiteral("raw text"));
 }
 
 void DictationStateMachineStagesTest::postProcessEmptyDeliversOriginal()
@@ -184,7 +184,7 @@ void DictationStateMachineStagesTest::postProcessEmptyDeliversOriginal()
     QSignalSpy delivery(m, &DictationStateMachine::deliveryRequested);
     driveToPostProcessing();
     m->onPostProcessFinished(QStringLiteral("   "));
-    QCOMPARE(delivery.first().at(1).toString(), QStringLiteral("texto bruto"));
+    QCOMPARE(delivery.first().at(1).toString(), QStringLiteral("raw text"));
 }
 
 void DictationStateMachineStagesTest::cancelDuringPostProcess()
@@ -195,20 +195,20 @@ void DictationStateMachineStagesTest::cancelDuringPostProcess()
     m->cancel();
     QCOMPARE(cancelLlm.count(), 1);
     QCOMPARE(m->state(), State::Idle);
-    m->onPostProcessFinished(QStringLiteral("tarde demais"));
+    m->onPostProcessFinished(QStringLiteral("too late"));
     QCOMPARE(delivery.count(), 0);
 }
 
-// Regressão (revisão da 0.2): o LlmClient responde ao cancelamento na hora,
-// dentro do próprio sinal. Se a máquina ainda estivesse em PostProcessing, a
-// "falha" levaria à entrega do texto que o usuário acabou de cancelar.
+// Regression (0.2 review): LlmClient answers the cancellation at once, inside
+// the signal itself. If the machine were still in PostProcessing, the
+// "failure" would lead to delivering the text the user had just canceled.
 void DictationStateMachineStagesTest::cancelAnsweredSynchronouslyNeverDelivers()
 {
     QSignalSpy delivery(m, &DictationStateMachine::deliveryRequested);
     QSignalSpy aborted(m, &DictationStateMachine::cycleAborted);
     driveToPostProcessing();
     const auto c = connect(m, &DictationStateMachine::postProcessCancelRequested, this,
-                           [this] { m->onPostProcessFailed(QStringLiteral("cancelado")); });
+                           [this] { m->onPostProcessFailed(QStringLiteral("canceled")); });
     m->cancel();
     disconnect(c);
     QCOMPARE(delivery.count(), 0);
@@ -223,7 +223,7 @@ void DictationStateMachineStagesTest::shutdownAnsweredSynchronouslyNeverDelivers
     QSignalSpy delivery(m, &DictationStateMachine::deliveryRequested);
     driveToPostProcessing();
     const auto c = connect(m, &DictationStateMachine::postProcessCancelRequested, this,
-                           [this] { m->onPostProcessFailed(QStringLiteral("cancelado")); });
+                           [this] { m->onPostProcessFailed(QStringLiteral("canceled")); });
     m->requestShutdown();
     disconnect(c);
     QCOMPARE(delivery.count(), 0);
@@ -259,7 +259,7 @@ void DictationStateMachineStagesTest::postProcessShortcutRequestsRefinement()
     m->onCaptureFinalized(QStringLiteral("/tmp/a.wav"), 1.0);
     m->onTranscriptionSucceeded(QStringLiteral("x"));
     QCOMPARE(refine.count(), 1);
-    // O ciclo seguinte, pela tecla normal, não refina.
+    // The next cycle, through the normal key, does not refine.
     m->onPostProcessFinished(QStringLiteral("y"));
     m->onDeliveryFinished(false);
     driveToFinalized();
@@ -275,9 +275,9 @@ void DictationStateMachineStagesTest::toggleModePressStartsPressStops()
     QSignalSpy aborted(m, &DictationStateMachine::cycleAborted);
     m->onShortcutPressed();
     m->onCaptureStarted();
-    m->onShortcutReleased(); // soltar não faz nada
+    m->onShortcutReleased(); // releasing does nothing
     QCOMPARE(m->state(), State::Recording);
-    m->onShortcutPressed(); // segundo aperto encerra, mesmo antes de 450 ms
+    m->onShortcutPressed(); // the second press ends it, even before 450 ms
     QCOMPARE(m->state(), State::FinalizingAudio);
     QCOMPARE(stop.count(), 1);
     QCOMPARE(aborted.count(), 0);
@@ -291,13 +291,13 @@ void DictationStateMachineStagesTest::hybridTapLatchesUntilNextPress()
     QSignalSpy stop(m, &DictationStateMachine::stopCaptureRequested);
     m->onShortcutPressed();
     m->onCaptureStarted();
-    m->onShortcutReleased(); // toque curto: trava
+    m->onShortcutReleased(); // short tap: it latches
     QCOMPARE(m->state(), State::Recording);
     QCOMPARE(stop.count(), 0);
-    m->onShortcutPressed(); // próximo aperto encerra
+    m->onShortcutPressed(); // the next press ends it
     QCOMPARE(stop.count(), 1);
     QCOMPARE(m->state(), State::FinalizingAudio);
-    m->onShortcutReleased(); // o soltar desse aperto não faz nada
+    m->onShortcutReleased(); // the release of that press does nothing
     QCOMPARE(m->state(), State::FinalizingAudio);
 }
 
@@ -317,7 +317,7 @@ void DictationStateMachineStagesTest::hybridLongHoldStopsOnRelease()
 
 void DictationStateMachineStagesTest::hybridMediumHoldIsTooShort()
 {
-    // Entre o toque-limite e o mínimo: nem trava nem vale como ditado.
+    // Between the tap limit and the minimum: it neither latches nor counts as a dictation.
     m->setShortcutMode(Mode::Hybrid);
     m->setHybridTapMs(100);
     m->setMinimumHoldMs(400);
@@ -346,7 +346,7 @@ void DictationStateMachineStagesTest::externalStopBeforeCaptureStarts()
 {
     QSignalSpy stop(m, &DictationStateMachine::stopCaptureRequested);
     m->startExternal(false);
-    m->stopExternal(); // o microfone ainda não abriu
+    m->stopExternal(); // the microphone has not opened yet
     QCOMPARE(m->state(), State::Recording);
     QCOMPARE(stop.count(), 0);
     m->onCaptureStarted();
@@ -368,7 +368,7 @@ void DictationStateMachineStagesTest::toggleExternalStartsThenStops()
 void DictationStateMachineStagesTest::externalStartWhileBusyIsIgnored()
 {
     QSignalSpy start(m, &DictationStateMachine::startCaptureRequested);
-    driveToFinalized(); // transcrevendo
+    driveToFinalized(); // transcribing
     m->startExternal(false);
     m->toggleExternal(false);
     QCOMPARE(start.count(), 1);

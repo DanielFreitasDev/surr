@@ -105,12 +105,12 @@ struct CliOptions {
     QCommandLineOption noPortal{QStringLiteral("no-portal"),
                                 i18n("Testing only: does not talk to the portal (no shortcut and no pasting).")};
     QCommandLineOption page{QStringLiteral("page"),
-                            i18n("With --settings: opens on this page (historico, arquivo, modelos…)."),
+                            i18n("With --settings: opens on this page (history, file, models…)."),
                             i18nc("@info:shell value name", "page")};
     // The Capsule page shows the real capsule with the draft, before Apply:
     // these options override the surrrc only in this preview.
     QCommandLineOption capsuleStyle{QStringLiteral("capsule-style"),
-                                    i18n("With --preview: capsule style (classica, aurora, ilha…)."),
+                                    i18n("With --preview: capsule style (classic, aurora, island…)."),
                                     i18nc("@info:shell value name", "style")};
     QCommandLineOption capsuleColor{QStringLiteral("capsule-color"),
                                     i18n("With --preview: capsule color (#rrggbb or system)."),

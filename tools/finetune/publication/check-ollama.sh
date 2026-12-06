@@ -1,140 +1,143 @@
 #!/usr/bin/env bash
 #
-# check-ollama.sh — prova que o surr-ditado-e2b responde igual pelo
-# Modelfile (a receita medida, com o RENDERER gemma4 do Ollama) e pelos
-# arquivos `template`, `system` e `params` da página do Hugging Face, que é o
-# que o `ollama run hf.co/…` e o botão "Use this model → Ollama" usam.
+# check-ollama.sh — proves that surr-ditado-e2b answers the same through the
+# Modelfile (the measured recipe, with Ollama's gemma4 RENDERER) and through
+# the `template`, `system` and `params` files of the Hugging Face page, which
+# are what `ollama run hf.co/…` and the "Use this model → Ollama" button use.
 #
-#   tools/finetune/publication/check-ollama.sh [--hf <conta/repo>]
-#       [--gguf <arquivo>] [--bin <pasta dos binários>] [--porta <n>]
+#   tools/finetune/publication/check-ollama.sh [--hf <account/repo>]
+#       [--gguf <file>] [--bin <folder with the binaries>] [--port <n>]
 #
-# Sem --hf, o modelo B nasce dos arquivos desta pasta (antes de publicar);
-# com --hf, do `ollama pull hf.co/<conta/repo>` (o que está publicado).
+# Without --hf, model B is built from the files in this folder (before
+# publishing); with --hf, from `ollama pull hf.co/<account/repo>` (what is
+# published).
 #
-# Num Ollama temporário, só no processador (porta própria, pasta de modelos
-# nova, nada do Ollama do usuário):
-#   1. cria A pelo Modelfile desta pasta e B pelos arquivos do Hugging Face;
-#   2. roda os 129 casos (tools/eval/dictation.json, dictation-dev.json e
-#      post-processing.json; o dictation-test.json fica de fora: só se mede
-#      no candidato final, uma vez) em A, de novo em A (controle: o processador
-#      dá o mesmo resultado duas vezes?) e em B, reiniciando o Ollama antes de
-#      cada rodada, para o cache de prompt começar vazio nas três;
-#   3. compara as respostas e o número de tokens de cada prompt (do log do
-#      llama-server). Sai 0 só se B for igual a A em tudo.
+# On a temporary Ollama, CPU only (its own port, a new models folder, nothing
+# from the user's Ollama):
+#   1. creates A from this folder's Modelfile and B from the Hugging Face files;
+#   2. runs the 129 cases (tools/eval/dictation.json, dictation-dev.json and
+#      post-processing.json; dictation-test.json stays out: it is only measured
+#      on the final candidate, once) on A, again on A (control: does the CPU
+#      give the same result twice?) and on B, restarting Ollama before each
+#      round so the prompt cache starts empty in all three;
+#   3. compares the answers and the token count of each prompt (from the
+#      llama-server log). Exits 0 only if B equals A in everything.
 set -u
 
-RAIZ=$(cd "$(dirname "$0")/../../.." && pwd)
-PUB="$RAIZ/tools/finetune/publication"
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+PUB="$ROOT/tools/finetune/publication"
 HF=""
 GGUF="$HOME/surr-modelos/surr-ditado-e2b/surr-ditado-e2b-Q4_0.gguf"
-BIN="$RAIZ/build-dev/bin"
-PORTA=11501
+BIN="$ROOT/build-dev/bin"
+PORT=11501
 while [ $# -gt 0 ]; do
     case "$1" in
         --hf) HF=$2; shift ;;
         --gguf) GGUF=$2; shift ;;
         --bin) BIN=$2; shift ;;
-        --porta) PORTA=$2; shift ;;
-        *) echo "opção desconhecida: $1"; exit 2 ;;
+        --port) PORT=$2; shift ;;
+        *) echo "unknown option: $1"; exit 2 ;;
     esac
     shift
 done
-[ -f "$GGUF" ] || { echo "GGUF não encontrado: $GGUF"; exit 2; }
+[ -f "$GGUF" ] || { echo "GGUF not found: $GGUF"; exit 2; }
 PROBE="$BIN/surr-probe-llm"
-[ -x "$PROBE" ] || { echo "surr-probe-llm não encontrado em $BIN"; exit 2; }
+[ -x "$PROBE" ] || { echo "surr-probe-llm not found in $BIN"; exit 2; }
 
-# Em disco, não no /tmp (tmpfs): o Ollama guarda uma cópia de 3,3 GB.
+# On disk, not in /tmp (tmpfs): Ollama keeps a 3.3 GB copy.
 mkdir -p "$HOME/.cache"
-TMP=$(mktemp -d "$HOME/.cache/surr-confere-ollama.XXXXXX")
+TMP=$(mktemp -d "$HOME/.cache/surr-check-ollama.XXXXXX")
 PID=""
-para() { [ -n "$PID" ] && kill "$PID" 2>/dev/null && wait "$PID" 2>/dev/null; PID=""; }
-trap 'para; rm -rf "$TMP"' EXIT
-export OLLAMA_HOST="127.0.0.1:$PORTA"
-sobe() {
-    OLLAMA_MODELS="$TMP/modelos" OLLAMA_NOPRUNE=1 CUDA_VISIBLE_DEVICES="" HIP_VISIBLE_DEVICES="" \
+stop_ollama() { [ -n "$PID" ] && kill "$PID" 2>/dev/null && wait "$PID" 2>/dev/null; PID=""; }
+trap 'stop_ollama; rm -rf "$TMP"' EXIT
+export OLLAMA_HOST="127.0.0.1:$PORT"
+start_ollama() {
+    OLLAMA_MODELS="$TMP/models" OLLAMA_NOPRUNE=1 CUDA_VISIBLE_DEVICES="" HIP_VISIBLE_DEVICES="" \
         GGML_VK_VISIBLE_DEVICES="" ollama serve >> "$TMP/ollama.log" 2>&1 &
     PID=$!
     for _ in $(seq 1 100); do
         curl -s --max-time 1 "http://$OLLAMA_HOST/api/version" > /dev/null && return 0
         sleep 0.2
     done
-    echo "o Ollama temporário não subiu"; tail -5 "$TMP/ollama.log"; exit 1
+    echo "the temporary Ollama did not start"; tail -5 "$TMP/ollama.log"; exit 1
 }
-sobe
+start_ollama
 
-# --- 1. os dois modelos ---------------------------------------------------------
-mkdir -p "$TMP/receita"
-ln -s "$GGUF" "$TMP/receita/surr-ditado-e2b-Q4_0.gguf"
-cp "$PUB/Modelfile" "$TMP/receita/Modelfile"
-(cd "$TMP/receita" && ollama create surr-ditado:receita -f Modelfile > /dev/null) || { echo "ollama create falhou"; exit 1; }
+# --- 1. the two models ---------------------------------------------------------
+mkdir -p "$TMP/recipe"
+ln -s "$GGUF" "$TMP/recipe/surr-ditado-e2b-Q4_0.gguf"
+cp "$PUB/Modelfile" "$TMP/recipe/Modelfile"
+(cd "$TMP/recipe" && ollama create surr-ditado:recipe -f Modelfile > /dev/null) || { echo "ollama create failed"; exit 1; }
 if [ -n "$HF" ]; then
     B="hf.co/$HF"
-    ollama pull "$B" > "$TMP/pull.log" 2>&1 || { echo "ollama pull falhou"; tail -3 "$TMP/pull.log"; exit 1; }
+    ollama pull "$B" > "$TMP/pull.log" 2>&1 || { echo "ollama pull failed"; tail -3 "$TMP/pull.log"; exit 1; }
 else
-    B="surr-ditado:pagina"
+    B="surr-ditado:page"
     SHA=$(sha256sum "$GGUF" | cut -d' ' -f1)
-    python3 -I - "$PUB" "$SHA" "$B" > "$TMP/create.json" <<'EOF'
+    python3 -I - "$PUB" "$SHA" "$B" > "$TMP/create.json" <<'PY'
 import json, pathlib, sys
-pub, sha, nome = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
-print(json.dumps({"model": nome, "files": {"surr-ditado-e2b-Q4_0.gguf": "sha256:" + sha},
+pub, sha, name = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+print(json.dumps({"model": name, "files": {"surr-ditado-e2b-Q4_0.gguf": "sha256:" + sha},
                   "template": (pub / "template").read_text(encoding="utf-8"),
                   "system": (pub / "system").read_text(encoding="utf-8"),
                   "parameters": json.loads((pub / "params").read_text(encoding="utf-8")), "stream": False}))
-EOF
+PY
     curl -s --max-time 300 "http://$OLLAMA_HOST/api/create" -d @"$TMP/create.json" | grep -q success \
-        || { echo "/api/create falhou"; exit 1; }
+        || { echo "/api/create failed"; exit 1; }
 fi
-echo "== receitas (sem o FROM)"
-for m in surr-ditado:receita "$B"; do
+echo "== recipes (without the FROM)"
+for m in surr-ditado:recipe "$B"; do
     echo "-- $m"; ollama show --modelfile "$m" | grep -v -E "^#|^FROM|^$" | cut -c1-100 | head -14
 done
 
-# --- 2. as três rodadas -------------------------------------------------------------
+# --- 2. the three rounds -------------------------------------------------------------
 export XDG_CONFIG_HOME="$TMP/config" XDG_DATA_HOME="$TMP/data"
-rodada() {  # rodada <rótulo> <modelo>
-    para; sobe
-    local antes; antes=$(grep -c "task.n_tokens" "$TMP/ollama.log")
-    for f in ditado ditado-dev pos-processamento; do
+run_round() {  # run_round <label> <model>
+    stop_ollama; start_ollama
+    local before; before=$(grep -c "task.n_tokens" "$TMP/ollama.log")
+    for f in dictation dictation-dev post-processing; do
         "$PROBE" --provider ollama --base "http://$OLLAMA_HOST/v1" --model "$2" \
-            --eval "$RAIZ/tools/eval/$f.json" --mostrar --timeout 120 >> "$TMP/$1.txt" 2>&1
+            --eval "$ROOT/tools/eval/$f.json" --mostrar --timeout 120 >> "$TMP/$1.txt" 2>&1
     done
-    grep "task.n_tokens" "$TMP/ollama.log" | tail -n +"$((antes + 1))" | sed -E 's/.*task.n_tokens = ([0-9]+).*/\1/' > "$TMP/$1.tokens"
-    # O que muda de uma rodada para outra sem mudar a resposta: a latência, o
-    # alinhamento da coluna dela (que depende do número de dígitos) e o nome.
-    sed -E -e 's/[0-9]+ ms/N ms/g' -e 's/[[:space:]]+/ /g' -e "s#$2#MODELO#g" "$TMP/$1.txt" > "$TMP/$1.norm"
-    echo "$1: $(grep -c . "$TMP/$1.tokens") pedidos; $(grep -E "^casos:" "$TMP/$1.txt" | sed -E 's/ · latência.*//' | tr '\n' ';')"
+    grep "task.n_tokens" "$TMP/ollama.log" | tail -n +"$((before + 1))" | sed -E 's/.*task.n_tokens = ([0-9]+).*/\1/' > "$TMP/$1.tokens"
+    # What changes from one round to another without changing the answer: the
+    # latency, the alignment of its column (which depends on the number of
+    # digits) and the model name.
+    sed -E -e 's/[0-9]+ ms/N ms/g' -e 's/[[:space:]]+/ /g' -e "s#$2#MODEL#g" "$TMP/$1.txt" > "$TMP/$1.norm"
+    # "casos:" and "latência" are the output of surr-probe-llm (Portuguese on purpose).
+    echo "$1: $(grep -c . "$TMP/$1.tokens") requests; $(grep -E "^casos:" "$TMP/$1.txt" | sed -E 's/ · latência.*//' | tr '\n' ';')"
 }
-rodada A1 surr-ditado:receita
-rodada A2 surr-ditado:receita
-rodada B "$B"
+run_round A1 surr-ditado:recipe
+run_round A2 surr-ditado:recipe
+run_round B "$B"
 
-# --- 3. comparação ----------------------------------------------------------------
-falhas=0
-confere() { if cmp -s "$2" "$3"; then echo "igual: $1"; else echo "DIFERENTE: $1"; diff "$2" "$3" | head -20; falhas=$((falhas + 1)); fi; }
-SAIDA="${CONFERE_SAIDA:-}"
-[ -n "$SAIDA" ] && mkdir -p "$SAIDA" && cp "$TMP"/*.txt "$TMP"/*.tokens "$SAIDA"/
-echo "== controle (A1 contra A2)"
-cmp -s "$TMP/A1.norm" "$TMP/A2.norm" && echo "igual: o processador repete as respostas" || echo "atenção: A1 e A2 diferem; a comparação abaixo perde força"
-echo "== modelo B contra a receita medida"
-confere "tokens de cada prompt" "$TMP/A1.tokens" "$TMP/B.tokens"
-confere "respostas dos 129 casos" "$TMP/A1.norm" "$TMP/B.norm"
+# --- 3. comparison ----------------------------------------------------------------
+failures=0
+compare() { if cmp -s "$2" "$3"; then echo "same: $1"; else echo "DIFFERENT: $1"; diff "$2" "$3" | head -20; failures=$((failures + 1)); fi; }
+OUTPUT="${CHECK_OUTPUT:-}"
+[ -n "$OUTPUT" ] && mkdir -p "$OUTPUT" && cp "$TMP"/*.txt "$TMP"/*.tokens "$OUTPUT"/
+echo "== control (A1 against A2)"
+cmp -s "$TMP/A1.norm" "$TMP/A2.norm" && echo "same: the CPU repeats the answers" || echo "warning: A1 and A2 differ; the comparison below loses strength"
+echo "== model B against the measured recipe"
+compare "tokens of each prompt" "$TMP/A1.tokens" "$TMP/B.tokens"
+compare "answers of the 129 cases" "$TMP/A1.norm" "$TMP/B.norm"
 
-# --- 4. os comandos que a página ensina (só com --hf) ------------------------------
+# --- 4. the commands the page teaches (only with --hf) ------------------------------
 if [ -n "$HF" ]; then
-    echo "== os comandos da página (sem mensagem de sistema: vale o system do repositório)"
-    para; sobe
-    FALA="o orçamento ficou em mil e quinhentos reais"
+    echo "== the page's commands (no system message: the repository's system prompt applies)"
+    stop_ollama; start_ollama
+    SPEECH="o orçamento ficou em mil e quinhentos reais"
     R1=$(ollama run "$B" "<transcricao>
-$FALA
+$SPEECH
 </transcricao>" 2>/dev/null)
     R2=$(curl -s --max-time 120 "http://$OLLAMA_HOST/v1/chat/completions" -d "$(python3 -I -c '
 import json, sys
 print(json.dumps({"model": sys.argv[1], "temperature": 0, "messages": [
-    {"role": "user", "content": "<transcricao>\n%s\n</transcricao>" % sys.argv[2]}]}))' "$B" "$FALA")" \
+    {"role": "user", "content": "<transcricao>\n%s\n</transcricao>" % sys.argv[2]}]}))' "$B" "$SPEECH")" \
         | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["choices"][0]["message"]["content"])')
     echo "ollama run: $R1"
     echo "curl /v1:   $R2"
-    [ "$R1" = "O orçamento ficou em R\$ 1.500." ] && [ "$R2" = "$R1" ] && echo "igual: os dois comandos dão o texto limpo" \
-        || { echo "DIFERENTE: os comandos da página"; falhas=$((falhas + 1)); }
+    [ "$R1" = "O orçamento ficou em R\$ 1.500." ] && [ "$R2" = "$R1" ] && echo "same: both commands give the clean text" \
+        || { echo "DIFFERENT: the page's commands"; failures=$((failures + 1)); }
 fi
-[ "$falhas" -eq 0 ]
+[ "$failures" -eq 0 ]

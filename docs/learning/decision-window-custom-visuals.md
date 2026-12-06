@@ -1,73 +1,76 @@
 ---
-name: A janela de configurações tem visual próprio, sobre QtQuick.Templates
-description: paleta em Brand.js e controles próprios (Templates) com a identidade do banner; sem FormCard, sem singleton, sem escopo dinâmico.
+name: The settings window has its own look, on QtQuick.Templates
+description: palette in Brand.js and own controls (Templates) with the banner's identity; no FormCard, no singleton, no dynamic scope.
 type: project
 category: decision
 date: 2026-12-01
 updated: 2026-12-02
 ---
-Desde 2026-12-01 a janela de Configurações não usa o visual do Kirigami Addons
-(FormCard): tem paleta e controles próprios em `src/qml/components/`, com a
-identidade do banner do README, e segue o claro/escuro do sistema.
+Since 2026-12-01 the Settings window does not use the Kirigami Addons look
+(FormCard): it has its own palette and controls in `src/qml/components/`, with
+the README banner's identity, and follows the system's light/dark.
 
-**Problema/Contexto:** o Daniel achou a janela "muito feia" e pediu algo
-"lindo, moderno, estado da arte, delicado, com efeitos", como os apps web que ele
-faz. O FormCard só deixa trocar cor e espaçamento; o desenho dos controles é o do
-Breeze (`org.kde.desktop`).
+**Problem/Context:** Daniel found the window "very ugly" and asked for something
+"beautiful, modern, state of the art, delicate, with effects", like the web apps
+he makes. FormCard only lets you change color and spacing; the controls' drawing
+is Breeze's (`org.kde.desktop`).
 
-**Decisões e por quê:**
-- **Controles sobre `QtQuick.Templates` (T.Switch, T.ComboBox, T.SpinBox…):**
-  o comportamento, o teclado e a acessibilidade vêm do Qt; o desenho é nosso.
-  Um estilo QQC2 inteiro (trocar `QT_QUICK_CONTROLS_STYLE`) mexeria também nos
-  controles internos do Kirigami e dos diálogos — risco sem ganho. **Exceção:
-  os campos de texto** (`Field.qml`, e por ele senha e busca) herdam o
-  `QQC2.TextField` do estilo `org.kde.desktop` e trocam só o desenho: é de lá
-  que vêm o menu do botão direito (Colar) e o "desfazer" desligado em campo de
-  senha. Um `T.TextField` puro perdia os dois (achado da revisão independente
-  de 2026-12-01). `TextArea` idem (`GrowingTextArea`).
-- **Paleta em `Brand.js` (`.pragma library`), cada componente com
-  `dark: Brand.isDark(Kirigami.Theme.backgroundColor)`:** um singleton QML
-  exigiria `import surr`, que o `qmllint` do `verify.sh` não resolve (roda nos
-  fontes, sem o caminho do build); escopo dinâmico (`root.tokens`) quebraria o
-  componente fora da janela, como no teste do `GrowingTextArea`. Popups ficam
-  certos de graça: cada um calcula o próprio `dark`.
-- **2 a 4 opções curtas viram controle segmentado** (idioma, acelerador, modo da
-  tecla, filtro do histórico); o serviço de transcrição virou três cartões.
-- **A roda do mouse rola a página** sobre combo, número e slider
-  (`wheelEnabled` falso, o padrão do template). O `NoWheelComboBox` antigo
-  engolia a roda e a página parava de rolar.
-- **Filete automático entre linhas** (`RowDivider`): aparece só se houver uma
-  linha visível antes; acabou a condição repetida em cada separador.
-- **Barra de ações flutuante sobre a página:** por isso a página rola até o item
-  que recebe o foco (`SurrPage.revealFocus`) — sem isso o Tab escondia controles
-  atrás dela. O vidro dela é quase opaco no claro (0,92): a 0,68, o palco escuro
-  da galeria de estilos deixava a barra cinza e manchada (60 níveis de variação
-  no fundo; com 0,92, 15). No escuro, 0,72 basta: o que passa por baixo é
-  escuro também (`7ac8ee2`).
-- **Quebra de linha tipográfica** (`Brand.typeset`) no subtítulo e nas
-  descrições: espaço inseparável antes da última palavra e depois de palavra de
-  uma letra, para nenhuma palavra ficar sozinha na última linha (`97cc88e`).
-- **Animações pelas durações do `Kirigami.Units`** (seguem a velocidade do
-  Plasma; em "instantâneo" a longa vale 1 ms). O fundo animado só roda com a
-  janela em foco e alguém mexendo nela; 40 s parada, assenta.
-- **Anel de foco só com teclado** (como o `:focus-visible` da web): controles
-  usam `visualFocus`; a lista lateral, que não é Control, usa a modalidade
-  registrada na raiz (Tab sobe até ela; clique zera). Sem isso, o foco que a
-  janela dá à lista ao ser ativada acendia o anel ao abrir.
-- **A tecla do atalho vem do daemon** (`refreshShortcut`, D-Bus assíncrono,
-  `triggerDescription`): nunca um palpite de "Pause". Por isso o
-  `surr-snapshot` roda sem barramento de sessão (foto não pode depender de o
-  daemon estar rodando) e ganhou `--atalho TECLA` para as capturas.
+**Decisions and why:**
+- **Controls on `QtQuick.Templates` (T.Switch, T.ComboBox, T.SpinBox…):**
+  behavior, keyboard and accessibility come from Qt; the drawing is ours. A
+  whole QQC2 style (swapping `QT_QUICK_CONTROLS_STYLE`) would also touch the
+  internal controls of Kirigami and the dialogs — a risk with no gain.
+  **Exception: the text fields** (`Field.qml`, and through it password and
+  search) inherit the `org.kde.desktop` style's `QQC2.TextField` and swap only
+  the drawing: that is where the right-click menu (Paste) and the "undo" turned
+  off in a password field come from. A plain `T.TextField` lost both (a finding
+  of the independent review of 2026-12-01). `TextArea` likewise
+  (`GrowingTextArea`).
+- **Palette in `Brand.js` (`.pragma library`), each component with
+  `dark: Brand.isDark(Kirigami.Theme.backgroundColor)`:** a QML singleton would
+  require `import surr`, which `verify.sh`'s `qmllint` does not resolve (it runs
+  on the sources, without the build path); dynamic scope (`root.tokens`) would
+  break the component outside the window, as in the `GrowingTextArea` test.
+  Popups come out right for free: each one computes its own `dark`.
+- **2 to 4 short options become a segmented control** (language, accelerator,
+  key mode, history filter); the transcription service became three cards.
+- **The mouse wheel scrolls the page** over combo, number and slider
+  (`wheelEnabled` false, the template's default). The old `NoWheelComboBox`
+  swallowed the wheel and the page stopped scrolling.
+- **Automatic rule between rows** (`RowDivider`): it appears only if there is a
+  visible row before it; the condition repeated in each separator is gone.
+- **Floating action bar over the page:** that is why the page scrolls to the
+  item that receives focus (`SurrPage.revealFocus`) — without it Tab hid
+  controls behind it. Its glass is almost opaque on light (0.92): at 0.68, the
+  styles gallery's dark stage left the bar gray and blotchy (60 levels of
+  variation in the background; with 0.92, 15). On dark, 0.72 is enough: what
+  passes underneath is dark too (`7ac8ee2`).
+- **Typographic line breaking** (`Brand.typeset`) in the subtitle and the
+  descriptions: a non-breaking space before the last word and after a
+  one-letter word, so no word is left alone on the last line (`97cc88e`).
+- **Animations by `Kirigami.Units` durations** (they follow Plasma's speed; in
+  "instant" the long one is worth 1 ms). The animated background only runs with
+  the window in focus and someone touching it; 40 s idle, it settles.
+- **Focus ring only with the keyboard** (like the web's `:focus-visible`):
+  controls use `visualFocus`; the side list, which is not a Control, uses the
+  modality recorded at the root (Tab climbs to it; a click resets it). Without
+  this, the focus the window gives the list on activation lit the ring on
+  opening.
+- **The shortcut key comes from the daemon** (`refreshShortcut`, async D-Bus,
+  `triggerDescription`): never a guess of "Pause". That is why `surr-snapshot`
+  runs without a session bus (a photo cannot depend on the daemon running) and
+  gained `--shortcut KEY` for the captures.
 
-**Como aplicar:** controle novo na janela vai em `src/qml/components/`, com
-`dark` e cores do `Brand.js`; página nova herda de `SurrPage` e usa
-`SectionTitle` + `Card` + linhas (`SettingRow`, `SwitchRow`, `ActionRow`). Nada
-de `QQC2.ComboBox`/`SpinBox` crus: perdem o visual e voltam a brigar com a roda.
+**How to apply:** a new control in the window goes in `src/qml/components/`,
+with `dark` and colors from `Brand.js`; a new page inherits from `SurrPage` and
+uses `SectionTitle` + `Card` + rows (`SettingRow`, `SwitchRow`, `ActionRow`).
+No raw `QQC2.ComboBox`/`SpinBox`: they lose the look and go back to fighting the
+wheel.
 
-**Evidência:** `tests/qml/tst_components.qml` (ctest `qmlcomponents`, 11
-casos; cada um ficou vermelho com a mutação correspondente: roda aceita, filete
-nunca visível, `onValueChanged` no lugar de `onValueModified`, rótulo no lugar do
-valor, clique no texto bloqueado, "Ctrl++" separado ingenuamente, diálogo sempre
-focando o Cancelar, segmentado sem setas); `surr-snapshot` sem aviso nos dois
-temas; qmllint `-W 0`; revisão independente (opus) sem opção, chave ou ação
-perdida em nenhuma das 10 páginas.
+**Evidence:** `tests/qml/tst_components.qml` (ctest `qmlcomponents`, 11 cases;
+each went red with the corresponding mutation: wheel accepted, rule never
+visible, `onValueChanged` in place of `onValueModified`, label in place of the
+value, click on the text blocked, "Ctrl++" naively split, dialog always
+focusing Cancel, segmented control without arrows); `surr-snapshot` with no
+warning in both themes; qmllint `-W 0`; independent review (opus) with no
+option, key or action lost on any of the 10 pages.

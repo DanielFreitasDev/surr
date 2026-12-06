@@ -12,20 +12,22 @@ struct transcribe_vad_session;
 namespace surr::engine {
 
 /**
- * O motor em si: VAD, carregar, transcrever, descarregar.
+ * The engine itself: VAD, load, transcribe, unload.
  *
- * Roda numa thread só (a do worker em `main.cpp`). O único estado tocado por
- * outra thread é `abortFlag`, que a thread de leitura liga quando chega um
- * `cancel` — é o que a `transcribe.cpp` consulta pelo callback de abortar.
+ * It runs on a single thread (the worker in `main.cpp`). The only state touched
+ * by another thread is `abortFlag`, which the reader thread sets when a
+ * `cancel` arrives; it is what `transcribe.cpp` polls through the abort
+ * callback.
  *
- * Toda resposta é um objeto JSON com `ok` e, em erro, `error.code` estável. A
- * frase para o usuário é escolhida no daemon, pelo código: aqui só há texto
- * técnico, e nunca o texto transcrito no log.
+ * Every response is a JSON object with `ok` and, on error, a stable
+ * `error.code`. The sentence for the user is chosen in the daemon, from the
+ * code: here there is only technical text, and never the transcribed text in
+ * the log.
  */
 class Engine
 {
 public:
-    /// @p allowGpu falso fixa a máscara em CPU: o Vulkan nem é registrado.
+    /// With @p allowGpu false the mask is pinned to CPU: Vulkan is not even registered.
     Engine(bool allowGpu, std::string vadModelPath);
     ~Engine();
 
@@ -38,7 +40,7 @@ public:
     QJsonObject transcribe(const QJsonObject &request);
     QJsonObject unload();
 
-    /// Lista de dispositivos, como `hello` devolve.
+    /// Device list, as `hello` returns it.
     QJsonArray devices();
 
     std::atomic<bool> abortFlag{false};
@@ -64,13 +66,13 @@ private:
     QString m_backend;
     QString m_deviceDescription;
     int m_threads = 0;
-    /// O modelo atual é um recuo para a CPU depois de falha na GPU. O próximo
-    /// `load` com `auto`/`gpu` tenta a GPU de novo — o Handy, depois de uma
-    /// falha, desiste da GPU até o fim da sessão.
+    /// The current model is a fallback to the CPU after a GPU failure. The next
+    /// `load` with `auto`/`gpu` tries the GPU again; Handy, after a failure,
+    /// gives up on the GPU until the end of the session.
     bool m_onFallback = false;
 };
 
-/// Núcleos físicos (sem contar SMT), lidos da topologia do kernel.
+/// Physical cores (not counting SMT), read from the kernel topology.
 int physicalCores();
 
 } // namespace surr::engine

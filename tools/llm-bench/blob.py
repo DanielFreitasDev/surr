@@ -1,4 +1,4 @@
-"""Caminho do GGUF (e do projetor, se houver) e os parâmetros de um modelo do Ollama."""
+"""Path of the GGUF (and of the projector, if any) and the parameters of an Ollama model."""
 import json, sys
 R = "/usr/share/ollama/.ollama/models"
 name = sys.argv[1]

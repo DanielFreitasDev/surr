@@ -1,80 +1,80 @@
 {
   "whisper-large-v3-turbo-gguf": {
-    "sobretitulo": "SURR · MODELO DE VOZ",
-    "titulo": "Whisper Large v3 Turbo",
-    "subtitulo": "Reconhecimento de fala da OpenAI, em GGUF",
-    "linha": "Cópia fiel para o surr: os mesmos arquivos e o mesmo SHA-256 da origem.",
-    "etiquetas": [
+    "eyebrow": "SURR · SPEECH MODEL",
+    "title": "Whisper Large v3 Turbo",
+    "subtitle": "OpenAI's speech recognition, in GGUF",
+    "line": "Faithful copy for surr: the same files and the same SHA-256 as the origin.",
+    "labels": [
       "Q8_0 · Q5_K_M",
       "MIT",
-      "100 idiomas",
-      "809M parâmetros"
+      "100 languages",
+      "809M parameters"
     ]
   },
   "whisper-large-v3-gguf": {
-    "sobretitulo": "SURR · MODELO DE VOZ",
-    "titulo": "Whisper Large v3",
-    "subtitulo": "Reconhecimento de fala da OpenAI, em GGUF",
-    "linha": "Cópia fiel para o surr: o mesmo arquivo e o mesmo SHA-256 da origem.",
-    "etiquetas": [
+    "eyebrow": "SURR · SPEECH MODEL",
+    "title": "Whisper Large v3",
+    "subtitle": "OpenAI's speech recognition, in GGUF",
+    "line": "Faithful copy for surr: the same file and the same SHA-256 as the origin.",
+    "labels": [
       "Q8_0",
       "Apache 2.0",
-      "100 idiomas",
-      "1,55B parâmetros"
+      "100 languages",
+      "1.55B parameters"
     ]
   },
   "parakeet-ultra-gguf": {
-    "sobretitulo": "SURR · MODELO DE VOZ",
-    "titulo": "Parakeet Ultra",
-    "subtitulo": "O Parakeet v3 da NVIDIA pós-treinado pela Moondream",
-    "linha": "Cópia fiel para o surr: o mesmo arquivo e o mesmo SHA-256 da origem.",
-    "etiquetas": [
+    "eyebrow": "SURR · SPEECH MODEL",
+    "title": "Parakeet Ultra",
+    "subtitle": "NVIDIA's Parakeet v3, post-trained by Moondream",
+    "line": "Faithful copy for surr: the same file and the same SHA-256 as the origin.",
+    "labels": [
       "Q8_0",
       "CC-BY 4.0",
-      "25 idiomas",
-      "0,6B parâmetros"
+      "25 languages",
+      "0.6B parameters"
     ]
   },
   "parakeet-tdt-0.6b-v3-gguf": {
-    "sobretitulo": "SURR · MODELO DE VOZ",
-    "titulo": "Parakeet TDT 0.6B v3",
-    "subtitulo": "Reconhecimento de fala da NVIDIA, em GGUF",
-    "linha": "Cópia fiel para o surr: o mesmo arquivo e o mesmo SHA-256 da origem.",
-    "etiquetas": [
+    "eyebrow": "SURR · SPEECH MODEL",
+    "title": "Parakeet TDT 0.6B v3",
+    "subtitle": "NVIDIA's speech recognition, in GGUF",
+    "line": "Faithful copy for surr: the same file and the same SHA-256 as the origin.",
+    "labels": [
       "Q8_0",
       "CC-BY 4.0",
-      "25 idiomas",
-      "0,6B parâmetros"
+      "25 languages",
+      "0.6B parameters"
     ]
   },
   "Qwen3-ASR-1.7B-gguf": {
-    "sobretitulo": "SURR · MODELO DE VOZ",
-    "titulo": "Qwen3-ASR 1.7B",
-    "subtitulo": "Reconhecimento de fala da Alibaba (Qwen), em GGUF",
-    "linha": "Cópia fiel para o surr: o mesmo arquivo e o mesmo SHA-256 da origem.",
-    "etiquetas": [
+    "eyebrow": "SURR · SPEECH MODEL",
+    "title": "Qwen3-ASR 1.7B",
+    "subtitle": "Alibaba's (Qwen) speech recognition, in GGUF",
+    "line": "Faithful copy for surr: the same file and the same SHA-256 as the origin.",
+    "labels": [
       "Q8_0",
       "Apache 2.0",
-      "30 idiomas",
-      "22 dialetos chineses"
+      "30 languages",
+      "22 Chinese dialects"
     ]
   },
   "surr-ditado-e2b": {
-    "sobretitulo": "SURR · PÓS-PROCESSAMENTO",
-    "titulo": "surr-ditado-e2b",
-    "subtitulo": "Gemma 4 E2B ajustado para o ditado em português",
-    "linha": "O acerto do gemma4:12b com 1,6 GiB de vídeo, ou só no processador.",
-    "etiquetas": [
+    "eyebrow": "SURR · POST-PROCESSING",
+    "title": "surr-ditado-e2b",
+    "subtitle": "Gemma 4 E2B fine-tuned for dictation in Portuguese",
+    "line": "The accuracy of gemma4:12b with 1.6 GiB of video memory, or on the CPU alone.",
+    "labels": [
       "GGUF Q4_0",
       "Apache 2.0",
       "pt-BR",
       "Ollama · llama.cpp"
     ],
-    "antes": [
+    "before": [
       "vamos ser cinco, quer dizer, seis",
       "pessoas na reunião"
     ],
-    "depois": [
+    "after": [
       "Vamos ser seis pessoas na reunião."
     ]
   }

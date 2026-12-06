@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Salva a tela do KWin aninhado em PNG, pelo ScreenShot2 do D-Bus.
+"""Saves the nested KWin screen to a PNG, through D-Bus ScreenShot2.
 
-uso (dentro de tools/design/nested-kwin.sh):
-    python3 -I tools/design/capture.py <saida.png> [x y largura altura]
+usage (inside tools/design/nested-kwin.sh):
+    python3 -I tools/design/capture.py <out.png> [x y width height]
 
-Sem retângulo, a área de trabalho inteira. Pede a resolução nativa (na escala
-2, o PNG sai com o dobro de pixels) e o cursor de fora. O KWin escreve a
-imagem crua num pipe; o formato vem na resposta (QImage::Format).
-Depende de dbus-python, Pillow e numpy.
+Without a rectangle, the whole workspace. It asks for the native resolution
+(at scale 2, the PNG has twice the pixels) and leaves the cursor out. KWin
+writes the raw image to a pipe; the format comes in the reply (QImage::Format).
+Depends on dbus-python, Pillow and numpy.
 """
 import os
 import sys
@@ -17,8 +17,8 @@ import dbus
 import numpy as np
 from PIL import Image
 
-# QImage::Format → como ler os bytes (little-endian: BGRA na memória).
-FORMATOS = {
+# QImage::Format → how to read the bytes (little-endian: BGRA in memory).
+FORMATS = {
     4: ("BGRX", False),   # Format_RGB32
     5: ("BGRA", False),   # Format_ARGB32
     6: ("BGRA", True),    # Format_ARGB32_Premultiplied
@@ -35,35 +35,35 @@ def main():
     shot = dbus.Interface(obj, "org.kde.KWin.ScreenShot2")
     opts = dbus.Dictionary({"native-resolution": dbus.Boolean(True),
                             "include-cursor": dbus.Boolean(False)}, signature="sv")
-    leitura, escrita = os.pipe()
+    read_end, write_end = os.pipe()
     chunks = []
 
-    def ler():
-        with os.fdopen(leitura, "rb") as f:
+    def read_pipe():
+        with os.fdopen(read_end, "rb") as f:
             while True:
                 b = f.read(1 << 20)
                 if not b:
                     break
                 chunks.append(b)
 
-    t = threading.Thread(target=ler)
+    t = threading.Thread(target=read_pipe)
     t.start()
-    fd = dbus.types.UnixFd(escrita)
+    fd = dbus.types.UnixFd(write_end)
     if len(sys.argv) == 6:
         x, y, w, h = (int(v) for v in sys.argv[2:])
         meta = shot.CaptureArea(x, y, w, h, opts, fd)
     else:
         meta = shot.CaptureWorkspace(opts, fd)
-    # O UnixFd guarda uma cópia do descritor: enquanto ela estiver aberta, a
-    # ponta de escrita do pipe não fecha e a leitura nunca chega ao fim.
+    # The UnixFd keeps a copy of the descriptor: while it is open, the pipe's
+    # write end does not close and the read never reaches the end.
     os.close(fd.take())
-    os.close(escrita)
+    os.close(write_end)
     t.join(timeout=30)
     data = b"".join(chunks)
     w, h = int(meta["width"]), int(meta["height"])
     stride = int(meta.get("stride", w * 4))
     fmt = int(meta.get("format", 5))
-    raw, premult = FORMATOS.get(fmt, ("BGRA", False))
+    raw, premult = FORMATS.get(fmt, ("BGRA", False))
     img = Image.frombuffer("RGBA", (w, h), data, "raw", raw, stride, 1)
     if premult:
         a = np.asarray(img).astype(np.float32)
@@ -71,7 +71,7 @@ def main():
         a[..., :3] = np.where(alpha > 0, a[..., :3] / np.maximum(alpha, 1e-6), 0)
         img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
     img.save(out)
-    print(f"{out}: {w}×{h} (formato {fmt})")
+    print(f"{out}: {w}×{h} (format {fmt})")
 
 
 if __name__ == "__main__":

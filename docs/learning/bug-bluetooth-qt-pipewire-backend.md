@@ -1,57 +1,60 @@
 ---
-name: O microfone do fone Bluetooth sumia da lista: culpa do backend PipeWire do Qt
-description: o backend PipeWire do Qt esconde o loopback bluez_input; o surr força QT_AUDIO_BACKEND=pulseaudio e só diz "gravando" na 1ª amostra não nula.
+name: The Bluetooth headset microphone vanished from the list: Qt's PipeWire backend is to blame
+description: Qt's PipeWire backend hides the bluez_input loopback; surr forces QT_AUDIO_BACKEND=pulseaudio and only says "recording" on the first non-zero sample.
 type: project
 category: bug
 date: 2026-10-28
 ---
-<!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
+<!-- Migrated from the old LEARNING.md on 2026-11-30 (plan 0.2, F1.4), with the original text preserved below. -->
 
-### 2026-10-28 — O microfone do fone Bluetooth sumia da lista: culpa do backend PipeWire do Qt
+### 2026-10-28 — The Bluetooth headset microphone vanished from the list: Qt's PipeWire backend is to blame
 
-**Categoria:** Bugs e soluções
+**Category:** Bugs and solutions
 
-**Problema/Contexto:** Num Kubuntu 26.04 igual a este, o fone Bluetooth de um
-usuário não era reconhecido como microfone. A suspeita inicial ("o surr só
-aceita USB e P2") não se sustenta: o `AudioEngine` não filtra nada, usa o que o
-`QMediaDevices` lista. Quem filtrava era o próprio Qt.
+**Problem/Context:** On a Kubuntu 26.04 just like this one, a user's Bluetooth
+headset was not recognized as a microphone. The initial suspicion ("surr only
+accepts USB and P2") does not hold: `AudioEngine` filters nothing, it uses
+whatever `QMediaDevices` lists. The one doing the filtering was Qt itself.
 
-O WirePlumber 0.5.13 dá a todo fone Bluetooth um microfone que existe mesmo em
-A2DP (perfil sem microfone): um loopback `bluez_input.*`, e quando alguém grava
-dele, o fone troca para HFP em 500 ms. Só que o backend **PipeWire nativo** do
-Qt 6.10 — o padrão, sem aviso — só lista um nó depois de ler os formatos dele,
-e esse loopback sem nada ligado atrás nunca responde. O fone some da lista;
-sem gravar dele, a troca para HFP nunca acontece. Um ovo e galinha.
+WirePlumber 0.5.13 gives every Bluetooth headset a microphone that exists even
+in A2DP (the profile with no microphone): a `bluez_input.*` loopback, and when
+someone records from it, the headset switches to HFP within 500 ms. But Qt
+6.10's **native PipeWire** backend — the default, with no warning — only lists
+a node after reading its formats, and that loopback, with nothing connected
+behind it, never answers. The headset disappears from the list; without
+recording from it, the switch to HFP never happens. A chicken-and-egg problem.
 
-Reproduzido sem fone, com um `pw-loopback` igual ao do `bluez.lua` (comando e
-saída em `docs/ENVIRONMENT-FINDINGS.md` §15): o log
-`qt.multimedia.pipewire.registry` mostra o nó chegando, e a lista não o traz.
+Reproduced without a headset, with a `pw-loopback` like the one in `bluez.lua`
+(command and output in `docs/ENVIRONMENT-FINDINGS.md` §15): the
+`qt.multimedia.pipewire.registry` log shows the node arriving, and the list
+does not include it.
 
-**Solução ou insight:** `AudioRecorder::selectAudioBackend()` põe
-`QT_AUDIO_BACKEND=pulseaudio` antes do `QApplication` — em todos os modos,
-porque a janela de configurações também lista microfones. O PulseAudio é
-servido pelo `pipewire-pulse`, lista o loopback, e os ids (`node.name`) são os
-mesmos, então o microfone salvo de quem já usava continua valendo. Quem já
-definiu a variável no ambiente decide. Verificado: a lista passa a trazer o
-fone simulado, a gravação sai dele por um `Stream/Input/Audio` (o que o
-`autoswitch-bluetooth-profile.lua` vigia), e o `--settings` aberto pela
-bandeja herda `QT_AUDIO_BACKEND=pulseaudio`.
+**Solution or insight:** `AudioRecorder::selectAudioBackend()` sets
+`QT_AUDIO_BACKEND=pulseaudio` before the `QApplication` — in every mode,
+because the settings window also lists microphones. PulseAudio is served by
+`pipewire-pulse`, lists the loopback, and the ids (`node.name`) are the same,
+so the microphone saved by someone who already used surr remains valid. Whoever
+already set the variable in the environment decides. Verified: the list now
+includes the simulated headset, recording comes from it through a
+`Stream/Input/Audio` (what `autoswitch-bluetooth-profile.lua` watches), and
+`--settings` opened from the tray inherits `QT_AUDIO_BACKEND=pulseaudio`.
 
-Depois, com um Galaxy Buds2 Pro de verdade: o backend nativo de fato não o
-lista, o PulseAudio lista, e a troca para HFP acontece sozinha. Mas cada ditado
-começa com **~1,1 s de zeros exatos** (a troca de perfil), e o `AudioEngine`
-dava a captura por viva no primeiro buffer — a cápsula dizia "gravando" e a
-fala desse trecho se perdia. O "vivo" passou a ser a primeira amostra
-diferente de zero, com teto de 2,5 s (`kLiveFallbackMs`) para um microfone mudo
-não prender o ciclo em "Preparando". Microfone com fio também abre com ~210 ms
-de zeros e nenhum depois, então ele só ganha 0,2 s de "Preparando" — que é o
-trecho em que nada era captado mesmo.
+Later, with a real Galaxy Buds2 Pro: the native backend indeed does not list
+it, PulseAudio does, and the switch to HFP happens by itself. But every
+dictation starts with **~1.1 s of exact zeros** (the profile switch), and
+`AudioEngine` considered the capture live at the first buffer — the capsule
+said "recording" and the speech in that stretch was lost. "Live" became the
+first non-zero sample, capped at 2.5 s (`kLiveFallbackMs`) so a mute
+microphone does not trap the cycle in "Preparing". A wired microphone also
+opens with ~210 ms of zeros and none afterwards, so it only gains 0.2 s of
+"Preparing" — which is the stretch where nothing was being captured anyway.
 
-**Por que importa:** Não há erro em lugar nenhum — o dispositivo
-simplesmente não existe para o app. E "o primeiro buffer chegou" não quer dizer
-"o microfone está ouvindo": zero exato é a assinatura de quem ainda não
-entrega áudio, porque microfone de verdade sempre tem ruído. E não aparece em nenhuma máquina sem fone
-Bluetooth, como as duas em que o surr foi desenvolvido. Para imitar um
-dispositivo que não se tem, monte o nó com as mesmas propriedades que o
-WirePlumber monta (o script está em `/usr/share/wireplumber/scripts/`) e
-compare os dois backends com `QT_AUDIO_BACKEND`.
+**Why it matters:** There is no error anywhere — the device simply does not
+exist for the app. And "the first buffer arrived" does not mean "the
+microphone is listening": exact zero is the signature of something that is not
+yet delivering audio, because a real microphone always has noise. And it does
+not show up on any machine without a Bluetooth headset, like the two where surr
+was developed. To imitate a device you do not have, build the node with the
+same properties WirePlumber builds (the script is in
+`/usr/share/wireplumber/scripts/`) and compare the two backends with
+`QT_AUDIO_BACKEND`.

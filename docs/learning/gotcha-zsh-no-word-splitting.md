@@ -1,27 +1,28 @@
 ---
-name: No zsh, $var sem aspas não vira várias palavras
-description: set -- $spec e $CMD args passam a string inteira como um argumento só; use ${=var} ou um array. Dois laços de captura quebraram assim.
+name: In zsh, an unquoted $var is not split into several words
+description: set -- $spec and $CMD args pass the whole string as a single argument; use ${=var} or an array. Two capture loops broke this way.
 type: project
 category: gotcha
 date: 2026-12-02
 ---
-O shell desta máquina é o zsh, e no zsh `$var` sem aspas **não** é dividido em
-palavras, ao contrário do bash. Na linha de comando, use `${=var}` ou um array.
+This machine's shell is zsh, and in zsh an unquoted `$var` is **not** split into
+words, unlike bash. On the command line, use `${=var}` or an array.
 
-**Problema/Contexto:** em 2026-12-02, dois comandos digitados falharam por isso:
-- `for spec in "historico claro claro" …; do set -- $spec` deixou
-  `$1="historico claro claro"`, e os arquivos saíram como
-  `historico claro claro--sobre-.kn.log`;
-- `M="python3 -I tools/design/measure.py"; $M croma …` respondeu "arquivo ou
-  diretório inexistente: python3 -I tools/design/measure.py": o zsh procurou um
-  programa com esse nome inteiro.
+**Problem/Context:** on 2026-12-02, two typed commands failed because of this:
+- `for spec in "history light light" …; do set -- $spec` left
+  `$1="history light light"`, and the files came out as
+  `history light light--on-.kn.log`;
+- `M="python3 -I tools/design/measure.py"; $M croma …` answered "no such file or
+  directory: python3 -I tools/design/measure.py": zsh looked for a program with
+  that whole name.
 
-**Por que importa:** o erro aparece longe da causa (um nome de arquivo
-estranho, um programa "inexistente") e custa uma rodada inteira de captura.
+**Why it matters:** the error shows up far from the cause (a strange file name, a
+"nonexistent" program) and costs a whole capture round.
 
-**Como aplicar:** `set -- ${=spec}`; `M=(python3 -I tools/design/measure.py);
-$M croma …`. Os scripts do projeto têm `#!/usr/bin/env bash` e não sofrem
-disso; a pegadinha é o comando digitado. Irmã de `gotcha-pipestatus-in-zsh.md`.
+**How to apply:** `set -- ${=spec}`; `M=(python3 -I tools/design/measure.py);
+$M croma …`. The project's scripts have `#!/usr/bin/env bash` and do not suffer
+from this; the gotcha is the typed command. Sister of
+`gotcha-pipestatus-in-zsh.md`.
 
-**Evidência:** os dois erros acima, na F6.2 do `docs/design/PLAN.md`;
+**Evidence:** the two errors above, in F6.2 of `docs/design/PLAN.md`;
 `echo $SHELL` → `/usr/bin/zsh`.

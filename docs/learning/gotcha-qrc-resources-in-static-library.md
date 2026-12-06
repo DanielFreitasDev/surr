@@ -1,19 +1,19 @@
 ---
-name: Recurso .qrc numa biblioteca estática precisa de Q_INIT_RESOURCE
-description: o catálogo de modelos embutido sumia no binário final até o Q_INIT_RESOURCE(catalog).
+name: A .qrc resource in a static library needs Q_INIT_RESOURCE
+description: the embedded model catalog vanished from the final binary until Q_INIT_RESOURCE(catalog).
 type: project
 category: gotcha
 date: 2026-11-30
 ---
-**Problema/Contexto:** o catálogo de modelos (`:/surr/catalog/models.json`)
-existia no build da `surr_core`, mas o binário dizia que o recurso não existia.
+**Problem/Context:** the model catalog (`:/surr/catalog/models.json`) existed in
+the `surr_core` build, but the binary said the resource did not exist.
 
-**Causa:** o recurso compilado numa biblioteca **estática** é um objeto que o
-linker descarta se ninguém o referencia.
+**Cause:** a resource compiled into a **static** library is an object that the
+linker discards if nobody references it.
 
-**Solução:** `Q_INIT_RESOURCE(catalog)` em `ModelCatalog::builtin()`.
+**Solution:** `Q_INIT_RESOURCE(catalog)` in `ModelCatalog::builtin()`.
 
-**Como aplicar:** todo `.qrc` novo em `surr_core`, `surr_platform` ou
-`surr_store` precisa do `Q_INIT_RESOURCE` em quem o usa.
+**How to apply:** every new `.qrc` in `surr_core`, `surr_platform` or
+`surr_store` needs the `Q_INIT_RESOURCE` in whoever uses it.
 
-**Evidência:** `surr-probe-models` listou os 6 modelos depois da linha (F4.1).
+**Evidence:** `surr-probe-models` listed the 6 models after the line (F4.1).

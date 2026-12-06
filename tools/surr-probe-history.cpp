@@ -1,11 +1,11 @@
 /*
- * surr-probe-history — o histórico sem precisar do sqlite3.
+ * surr-probe-history — the history without needing sqlite3.
  *
- *   surr-probe-history               contagem por estado e o último registro (sem o texto)
- *   surr-probe-history --last-text   só o texto final do último registro
- *   surr-probe-history --json N      os N registros mais recentes, em JSON (com texto)
+ *   surr-probe-history               count per status and the latest record (without the text)
+ *   surr-probe-history --last-text   only the final text of the latest record
+ *   surr-probe-history --json N      the N most recent records, as JSON (with text)
  *
- * Lê ~/.local/share/surr (ou o XDG_DATA_HOME em uso). Só leitura.
+ * Reads ~/.local/share/surr (or the XDG_DATA_HOME in use). Read-only.
  */
 #include "HistoryStore.h"
 
@@ -23,15 +23,16 @@ int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     const QStringList args = app.arguments().mid(1);
-    // Sonda só lê: sem banco, não cria um (rodada fora de um XDG isolado,
-    // criava um histórico vazio na pasta real — medido em 2026-12-01).
+    // The probe only reads: with no database, it does not create one (run
+    // outside an isolated XDG, it created an empty history in the real
+    // folder — measured on 2026-12-01).
     if (!QFile::exists(HistoryStore::defaultDirectory() + QStringLiteral("/history.sqlite3"))) {
-        std::printf("total: 0 (sem banco em %s)\n", qPrintable(HistoryStore::defaultDirectory()));
+        std::printf("total: 0 (no database in %s)\n", qPrintable(HistoryStore::defaultDirectory()));
         return 0;
     }
     HistoryStore store;
     if (!store.open()) {
-        std::fprintf(stderr, "não foi possível abrir o histórico: %s\n", qPrintable(store.lastError()));
+        std::fprintf(stderr, "could not open the history: %s\n", qPrintable(store.lastError()));
         return 1;
     }
     if (args.value(0) == QLatin1String("--last-text")) {
@@ -68,15 +69,15 @@ int main(int argc, char **argv)
         f.status = QString::fromLatin1(s);
         std::printf("%s: %d\n", s, store.count(f));
     }
-    std::printf("total: %d (esquema v%d%s)\n", store.count({}), store.schemaVersion(),
-                store.isReadOnly() ? ", só leitura" : "");
+    std::printf("total: %d (schema v%d%s)\n", store.count({}), store.schemaVersion(),
+                store.isReadOnly() ? ", read-only" : "");
     const QList<HistoryEntry> last = store.list({}, 0, 1);
     if (!last.isEmpty()) {
         const HistoryEntry &e = last.first();
-        std::printf("último: #%lld %s %s/%s %s, %lld ms de áudio, %lld ms de fala, %lld caracteres, áudio %s\n",
+        std::printf("latest: #%lld %s %s/%s %s, %lld ms of audio, %lld ms of speech, %lld characters, audio %s\n",
                     e.id, qPrintable(e.createdAt.toString(Qt::ISODate)), qPrintable(e.provider), qPrintable(e.model),
                     qPrintable(e.status), e.durationMs, e.speechMs, qlonglong(e.finalText.size()),
-                    e.audioFile.isEmpty() ? "não guardado" : "guardado");
+                    e.audioFile.isEmpty() ? "not kept" : "kept");
     }
     return 0;
 }

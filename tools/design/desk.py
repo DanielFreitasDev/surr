@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""Gera a mesa de luz do refino visual (docs/design/REQUEST.md, seção 4).
+"""Builds the light table for the visual refinement (docs/design/REQUEST.md, section 4).
 
-uso: python3 -I tools/design/desk.py <saida.html> <rótulo>=<pasta> [<rótulo>=<pasta> …] [--diff] [--titulo T] [--tema-padrao escuro]
+usage: python3 -I tools/design/desk.py <out.html> <label>=<folder> [<label>=<folder> …] [--diff] [--titulo T] [--tema-padrao dark]
 
-Cada pasta é um retrato (tools/design/portrait.sh). A mesa junta, linha a
-linha, a mesma imagem em todos os retratos (antes, depois…), e na mesma linha
-o claro ao lado do escuro: o tema sai do nome ("claro"/"escuro" como palavra
-do caminho) e vira coluna. Com --diff, a última coluna de cada tema mostra os
-pixels que mudam entre o primeiro e o último retrato (via measure.py).
+Each folder is a portrait (tools/design/portrait.sh). The table puts, row by
+row, the same image from every portrait (before, after…), and on the same row
+the light next to the dark: the theme comes from the name ("light"/"dark" as a
+word of the path) and becomes a column. With --diff, the last column of each
+theme shows the pixels that change between the first and the last portrait
+(through measure.py).
 
-A página é estática: os caminhos são relativos à pasta do HTML, então sirva
-a pasta-mãe por HTTP (o Playwright recusa file://), por exemplo
+The page is static: the paths are relative to the HTML's folder, so serve the
+parent folder over HTTP (Playwright refuses file://), for example
   python3 -m http.server --bind 127.0.0.1 8765 --directory build-design
-e abra http://127.0.0.1:8765/mesa/.
+and open http://127.0.0.1:8765/desk/.
 
-Controles da página: filtro por texto, ampliação (1×–8×, sem interpolar),
-fundo sob as imagens transparentes (xadrez, papel de parede claro, escuro,
-movimentado, branco, preto) e "só o que mudou".
+Page controls: text filter, zoom (1×–8×, not interpolated), background
+under the transparent images (checkerboard, light wallpaper, dark, busy,
+white, black) and "only what changed".
 """
 import html
 import os
@@ -24,13 +25,13 @@ import re
 import subprocess
 import sys
 
-# O tema vem de três lugares, e só deles: uma pasta chamada claro/escuro (a
-# cápsula do retrato), o nome do surr-snapshot (04-capsula-claro-980x700.png)
-# e o sufixo -tema-claro (laboratórios). "claro" solto no nome é o fundo do
-# laboratório, não o tema.
-THEME = re.compile(r"(?:(?<=/)|^)(claro|escuro)(?=/)"
-                   r"|(?<=-)(claro|escuro)(?=-\d+x\d+)"
-                   r"|(?<=-tema-)(claro|escuro)(?![a-z])")
+# The theme comes from three places, and only from them: a folder named
+# light/dark (the portrait's capsule), the surr-snapshot name
+# (04-capsule-light-980x700.png) and the -theme-light suffix (labs). A bare
+# "light" in the name is the lab's backdrop, not the theme.
+THEME = re.compile(r"(?:(?<=/)|^)(light|dark)(?=/)"
+                   r"|(?<=-)(light|dark)(?=-\d+x\d+)"
+                   r"|(?<=-theme-)(light|dark)(?![a-z])")
 
 
 def collect(root):
@@ -47,9 +48,10 @@ def collect(root):
 def key_and_theme(rel, default="—"):
     found = [m.group(m.lastindex) for m in THEME.finditer(rel)]
     theme = found[-1] if found else default
-    # O sufixo -tema-x some inteiro: assim o "antes" sem tema no nome (a
-    # cápsula de antes era sempre escura) cai na mesma linha do "depois".
-    key = re.sub(r"-tema-(claro|escuro)(?![a-z])", "", rel)
+    # The -theme-x suffix vanishes entirely: so the "before" without a theme in
+    # the name (the old capsule was always dark) lands on the same row as the
+    # "after".
+    key = re.sub(r"-theme-(light|dark)(?![a-z])", "", rel)
     return THEME.sub("·", key), theme
 
 
@@ -63,7 +65,7 @@ def diff_image(a, b, out):
 
 def main():
     args = sys.argv[1:]
-    title = "Mesa de luz — surr"
+    title = "Light table — surr"
     want_diff = False
     if "--titulo" in args:
         i = args.index("--titulo")
@@ -72,8 +74,8 @@ def main():
     if "--diff" in args:
         args.remove("--diff")
         want_diff = True
-    # Tema de quem não diz o tema no nome (o laboratório da cápsula de antes
-    # da 0.7, quando ela era sempre escura): --tema-padrao escuro.
+    # Theme for whatever does not say it in the name (the capsule lab from
+    # before 0.7, when it was always dark): --tema-padrao dark.
     default_theme = "—"
     if "--tema-padrao" in args:
         i = args.index("--tema-padrao")
@@ -89,14 +91,14 @@ def main():
         label, _, path = spec.partition("=")
         roots.append((label, os.path.abspath(path)))
 
-    # chave → tema → rótulo → caminho
+    # key → theme → label → path
     table = {}
     for label, path in roots:
         for rel, full in collect(path).items():
             key, theme = key_and_theme(rel, default_theme)
             table.setdefault(key, {}).setdefault(theme, {})[label] = full
 
-    themes = ["claro", "escuro", "—"]
+    themes = ["light", "dark", "—"]
     labels = [l for l, _ in roots]
     rows = []
     for key in sorted(table):
@@ -112,8 +114,8 @@ def main():
                     cells.append(f'<figure><figcaption>{html.escape(label)} · {theme}</figcaption>'
                                  f'<img loading="lazy" src="{html.escape(src)}"></figure>')
                 else:
-                    cells.append(f'<figure class="falta"><figcaption>{html.escape(label)} · {theme}'
-                                 f'</figcaption><div>sem imagem</div></figure>')
+                    cells.append(f'<figure class="missing"><figcaption>{html.escape(label)} · {theme}'
+                                 f'</figcaption><div>no image</div></figure>')
             if want_diff and len(labels) > 1 and labels[0] in per and labels[-1] in per:
                 dpath = os.path.join(outdir, "diff", theme, key.replace("/", "__"))
                 note = diff_image(per[labels[0]], per[labels[-1]], dpath)
@@ -121,78 +123,78 @@ def main():
                     changed = True
                 img = (f'<img loading="lazy" src="{html.escape(os.path.relpath(dpath, outdir))}">'
                        if os.path.exists(dpath) else "")
-                cells.append(f'<figure class="diff"><figcaption>diferença · {theme}</figcaption>'
+                cells.append(f'<figure class="diff"><figcaption>difference · {theme}</figcaption>'
                              f'{img}<p>{html.escape(note)}</p></figure>')
-        cls = "linha mudou" if changed else "linha"
-        rows.append(f'<section class="{cls}" data-chave="{html.escape(key.lower())}">'
-                    f'<h2>{html.escape(key)}</h2><div class="celulas">{"".join(cells)}</div></section>')
+        cls = "row changed" if changed else "row"
+        rows.append(f'<section class="{cls}" data-key="{html.escape(key.lower())}">'
+                    f'<h2>{html.escape(key)}</h2><div class="cells">{"".join(cells)}</div></section>')
 
-    page = TEMPLATE.replace("{{TITULO}}", html.escape(title)) \
-                   .replace("{{ROTULOS}}", html.escape(" · ".join(labels))) \
+    page = TEMPLATE.replace("{{TITLE}}", html.escape(title)) \
+                   .replace("{{LABELS}}", html.escape(" · ".join(labels))) \
                    .replace("{{N}}", str(len(rows))) \
-                   .replace("{{LINHAS}}", "\n".join(rows))
+                   .replace("{{ROWS}}", "\n".join(rows))
     os.makedirs(outdir, exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
         f.write(page)
-    print(f"{out}: {len(rows)} linhas, retratos: {', '.join(labels)}")
+    print(f"{out}: {len(rows)} rows, portraits: {', '.join(labels)}")
 
 
 TEMPLATE = """<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>{{TITULO}}</title>
+<html lang="en"><head><meta charset="utf-8"><title>{{TITLE}}</title>
 <style>
-:root { --z: 1; --fundo: repeating-conic-gradient(#c8c8cc 0 25%, #f0f0f2 0 50%) 0 0 / 16px 16px; }
+:root { --z: 1; --backdrop: repeating-conic-gradient(#c8c8cc 0 25%, #f0f0f2 0 50%) 0 0 / 16px 16px; }
 body { margin: 0; font: 14px/1.4 "Noto Sans", sans-serif; background: #202024; color: #e8e8ec; }
 header { position: sticky; top: 0; z-index: 2; display: flex; gap: 16px; align-items: center;
          flex-wrap: wrap; padding: 10px 16px; background: #141418; border-bottom: 1px solid #333; }
 header h1 { font-size: 16px; margin: 0 12px 0 0; }
 header label { display: flex; gap: 6px; align-items: center; }
 input[type=search] { width: 280px; }
-section.linha { padding: 12px 16px; border-bottom: 1px solid #2c2c32; }
-section.linha h2 { font: 600 13px/1.3 monospace; margin: 0 0 8px; color: #b9b9c4; }
-.celulas { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+section.row { padding: 12px 16px; border-bottom: 1px solid #2c2c32; }
+section.row h2 { font: 600 13px/1.3 monospace; margin: 0 0 8px; color: #b9b9c4; }
+.cells { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
 figure { margin: 0; }
 figcaption { font-size: 12px; color: #9a9aa6; margin-bottom: 4px; }
-figure img { display: block; background: var(--fundo); zoom: var(--z);
+figure img { display: block; background: var(--backdrop); zoom: var(--z);
              image-rendering: pixelated; outline: 1px dashed #444; }
-figure.falta div { width: 160px; height: 60px; display: grid; place-items: center;
+figure.missing div { width: 160px; height: 60px; display: grid; place-items: center;
                    color: #777; border: 1px dashed #444; }
 figure.diff img { background: #000; }
 figure.diff p { margin: 4px 0 0; font-size: 12px; color: #f0a35e; max-width: 360px; }
-body.so-mudou section.linha:not(.mudou) { display: none; }
+body.only-changed section.row:not(.changed) { display: none; }
 </style></head>
 <body>
 <header>
-  <h1>{{TITULO}}</h1><span>{{ROTULOS}} · {{N}} linhas</span>
-  <label>filtro <input type="search" id="filtro" placeholder="ex.: capsula-classica, escuro, 760x520"></label>
-  <label>ampliação <select id="zoom"><option>1</option><option>2</option><option>3</option>
+  <h1>{{TITLE}}</h1><span>{{LABELS}} · {{N}} rows</span>
+  <label>filter <input type="search" id="filter" placeholder="e.g. capsule-classic, dark, 760x520"></label>
+  <label>zoom <select id="zoom"><option>1</option><option>2</option><option>3</option>
     <option>4</option><option>8</option></select>×</label>
-  <label>fundo <select id="fundo">
-    <option value="repeating-conic-gradient(#c8c8cc 0 25%, #f0f0f2 0 50%) 0 0 / 16px 16px">xadrez</option>
-    <option value="linear-gradient(160deg, #eef1f7, #d9dfeb 55%, #f6f2ea)">papel de parede claro</option>
-    <option value="linear-gradient(160deg, #1d2233, #10131c 55%, #241b33)">papel de parede escuro</option>
-    <option value="radial-gradient(circle at 20% 30%, #ffcf6b 0 12%, transparent 13%), radial-gradient(circle at 70% 60%, #3fb6ff 0 18%, transparent 19%), linear-gradient(120deg, #f7f7f7 0 30%, #232831 30% 55%, #9bd18b 55%)">movimentado</option>
-    <option value="#ffffff">branco</option><option value="#000000">preto</option>
+  <label>backdrop <select id="backdrop">
+    <option value="repeating-conic-gradient(#c8c8cc 0 25%, #f0f0f2 0 50%) 0 0 / 16px 16px">checkerboard</option>
+    <option value="linear-gradient(160deg, #eef1f7, #d9dfeb 55%, #f6f2ea)">light wallpaper</option>
+    <option value="linear-gradient(160deg, #1d2233, #10131c 55%, #241b33)">dark wallpaper</option>
+    <option value="radial-gradient(circle at 20% 30%, #ffcf6b 0 12%, transparent 13%), radial-gradient(circle at 70% 60%, #3fb6ff 0 18%, transparent 19%), linear-gradient(120deg, #f7f7f7 0 30%, #232831 30% 55%, #9bd18b 55%)">busy</option>
+    <option value="#ffffff">white</option><option value="#000000">black</option>
   </select></label>
-  <label><input type="checkbox" id="mudou"> só o que mudou</label>
+  <label><input type="checkbox" id="changed"> only what changed</label>
 </header>
 <main>
-{{LINHAS}}
+{{ROWS}}
 </main>
 <script>
-const filtro = document.getElementById('filtro');
-filtro.addEventListener('input', () => {
-  const termos = filtro.value.toLowerCase().split(/\\s+/).filter(Boolean);
-  document.querySelectorAll('section.linha').forEach(s => {
-    const k = s.dataset.chave;
-    s.style.display = termos.every(t => k.includes(t)) ? '' : 'none';
+const filter = document.getElementById('filter');
+filter.addEventListener('input', () => {
+  const terms = filter.value.toLowerCase().split(/\\s+/).filter(Boolean);
+  document.querySelectorAll('section.row').forEach(s => {
+    const k = s.dataset.key;
+    s.style.display = terms.every(t => k.includes(t)) ? '' : 'none';
   });
 });
 document.getElementById('zoom').addEventListener('change', e =>
   document.documentElement.style.setProperty('--z', e.target.value));
-document.getElementById('fundo').addEventListener('change', e =>
-  document.documentElement.style.setProperty('--fundo', e.target.value));
-document.getElementById('mudou').addEventListener('change', e =>
-  document.body.classList.toggle('so-mudou', e.target.checked));
+document.getElementById('backdrop').addEventListener('change', e =>
+  document.documentElement.style.setProperty('--backdrop', e.target.value));
+document.getElementById('changed').addEventListener('change', e =>
+  document.body.classList.toggle('only-changed', e.target.checked));
 </script>
 </body></html>
 """

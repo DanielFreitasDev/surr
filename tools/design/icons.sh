@@ -1,62 +1,63 @@
 #!/usr/bin/env bash
 #
-# icons.sh — folha do ícone do aplicativo e dos ícones da bandeja nos tamanhos
-# em que o Plasma os pede (16, 22, 24, 32 e 48), nos dois temas, carregados
-# como o Plasma carrega: pelo tema de plataforma do KDE, que escolhe o arquivo
-# do tamanho (hicolor/<N>x<N>) e pinta as classes ColorScheme-*.
+# icons.sh — sheet of the application icon and the tray icons at the sizes
+# Plasma asks for (16, 22, 24, 32 and 48), in both themes, loaded the way
+# Plasma loads them: through the KDE platform theme, which picks the file of
+# the size (hicolor/<N>x<N>) and paints the ColorScheme-* classes.
 #
-#   tools/design/icons.sh <pasta> [--fonte DIR] [--escala N]
+#   tools/design/icons.sh <folder> [--fonte DIR] [--escala N]
 #
-# --fonte: a árvore de onde sai o data/icons (padrão: este repositório; o
-# retrato do "antes" passa a árvore congelada). Grava na <pasta>
-# icones-tema-claro.png e icones-tema-escuro.png.
+# --fonte: the tree data/icons comes from (default: this repository; the
+# "before" portrait passes the frozen tree). Writes icons-theme-light.png and
+# icons-theme-dark.png to the <folder>. (The option names stay in Portuguese:
+# they are the interface of the design scripts.)
 #
-# Tudo em XDG temporário: XDG_DATA_HOME também, senão o ícone instalado na
-# máquina (pacote ou ~/.local) vence o da árvore. Nada da sessão é lido nem
-# gravado.
+# Everything in a temporary XDG: XDG_DATA_HOME too, otherwise the icon
+# installed on the machine (package or ~/.local) beats the tree's. Nothing of
+# the session is read or written.
 
 set -u -o pipefail
 
-uso() { echo "uso: icons.sh <pasta> [--fonte DIR] [--escala N]"; exit 2; }
-[ $# -ge 1 ] || uso
-SAIDA="$1"
+usage() { echo "usage: icons.sh <folder> [--fonte DIR] [--escala N]"; exit 2; }
+[ $# -ge 1 ] || usage
+OUT="$1"
 shift
-RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-FONTE="$RAIZ"
-ESCALA=1
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SOURCE="$ROOT"
+SCALE=1
 while [ $# -gt 0 ]; do
     case "$1" in
-        --fonte) FONTE="$2"; shift 2 ;;
-        --escala) ESCALA="$2"; shift 2 ;;
-        *) uso ;;
+        --fonte) SOURCE="$2"; shift 2 ;;
+        --escala) SCALE="$2"; shift 2 ;;
+        *) usage ;;
     esac
 done
-mkdir -p "$SAIDA"
-SAIDA="$(cd "$SAIDA" && pwd)"
-TMP="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/icones.XXXXXX")"
+mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"
+TMP="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/icons.XXXXXX")"
 
-# Os ícones da árvore, onde o tema hicolor os procura.
-DADOS="$TMP/dados"
-mkdir -p "$DADOS/icons/hicolor/scalable/apps"
-cp "$FONTE/data/icons/br.com.cepify.Surr.svg" "$DADOS/icons/hicolor/scalable/apps/"
-for d in "$FONTE"/data/icons/*x*/; do
+# The tree's icons, where the hicolor theme looks for them.
+DATA="$TMP/dados"
+mkdir -p "$DATA/icons/hicolor/scalable/apps"
+cp "$SOURCE/data/icons/br.com.cepify.Surr.svg" "$DATA/icons/hicolor/scalable/apps/"
+for d in "$SOURCE"/data/icons/*x*/; do
     [ -d "$d" ] || continue
     n="$(basename "$d")"
-    mkdir -p "$DADOS/icons/hicolor/$n/apps"
-    cp "$d"br.com.cepify.Surr.svg "$DADOS/icons/hicolor/$n/apps/"
+    mkdir -p "$DATA/icons/hicolor/$n/apps"
+    cp "$d"br.com.cepify.Surr.svg "$DATA/icons/hicolor/$n/apps/"
 done
 
 rc=0
-for esquema in BreezeLight BreezeDark; do
-    cfg="$TMP/cfg-$esquema"
-    mkdir -p "$cfg" "$TMP/cache-$esquema"
-    cp "/usr/share/color-schemes/$esquema.colors" "$cfg/kdeglobals"
-    printf '\n[General]\nColorScheme=%s\n' "$esquema" >> "$cfg/kdeglobals"
-    (cd "$SAIDA" && timeout 120 xvfb-run -a -s "-screen 0 1920x1200x24" env \
-        QT_QPA_PLATFORM=xcb QT_QPA_PLATFORMTHEME=kde QT_SCALE_FACTOR="$ESCALA" \
-        XDG_CONFIG_HOME="$cfg" XDG_CACHE_HOME="$TMP/cache-$esquema" \
-        XDG_DATA_HOME="$DADOS" XDG_DATA_DIRS="$DADOS:/usr/local/share:/usr/share" \
-        /usr/lib/qt6/bin/qmltestrunner -input "$RAIZ/tools/design/tst_icons.qml") \
-        > "$TMP/$esquema.log" 2>&1 || { rc=1; cat "$TMP/$esquema.log"; }
+for scheme in BreezeLight BreezeDark; do
+    cfg="$TMP/cfg-$scheme"
+    mkdir -p "$cfg" "$TMP/cache-$scheme"
+    cp "/usr/share/color-schemes/$scheme.colors" "$cfg/kdeglobals"
+    printf '\n[General]\nColorScheme=%s\n' "$scheme" >> "$cfg/kdeglobals"
+    (cd "$OUT" && timeout 120 xvfb-run -a -s "-screen 0 1920x1200x24" env \
+        QT_QPA_PLATFORM=xcb QT_QPA_PLATFORMTHEME=kde QT_SCALE_FACTOR="$SCALE" \
+        XDG_CONFIG_HOME="$cfg" XDG_CACHE_HOME="$TMP/cache-$scheme" \
+        XDG_DATA_HOME="$DATA" XDG_DATA_DIRS="$DATA:/usr/local/share:/usr/share" \
+        /usr/lib/qt6/bin/qmltestrunner -input "$ROOT/tools/design/tst_icons.qml") \
+        > "$TMP/$scheme.log" 2>&1 || { rc=1; cat "$TMP/$scheme.log"; }
 done
 exit $rc

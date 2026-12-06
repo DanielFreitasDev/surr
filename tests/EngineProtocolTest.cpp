@@ -10,9 +10,10 @@
 using namespace surr;
 
 /**
- * O protocolo do surr-engine de verdade (Apêndice C do plano), sem modelo
- * grande: só o VAD embutido e os erros. Prova que o processo sobe, responde
- * por linha, separa fala de silêncio e devolve códigos estáveis.
+ * The protocol of the real surr-engine (Appendix C of the plan), without a
+ * large model: only the built-in VAD and the errors. Proves that the process
+ * starts, answers line by line, separates speech from silence and returns
+ * stable codes.
  */
 class EngineProtocolTest : public QObject
 {
@@ -68,7 +69,7 @@ private:
             req.insert(QStringLiteral("trimTo"), trimTo);
         }
         const EngineReply r = call(req);
-        return r.ok ? r.data : QJsonObject{{QStringLiteral("erro"), r.code}};
+        return r.ok ? r.data : QJsonObject{{QStringLiteral("error"), r.code}};
     }
 
     EngineClient *client = nullptr;
@@ -81,7 +82,7 @@ void EngineProtocolTest::helloReportsVersionAndCpu()
     QVERIFY2(r.ok, qPrintable(r.code));
     QCOMPARE(r.data.value(QStringLiteral("protocol")).toInt(), 1);
     QVERIFY(r.data.value(QStringLiteral("engine")).toString().startsWith(QLatin1String("transcribe.cpp")));
-    // Com --accelerator cpu, só a CPU é registrada: o Vulkan nem é tocado.
+    // With --accelerator cpu only the CPU is registered: Vulkan is not even touched.
     QCOMPARE(r.data.value(QStringLiteral("backends")).toArray(), QJsonArray{QStringLiteral("cpu")});
     QCOMPARE(r.data.value(QStringLiteral("gpuAllowed")).toBool(), false);
 }
@@ -99,7 +100,7 @@ void EngineProtocolTest::vadFindsNothingInSilenceAndNoise()
 {
     for (const char *clip : {"silence-2s.wav", "noise-2s.wav"}) {
         const QJsonObject r = vadOf(clip);
-        QVERIFY2(!r.contains(QStringLiteral("erro")), clip);
+        QVERIFY2(!r.contains(QStringLiteral("error")), clip);
         QCOMPARE(r.value(QStringLiteral("segments")).toArray().size(), 0);
         QCOMPARE(r.value(QStringLiteral("speechMs")).toInt(), 0);
     }
@@ -108,13 +109,13 @@ void EngineProtocolTest::vadFindsNothingInSilenceAndNoise()
 void EngineProtocolTest::vadTrimsOnlyTheEdges()
 {
     QTemporaryDir dir;
-    const QString out = dir.filePath(QStringLiteral("recorte.wav"));
+    const QString out = dir.filePath(QStringLiteral("trimmed.wav"));
     const QJsonObject r = vadOf("fleurs-ptbr-1.wav", out);
     const QJsonObject trimmed = r.value(QStringLiteral("trimmed")).toObject();
     QCOMPARE(trimmed.value(QStringLiteral("path")).toString(), out);
     QVERIFY(QFile::exists(out));
-    // Tudo entre a primeira e a última fala fica: o recorte cobre todos os
-    // segmentos, com a folga de 300 ms dos lados (até a borda do arquivo).
+    // Everything between the first and the last speech stays: the cut covers
+    // all segments, with 300 ms of padding on each side (up to the file edge).
     const QJsonArray segs = r.value(QStringLiteral("segments")).toArray();
     const qint64 first = segs.first().toArray().at(0).toInteger();
     const qint64 last = segs.last().toArray().at(1).toInteger();
@@ -127,7 +128,7 @@ void EngineProtocolTest::vadTrimsOnlyTheEdges()
 void EngineProtocolTest::loadMissingModelIsModelNotFound()
 {
     const EngineReply r = call({{QStringLiteral("op"), QStringLiteral("load")},
-                                {QStringLiteral("model"), QStringLiteral("/nao/existe.gguf")}});
+                                {QStringLiteral("model"), QStringLiteral("/does/not/exist.gguf")}});
     QVERIFY(!r.ok);
     QCOMPARE(r.code, QStringLiteral("model_not_found"));
 }
@@ -142,7 +143,7 @@ void EngineProtocolTest::transcribeWithoutModelIsNotLoaded()
 
 void EngineProtocolTest::unknownOperationIsBadRequest()
 {
-    const EngineReply r = call({{QStringLiteral("op"), QStringLiteral("formatar_disco")}});
+    const EngineReply r = call({{QStringLiteral("op"), QStringLiteral("format_disk")}});
     QVERIFY(!r.ok);
     QCOMPARE(r.code, QStringLiteral("bad_request"));
 }
@@ -150,9 +151,9 @@ void EngineProtocolTest::unknownOperationIsBadRequest()
 void EngineProtocolTest::invalidWavIsAudioInvalid()
 {
     QTemporaryDir dir;
-    QFile f(dir.filePath(QStringLiteral("nao-e-wav.wav")));
+    QFile f(dir.filePath(QStringLiteral("not-a-wav.wav")));
     QVERIFY(f.open(QIODevice::WriteOnly));
-    f.write("isto não é um wav");
+    f.write("this is not a wav");
     f.close();
     const EngineReply r = call({{QStringLiteral("op"), QStringLiteral("vad")},
                                 {QStringLiteral("wav"), f.fileName()}});
@@ -161,11 +162,11 @@ void EngineProtocolTest::invalidWavIsAudioInvalid()
 }
 
 
-// Regressão (revisão da 0.2): o motor escrevia a resposta antes de marcar que
-// estava livre, e um pedido mandado logo que a resposta chegava (como o
-// LocalProvider faz com load → transcribe) às vezes voltava "busy" — medido
-// pelo revisor: 930 de 20 000. Fala direto com o processo, sem o EngineClient,
-// para mandar o próximo pedido no mesmo instante.
+// Regression (0.2 review): the engine wrote the reply before marking itself
+// free, and a request sent as soon as the reply arrived (as the LocalProvider
+// does with load → transcribe) sometimes came back "busy" — measured by the
+// reviewer: 930 of 20,000. Talks to the process directly, without the
+// EngineClient, to send the next request at the same instant.
 void EngineProtocolTest::chainedRequestsAreNeverBusy()
 {
     QProcess engine;
@@ -177,7 +178,7 @@ void EngineProtocolTest::chainedRequestsAreNeverBusy()
         engine.write(QByteArrayLiteral("{\"op\":\"hello\",\"protocol\":1,\"id\":") + QByteArray::number(i)
                      + QByteArrayLiteral("}\n"));
         while (!engine.canReadLine()) {
-            QVERIFY2(engine.waitForReadyRead(10000), "o motor não respondeu");
+            QVERIFY2(engine.waitForReadyRead(10000), "the engine did not answer");
         }
         const QByteArray line = engine.readLine();
         busy += line.contains("\"busy\"") ? 1 : 0;

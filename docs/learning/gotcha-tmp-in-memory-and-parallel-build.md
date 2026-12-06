@@ -1,37 +1,37 @@
 ---
-name: Nesta máquina o /tmp é memória, e o build inteiro em paralelo a esgota
-description: o /tmp é um tmpfs de 7,7 GB; o verify.sh compila do zero lá dentro com 24 tarefas, o swap chegou a 14 GB e o Claude Code matou o juiz. TMPDIR no disco e 12 tarefas resolveram (5,6 min).
+name: On this machine /tmp is memory, and a whole parallel build exhausts it
+description: /tmp is a 7.7 GB tmpfs; verify.sh builds from scratch inside it with 24 jobs, swap reached 14 GB and Claude Code killed the judge. TMPDIR on disk and 12 jobs fixed it (5.6 min).
 type: project
 category: gotcha
 date: 2026-12-03
 ---
-Compilação inteira (o `verify.sh`, o `red_checks.sh`, pacotes de teste)
-roda com a pasta temporária no disco e com metade dos núcleos.
+A whole build (`verify.sh`, `red_checks.sh`, test packages) runs with the
+temporary folder on disk and with half the cores.
 
-**Problema/Contexto:** o `/tmp` desta máquina é um tmpfs de 7,7 GB, e a
-máquina tem 15 GB de RAM e 24 núcleos. O `verify.sh` cria a pasta de build
-com `mktemp -d` (no `/tmp`) e compila tudo, motor incluído, com o Ninja em 24
-tarefas. Em 2026-12-03, com outros programas abertos, o swap chegou a 14 GB e
-o Claude Code interrompeu o juiz por falta de memória. A pasta de build ficou
-para trás (o `trap` não roda num kill), ocupando o tmpfs.
+**Problem/Context:** this machine's `/tmp` is a 7.7 GB tmpfs, and the machine has
+15 GB of RAM and 24 cores. `verify.sh` creates the build folder with `mktemp -d`
+(in `/tmp`) and builds everything, engine included, with Ninja at 24 jobs. On
+2026-12-03, with other programs open, swap reached 14 GB and Claude Code
+interrupted the judge for lack of memory. The build folder was left behind (the
+`trap` does not run on a kill), taking up the tmpfs.
 
-**Por que importa:** o juiz não termina, e o que ele deixa no `/tmp` continua
-comendo memória. Na mesma sessão, um log de teste descontrolado já tinha
-enchido o mesmo tmpfs (`gotcha-qverify-in-helper-function.md`).
+**Why it matters:** the judge does not finish, and what it leaves in `/tmp` keeps
+eating memory. In the same session, a runaway test log had already filled the
+same tmpfs (`gotcha-qverify-in-helper-function.md`).
 
-**Como aplicar:**
+**How to apply:**
 
 ```bash
-mkdir -p ~/.cache/surr-verificar-tmp
-out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX")
-TMPDIR=~/.cache/surr-verificar-tmp CMAKE_BUILD_PARALLEL_LEVEL=12 ./verify.sh > "$out" 2>&1; rc=$?
+mkdir -p ~/.cache/surr-verify-tmp
+out=$(mktemp "$XDG_RUNTIME_DIR/verify.XXXXXX")
+TMPDIR=~/.cache/surr-verify-tmp CMAKE_BUILD_PARALLEL_LEVEL=12 ./verify.sh > "$out" 2>&1; rc=$?
 ```
 
-O `cmake --build` (e o do motor, que é um projeto à parte) obedece ao
-`CMAKE_BUILD_PARALLEL_LEVEL`; o `tools/update/test-package.sh`
-obedece ao `PARALELO` (padrão: metade dos núcleos). Depois de um juiz
-interrompido, procure no `/tmp` a pasta com `build/` e `cmake.log` e apague.
+`cmake --build` (and the engine's, which is a separate project) obeys
+`CMAKE_BUILD_PARALLEL_LEVEL`; `tools/update/test-package.sh` obeys `PARALLEL`
+(default: half the cores). After an interrupted judge, look in `/tmp` for the
+folder with `build/` and `cmake.log` and delete it.
 
-**Evidência:** juiz interrompido com o swap em 14 GB e 73 MB de build
-abandonados no `/tmp`; o mesmo juiz com `TMPDIR` no disco e 12 tarefas
-terminou em 339 s, com 11 GB livres (2026-12-03).
+**Evidence:** judge interrupted with swap at 14 GB and 73 MB of build abandoned in
+`/tmp`; the same judge with `TMPDIR` on disk and 12 jobs finished in 339 s, with
+11 GB free (2026-12-03).

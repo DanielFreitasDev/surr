@@ -1,20 +1,20 @@
 /*
- * Motor falso para os testes do EngineClient e do LocalProvider.
+ * Fake engine for the EngineClient and LocalProvider tests.
  *
- * Fala o mesmo protocolo do surr-engine (uma linha de JSON por mensagem) e
- * obedece ao campo `fake` do pedido, para simular o que um motor de verdade só
- * faz de vez em quando:
+ * Speaks the same protocol as surr-engine (one JSON line per message) and
+ * obeys the request's `fake` field, to simulate what a real engine only does
+ * once in a while:
  *
- *   "slow:<ms>"  responde depois de <ms> (cancelável)
- *   "hang"       nunca responde
- *   "crash"      morre sem responder
- *   "garbage"    escreve lixo antes da resposta certa
- *   "fail:<cód>" responde erro com o código dado
+ *   "slow:<ms>"    answers after <ms> (cancellable)
+ *   "hang"         never answers
+ *   "crash"        dies without answering
+ *   "garbage"      writes garbage before the right answer
+ *   "fail:<code>"  answers an error with the given code
  *
- * Variáveis de ambiente controlam o resto: SURR_FAKE_TEXT (texto devolvido
- * por `transcribe`), SURR_FAKE_SPEECH_MS (fala medida pelo `vad`),
- * SURR_FAKE_LOG (arquivo onde cada pedido recebido é anotado, uma op por linha)
- * e SURR_FAKE_CRASH_ON (op que derruba o motor sempre que chega).
+ * Environment variables control the rest: SURR_FAKE_TEXT (text returned by
+ * `transcribe`), SURR_FAKE_SPEECH_MS (speech measured by `vad`),
+ * SURR_FAKE_LOG (file where each received request is noted, one op per line)
+ * and SURR_FAKE_CRASH_ON (op that takes the engine down whenever it arrives).
  */
 #include <QByteArray>
 #include <QFile>
@@ -79,8 +79,8 @@ int main(int argc, char **argv)
         if (worker.joinable()) {
             worker.join();
         }
-        // "op" derruba sempre; "op@arg" só quando o motor subiu com esse
-        // argumento (ex.: "transcribe@gpu" simula o driver de vídeo caindo).
+        // "op" always crashes; "op@arg" only when the engine started with that
+        // argument (e.g. "transcribe@gpu" simulates the video driver dying).
         const QString crashOn = qEnvironmentVariable("SURR_FAKE_CRASH_ON");
         if (!crashOn.isEmpty()) {
             const QString crashOp = crashOn.section(QLatin1Char('@'), 0, 0);
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
         }
         if (fake == QLatin1String("garbage")) {
             std::lock_guard<std::mutex> lock(outMutex);
-            std::fputs("isto não é json\n{\"id\": 999999, \"ok\": true}\n{quebrado\n", stdout);
+            std::fputs("this is not json\n{\"id\": 999999, \"ok\": true}\n{broken\n", stdout);
             std::fflush(stdout);
         }
         cancelled = false;
@@ -111,7 +111,7 @@ int main(int argc, char **argv)
                                    {QStringLiteral("ok"), false},
                                    {QStringLiteral("error"),
                                     QJsonObject{{QStringLiteral("code"), QStringLiteral("cancelled")},
-                                                {QStringLiteral("message"), QStringLiteral("abortado")}}}});
+                                                {QStringLiteral("message"), QStringLiteral("aborted")}}}});
                         return;
                     }
                     std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -122,13 +122,13 @@ int main(int argc, char **argv)
                            {QStringLiteral("ok"), false},
                            {QStringLiteral("error"),
                             QJsonObject{{QStringLiteral("code"), fake.mid(5)},
-                                        {QStringLiteral("message"), QStringLiteral("falha simulada")}}}});
+                                        {QStringLiteral("message"), QStringLiteral("simulated failure")}}}});
                 return;
             }
             QJsonObject reply{{QStringLiteral("id"), id}, {QStringLiteral("ok"), true}, {QStringLiteral("op"), op}};
             if (op == QLatin1String("hello")) {
                 reply.insert(QStringLiteral("protocol"), 1);
-                reply.insert(QStringLiteral("engine"), QStringLiteral("falso"));
+                reply.insert(QStringLiteral("engine"), QStringLiteral("fake"));
             } else if (op == QLatin1String("load")) {
                 reply.insert(QStringLiteral("backend"),
                              req.value(QStringLiteral("accelerator")).toString() == QLatin1String("cpu")
@@ -156,7 +156,7 @@ int main(int argc, char **argv)
             } else if (op == QLatin1String("transcribe")) {
                 const QString text = qEnvironmentVariableIsSet("SURR_FAKE_TEXT")
                     ? qEnvironmentVariable("SURR_FAKE_TEXT")
-                    : QStringLiteral("texto falso");
+                    : QStringLiteral("fake text");
                 reply.insert(QStringLiteral("text"), text);
                 reply.insert(QStringLiteral("segments"),
                              QJsonArray{QJsonObject{{QStringLiteral("t0"), 0},

@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Folha de contato: várias capturas numa imagem só, com rótulo e recorte.
+"""Contact sheet: several captures in a single image, with label and crop.
 
-uso: python3 -I tools/design/sheet.py <saida.png> <png>… [--colunas N] [--zoom Z]
-         [--recorte auto|nenhum|x,y,l,a] [--fundo '#202024'] [--titulo "…"]
+usage: python3 -I tools/design/sheet.py <out.png> <png>… [--colunas N] [--zoom Z]
+           [--recorte auto|nenhum|x,y,w,h] [--fundo '#202024'] [--titulo "…"]
+(The option names stay in Portuguese: they are the tool's interface.)
 
-- `--recorte auto` corta cada captura ao redor do que difere do fundo dela
-  (a cor do canto superior esquerdo da região útil), com 16 px de folga: serve
-  para o laboratório de componentes, em que o controle ocupa o meio de um
-  cartão grande. Diálogo e lista aberta saem inteiros (o nome diz "aberto").
-- `--zoom` amplia sem interpolar (vizinho mais próximo), para ver o pixel.
-- Um argumento "--" no meio da lista de imagens começa uma linha nova.
+- `--recorte auto` crops each capture around what differs from its background
+  (the color of the top-left corner of the useful region), with 16 px of
+  margin: it serves the components lab, where the control sits in the middle of
+  a large card. A dialog and an open list come out whole (the name says "open").
+- `--zoom` magnifies without interpolation (nearest neighbor), to see the pixel.
+- A "--" argument in the middle of the image list starts a new row.
 
-Só depende de Pillow. Rode com `python3 -I`.
+Depends only on Pillow. Run with `python3 -I`.
 """
 import os
 import subprocess
@@ -30,10 +31,10 @@ def font(size):
 
 
 def auto_crop(img, name):
-    if "aberto" in name:
+    if "open" in name:
         return img
     w, h = img.size
-    # A região útil do laboratório: dentro do cartão (margens de 24 + 24 px).
+    # The lab's useful region: inside the card (margins of 24 + 24 px).
     box = (40, 40, w - 40, h - 40) if w > 200 and h > 160 else (0, 0, w, h)
     region = img.crop(box).convert("RGB")
     bg = Image.new("RGB", region.size, region.getpixel((2, 2)))
@@ -82,8 +83,8 @@ def main():
         if crop == "auto":
             img = auto_crop(img, os.path.basename(f))
         elif crop != "nenhum":
-            x, y, l, a = (int(v) for v in crop.split(","))
-            img = img.crop((x, y, x + l, y + a))
+            x, y, w, h = (int(v) for v in crop.split(","))
+            img = img.crop((x, y, x + w, y + h))
         if zoom > 1:
             img = img.resize((img.width * zoom, img.height * zoom), Image.NEAREST)
         row.append((os.path.basename(f), img))
@@ -115,7 +116,7 @@ def main():
             x += col_w[j] + gap
         y += rh + gap
     sheet.save(out)
-    print(f"{out}: {W}×{H}, {sum(len(r) for r in rows)} imagens")
+    print(f"{out}: {W}×{H}, {sum(len(r) for r in rows)} images")
 
 
 if __name__ == "__main__":

@@ -1,11 +1,11 @@
 configure_file(core/surr_config.h.in ${CMAKE_CURRENT_BINARY_DIR}/surr_config.h @ONLY)
 
 # ---------------------------------------------------------------------------
-# surr_core — lógica sem GUI.
+# surr_core: logic without a GUI.
 #
-# Tudo aqui roda sem sessão gráfica, e é por isso que existe como biblioteca
-# separada: os testes do ctest exercitam a máquina de estados, o WAV e os
-# providers sem precisar de Wayland.
+# Everything here runs without a graphical session, which is why it exists as a
+# separate library: the ctest tests exercise the state machine, the WAV and the
+# providers without needing Wayland.
 # ---------------------------------------------------------------------------
 add_library(surr_core STATIC
     core/SurrDebug.cpp
@@ -42,9 +42,9 @@ add_library(surr_core STATIC
     core/InterfaceLanguage.cpp
     core/catalog/catalog.qrc
 
-    # Cabeçalhos com Q_OBJECT precisam constar aqui: o AUTOMOC só gera o moc
-    # de um header se ele estiver na lista de fontes ou casar com um .cpp
-    # homônimo. ITranscriptionProvider é puramente abstrato e não tem .cpp.
+    # Headers with Q_OBJECT must be listed here: AUTOMOC only generates the moc
+    # of a header if it is in the source list or matches a .cpp of the same
+    # name. ITranscriptionProvider is purely abstract and has no .cpp.
     core/ITranscriptionProvider.h
     core/CloudProvider.h
     core/TranscriptionProfiles.h
@@ -81,9 +81,9 @@ target_link_libraries(surr_core PUBLIC
 set_target_properties(surr_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # ---------------------------------------------------------------------------
-# surr_store — o histórico (SQLite) e as gravações. Só Qt6::Core e Qt6::Sql:
-# a mesma promessa do surr_core (testável sem sessão gráfica), agora imposta
-# pelo linker também aqui.
+# surr_store: the history (SQLite) and the recordings. Only Qt6::Core and
+# Qt6::Sql: the same promise as surr_core (testable without a graphical
+# session), now enforced by the linker here too.
 # ---------------------------------------------------------------------------
 add_library(surr_store STATIC
     store/HistoryStore.cpp
@@ -95,11 +95,11 @@ target_link_libraries(surr_store PUBLIC Qt6::Core Qt6::Sql)
 set_target_properties(surr_store PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # ---------------------------------------------------------------------------
-# surr_platform — precisa do barramento de sessão, mas não de display.
+# surr_platform: needs the session bus, but not a display.
 #
-# A separação é enforcement, não decoração: como surr_core não linka
-# Qt6::DBus, um #include <QDBusMessage> perdido na máquina de estados vira
-# erro de compilação, e a suíte headless continua headless.
+# The separation is enforcement, not decoration: since surr_core does not link
+# Qt6::DBus, a stray #include <QDBusMessage> in the state machine becomes a
+# compile error, and the headless suite stays headless.
 # ---------------------------------------------------------------------------
 add_library(surr_platform STATIC
     platform/portal/PortalTypes.cpp
@@ -160,7 +160,7 @@ target_link_libraries(surr_platform PUBLIC
 )
 
 # ---------------------------------------------------------------------------
-# Ferramenta de diagnóstico: valida os portais no ambiente real.
+# Diagnostic tool: validates the portals in the real environment.
 # ---------------------------------------------------------------------------
 add_executable(surr-probe ${CMAKE_SOURCE_DIR}/tools/surr-probe.cpp)
 target_link_libraries(surr-probe PRIVATE surr_platform)
@@ -175,7 +175,7 @@ add_executable(surr-probe-transcribe ${CMAKE_SOURCE_DIR}/tools/surr-probe-transc
 target_link_libraries(surr-probe-transcribe PRIVATE surr_platform)
 
 # ---------------------------------------------------------------------------
-# surr_ui — precisa de display.
+# surr_ui: needs a display.
 # ---------------------------------------------------------------------------
 qt_add_library(surr_ui STATIC
     ui/PagesBackend.cpp
@@ -220,8 +220,8 @@ qt_add_qml_module(surr_ui
         qml/pages/PageCapsule.qml
         qml/pages/CapsuleStage.qml
         qml/pages/StyleCard.qml
-        # A cápsula: o CapsuleView traduz o estado e carrega o estilo; cada
-        # estilo só desenha (contrato em CapsuleStyle.qml).
+        # The capsule: CapsuleView translates the state and loads the style; each
+        # style only draws (contract in CapsuleStyle.qml).
         qml/capsules/Styles.js
         qml/capsules/CapsuleTokens.js
         qml/capsules/CapsuleStyle.qml
@@ -236,8 +236,8 @@ qt_add_qml_module(surr_ui
         qml/capsules/CapsuleSpectrum.qml
         qml/capsules/CapsuleOrb.qml
         qml/capsules/CapsuleNeon.qml
-        # Sistema de design da janela (paleta em Brand.js, controles próprios
-        # sobre QtQuick.Templates).
+        # The window's design system (palette in Brand.js, own controls on top of
+        # QtQuick.Templates).
         qml/components/ActionButton.qml
         qml/components/ActionRow.qml
         qml/components/Aurora.qml
@@ -299,7 +299,7 @@ target_link_libraries(surr_ui PUBLIC
     KF6::I18n
     KF6::I18nQml
     KF6::CoreAddons
-    # Desfoque atrás da barra lateral das Configurações (KWindowEffects).
+    # Blur behind the Settings sidebar (KWindowEffects).
     KF6::WindowSystem
 )
 if(LayerShellQt_FOUND)
@@ -307,26 +307,26 @@ if(LayerShellQt_FOUND)
 endif()
 
 # ---------------------------------------------------------------------------
-# Executável
+# Executable
 # ---------------------------------------------------------------------------
 add_executable(surr main.cpp)
 target_link_libraries(surr PRIVATE surr_ui KF6::DBusAddons)
 
 install(TARGETS surr ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 
-# Modelos locais pela mesma via do daemon: listar, baixar (com retomada) e importar.
+# Local models through the same path as the daemon: list, download (with resume) and import.
 add_executable(surr-probe-models ${CMAKE_SOURCE_DIR}/tools/surr-probe-models.cpp)
 target_link_libraries(surr-probe-models PRIVATE surr_core)
 
-# O histórico sem precisar do sqlite3: contagem, último registro, JSON.
+# The history without needing sqlite3: count, last record, JSON.
 add_executable(surr-probe-history ${CMAKE_SOURCE_DIR}/tools/surr-probe-history.cpp)
 target_link_libraries(surr-probe-history PRIVATE surr_store)
 
-# Instantâneos das Configurações e da cápsula, sem tela (check `qml`).
+# Snapshots of Settings and the capsule, with no screen (check `qml`).
 add_executable(surr-snapshot ${CMAKE_SOURCE_DIR}/tools/surr-snapshot.cpp)
 target_link_libraries(surr-snapshot PRIVATE surr_ui KF6::ColorScheme KF6::ConfigCore)
 
-# Pós-processamento pela mesma via do daemon: uma frase, a lista de modelos ou
-# a avaliação fixa de tools/eval/.
+# Post-processing through the same path as the daemon: one sentence, the model
+# list or the fixed evaluation in tools/eval/.
 add_executable(surr-probe-llm ${CMAKE_SOURCE_DIR}/tools/surr-probe-llm.cpp)
 target_link_libraries(surr-probe-llm PRIVATE surr_platform)

@@ -11,7 +11,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
-/// Um programa até o fim, com prazo; devolve o código de saída (-1 se não saiu).
+/// Runs a program to completion, with a deadline; returns the exit code (-1 if it did not exit).
 inline int run(const QString &program, const QStringList &args, QByteArray *out = nullptr,
                const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment())
 {
@@ -34,9 +34,9 @@ inline QByteArray readFile(const QString &path)
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
 
-/// Uma release publicada no servidor falso: manifesto, assinatura e .deb.
+/// A release published on the fake server: manifest, signature and .deb.
 struct Release {
-    QString version;        ///< do aplicativo
+    QString version;        ///< of the application
     QString packageVersion; ///< Debian
     QByteArray manifest;
     QByteArray signature;
@@ -44,14 +44,14 @@ struct Release {
 };
 
 /**
- * Releases assinadas de verdade (gpg e gpgv com chaves descartáveis), no
- * desenho de endereços das releases do GitHub, para o MockHttp servir. Usado
- * pelo `updatechecker` e pelo `updatemanager`.
+ * Really signed releases (gpg and gpgv with throwaway keys), laid out like
+ * GitHub release URLs, for MockHttp to serve. Used by `updatechecker` and
+ * `updatemanager`.
  */
 class SignedReleases
 {
 public:
-    /// O que falta nesta máquina para montar as releases (vazio: nada).
+    /// What this machine lacks to build the releases (empty: nothing).
     static QString missingTools()
     {
         for (const char *tool : {"gpg", "gpgv", "dpkg-deb"}) {
@@ -62,7 +62,7 @@ public:
         return {};
     }
 
-    /// Gera a chave confiável, uma outra e o chaveiro com as duas.
+    /// Generates the trusted key, another one, and the keyring holding both.
     bool setUp()
     {
         if (!keys.isValid()) {
@@ -87,12 +87,12 @@ public:
             }
             return QString();
         };
-        trusted = generate(QStringLiteral("Chave do surr (teste) <surr@example.invalid>"));
-        other = generate(QStringLiteral("Outra chave (teste) <outra@example.invalid>"));
+        trusted = generate(QStringLiteral("surr key (test) <surr@example.invalid>"));
+        other = generate(QStringLiteral("Other key (test) <other@example.invalid>"));
         if (trusted.isEmpty() || other.isEmpty()) {
             return false;
         }
-        keyring = keys.filePath(QStringLiteral("chaveiro.gpg"));
+        keyring = keys.filePath(QStringLiteral("keyring.gpg"));
         return run(QStringLiteral("gpg"),
                    {QStringLiteral("--batch"), QStringLiteral("--output"), keyring, QStringLiteral("--export"), trusted, other},
                    nullptr, env)
@@ -103,7 +103,7 @@ public:
 
     QByteArray sign(const QByteArray &data, const QString &fingerprint)
     {
-        const QString in = keys.filePath(QStringLiteral("assinar.json"));
+        const QString in = keys.filePath(QStringLiteral("sign.json"));
         {
             QFile f(in);
             if (!f.open(QIODevice::WriteOnly)) {
@@ -120,21 +120,21 @@ public:
         return readFile(in + QStringLiteral(".sig"));
     }
 
-    /// Um .deb mínimo da versão, o manifesto do manifest.sh e a assinatura da
-    /// chave confiável.
+    /// A minimal .deb of the version, the manifest from manifest.sh and the
+    /// trusted key's signature.
     Release make(const QString &packageVersion)
     {
         Release r;
         r.packageVersion = packageVersion;
         r.version = surr::ReleaseFormat::upstreamVersion(packageVersion);
-        const QString root = keys.filePath(QStringLiteral("raiz-") + packageVersion);
+        const QString root = keys.filePath(QStringLiteral("root-") + packageVersion);
         QDir().mkpath(root + QStringLiteral("/DEBIAN"));
         QFile control(root + QStringLiteral("/DEBIAN/control"));
         if (!control.open(QIODevice::WriteOnly)) {
             return r;
         }
-        control.write(QStringLiteral("Package: surr\nVersion: %1\nArchitecture: amd64\nMaintainer: Teste <teste@example.invalid>\n"
-                                     "Description: pacote de teste\n")
+        control.write(QStringLiteral("Package: surr\nVersion: %1\nArchitecture: amd64\nMaintainer: Test <test@example.invalid>\n"
+                                     "Description: test package\n")
                           .arg(packageVersion)
                           .toUtf8());
         control.close();

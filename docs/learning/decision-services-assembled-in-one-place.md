@@ -1,22 +1,22 @@
 ---
-name: Daemon, janela e linha de comando montam os serviços pelo mesmo código
-description: Services::makeTranscriber e Services::postProcessConfig; a chave é lida do cofre na hora de cada uso.
+name: The daemon, the window and the command line assemble the services through the same code
+description: Services::makeTranscriber and Services::postProcessConfig; the key is read from the vault at the moment of each use.
 type: project
 category: decision
 date: 2026-12-01
 ---
-**Problema/Contexto:** na 0.2, três processos precisam montar um serviço de
-transcrição ou de LLM a partir do `surrrc` e do KWallet: o daemon, a janela
-(Histórico, Arquivo, Pós-processamento) e `surr --transcribe`.
+**Problem/Context:** in 0.2, three processes need to assemble a transcription or
+LLM service from the `surrrc` and KWallet: the daemon, the window (History,
+File, Post-processing) and `surr --transcribe`.
 
-**Decisão:** um ponto só (`src/platform/Services.*`). A chave do LLM é lida na
-hora de cada uso (com `SecretStore::refresh()`), nunca guardada em cópia:
-quem salvou a chave na janela não depende de o daemon ter recebido o aviso.
-Prompts editados e chaves gravam na hora, fora do rascunho Aplicar/OK, como as
-chaves de transcrição já faziam.
+**Decision:** a single point (`src/platform/Services.*`). The LLM key is read at
+the moment of each use (with `SecretStore::refresh()`), never kept in a copy:
+whoever saved the key in the window does not depend on the daemon having
+received the notice. Edited prompts and keys are written on the spot, outside
+the Apply/OK draft, as the transcription keys already did.
 
-**Por que importa:** é o mesmo defeito da 0.1.0 com a chave da Groq
-(`bug-key-never-reached-daemon.md`) esperando para voltar em cada cópia.
+**Why it matters:** it is the same defect as 0.1.0 with the Groq key
+(`bug-key-never-reached-daemon.md`), waiting to come back in each copy.
 
-**Evidência:** `LlmKeysTest`, ciclo com pós-processamento na instância de teste
+**Evidence:** `LlmKeysTest`, a cycle with post-processing on the test instance
 (F8.6).

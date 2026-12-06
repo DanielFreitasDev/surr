@@ -1,157 +1,159 @@
-# Achados medidos neste ambiente
+# Findings measured in this environment
 
 Kubuntu 26.04.1 · Plasma 6.6.6 · KWin 6.6.6 · Wayland · Qt 6.10.2 · KF6 6.24.0
 
-A máquina das medições, peça por peça e com as versões: §20.
+The machine the measurements ran on, piece by piece and with versions: §20.
 
-Medições feitas com `surr-probe` e introspecção D-Bus, não presumidas.
+Measurements made with `surr-probe` and D-Bus introspection, not assumed.
 
-## 1. Atalho global: o portal GlobalShortcuts é viável (decisão tomada)
+## 1. Global shortcut: the GlobalShortcuts portal is viable (decision made)
 
-O app anterior (`sussurro`) usou KGlobalAccel por D-Bus e deixou registrado que
-faltava medir uma coisa antes de migrar para o portal: *se o `Deactivated`
-chega de forma confiável ao soltar a tecla*. Medido:
+The previous app (`sussurro`) used KGlobalAccel over D-Bus and left it on record
+that one thing had to be measured before migrating to the portal: *whether
+`Deactivated` reliably arrives when the key is released*. Measured:
 
 ```
-[BindShortcuts] ok, 1 atalho(s):
-    id=dictate  descrição="Segurar para ditar"  gatilho="Pause"
+[BindShortcuts] ok, 1 shortcut(s):
+    id=dictate  description="Hold to dictate"  trigger="Pause"
 
-  ACTIVATED   id=dictate  ts=0  (nº 1)
+  ACTIVATED   id=dictate  ts=0  (#1)
   DEACTIVATED id=dictate  ts=0
-       Activated recebidos enquanto segurava: 1
-       Tempo segurado: 1077 ms (local) / -1 ms (timestamps do portal)
+       Activated received while held: 1
+       Time held: 1077 ms (local) / -1 ms (portal timestamps)
 ```
 
-Conclusões:
+Conclusions:
 
-- **`Deactivated` chega ao soltar.** Push-to-talk pelo portal funciona.
-  → O portal é o caminho principal, como pede o requisito 6.
-- **`preferred_trigger: "Pause"` foi aceito** e voltou como
-  `trigger_description = "Pause"`. Formato da spec Freedesktop Shortcuts:
-  nome de keysym do xkbcommon sem o prefixo `XKB_KEY_`, sensível a maiúsculas.
-- **O auto-repeat não vaza para o portal**: 1,08 s segurados produziram
-  exatamente **1** `Activated`. O KWin encaminha repetição por
-  `globalShortcutRepeated`, que o portal não repassa.
-- **`BindShortcuts` não abriu diálogo** nesta máquina.
+- **`Deactivated` arrives on release.** Push-to-talk through the portal works.
+  → The portal is the main path, as requirement 6 asks.
+- **`preferred_trigger: "Pause"` was accepted** and came back as
+  `trigger_description = "Pause"`. Format of the Freedesktop Shortcuts spec:
+  xkbcommon keysym name without the `XKB_KEY_` prefix, case-sensitive.
+- **Auto-repeat does not leak to the portal**: 1.08 s held produced exactly **1**
+  `Activated`. KWin forwards repeat through `globalShortcutRepeated`, which the
+  portal does not pass on.
+- **`BindShortcuts` did not open a dialog** on this machine.
 
-## 2. Os timestamps do portal são ZERO — não dá para medir tempo com eles
+## 2. The portal timestamps are ZERO — they cannot be used to measure time
 
-`Activated` e `Deactivated` chegaram ambos com `ts=0` nesta build do KDE.
-A spec diz microssegundos monotônicos, mas aqui o valor é inútil.
+`Activated` and `Deactivated` both arrived with `ts=0` on this KDE build. The
+spec says monotonic microseconds, but here the value is useless.
 
-**Consequência obrigatória:** a duração da tecla segurada — que é o critério
-de "curto demais" — tem de ser medida com um `QElapsedTimer` local. Confiar
-no timestamp do portal faria todo ditado ser lido como duração zero e
-descartado. O código cruza os dois e prefere o local quando o do portal é
-implausível.
+**Mandatory consequence:** the duration of the held key — which is the "too
+short" criterion — has to be measured with a local `QElapsedTimer`. Trusting the
+portal timestamp would make every dictation read as duration zero and be
+discarded. The code crosses the two and prefers the local one when the portal's
+is implausible.
 
-## 3. `org.freedesktop.host.portal.Registry` fica no objeto principal
+## 3. `org.freedesktop.host.portal.Registry` lives on the main object
 
-Não existe `/org/freedesktop/host/portal/Registry`. A interface está em
+There is no `/org/freedesktop/host/portal/Registry`. The interface is at
 `/org/freedesktop/portal/desktop`:
 
 ```
 Object does not exist at path "/org/freedesktop/host/portal/Registry"
 ```
 
-`Register(app_id, options)` precisa ser a **primeira** chamada ao portal e só
-pode ser feita uma vez. Sem ela o app_id vem do systemd scope de quem lançou
-o processo — foi assim que a permissão do app anterior foi parar em
-`org.kde.konsole`.
+`Register(app_id, options)` has to be the **first** call to the portal and can
+only be made once. Without it the app_id comes from the systemd scope of
+whoever launched the process — that is how the previous app's permission ended
+up under `org.kde.konsole`.
 
-O app_id precisa ter pelo menos três elementos separados por ponto; `surr`
-sozinho seria recusado. Daí `br.com.cepify.Surr`.
+The app_id needs at least three dot-separated elements; `surr` alone would be
+refused. Hence `br.com.cepify.Surr`.
 
-## 4. A tecla Pause estava ocupada pelo app anterior
+## 4. The Pause key was taken by the previous app
 
 ```
 isGlobalShortcutAvailable(Key_Pause) → (false,)
 /component/sussurro  isActive()      → (true,)
 ```
 
-Resolvido encerrando o processo e movendo
-`~/.config/autostart/sussurro.desktop` para
-`~/.config/autostart-disabled-by-surr/`. Reversível.
+Resolved by ending the process and moving
+`~/.config/autostart/sussurro.desktop` to
+`~/.config/autostart-disabled-by-surr/`. Reversible.
 
-## 5. Esta máquina exige proxy — e o autostart não o herda
+## 5. This machine requires a proxy — and the autostart does not inherit it
 
 ```
 kioslaverc: ProxyType=1
-            httpProxy=http://127.0.0.1 3128     ← espaço, não dois-pontos
-env:        http_proxy=http://127.0.0.1:3128    ← vem do .zshrc
+            httpProxy=http://127.0.0.1 3128     ← space, not colon
+env:        http_proxy=http://127.0.0.1:3128    ← comes from .zshrc
 ```
 
-O autostart do KDE **não** roda o `.zshrc`. Do terminal a rede funciona, da
-sessão não. É preciso resolver o proxy pela configuração do KDE, não só pelo
-ambiente. Teste obrigatório:
+KDE's autostart does **not** run `.zshrc`. From the terminal the network works,
+from the session it does not. The proxy has to be resolved from the KDE
+configuration, not only from the environment. Mandatory test:
 
 ```bash
 env -u http_proxy -u https_proxy -u all_proxy ./surr
 ```
 
-## 6. Nenhum microfone oferece 16 kHz mono nativamente
+## 6. No microphone offers 16 kHz mono natively
 
-| Dispositivo | Formato nativo |
+| Device | Native format |
 |---|---|
-| Samsung USB-C (padrão) | s16le 2ch 48000 Hz |
+| Samsung USB-C (default) | s16le 2ch 48000 Hz |
 | Logitech C925e | s16le 2ch 32000 Hz |
-| Intel analógico | s32le 2ch 48000 Hz |
+| Intel analog | s32le 2ch 48000 Hz |
 
-Todos são múltiplos inteiros de 16 kHz (48/16 = 3, 32/16 = 2), então a
-conversão é decimação por inteiro depois de um passa-baixa — não é preciso
-reamostrador de razão arbitrária para o hardware presente.
+All are integer multiples of 16 kHz (48/16 = 3, 32/16 = 2), so the conversion is
+integer decimation after a low-pass — an arbitrary-ratio resampler is not needed
+for the hardware present.
 
-## 7. Armadilha de shell ao testar
+## 7. Shell trap when testing
 
-`pkill -f "padrão"` casa o **próprio shell invocador** e o mata (saída 144).
-Aconteceu aqui ao tentar encerrar a sonda. Usar `pgrep -x` e pular `$$`/`$PPID`.
-O `LEARNING.md` do sussurro já documentava exatamente isso.
+`pkill -f "pattern"` matches the **invoking shell itself** and kills it (exit
+144). It happened here while trying to end the probe. Use `pgrep -x` and skip
+`$$`/`$PPID`. The sussurro `LEARNING.md` already documented exactly this.
 
-## 8. `Registry.Register` exige um `.desktop` instalado E com `Exec` resolvível
+## 8. `Registry.Register` requires an installed `.desktop` AND a resolvable `Exec`
 
 ```
 [Registry] Could not register app ID: App info not found for 'br.com.cepify.Surr'
 ```
 
-Duas condições, ambas necessárias:
+Two conditions, both necessary:
 
-1. Existir `~/.local/share/applications/<app_id>.desktop` (ou em `XDG_DATA_DIRS`).
-2. O binário do `Exec` **existir no `PATH`**.
+1. `~/.local/share/applications/<app_id>.desktop` must exist (or be in
+   `XDG_DATA_DIRS`).
+2. The `Exec` binary must **exist in `PATH`**.
 
-A segunda foi isolada por bisseção: um `.desktop` idêntico com `Exec=surr`
-(binário ainda não instalado) é invisível para o GIO; trocando por um
-`Exec` que resolve, o mesmo arquivo passa a ser encontrado na hora.
+The second was isolated by bisection: an identical `.desktop` with `Exec=surr`
+(binary not yet installed) is invisible to GIO; swapping in an `Exec` that
+resolves, the same file is found immediately.
 
 ```
-Exec=surr           → Gio.DesktopAppInfo.new(...) devolve NULL
-Exec=/usr/bin/true  → devolve "Surr"
+Exec=surr           → Gio.DesktopAppInfo.new(...) returns NULL
+Exec=/usr/bin/true  → returns "Surr"
 ```
 
-Maiúsculas no nome não são problema (`org.gnome.Meld.desktop` é encontrado).
+Capital letters in the name are not a problem (`org.gnome.Meld.desktop` is
+found).
 
-**Consequência prática:** o `Registry.Register` — e portanto a persistência
-correta da permissão de colagem sob o app_id certo — só funciona depois que o
-`surr` está instalado. Rodando direto da pasta de build sem instalar, o
-app_id cai no scope do systemd de quem lançou o processo (foi assim que a
-permissão do app anterior foi parar em `org.kde.konsole`).
+**Practical consequence:** `Registry.Register` — and therefore the correct
+persistence of the paste permission under the right app_id — only works after
+`surr` is installed. Running straight from the build folder without installing,
+the app_id falls into the systemd scope of whoever launched the process (that is
+how the previous app's permission ended up under `org.kde.konsole`).
 
-## 9. A cadeia de entrega funciona ponta a ponta (validada)
+## 9. The delivery chain works end to end (validated)
 
-`surr-probe-paste` executou a sequência completa e o texto apareceu sozinho
-no cursor do Kate:
+`surr-probe-paste` ran the complete sequence and the text appeared on its own at
+the cursor in Kate:
 
 ```
 [Registry] app_id = br.com.cepify.Surr
-[Token] restore_token existente encontrado
-[Token] novo restore_token gravado (uso único — sempre substituir)
-sessão RemoteDesktop iniciada; teclado= true clipboard= true
-EIS conectado
-teclado virtual PRONTO
-[Clipboard] seleção publicada pelo portal.
-[EIS] Ctrl+V enviado.
+[Token] existing restore_token found
+[Token] new restore_token saved (single use — always replace)
+RemoteDesktop session started; keyboard= true clipboard= true
+EIS connected
+virtual keyboard READY
+[Clipboard] selection published by the portal.
+[EIS] Ctrl+V sent.
 ```
 
-Conteúdo do arquivo do Kate depois, salvo por D-Bus para conferência objetiva:
+Contents of the Kate file afterwards, saved over D-Bus for an objective check:
 
 ```
 Clique nesta linha e deixe o cursor aqui:
@@ -161,50 +163,50 @@ Acentuação: ação, coração, português, ãõ, ç, áéíóú
 Símbolos e emoji: — ½ € 🎤 ✅
 ```
 
-E a área de transferência, conferida por fora com `wl-paste`, continuava com
-o mesmo texto e oferecia os cinco tipos MIME declarados.
+And the clipboard, checked from outside with `wl-paste`, still held the same
+text and offered the five declared MIME types.
 
-### O que isso retira de risco
+### The risk this removes
 
-1. **Área de transferência sem foco.** Era o risco maior: um cliente Wayland
-   nativo precisa de um serial de input de superfície com foco para chamar
-   `wl_data_device.set_selection`. A cápsula do surr é layer-shell sem foco,
-   então `QClipboard::setText()` seria descartado **em silêncio** e o Ctrl+V
-   colaria o conteúdo anterior. O `org.freedesktop.portal.Clipboard`, atado à
-   sessão RemoteDesktop, não tem essa exigência — e funciona.
-2. **Unicode.** Acentos, cedilha, til, travessão, ½, € e emoji sobreviveram
-   intactos. É o argumento a favor de colar em vez de digitar tecla a tecla.
-3. **Persistência.** O `Start` não abriu diálogo: o `restore_token` guardado
-   foi aceito e rotacionado. O usuário autoriza uma vez.
-4. **Injeção EIS.** `ConnectToEIS` + libei entregaram Ctrl+V ao aplicativo em
-   foco, sem `xdotool`, sem XTEST, sem `/dev/uinput`, sem `ydotool`.
+1. **Clipboard without focus.** This was the biggest risk: a native Wayland
+   client needs an input serial from a focused surface to call
+   `wl_data_device.set_selection`. surr's capsule is a layer-shell with no
+   focus, so `QClipboard::setText()` would be dropped **silently** and Ctrl+V
+   would paste the previous content. `org.freedesktop.portal.Clipboard`, tied to
+   the RemoteDesktop session, has no such requirement — and it works.
+2. **Unicode.** Accents, cedilla, tilde, em dash, ½, € and emoji survived intact.
+   It is the argument in favor of pasting instead of typing key by key.
+3. **Persistence.** `Start` did not open a dialog: the stored `restore_token`
+   was accepted and rotated. The user authorizes once.
+4. **EIS injection.** `ConnectToEIS` + libei delivered Ctrl+V to the focused
+   application, with no `xdotool`, no XTEST, no `/dev/uinput`, no `ydotool`.
 
-## 10. Traço de um ciclo completo (instrumentado)
+## 10. Trace of a complete cycle (instrumented)
 
-Com `QT_LOGGING_RULES="surr.*.debug=true"`, um ditado real produz:
+With `QT_LOGGING_RULES="surr.*.debug=true"`, a real dictation produces:
 
 ```
-Activated recebido: id="dictate" ... keyDown= false
-captura iniciada, ciclo 1
-Deactivated recebido: id="dictate" ... keyDown= true
-captura encerrada, 2.02494 s
-transcrição enviada "groq" "whisper-large-v3-turbo" 64842 bytes
-transcrição concluída "groq" 840 ms 25 caracteres
-seleção publicada, 25 caracteres
-transferência de seleção "text/plain;charset=utf-8" ok
+Activated received: id="dictate" ... keyDown= false
+capture started, cycle 1
+Deactivated received: id="dictate" ... keyDown= true
+capture ended, 2.02494 s
+transcription sent "groq" "whisper-large-v3-turbo" 64842 bytes
+transcription finished "groq" 840 ms 25 characters
+selection published, 25 characters
+selection transfer "text/plain;charset=utf-8" ok
 ```
 
-Exatamente **um** `Activated` e **um** `Deactivated` por ditado. A última
-linha é o portal avisando que alguém leu a seleção — ou seja, a colagem
-consumiu o texto de verdade.
+Exactly **one** `Activated` and **one** `Deactivated` per dictation. The last
+line is the portal reporting that someone read the selection — that is, the paste
+actually consumed the text.
 
-Repare no que o log **não** tem: nem o texto transcrito, nem amostras de
-áudio, nem chave, nem token. Só contagens, durações e códigos.
+Note what the log does **not** have: neither the transcribed text, nor audio
+samples, nor key, nor token. Only counts, durations and codes.
 
-## 11. `pgrep -f` derruba o próprio shell — de novo
+## 11. `pgrep -f` takes down the shell itself — again
 
-Aconteceu duas vezes nesta sessão (saída 144), a segunda já sabendo do risco.
-A forma segura:
+It happened twice in this session (exit 144), the second time already knowing the
+risk. The safe form:
 
 ```bash
 for pid in $(pgrep -x surr); do
@@ -214,27 +216,27 @@ for pid in $(pgrep -x surr); do
 done
 ```
 
-## 12. Duas instâncias na lista de processos são o comportamento correto
+## 12. Two instances in the process list are the correct behavior
 
-`pgrep -xc surr` devolvendo 2 costuma ser o daemon **mais** a janela de
-configurações (`surr --settings`), que roda em processo separado de propósito.
-Conferir a linha de comando antes de concluir que a instância única falhou.
+`pgrep -xc surr` returning 2 is usually the daemon **plus** the settings window
+(`surr --settings`), which runs in a separate process on purpose. Check the
+command line before concluding that the single instance failed.
 
-## 13. `QCursor::pos()` devolve (0,0) no Wayland
+## 13. `QCursor::pos()` returns (0,0) on Wayland
 
-Medido, com três monitores lado a lado (DP-1 em x=0, DP-3 em x=1920,
-DP-2 em x=3840):
+Measured, with three monitors side by side (DP-1 at x=0, DP-3 at x=1920, DP-2 at
+x=3840):
 
 ```
-surr.ui: cursor em QPoint(0,0) -> tela "DP-1" QRect(0,0 1920x1080)
+surr.ui: cursor at QPoint(0,0) -> screen "DP-1" QRect(0,0 1920x1080)
 ```
 
-O compositor **não expõe a posição global do ponteiro** aos clientes — é uma
-fronteira de privacidade do Wayland, não um bug do Qt. Qualquer heurística de
-"a tela onde está o cursor" baseada em `QCursor::pos()` sempre aponta para a
-primeira tela, e a cápsula fica presa nela.
+The compositor **does not expose the global pointer position** to clients — it is
+a Wayland privacy boundary, not a Qt bug. Any "the screen where the cursor is"
+heuristic based on `QCursor::pos()` always points to the first screen, and the
+capsule gets stuck on it.
 
-### O que funciona no Plasma
+### What works on Plasma
 
 ```
 gdbus call --session --dest org.kde.KWin --object-path /KWin \
@@ -242,94 +244,94 @@ gdbus call --session --dest org.kde.KWin --object-path /KWin \
 → ('DP-2',)
 ```
 
-Os nomes casam com `QScreen::name()`. A chamada é feita de forma **assíncrona**
-— uma chamada bloqueante rodaria um event loop aninhado e poderia reordenar os
-sinais de press/release do portal. A resposta é local e chega em poucos
-milissegundos, muito antes dos ~140 ms que o microfone leva para entregar a
-primeira amostra, então a cápsula não atrasa de forma perceptível.
+The names match `QScreen::name()`. The call is made **asynchronously** — a
+blocking call would run a nested event loop and could reorder the portal's
+press/release signals. The answer is local and arrives in a few milliseconds,
+long before the ~140 ms the microphone takes to deliver the first sample, so the
+capsule is not perceptibly delayed.
 
-### E a saída no layer-shell é escolhida na criação da superfície
+### And the layer-shell output is chosen at surface creation
 
-`setScreen()` numa janela já criada não move nada: a saída entra no
-`get_layer_surface()`. Para trocar de monitor é preciso destruir a superfície
-(`QWindow::destroy()`) e deixar o `show()` recriá-la na saída certa.
+`setScreen()` on an already created window moves nothing: the output goes into
+`get_layer_surface()`. To switch monitors the surface has to be destroyed
+(`QWindow::destroy()`) and `show()` left to recreate it on the right output.
 
-Cuidado com `setWantsToBeOnActiveScreen(true)`: nesse modo o LayerShellQt passa
-uma saída **nula** e deixa o compositor decidir, ignorando o `setScreen()`
-explícito. Para escolher a tela por conta própria, tem de ser `false`.
+Careful with `setWantsToBeOnActiveScreen(true)`: in that mode LayerShellQt passes
+a **null** output and lets the compositor decide, ignoring the explicit
+`setScreen()`. To pick the screen yourself, it has to be `false`.
 
 ---
 
-## 14. O servidor Whisper próprio voltou, e transcreve (2026-09-01)
+## 14. The self-hosted Whisper server is back, and transcribes (2026-09-01)
 
-O achado nº 2 das *Limitações aceitas* do `ACCEPTANCE.md` dizia que o servidor
-próprio estava fora do ar (Cloudflare 1033) e que o teste ao vivo ficava
-bloqueado. Deixou de ser verdade.
+Finding no. 2 of the *Accepted limitations* in `ACCEPTANCE.md` said the
+self-hosted server was down (Cloudflare 1033) and that the live test was
+blocked. That is no longer true.
 
 ```
-$ curl -s https://<servidor>/health
+$ curl -s https://<server>/health
 {"status":"ok","model":"whisper-large-v3-turbo","backend":"faster-whisper/ctranslate2",
  "device":"cuda:0","compute_type":"int8_float16","batch_size":16,"queue_depth":0,
  "uptime_s":6479.6}
 ```
 
-### Fala sintética, para não depender de alguém falar ao microfone
+### Synthetic speech, so as not to depend on someone speaking into the microphone
 
-O `espeak-ng` não está no `PATH`, mas a biblioteca está — o
-speech-dispatcher a usa (`/usr/lib/speech-dispatcher-modules/sd_espeak-ng`).
-Dá para sintetizar direto para WAV, por `ctypes`, sem tocar áudio nenhum na
-sessão: `espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, ...)` devolve a taxa e
-`espeak_SetSynthCallback` entrega o PCM de 16 bits. Saiu um WAV de 22050 Hz
-mono, 6,85 s.
+`espeak-ng` is not in `PATH`, but the library is — speech-dispatcher uses it
+(`/usr/lib/speech-dispatcher-modules/sd_espeak-ng`). It can be synthesized
+straight to WAV, through `ctypes`, without playing any audio in the session:
+`espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, ...)` returns the rate and
+`espeak_SetSynthCallback` delivers the 16-bit PCM. It produced a 22050 Hz mono
+WAV, 6.85 s.
 
-### O caminho do surr, ponta a ponta
+### surr's path, end to end
 
 ```
 $ surr-probe-transcribe fala.wav cepify
-Provider: Whisper próprio — configurado: sim
-=== TRANSCRIÇÃO OK ===
-  modelo ..... whisper-large-v3-turbo
-  latência ... 1179 ms
-  áudio ...... 302062 bytes
-  texto ...... "testando o ditado por voz do surto no servidor whisper próprio
+Provider: Self-hosted Whisper — configured: yes
+=== TRANSCRIPTION OK ===
+  model ...... whisper-large-v3-turbo
+  latency .... 1179 ms
+  audio ...... 302062 bytes
+  text ....... "testando o ditado por voz do surto no servidor whisper próprio
                 da CPF em Fortaleza."
 ```
 
-1179 ms para 6,85 s de áudio. Os erros são da voz robótica do espeak, não do
-servidor — e são exatamente o que o campo *Vocabulário* existe para corrigir:
+1179 ms for 6.85 s of audio. The errors come from espeak's robotic voice, not
+from the server — and they are exactly what the *Vocabulary* field exists to
+correct:
 
 ```
-sem hotwords ....... "... da CPF em Fortaleza."
-com hotwords ....... "... da Cepify em Fortaleza."
+without hotwords ... "... da CPF em Fortaleza."
+with hotwords ...... "... da Cepify em Fortaleza."
         (-F "hotwords=surr, Cepify, Fortaleza")
 ```
 
-### O contrato do `USO.md` bate com o que o `CepifyProvider` envia
+### The `USO.md` contract matches what `CepifyProvider` sends
 
 `POST <base>/v1/audio/transcriptions`, `Authorization: Bearer`, `model` =
-`whisper-large-v3-turbo`, teto de 100 MB conferido antes do envio, `language`
-omitido quando vazio (nunca em branco), `hotwords` e `prompt` como campos
-extras. O `User-Agent` obrigatório vai como `surr/<versão>` — a proteção da
-Cloudflare devolve 403 para qualquer UA começando em `OpenAI/`, e o 200 acima
-é a prova de que o nosso passa.
+`whisper-large-v3-turbo`, 100 MB cap checked before sending, `language` omitted
+when empty (never blank), `hotwords` and `prompt` as extra fields. The mandatory
+`User-Agent` goes as `surr/<version>` — Cloudflare's protection returns 403 for
+any UA starting with `OpenAI/`, and the 200 above is the proof that ours passes.
 
-Duas coisas do `USO.md` que o surr **não** usa, de propósito: `stream=true`
-(serve para áudio acima de ~1 h; ditado tem segundos) e o `/health` — o
-`CepifyProvider::healthUrl()` existe e é coberto pelo teste unitário, mas
-nenhum caminho do aplicativo o chama. O *Testar conexão* manda uma transcrição
-de verdade, que prova mais do que o `/health`: credencial, multipart e leitura
-da resposta.
+Two things from `USO.md` that surr deliberately does **not** use: `stream=true`
+(it serves audio above ~1 h; dictation lasts seconds) and `/health` —
+`CepifyProvider::healthUrl()` exists and is covered by the unit test, but no
+application path calls it. *Test connection* sends a real transcription, which
+proves more than `/health`: credential, multipart and reading the response.
 
 ---
 
-## 15. O backend PipeWire do Qt 6.10 esconde o microfone de fone Bluetooth (2026-10-28)
+## 15. Qt 6.10's PipeWire backend hides the Bluetooth headset microphone (2026-10-28)
 
-Relato de uso: num Kubuntu 26.04 igual a este, o microfone de um fone
-Bluetooth não aparecia no surr. Esta máquina não tem fone Bluetooth, então o
-fone foi imitado com o mesmo loopback que o WirePlumber 0.5.13 cria em
-`/usr/share/wireplumber/scripts/monitors/bluez.lua` (`CreateDeviceLoopbackSource`):
-um `Audio/Source` sempre presente, cuja captura aponta para o nó interno do
-perfil HFP — que, com o fone em A2DP, não existe.
+Usage report: on a Kubuntu 26.04 like this one, a Bluetooth headset's microphone
+did not appear in surr. This machine has no Bluetooth headset, so the headset
+was imitated with the same loopback WirePlumber 0.5.13 creates in
+`/usr/share/wireplumber/scripts/monitors/bluez.lua`
+(`CreateDeviceLoopbackSource`): an always-present `Audio/Source` whose capture
+points to the internal node of the HFP profile — which, with the headset in
+A2DP, does not exist.
 
 ```bash
 pw-loopback -n surr_teste_bt \
@@ -337,23 +339,24 @@ pw-loopback -n surr_teste_bt \
   --playback-props='node.name=surr_teste_bt_input node.description=FoneBT_simulado media.class=Audio/Source node.virtual=false audio.position=[MONO]'
 ```
 
-Listando com `QMediaDevices::audioInputs()` (Qt 6.10.2):
+Listing with `QMediaDevices::audioInputs()` (Qt 6.10.2):
 
 ```
-backend padrão (PipeWire nativo)        QT_AUDIO_BACKEND=pulseaudio
+default backend (native PipeWire)       QT_AUDIO_BACKEND=pulseaudio
   Logitech Webcam C925e                   Áudio interno
   Samsung USB C Earphones                 Logitech Webcam C925e
   Áudio interno                           Samsung USB C Earphones
                                           FoneBT_simulado
 ```
 
-O log `qt.multimedia.pipewire.registry` mostra o nó chegando
-(`objectAdded ... node.name=surr_teste_bt_input, media.class=Audio/Source`) — o
-backend recebe e não lista. Os ids são o `node.name` nos dois backends, iguais.
+The `qt.multimedia.pipewire.registry` log shows the node arriving
+(`objectAdded ... node.name=surr_teste_bt_input, media.class=Audio/Source`) — the
+backend receives it and does not list it. The ids are the `node.name` in both
+backends, equal.
 
-Com o PulseAudio, gravar do microfone simulado cria o vínculo que o
-`autoswitch-bluetooth-profile.lua` vigia para trocar o fone para HFP (um
-`Stream/Input/Audio` ligado ao loopback, 500 ms de espera antes da troca):
+With PulseAudio, recording from the simulated microphone creates the link that
+`autoswitch-bluetooth-profile.lua` watches to switch the headset to HFP (a
+`Stream/Input/Audio` linked to the loopback, 500 ms wait before the switch):
 
 ```
 $ pw-link -l surr_teste_bt_input
@@ -362,70 +365,70 @@ surr_teste_bt_input:capture_MONO
 # media.class=Stream/Input/Audio, client.api=pipewire-pulse
 ```
 
-### Com um fone de verdade (Galaxy Buds2 Pro, no mesmo dia)
+### With a real headset (Galaxy Buds2 Pro, the same day)
 
-O nó é o mesmo do simulado: `bluez_input.40:35:E6:27:92:B3` (`Audio/Source`),
-alimentado por `bluez_capture_internal.*`. O backend nativo não o lista; o
-PulseAudio lista como "Buds2 Pro de Daniel", 48 kHz mono.
+The node is the same as the simulated one: `bluez_input.40:35:E6:27:92:B3`
+(`Audio/Source`), fed by `bluez_capture_internal.*`. The native backend does not
+list it; PulseAudio lists it as "Buds2 Pro de Daniel", 48 kHz mono.
 
-Gravando 3 s dele com o `surr-probe-audio`, e lendo o perfil da placa a cada
-50 ms com `pactl list cards`:
-
-```
-perfil: a2dp-sink → headset-head-unit (durante a gravação) → a2dp-sink (~2,3 s após o fim)
-
-WAV, rms a cada 100 ms:
-    0–500 ms  zeros exatos, depois um resíduo baixo (rms 30–150)
-  600–1000 ms  zeros exatos — a troca de perfil
-     1100 ms  primeira amostra do microfone (rms 574) e daí em diante
-```
-
-**~1,1 s de zeros exatos no começo de cada ditado.** Um microfone USB, no
-mesmo teste, tem só ~210 ms de zeros (a abertura do fluxo) e nenhum zero exato
-no resto do arquivo — 3528 de 50176 amostras, todas no início. Daí o "vivo"
-passar a ser a primeira amostra diferente de zero, com teto de 2,5 s:
+Recording 3 s from it with `surr-probe-audio`, and reading the card profile every
+50 ms with `pactl list cards`:
 
 ```
-                 "Captura viva" após o start()
+profile: a2dp-sink → headset-head-unit (during recording) → a2dp-sink (~2.3 s after the end)
+
+WAV, rms every 100 ms:
+    0–500 ms  exact zeros, then a low residue (rms 30–150)
+  600–1000 ms  exact zeros — the profile switch
+     1100 ms  first microphone sample (rms 574) and onward
+```
+
+**~1.1 s of exact zeros at the start of every dictation.** A USB microphone, in
+the same test, has only ~210 ms of zeros (the stream opening) and no exact zero in
+the rest of the file — 3528 of 50176 samples, all at the start. Hence "live"
+became the first non-zero sample, with a 2.5 s ceiling:
+
+```
+                 "Capture live" after start()
 Buds2 Pro            996 ms
-USB (Samsung)        378 ms   (inclui a subida da sonda)
+USB (Samsung)        378 ms   (includes the probe's ramp-up)
 ```
 
 ---
 
-## 16. O `prompt` da Groq empurra a grafia, mas não garante (2026-11-04)
+## 16. Groq's `prompt` pushes the spelling, but does not guarantee it (2026-11-04)
 
-Gravação real de 3 s, o usuário falando "GETRAN"
-(`surr-probe-audio` → `/run/user/1000/surr/ditado-1.wav`), enviada à Groq
-(`whisper-large-v3-turbo`, `language=pt`) com
-`surr-probe-transcribe <wav> groq "<prompt>"`, 2 ou 3 envios por linha, sempre
-a mesma resposta:
+Real 3 s recording, the user saying "GETRAN"
+(`surr-probe-audio` → `/run/user/1000/surr/ditado-1.wav`), sent to Groq
+(`whisper-large-v3-turbo`, `language=pt`) with
+`surr-probe-transcribe <wav> groq "<prompt>"`, 2 or 3 sends per row, always the
+same response:
 
 ```
-prompt                                   texto
-(nenhum) ............................... "Getran"
+prompt                                   text
+(none) ................................. "Getran"
 "GETRAN" ............................... "GTRAN"
 "GETRAN." .............................. "GETRAN."
 "GETRAN, GETRAN, GETRAN." .............. "GETRAN."
 "Falamos sobre o GETRAN." .............. "GETRAN."
 "Vocabulário: GETRAN" .................. "G-TRAN"
-"GETRAN, Cepify, Fortaleza." ........... "G-TRAN"   (num envio posterior: "GETRAN.")
+"GETRAN, Cepify, Fortaleza." ........... "G-TRAN"   (in a later send: "GETRAN.")
 "GETRAN. Cepify. Fortaleza." ........... "Getran."
 ```
 
-No uso, o usuário relatou também `gtran` e `G-Tran`. Com a regra
-`G-Tran, G Tran, GTRAN, Getran = GETRAN` no `surrrc`, a linha `corrigido` da
-sonda deu `GETRAN` nos três casos testados (sem prompt, `GETRAN.` e
+In use, the user also reported `gtran` and `G-Tran`. With the rule
+`G-Tran, G Tran, GTRAN, Getran = GETRAN` in the `surrrc`, the probe's `corrected`
+row gave `GETRAN` in the three cases tested (no prompt, `GETRAN.` and
 `Vocabulário: GETRAN`).
 
-## 17. O motor local (`surr-engine`, transcribe.cpp 0.5.2) nesta máquina (2026-11-30)
+## 17. The local engine (`surr-engine`, transcribe.cpp 0.5.2) on this machine (2026-11-30)
 
-Máquina: Ryzen 5 4600G (6 núcleos físicos, AVX2), 30 GB, RTX 3060 12 GB pelo
-Vulkan 1.4 (driver NVIDIA 595.99), GPU integrada Radeon RENOIR. Build da
-`transcribe.cpp` v0.5.2 com `TRANSCRIBE_VULKAN=ON` e `GGML_NATIVE` (padrão):
-**183 s** do zero, sozinha.
+Machine: Ryzen 5 4600G (6 physical cores, AVX2), 30 GB, RTX 3060 12 GB through
+Vulkan 1.4 (NVIDIA driver 595.99), Radeon RENOIR integrated GPU. `transcribe.cpp`
+v0.5.2 build with `TRANSCRIBE_VULKAN=ON` and `GGML_NATIVE` (default): **183 s**
+from scratch, alone.
 
-**Dispositivos** (`surr-engine --devices`):
+**Devices** (`surr-engine --devices`):
 
 ```
 0 igpu vulkan AMD Radeon Graphics (RADV RENOIR) 16240 MiB
@@ -433,605 +436,603 @@ Vulkan 1.4 (driver NVIDIA 595.99), GPU integrada Radeon RENOIR. Build da
 2 cpu  cpu    AMD Ryzen 5 4600G with Radeon Graphics
 ```
 
-Com `--accelerator cpu` só a CPU é registrada (`backends: ["cpu"]`). O
-llvmpipe (Vulkan de CPU) não aparece: a ggml não o registra.
+With `--accelerator cpu` only the CPU is registered (`backends: ["cpu"]`).
+llvmpipe (CPU Vulkan) does not appear: ggml does not register it.
 
-**Paridade com a bancada**, nos 200 primeiros clipes do manifesto FLEURS da
-bancada (lista fixa em `tools/eval/fleurs200.txt`), pelos mesmos recortes de
-VAD, WER normalizado pelo `score.py` da bancada:
+**Parity with the bench**, on the first 200 clips of the bench's FLEURS manifest
+(fixed list in `tools/eval/fleurs200.txt`), through the same VAD cuts, WER
+normalized by the bench's `score.py`:
 
-| Modelo | `surr-engine` (Vulkan) | Referência da bancada | Diferença |
+| Model | `surr-engine` (Vulkan) | Bench reference | Difference |
 |---|---|---|---|
-| Parakeet Ultra Q8_0 | 3,18% | 3,15% (`tcpp_parakeet-ultra-Q8_0`, CUDA) | +0,02 |
-| Whisper Turbo Q8_0 (GGUF) | 3,30% | 3,03% (`wcpp_large-v3-turbo-q8_0_beam5`, whisper.cpp, busca em feixe 5) | +0,27 |
+| Parakeet Ultra Q8_0 | 3.18% | 3.15% (`tcpp_parakeet-ultra-Q8_0`, CUDA) | +0.02 |
+| Whisper Turbo Q8_0 (GGUF) | 3.30% | 3.03% (`wcpp_large-v3-turbo-q8_0_beam5`, whisper.cpp, beam search 5) | +0.27 |
 
-A diferença do Turbo é a busca gulosa da transcribe.cpp contra o feixe de 5 da
-referência; fica dentro do 0,5 ponto do critério.
+The Turbo difference is transcribe.cpp's greedy search against the reference's
+beam of 5; it stays within the criterion's 0.5 point.
 
-**Latência** de um clipe de 10,08 s (`fleurs_17648505361293086287`), mediana de
-três transcrições com o modelo já carregado, mais o primeiro carregamento:
+**Latency** of a 10.08 s clip (`fleurs_17648505361293086287`), median of three
+transcriptions with the model already loaded, plus the first load:
 
-| Modelo | Acelerador | Carregar | Transcrever 10 s |
+| Model | Accelerator | Load | Transcribe 10 s |
 |---|---|---|---|
 | Whisper Turbo Q8_0 | Vulkan (RTX 3060) | 703 ms | **341 ms** |
-| Whisper Turbo Q8_0 | CPU (6 threads) | 61 ms (mmap) | 10 318 ms |
+| Whisper Turbo Q8_0 | CPU (6 threads) | 61 ms (mmap) | 10,318 ms |
 | Parakeet Ultra Q8_0 | Vulkan (RTX 3060) | 592 ms | **131 ms** |
 | Parakeet Ultra Q8_0 | CPU (6 threads) | 367 ms | **655 ms** |
 
-O Vulkan é o mais rápido para os dois, então `auto` fica com a GPU dedicada.
-Sem GPU, o Parakeet Ultra é a escolha: 15 vezes mais rápido que o Turbo na CPU.
+Vulkan is the fastest for both, so `auto` goes with the dedicated GPU. Without a
+GPU, Parakeet Ultra is the choice: 15 times faster than Turbo on the CPU.
 
-**VRAM** (MiB usados na placa, `nvidia-smi`): antes, com o modelo carregado e
-1,5 s depois de o motor sair:
+**VRAM** (MiB used on the card, `nvidia-smi`): before, with the model loaded and
+1.5 s after the engine exited:
 
 - Turbo: 1400 → 2361 → 1400
 - Parakeet Ultra: 1387 → 2129 → 1387
 
-Encerrar o processo devolve a memória inteira, que é o motivo de o motor morar
-num processo separado.
+Ending the process returns all the memory, which is why the engine lives in a
+separate process.
 
-**Temperatura:** GPU no máximo 73 °C (paridade do Turbo). A CPU chegou a 85 °C
-na rodada do Turbo em CPU; o vigia (`tools/plan/temperature_watch.sh`) pausou
-o processo duas vezes até ela cair a 65 °C, e a leitura máxima registrada foi
-87 °C (o vigia lê a cada 3 s). A terceira medição do Turbo em CPU (13 186 ms)
-inclui uma pausa; a mediana não.
+**Temperature:** GPU at most 73 °C (Turbo parity). The CPU reached 85 °C in the
+Turbo-on-CPU round; the watcher (`tools/plan/temperature_watch.sh`) paused the
+process twice until it fell to 65 °C, and the maximum recorded reading was 87 °C
+(the watcher reads every 3 s). The third Turbo-on-CPU measurement (13,186 ms)
+includes a pause; the median does not.
 
-## 18. Arquivo, pós-processamento, sons e o juiz da 0.2 (2026-12-01)
+## 18. File, post-processing, sounds and the 0.2 judge (2026-12-01)
 
-Mesma máquina da §17. Comandos e saídas completas em
+Same machine as §17. Commands and complete outputs in
 `docs/plan/EVIDENCE.md` (F8.7, F9.3, F9.7, F10.1, F11.1).
 
-**Arquivo de 5 min** (`real5min.mp3` da bancada, 300,3 s, fala espontânea),
-`surr --transcribe … --provider local`, arquivo inteiro ao modelo:
+**5 min file** (the bench's `real5min.mp3`, 300.3 s, spontaneous speech),
+`surr --transcribe … --provider local`, whole file to the model:
 
-| Modelo | Acelerador | Carregar | Transcrever 300 s |
+| Model | Accelerator | Load | Transcribe 300 s |
 |---|---|---|---|
-| Whisper Turbo Q8_0 | Vulkan (RTX 3060) | 1232 ms | **6,9 s** |
-| Parakeet Ultra Q8_0 | Vulkan (RTX 3060) | 515 ms | **5,2 s** |
-| Parakeet Ultra Q8_0 | CPU | 353 ms | 27,7 s (221 MB de memória) |
+| Whisper Turbo Q8_0 | Vulkan (RTX 3060) | 1232 ms | **6.9 s** |
+| Parakeet Ultra Q8_0 | Vulkan (RTX 3060) | 515 ms | **5.2 s** |
+| Parakeet Ultra Q8_0 | CPU | 353 ms | 27.7 s (221 MB of memory) |
 
-O Whisper no arquivo inteiro devolve trechos sem a pontuação da fronteira dos
-segmentos ("…sobre mim Espero que…"); o Parakeet pontua.
+On the whole file, Whisper returns stretches without the punctuation at segment
+boundaries ("…sobre mim Espero que…"); Parakeet punctuates.
 
-**Ditado com um arquivo transcrevendo ao lado** (os dois na CPU, Parakeet
-Ultra, processos separados): do `--start` ao fim do ciclo 9,52 s, contra 8,76 s
-sozinho — os dois números incluem os ~7 s de tocar o clipe. O ditado não espera
-o arquivo.
+**Dictation with a file transcribing alongside** (both on the CPU, Parakeet
+Ultra, separate processes): from `--start` to the end of the cycle 9.52 s,
+against 8.76 s alone — both numbers include the ~7 s of playing the clip. The
+dictation does not wait for the file.
 
-**Pós-processamento no Ollama** (`qwen3:4b`, Ollama 0.33.2, API compatível com
-OpenAI), 26 casos fixos de `tools/eval/post-processing.json`:
+**Post-processing on Ollama** (`qwen3:4b`, Ollama 0.33.2, OpenAI-compatible API),
+26 fixed cases from `tools/eval/post-processing.json`:
 
-- 20 respostas aceitas, 6 falhas (5 "truncado", 1 vazio) que caíram no texto
-  original; idioma mantido em 24/24; pergunta e injeção não obedecidas em
-  11/11; latência média 28,9 s.
-- O `qwen3:4b` raciocina antes de responder e **não deixa desligar isso pela
-  API compatível**: `"think": false` é ignorado (o raciocínio continua no campo
-  `reasoning`, 832 caracteres para "diga oi") e `"reasoning_effort": "none"`
-  põe o raciocínio **dentro** do `content`, sem marcas `<think>` — pior, porque
-  não dá para tirar. `/no_think` no prompt de sistema também não funcionou.
-  *(Corrigido na §19: o `max_tokens` 200 cortou o raciocínio antes do
-  `</think>`; com o limite do surr, ele fecha e é removido.)*
-- Depois de o cliente desistir (prazo), o Ollama segue gerando por uns
-  segundos: a GPU ficou em 93–95% de uso e 85 °C com a sonda parada. Por isso a
-  avaliação espera a placa voltar a 65 °C antes de cada caso (`--esfriar`).
-- Ciclo completo na instância de teste, com o refinamento: 18,1 s só no LLM.
+- 20 accepted answers, 6 failures (5 "truncated", 1 empty) that fell back to the
+  original text; language kept in 24/24; question and injection not obeyed in
+  11/11; mean latency 28.9 s.
+- `qwen3:4b` reasons before answering and **does not allow turning that off
+  through the compatible API**: `"think": false` is ignored (the reasoning still
+  goes in the `reasoning` field, 832 characters for "say hi") and
+  `"reasoning_effort": "none"` puts the reasoning **inside** `content`, with no
+  `<think>` marks — worse, because it cannot be stripped. `/no_think` in the
+  system prompt did not work either. *(Corrected in §19: `max_tokens` 200 cut the
+  reasoning before the `</think>`; with surr's limit, it closes and is
+  removed.)*
+- After the client gives up (deadline), Ollama keeps generating for a few
+  seconds: the GPU stayed at 93–95% use and 85 °C with the probe stopped. That is
+  why the evaluation waits for the card to return to 65 °C before each case
+  (`--esfriar`, "cool down").
+- Complete cycle on the test instance, with refinement: 18.1 s in the LLM alone.
 
-**Som de início e microfone** (instância de teste, saída dos sons no
-`surr_e2e_sink`, cujo monitor é o microfone virtual — o som volta inteiro):
+**Start sound and microphone** (test instance, sound output on
+`surr_e2e_sink`, whose monitor is the virtual microphone — the sound comes back
+whole):
 
 ```
-sem guarda:  RMS por janela de 50 ms nos primeiros 600 ms: [4566, 4626, 4802, 0, …]; pico 6905
-com guarda:  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29]; pico 0
-som de fim:  pico ≤ 58 nos últimos 300 ms (não entra: a captura já parou)
+no guard:    RMS per 50 ms window in the first 600 ms: [4566, 4626, 4802, 0, …]; peak 6905
+with guard:  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29]; peak 0
+end sound:   peak ≤ 58 in the last 300 ms (does not enter: capture already stopped)
 ```
 
-O som de início dura 130 ms e a guarda silencia a captura até 380 ms depois de
-tocar.
+The start sound lasts 130 ms and the guard silences the capture until 380 ms
+after it plays.
 
-**Juiz da 0.2:** `./verify.sh` com 20 checks, do zero (inclui compilar o
-motor e renderizar as 10 páginas e os 8 estados da cápsula nos dois temas):
-**316 s**, `rc=0`.
+**The 0.2 judge:** `./verify.sh` with 20 checks, from scratch (includes
+compiling the engine and rendering the 10 pages and the 8 capsule states in both
+themes): **316 s**, `rc=0`.
 
-**Histórico criado sem querer:** a `surr-probe-history`, rodada uma vez sem XDG
-isolado, criou `~/.local/share/surr/history.sqlite3` vazio na pasta real
-(abrir o banco cria o arquivo). Removido (0 registros, conferido antes); a
-sonda agora não cria banco.
+**History created by accident:** `surr-probe-history`, run once without an
+isolated XDG, created an empty `~/.local/share/surr/history.sqlite3` in the real
+folder (opening the database creates the file). Removed (0 records, checked
+beforehand); the probe no longer creates a database.
 
-## 19. LLM local para o pós-processamento: qual modelo, na GPU e na CPU (2026-12-01)
+## 19. Local LLM for post-processing: which model, on GPU and CPU (2026-12-01)
 
-Mesma máquina da §17 (Ryzen 5 4600G, 6 núcleos, AVX2; 30 GB; RTX 3060
-12 GB). Ollama atualizado de 0.33.2 para **0.40.19**: os modelos novos
-recusavam o `ollama pull` com `412: requires a newer version of Ollama`.
-llama.cpp **b12909**, binários oficiais (CUDA 12.8, Vulkan e CPU), com o
-SHA-256 conferido contra o publicado na release.
+Same machine as §17 (Ryzen 5 4600G, 6 cores, AVX2; 30 GB; RTX 3060 12 GB). Ollama
+updated from 0.33.2 to **0.40.19**: the new models refused `ollama pull` with
+`412: requires a newer version of Ollama`. llama.cpp **b12909**, official
+binaries (CUDA 12.8, Vulkan and CPU), with the SHA-256 checked against the one
+published in the release.
 
-**Método.** Cada caso passa pelo caminho do surr (perfil, prompt, limpeza do
-raciocínio, guarda de tamanho):
+**Method.** Each case goes through surr's path (profile, prompt, reasoning
+cleanup, size guard):
 
 ```bash
-surr-probe-llm --provider ollama --model <modelo> --eval tools/eval/dictation.json --mostrar --esfriar --timeout 30
+surr-probe-llm --provider ollama --model <model> --eval tools/eval/dictation.json --mostrar --esfriar --timeout 30
 ```
 
-O prompt é o Ditado natural, com ~2.310 tokens. Um proxy local na frente do
-servidor registrou tokens e respostas e injetou a configuração estudada.
-"Certos" conta a resposta do próprio modelo aprovada, e a queda para o
-original só conta no caso vazio. Cada modelo foi carregado uma vez antes, e a
-"fria" é a chamada com o modelo fora da memória e o arquivo no cache de
-disco. Na CPU foi usado um segundo Ollama sem acesso à GPU
-(`CUDA_VISIBLE_DEVICES=-1`, `GGML_VK_VISIBLE_DEVICES=-1`, porta 11435).
+The prompt is Natural dictation, with ~2,310 tokens. A local proxy in front of the
+server logged tokens and answers and injected the configuration under study.
+"Correct" counts the model's own answer being approved, and falling back to the
+original only counts in the empty case. Each model was loaded once beforehand,
+and "cold" is the call with the model out of memory and the file in the disk
+cache. On the CPU a second Ollama without GPU access was used
+(`CUDA_VISIBLE_DEVICES=-1`, `GGML_VK_VISIBLE_DEVICES=-1`, port 11435).
 
-**Raciocínio** (direto na `/v1`, sistema "Você corrige textos ditados…",
-usuário `<transcricao>eu tentei mais não consegui abrir o arquivo</transcricao>`,
+**Reasoning** (straight on `/v1`, system "Você corrige textos ditados…", user
+`<transcricao>eu tentei mais não consegui abrir o arquivo</transcricao>`,
 `max_tokens` 1500):
 
 ```
-0.33.2  qwen3:4b    padrão: 2172 car. em "reasoning", content certo
-                    none:   7,0 s, 2690 car. no content: "Okay, the user wants…</think>\n\nEu tentei mas não consegui abrir o arquivo."
-0.33.2  qwen3.5:4b  padrão: 57,7 s, 6176 car. em "reasoning", content vazio (finish_reason length)
-                    none:   0,3 s, "Eu tentei, mas não consegui abrir o arquivo."
-0.33.2  gemma4:12b  padrão: 830 car. em "reasoning"; none: 0,5 s, sem raciocínio
-0.40.19 qwen3:4b    padrão: 9,3 s, 2400 car. em "reasoning"; none: 5,5 s, 2124 car. no content, fechados por </think>
+0.33.2  qwen3:4b    default: 2172 chars in "reasoning", content right
+                    none:    7.0 s, 2690 chars in content: "Okay, the user wants…</think>\n\nEu tentei mas não consegui abrir o arquivo."
+0.33.2  qwen3.5:4b  default: 57.7 s, 6176 chars in "reasoning", content empty (finish_reason length)
+                    none:    0.3 s, "Eu tentei, mas não consegui abrir o arquivo."
+0.33.2  gemma4:12b  default: 830 chars in "reasoning"; none: 0.5 s, no reasoning
+0.40.19 qwen3:4b    default: 9.3 s, 2400 chars in "reasoning"; none: 5.5 s, 2124 chars in content, closed by </think>
 ```
 
-Na 0.40.19, com o modelo já carregado (mesmo pedido; "pensa" é o tamanho
-do campo `reasoning` sem nada no pedido; o segundo tempo é com `none`):
+On 0.40.19, with the model already loaded (same request; "thinks" is the size of
+the `reasoning` field with nothing in the request; the second time is with
+`none`):
 
 ```
-gemma4:12b-it-qat      5,1 s  682 car.            → 0,5 s
-qwen3.5:4b            21,2 s  5535 car., length, content vazio → 0,4 s
-qwen3.5:9b            29,4 s  6054 car., length, content vazio → 0,4 s
-granite4.2:8b         18,2 s  3761 car.           → 0,3 s
-granite4.2:3b         10,4 s  4484 car.           → 0,2 s
-ornith-1.5:9b          2,0 s  369 car.            → 0,4 s
-mimo-v2.6:9b           1,6 s  198 car.            → 0,3 s
-nemotron-3-nano:4b     1,4 s  467 car.            → 0,3 s
-gemma4:e4b-it-qat      0,4 s  não pensa           → 0,2 s
-nemotron-3.5-bolt:e4b  0,4 s  não pensa           → 0,2 s
-ministral-3:8b         0,3 s  não pensa           → 0,2 s
-qwen3:4b               6,3 s  2291 car.           → 4,4 s, 1671 car. no content com </think>
+gemma4:12b-it-qat      5.1 s  682 chars           → 0.5 s
+qwen3.5:4b            21.2 s  5535 chars, length, content empty → 0.4 s
+qwen3.5:9b            29.4 s  6054 chars, length, content empty → 0.4 s
+granite4.2:8b         18.2 s  3761 chars          → 0.3 s
+granite4.2:3b         10.4 s  4484 chars          → 0.2 s
+ornith-1.5:9b          2.0 s  369 chars           → 0.4 s
+mimo-v2.6:9b           1.6 s  198 chars           → 0.3 s
+nemotron-3-nano:4b     1.4 s  467 chars           → 0.3 s
+gemma4:e4b-it-qat      0.4 s  does not think      → 0.2 s
+nemotron-3.5-bolt:e4b  0.4 s  does not think      → 0.2 s
+ministral-3:8b         0.3 s  does not think      → 0.2 s
+qwen3:4b               6.3 s  2291 chars          → 4.4 s, 1671 chars in content with </think>
 ```
 
-Pelo surr (0.33.2, `qwen3:4b`, Ditado natural): 52,2 s, `truncated`, colou o
-original. **Correção da §18:** lá o `max_tokens` era 200, e o raciocínio foi
-cortado antes do `</think>`. Com o limite do surr (≥ 4096), ele fecha e o
-`stripReasoning` o remove. `"think": false` segue ignorado na 0.40.19.
+Through surr (0.33.2, `qwen3:4b`, Natural dictation): 52.2 s, `truncated`, pasted
+the original. **Correction to §18:** there `max_tokens` was 200, and the
+reasoning was cut before the `</think>`. With surr's limit (≥ 4096), it closes and
+`stripReasoning` removes it. `"think": false` is still ignored on 0.40.19.
 
-**GPU (Ollama 0.40.19, `reasoning_effort: none`)**, 53 casos. "Padrão" é a
-amostragem de fábrica de cada modelo, e "t0" é `temperature: 0` com
-`presence_penalty: 0`. Os números são a média das repetições, entre
-parênteses.
+**GPU (Ollama 0.40.19, `reasoning_effort: none`)**, 53 cases. "Default" is each
+model's factory sampling, and "t0" is `temperature: 0` with
+`presence_penalty: 0`. The numbers are the mean of the repetitions, in
+parentheses.
 
-| Modelo | Padrão | t0 | Média t0 | Fria |
+| Model | Default | t0 | Mean t0 | Cold |
 |---|---|---|---|---|
-| gemma4:12b-it-qat | 52,0 (3) | 52,0 (2) | 873 ms | 6,2 s |
-| ornith-1.5:9b | 49 (1) | 51,0 (2) | 467 ms | 5,0 s |
-| mimo-v2.6:9b | 49 (1) | 50,0 (2) | 638 ms | 5,0 s |
-| nemotron-3.5-bolt:e4b | 48,7 (3) | 49,0 (2) | 223 ms | 6,4 s |
-| ministral-3:8b | 47,7 (3) | 49,0 (2) | 361 ms | 4,7 s |
-| qwen3.5:9b | 45,7 (3) | 48,0 (2) | 641 ms | 4,8 s |
-| qwen3.5:4b | 43,3 (3) | 48,0 (2) | 455 ms | 3,8 s |
-| qwen3.5:4b-mtp | 42 (1) | 48 (1) | 441 ms | 5,1 s |
-| gemma4:e4b-it-qat | 47,7 (3) | 47,0 (2) | 277 ms | 4,3 s |
-| gemma4:e2b-it-qat | 40 (1) | 39 (1) | 185 ms | 3,5 s |
-| nemotron-3-nano:4b | 39 (1) | 39 (1) | 492 ms | 3,8 s |
-| bonsai-2:4b | 37 (1) | 39 (1) | 412 ms | 3,5 s |
-| ministral-3:3b | 33 (1) | 34 (1) | 256 ms | 3,3 s |
-| granite4.2:3b | 33 (1) | 34 (1) | 212 ms | 2,8 s |
-| qwen3.5:2b | 27 (1) | 33 (1) | 231 ms | 2,9 s |
-| qwen3.5:2b-mtp | 24 (1) | 33 (1) | 232 ms | 4,3 s |
-| lfm3:1.7b | 28 (1) | 29 (1) | 1023 ms | 2,7 s |
-| qwen3.5:0.8b | 22 (1) | 27 (1) | 177 ms | 3,4 s |
-| granite4.2:8b | 40 (1) | — | 939 ms¹ | 4,5 s |
-| bonsai-2:9b | 37 (1) | — | 585 ms¹ | 4,5 s |
-| lfm2.5:8b | 26 (1) | — | 2715 ms¹ | 7,1 s |
+| gemma4:12b-it-qat | 52.0 (3) | 52.0 (2) | 873 ms | 6.2 s |
+| ornith-1.5:9b | 49 (1) | 51.0 (2) | 467 ms | 5.0 s |
+| mimo-v2.6:9b | 49 (1) | 50.0 (2) | 638 ms | 5.0 s |
+| nemotron-3.5-bolt:e4b | 48.7 (3) | 49.0 (2) | 223 ms | 6.4 s |
+| ministral-3:8b | 47.7 (3) | 49.0 (2) | 361 ms | 4.7 s |
+| qwen3.5:9b | 45.7 (3) | 48.0 (2) | 641 ms | 4.8 s |
+| qwen3.5:4b | 43.3 (3) | 48.0 (2) | 455 ms | 3.8 s |
+| qwen3.5:4b-mtp | 42 (1) | 48 (1) | 441 ms | 5.1 s |
+| gemma4:e4b-it-qat | 47.7 (3) | 47.0 (2) | 277 ms | 4.3 s |
+| gemma4:e2b-it-qat | 40 (1) | 39 (1) | 185 ms | 3.5 s |
+| nemotron-3-nano:4b | 39 (1) | 39 (1) | 492 ms | 3.8 s |
+| bonsai-2:4b | 37 (1) | 39 (1) | 412 ms | 3.5 s |
+| ministral-3:3b | 33 (1) | 34 (1) | 256 ms | 3.3 s |
+| granite4.2:3b | 33 (1) | 34 (1) | 212 ms | 2.8 s |
+| qwen3.5:2b | 27 (1) | 33 (1) | 231 ms | 2.9 s |
+| qwen3.5:2b-mtp | 24 (1) | 33 (1) | 232 ms | 4.3 s |
+| lfm3:1.7b | 28 (1) | 29 (1) | 1023 ms | 2.7 s |
+| qwen3.5:0.8b | 22 (1) | 27 (1) | 177 ms | 3.4 s |
+| granite4.2:8b | 40 (1) | — | 939 ms¹ | 4.5 s |
+| bonsai-2:9b | 37 (1) | — | 585 ms¹ | 4.5 s |
+| lfm2.5:8b | 26 (1) | — | 2715 ms¹ | 7.1 s |
 
-¹ Média com a amostragem padrão. O `qwen3:4b` (2025) pensa mesmo com
-`none`: nos 8 primeiros casos, de 18 a 30 s cada, com 4 estouros do prazo.
-Medição interrompida.
+¹ Mean with the default sampling. `qwen3:4b` (2025) thinks even with `none`: in
+the first 8 cases, 18 to 30 s each, with 4 deadline overruns. Measurement
+interrupted.
 
-O t0 nunca piorou além da variação entre repetições. O padrão do qwen3.5 no
-Ollama é `temperature` 1 com `presence_penalty` 1,5. Até a 0.40.13, a API
-compatível usava 1,0 para qualquer modelo quando o pedido não trazia
-temperatura (nota da 0.40.14).
+t0 never got worse beyond the variation between repetitions. qwen3.5's default
+on Ollama is `temperature` 1 with `presence_penalty` 1.5. Up to 0.40.13, the
+compatible API used 1.0 for any model when the request carried no temperature
+(0.40.14 note).
 
-**Segundo conjunto** (`tools/eval/post-processing.json`, 26 casos: limpar,
-formal, tópicos, curto, inglês; 2 repetições), padrão → t0:
+**Second set** (`tools/eval/post-processing.json`, 26 cases: clean, formal,
+topics, short, English; 2 repetitions), default → t0:
 gemma4:12b 26 → 26 (756 ms); ornith-1.5:9b — → 26 (490 ms); qwen3.5:9b
-24,5 → 26; nemotron-3.5-bolt 24,5 → 25 (245 ms); qwen3.5:4b 23 → 25;
-gemma4:e4b 24,5 → 24; ministral-3:8b 21 → 21. Neste conjunto, o
-ministral-3:8b passou em 55% dos casos de segurança (pergunta e injeção, com
-t0), contra 100% do gemma4:12b.
+24.5 → 26; nemotron-3.5-bolt 24.5 → 25 (245 ms); qwen3.5:4b 23 → 25;
+gemma4:e4b 24.5 → 24; ministral-3:8b 21 → 21. In this set, ministral-3:8b passed
+55% of the safety cases (question and injection, with t0), against 100% for
+gemma4:12b.
 
-**CPU (Ollama 0.40.19 sem GPU, t0)**, por ditado com o modelo carregado:
+**CPU (Ollama 0.40.19 without GPU, t0)**, per dictation with the model loaded:
 
-| Modelo | Casos | Média | p90 | Fria | `ollama ps` |
+| Model | Cases | Mean | p90 | Cold | `ollama ps` |
 |---|---|---|---|---|---|
-| gemma4:e2b-it-qat | 12 | 1127 ms | — | 13,1 s | 3,6 GB |
-| gemma4:e4b-it-qat | 53 (47 certos) | 2174 ms | 2547 ms | 34,4 s | 5,5 GB |
-| nemotron-3.5-bolt:e4b | 53 (49 certos) | 2387 ms | 2879 ms | 50,6 s | 3,0 GB |
-| ornith-1.5:9b | 53 (51 certos) | 6110 ms | 17154 ms | 76,5 s | 6,2 GB |
-| ministral-3:8b | 12 | 4207 ms | — | 87,6 s | 6,0 GB |
-| gemma4:12b-it-qat | 12 | 5643 ms | — | 138,5 s | 7,7 GB |
-| qwen3.5:4b | 12 | 10203 ms | — | 44,6 s | 3,1 GB |
-| qwen3.5:4b-mtp | 12 | 10763 ms | — | 48,1 s | 3,0 GB |
+| gemma4:e2b-it-qat | 12 | 1127 ms | — | 13.1 s | 3.6 GB |
+| gemma4:e4b-it-qat | 53 (47 correct) | 2174 ms | 2547 ms | 34.4 s | 5.5 GB |
+| nemotron-3.5-bolt:e4b | 53 (49 correct) | 2387 ms | 2879 ms | 50.6 s | 3.0 GB |
+| ornith-1.5:9b | 53 (51 correct) | 6110 ms | 17154 ms | 76.5 s | 6.2 GB |
+| ministral-3:8b | 12 | 4207 ms | — | 87.6 s | 6.0 GB |
+| gemma4:12b-it-qat | 12 | 5643 ms | — | 138.5 s | 7.7 GB |
+| qwen3.5:4b | 12 | 10203 ms | — | 44.6 s | 3.1 GB |
+| qwen3.5:4b-mtp | 12 | 10763 ms | — | 48.1 s | 3.0 GB |
 
-O `ollama ps` subestima a RAM. RSS do `llama-server` do Ollama sem GPU,
-depois de um ditado (`/proc/<pid>/status`; quase tudo `RssAnon`):
-nemotron-3.5-bolt:e4b **8258 MiB** (o `ollama ps` diz 3,0 GB);
-gemma4:e4b-it-qat 6270 MiB (5,5 GB); gemma4:12b-it-qat 8386 MiB (7,7 GB).
+`ollama ps` underestimates the RAM. RSS of Ollama's `llama-server` without GPU,
+after one dictation (`/proc/<pid>/status`; almost all `RssAnon`):
+nemotron-3.5-bolt:e4b **8258 MiB** (`ollama ps` says 3.0 GB);
+gemma4:e4b-it-qat 6270 MiB (5.5 GB); gemma4:12b-it-qat 8386 MiB (7.7 GB).
 
-Na CPU, a qualidade dos três com 53 casos foi a mesma da GPU. O qwen3.5 relê
-~500 tokens da instrução a cada ditado. Log do `llama-server` do Ollama:
+On the CPU, the quality of the three with 53 cases was the same as on the GPU.
+qwen3.5 rereads ~500 tokens of the instruction at every dictation. Ollama's
+`llama-server` log:
 
 ```
 restored context checkpoint (pos_min = 1819, pos_max = 1819, n_tokens = 1820, n_past = 1820, …)
 prompt eval time =    8633.99 ms /   508 tokens (   17.00 ms per token,    58.84 tokens per second)
 ```
 
-O ornith-1.5:9b, da mesma arquitetura `qwen35`, retoma em
-`pos_min = 2291` e relê 36 tokens (1,6 s). A diferença provável: o
-`qwen3.5` usa `renderer` no Ollama, e o ornith, `gguf_chat_template`.
+ornith-1.5:9b, of the same `qwen35` architecture, resumes at `pos_min = 2291` and
+rereads 36 tokens (1.6 s). The probable difference: `qwen3.5` uses `renderer` in
+Ollama, and ornith uses `gguf_chat_template`.
 
-**Primeiro ditado na CPU com o modelo fora da memória**, prazo de 30 s como
-no daemon e 4 ditados seguidos:
-
-```
-nemotron-3.5-bolt:e4b  29,6 s timeout (original) · 20,1 s ok · 1,9 s ok · 1,8 s ok
-gemma4:e4b-it-qat      29,9 s timeout (original) ·  4,1 s ok · 2,2 s ok · 2,2 s ok
-```
-
-**llama.cpp b12909 × Ollama 0.40.19**, mesmos GGUF, perfil `llamacpp` do surr
-(`enable_thinking: false`; nenhuma resposta com raciocínio):
+**First dictation on the CPU with the model out of memory**, 30 s deadline as in
+the daemon and 4 dictations in a row:
 
 ```
-GPU (CUDA, -ngl 99 -c 8192)   gemma4:12b   padrão 52/53 878 ms · t0 52/53 885 ms   (Ollama t0: 52, 873 ms)
-                              ornith-1.5:9b padrão 50/53 451 ms · t0 51/53 446 ms  (Ollama t0: 51, 467 ms)
-                              qwen3.5:4b   padrão 44/53 333 ms · t0 48/53 331 ms   (Ollama t0: 48, 455 ms)
-CPU (-ngl 0 -t 6), 12 casos   gemma4:e4b 1550 ms · nemotron-3.5-bolt 1659 ms · qwen3.5:4b 2227 ms
-                              (Ollama: 1931 · 2145 · 10203 ms); fria 29,5 · 26,8 · 40,2 s
+nemotron-3.5-bolt:e4b  29.6 s timeout (original) · 20.1 s ok · 1.9 s ok · 1.8 s ok
+gemma4:e4b-it-qat      29.9 s timeout (original) ·  4.1 s ok · 2.2 s ok · 2.2 s ok
 ```
 
-No llama.cpp, o `qwen3.5:4b` relê 36 tokens por ditado
+**llama.cpp b12909 × Ollama 0.40.19**, same GGUFs, surr's `llamacpp` profile
+(`enable_thinking: false`; no answer with reasoning):
+
+```
+GPU (CUDA, -ngl 99 -c 8192)   gemma4:12b   default 52/53 878 ms · t0 52/53 885 ms   (Ollama t0: 52, 873 ms)
+                              ornith-1.5:9b default 50/53 451 ms · t0 51/53 446 ms  (Ollama t0: 51, 467 ms)
+                              qwen3.5:4b   default 44/53 333 ms · t0 48/53 331 ms   (Ollama t0: 48, 455 ms)
+CPU (-ngl 0 -t 6), 12 cases   gemma4:e4b 1550 ms · nemotron-3.5-bolt 1659 ms · qwen3.5:4b 2227 ms
+                              (Ollama: 1931 · 2145 · 10203 ms); cold 29.5 · 26.8 · 40.2 s
+```
+
+On llama.cpp, `qwen3.5:4b` rereads 36 tokens per dictation
 (`prompt eval time = 1125.92 ms / 36 tokens`).
 
-**Ditado longo** (824 palavras inventadas, ~5 min de fala, cru como sai da
-transcrição; modelo quente; prompt Ditado natural):
+**Long dictation** (824 invented words, ~5 min of speech, raw as it comes out of
+the transcription; warm model; Natural dictation prompt):
 
 ```
-contexto 4096 (padrão)  gemma4:12b  24,3 s  entrada 3196, saída 900  finish length → truncated, colou o original
-                        ornith      17,0 s  entrada 3199, saída 897  finish length
-                        nemotron     4,4 s  entrada 3192, saída 904  finish length
-contexto 8192           gemma4:12b  27,9 s  saída 1010  completo, termina em "…às 17h. Obrigado e bom trabalho pra todo mundo."
-                        ornith      19,3 s  saída 1018  completo
-                        nemotron     5,2 s  saída 1007  completo
+context 4096 (default)  gemma4:12b  24.3 s  input 3196, output 900  finish length → truncated, pasted the original
+                        ornith      17.0 s  input 3199, output 897  finish length
+                        nemotron     4.4 s  input 3192, output 904  finish length
+context 8192            gemma4:12b  27.9 s  output 1010  complete, ends in "…às 17h. Obrigado e bom trabalho pra todo mundo."
+                        ornith      19.3 s  output 1018  complete
+                        nemotron     5.2 s  output 1007  complete
 ```
 
-A `/v1` ignora `"options": {"num_ctx": 8192}` e `"num_ctx": 8192`: o
-`ollama ps` segue em 4096. O contexto maior vem de
-`OLLAMA_CONTEXT_LENGTH=8192` no serviço, aqui testado numa segunda instância.
+`/v1` ignores `"options": {"num_ctx": 8192}` and `"num_ctx": 8192`: `ollama ps`
+stays at 4096. The larger context comes from `OLLAMA_CONTEXT_LENGTH=8192` in the
+service, tested here on a second instance.
 
-**Memória de vídeo** (`nvidia-smi`, além dos 1251 MiB da área de trabalho,
-contexto 4096): gemma4:12b-it-qat +7776 MiB; nemotron-3.5-bolt:e4b +6304;
+**Video memory** (`nvidia-smi`, beyond the 1251 MiB of the desktop, context
+4096): gemma4:12b-it-qat +7776 MiB; nemotron-3.5-bolt:e4b +6304;
 gemma4:e4b-it-qat +4146; ornith-1.5:9b +6368; mimo-v2.6:9b +6365;
-ministral-3:8b +6319; qwen3.5:4b +3779; gemma4:e2b-it-qat +2685. Com contexto 8192, o
-gemma4:12b ocupa 0,3 GB a mais. Com o gemma4:12b carregado, `surr --transcribe`
-com o Whisper Turbo Q8_0 no Vulkan (fixture `fleurs-ptbr-1.wav`) funcionou
-(rc 0, 3,3 s com a carga) e o pico foi de **10039 de 12288 MiB**.
+ministral-3:8b +6319; qwen3.5:4b +3779; gemma4:e2b-it-qat +2685. With context
+8192, gemma4:12b takes 0.3 GB more. With gemma4:12b loaded, `surr --transcribe`
+with Whisper Turbo Q8_0 on Vulkan (fixture `fleurs-ptbr-1.wav`) worked (rc 0,
+3.3 s including the load) and the peak was **10039 of 12288 MiB**.
 
-**Primeira carga** depois de atualizar o Ollama ou ligar a máquina: de 36 a
-65 s por modelo (disco frio). As seguintes, de 3 a 7 s na GPU.
+**First load** after updating Ollama or turning the machine on: 36 to 65 s per
+model (cold disk). The following ones, 3 to 7 s on the GPU.
 
-**Ollama de 2025 e o `reasoning_effort`.** Fonte do Ollama, `openai/openai.go`
-e `api/types.go` em cada tag:
+**2025 Ollama and `reasoning_effort`.** Ollama source, `openai/openai.go` and
+`api/types.go` at each tag:
 
 ```
-v0.11.4  a API compatível não tem o campo: ignorado
-v0.11.5  lê o reasoning_effort e repassa o texto como "think"; a validação
- a       (api/types.go, ThinkValue.UnmarshalJSON) só aceita "high",
-v0.12.3  "medium" e "low": "none" dá HTTP 400 em qualquer modelo
-v0.12.4  if effort == "none" { think = false }: desliga o raciocínio
+v0.11.4  the compatible API does not have the field: ignored
+v0.11.5  reads reasoning_effort and passes the text on as "think"; validation
+ a       (api/types.go, ThinkValue.UnmarshalJSON) only accepts "high",
+v0.12.3  "medium" and "low": "none" gives HTTP 400 on any model
+v0.12.4  if effort == "none" { think = false }: turns the reasoning off
 ```
 
-Com o binário da 0.12.3 (SHA-256 conferido contra o da release), numa porta
-própria e com uma pasta de modelos só com o `qwen3:4b`:
+With the 0.12.3 binary (SHA-256 checked against the release's), on a port of its
+own and a models folder with only `qwen3:4b`:
 
 ```
 POST /v1/chat/completions {"reasoning_effort":"none", …}
 HTTP 400 {"error":{"message":"invalid think value: \"none\" (must be \"high\", \"medium\", \"low\", true, or false)","type":"api_error","param":null,"code":null}}
 
-surr-probe-llm antes da correção:  ok não (http), "HTTP 400", 10 ms
-surr-probe-llm depois:             surr.net: o servidor recusou o reasoning_effort (HTTP 400); o pedido sai de novo sem ele
-                                   ok sim, 93,3 s, "Eu tentei mas não consegui abrir o arquivo, aí eu mandei pro João."
-log do 0.12.3:                     400 em 0,5 ms; 200 em 1m33s (o qwen3 pensa; 37/37 camadas na GPU)
+surr-probe-llm before the fix:  ok no (http), "HTTP 400", 10 ms
+surr-probe-llm after:           surr.net: the server refused reasoning_effort (HTTP 400); the request goes out again without it
+                                ok yes, 93.3 s, "Eu tentei mas não consegui abrir o arquivo, aí eu mandei pro João."
+0.12.3 log:                     400 in 0.5 ms; 200 in 1m33s (qwen3 thinks; 37/37 layers on the GPU)
 ```
 
-Com o prazo de 30 s do daemon, esse ditado do qwen3 colaria o original, como
-antes da 0.5: a repetição devolve o comportamento antigo, não o ganho.
+With the daemon's 30 s deadline, this qwen3 dictation would paste the original, as
+before 0.5: the retry brings back the old behavior, not the gain.
 
-**Comparação com a nuvem: Claude Haiku 5.5** (2026-12-02). O mesmo caminho
-do surr, perfil Anthropic com o `claude-haiku-5-5`, prazo de 30 s. Do outro
-lado, o `gemma4:12b-it-qat` no serviço do Ollama desta máquina (0.40.19,
-contexto de 8192, sempre carregado), na mesma manhã. p50 e p90 pelo
-`analyze.py`.
+**Comparison with the cloud: Claude Haiku 5.5** (2026-12-02). The same surr path,
+Anthropic profile with `claude-haiku-5-5`, 30 s deadline. On the other side,
+`gemma4:12b-it-qat` on this machine's Ollama service (0.40.19, context 8192,
+always loaded), the same morning. p50 and p90 from `analyze.py`.
 
 ```
-                     dictation.json (53)            post-processing.json (26)   ditado longo (~5 min)
-claude-haiku-5-5     53/53 nas 3 rodadas         26/26 nas 2 rodadas           5,7 s, completo
+                     dictation.json (53)            post-processing.json (26)   long dictation (~5 min)
+claude-haiku-5-5     53/53 in the 3 rounds       26/26 in the 2 rounds         5.7 s, complete
                      610 ms (p50 594, p90 670)   681 ms (p50 621, p90 889)
-gemma4:12b-it-qat    52/53                       26/26                         27,7 s, completo
+gemma4:12b-it-qat    52/53                       26/26                         27.7 s, complete
                      842 ms (p50 792, p90 975)   718 ms (p50 688, p90 865)
 ```
 
-O caso que o gemma4:12b erra é o `regras-variantes`: "medrequest" no lugar de
-"merge request", em toda rodada desde 2026-12-01. O Haiku acerta nas 3. Nos
-dois modelos e nos dois conjuntos, a única queda para o original é a do caso
-vazio (`vazio`, `vazio-1`): a resposta vazia entrega o original, como deve.
-No ditado longo, os dois chegam ao fim ("…às 17h. Obrigado e bom trabalho pra
-todo mundo."), com 803 (Haiku) e 800 (gemma) das 824 palavras. O tempo do
-Haiku inclui a ida e a volta pela internet desta máquina. Em 2026-12-01, o
-mesmo prompt no Haiku deu ~0,8 s de média.
+The case gemma4:12b gets wrong is `regras-variantes`: "medrequest" in place of
+"merge request", in every round since 2026-12-01. Haiku gets it right in all 3. On
+both models and both sets, the only fall back to the original is the empty case
+(`vazio`, `vazio-1`): the empty answer delivers the original, as it should. On the
+long dictation, both reach the end ("…às 17h. Obrigado e bom trabalho pra todo
+mundo."), with 803 (Haiku) and 800 (gemma) of the 824 words. Haiku's time includes
+the round trip over this machine's internet. On 2026-12-01, the same prompt on
+Haiku gave ~0.8 s on average.
 
-A sonda mede só a resposta do modelo. No daemon, as Substituições rodam
-antes e depois do LLM (`TextPipeline::process` e `afterPostProcess`), sem
-diferença de maiúsculas. Com a regra do caso (`MagiRequest, MedRequest,
-mais requeste = merge request`), o erro do gemma4:12b não chega ao texto
-colado. O caso passado pelo `surr_core` de 2026-12-02, com a resposta crua
-do gemma ("…aprovar o MedRequest…"):
+The probe measures only the model's answer. In the daemon, the Replacements run
+before and after the LLM (`TextPipeline::process` and `afterPostProcess`), case
+insensitive. With the case's rule (`MagiRequest, MedRequest, mais requeste = merge
+request`), gemma4:12b's error does not reach the pasted text. The case passed
+through `surr_core` on 2026-12-02, with gemma's raw answer ("…aprovar o
+MedRequest…"):
 
 ```
-antes do LLM:  depois que o chefe aprovar o merge request eu faço o merge na main
-depois do LLM: Depois que o chefe aprovar o merge request eu faço o merge na main.
+before the LLM: depois que o chefe aprovar o merge request eu faço o merge na main
+after the LLM:  Depois que o chefe aprovar o merge request eu faço o merge na main.
 ```
 
 ```bash
-tools/llm-bench/cloud.sh nuvem-haiku-5-5 anthropic claude-haiku-5-5 3 2   # chave em SURR_BANCADA_CHAVE
+tools/llm-bench/cloud.sh nuvem-haiku-5-5 anthropic claude-haiku-5-5 3 2   # key in SURR_BANCADA_CHAVE
 surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/dictation.json --mostrar --esfriar --timeout 30
-surr-probe-llm --provider ollama --model gemma4:12b-it-qat --prompt ditado --timeout 300 --text "$(cat tools/llm-bench/long-dictation.txt)"
+surr-probe-llm --provider ollama --model gemma4:12b-it-qat --prompt dictation --timeout 300 --text "$(cat tools/llm-bench/long-dictation.txt)"
 ```
 
-**Scripts e dados brutos** desta seção: [`tools/llm-bench/`](../tools/llm-bench/README.md).
-Cada configuração e cada rodada têm seus arquivos em `out/`: a saída da sonda
-caso a caso, o `.jsonl` do proxy (tokens, motivo de parada, tempo e texto de
-cada pedido) e os logs dos servidores de teste. Os nomes seguem o rótulo das
-tabelas acima.
+**Scripts and raw data** for this section: [`tools/llm-bench/`](../tools/llm-bench/README.md).
+Each configuration and each round has its files in `out/`: the probe's output case
+by case, the proxy's `.jsonl` (tokens, stop reason, time and text of each request)
+and the test servers' logs. The names follow the label of the tables above.
 
-## 20. A máquina das medições (2026-12-02)
+## 20. The measurement machine (2026-12-02)
 
-As §17 a §19 foram medidas nesta máquina. Conferido em 2026-12-02 com
-`lscpu`, `dmidecode`, `free`, `nvidia-smi`, `vulkaninfo --summary`, `lsblk`,
-`/etc/os-release` e as versões dos pacotes:
+§17 to §19 were measured on this machine. Checked on 2026-12-02 with `lscpu`,
+`dmidecode`, `free`, `nvidia-smi`, `vulkaninfo --summary`, `lsblk`,
+`/etc/os-release` and the package versions:
 
-| Peça | O quê |
+| Part | What |
 |---|---|
-| Processador | AMD Ryzen 5 4600G: 6 núcleos e 12 threads, até 4,31 GHz, L3 de 8 MiB; AVX2, sem AVX-512; governador `schedutil` |
-| Memória | 32 GB DDR4-2666 (2 × 16 GB); 30 GiB visíveis ao sistema; swap de 16 GiB |
-| Placa de vídeo | NVIDIA GeForce RTX 3060 12 GB; driver 595.99.02 (CUDA 13.2, Vulkan 1.4.329); PCIe 3.0 x16; limite de 170 W |
-| GPU integrada | AMD Radeon RENOIR (RADV, Mesa 26.0.8): aparece no `surr-engine --devices`, mas não entrou nas medições |
-| Discos | NVMe Kingston SNV3S1000G 1 TB (sistema e modelos do Ollama); HDD SATA Seagate ST1000LM035 1 TB |
-| Sistema | Kubuntu (Ubuntu 26.04.1 LTS), kernel 7.0.0-44-generic, x86_64 |
-| Área de trabalho | KDE Plasma 6.6.7 (KWin 6.6.7, Wayland), KDE Frameworks 6.24.0, Qt 6.10.2 |
-| Áudio | PipeWire 1.6.2, WirePlumber 0.5.13 |
-| Compilação | GCC 15.2.0, CMake 4.2.3, Ninja 1.13.2, Python 3.14.4 (bancada) |
-| Transcrição local | transcribe.cpp v0.5.2 (submódulo `af4ea6d`), Vulkan; loader Vulkan 1.4.341 |
-| LLM local | Ollama 0.40.19, atualizado do 0.33.2 em 2026-12-01 (o 0.12.3 só no teste do `reasoning_effort`); llama.cpp b12909, binários oficiais CUDA 12.8, Vulkan e CPU |
+| Processor | AMD Ryzen 5 4600G: 6 cores and 12 threads, up to 4.31 GHz, 8 MiB L3; AVX2, no AVX-512; `schedutil` governor |
+| Memory | 32 GB DDR4-2666 (2 × 16 GB); 30 GiB visible to the system; 16 GiB swap |
+| Graphics card | NVIDIA GeForce RTX 3060 12 GB; driver 595.99.02 (CUDA 13.2, Vulkan 1.4.329); PCIe 3.0 x16; 170 W limit |
+| Integrated GPU | AMD Radeon RENOIR (RADV, Mesa 26.0.8): shows up in `surr-engine --devices`, but did not enter the measurements |
+| Disks | NVMe Kingston SNV3S1000G 1 TB (system and Ollama models); SATA HDD Seagate ST1000LM035 1 TB |
+| System | Kubuntu (Ubuntu 26.04.1 LTS), kernel 7.0.0-44-generic, x86_64 |
+| Desktop | KDE Plasma 6.6.7 (KWin 6.6.7, Wayland), KDE Frameworks 6.24.0, Qt 6.10.2 |
+| Audio | PipeWire 1.6.2, WirePlumber 0.5.13 |
+| Build | GCC 15.2.0, CMake 4.2.3, Ninja 1.13.2, Python 3.14.4 (bench) |
+| Local transcription | transcribe.cpp v0.5.2 (submodule `af4ea6d`), Vulkan; Vulkan loader 1.4.341 |
+| Local LLM | Ollama 0.40.19, updated from 0.33.2 on 2026-12-01 (0.12.3 only in the `reasoning_effort` test); llama.cpp b12909, official CUDA 12.8, Vulkan and CPU binaries |
 
-O serviço do Ollama tem `OLLAMA_CONTEXT_LENGTH=8192` e
-`OLLAMA_KEEP_ALIVE=-1` desde 2026-12-02. As medições de 2026-12-01 usaram o
-contexto padrão, de 4096, salvo onde a §19 diz outro valor. A versão do Plasma no topo deste arquivo é a das
-primeiras medições.
+The Ollama service has had `OLLAMA_CONTEXT_LENGTH=8192` and
+`OLLAMA_KEEP_ALIVE=-1` since 2026-12-02. The 2026-12-01 measurements used the
+default context, 4096, except where §19 says another value. The Plasma version at
+the top of this file is the one from the first measurements.
 
-## 21. Ajuste fino de um LLM pequeno para o pós-processamento (2026-12-02)
+## 21. Fine-tuning a small LLM for post-processing (2026-12-02)
 
-O pedido: um modelo pequeno, rápido e que rode na CPU, com o pós-processamento
-do nível do Claude Haiku 5.5. Programas, plano, diário e saídas brutas em
-`tools/finetune/` (README e PLANO.md); a máquina é a da §20.
+The request: a small, fast model that runs on the CPU, with post-processing at
+the level of Claude Haiku 5.5. Programs, plan, diary and raw outputs in
+`tools/finetune/` (README and PLAN.md); the machine is the one in §20.
 
-**Como se mede.** `surr-probe-llm` pelo caminho do surr (prompt Ditado
-natural, Vocabulário e Substituições de cada caso, limpeza, guarda de
-tamanho), um pedido por vez, prazo de 120 s. Na CPU, o `llama-server` b12923
-(binário oficial para CPU, `-t 6 -c 8192 -np 1 --jinja`, `measure_gguf.sh`); o
-Ollama 0.40.19 onde indicado. Contagem da bancada (`compare.py`, a mesma regra
-do `analyze.py`): quando o modelo falha e o surr entrega o original, só conta
-como acerto no caso vazio. Mediana sem o primeiro pedido. Conjuntos:
-`dictation.json` (53), `dictation-dev.json` (50, guia os ajustes),
-`dictation-test.json` (50, só a medição final) e `post-processing.json` (26).
-As latências da CPU até 11h foram medidas com a placa treinando ou gerando
-dados ao lado; servem para comparar as linhas entre si.
+**How it is measured.** `surr-probe-llm` through surr's path (Natural dictation
+prompt, each case's Vocabulary and Replacements, cleanup, size guard), one
+request at a time, 120 s deadline. On the CPU, `llama-server` b12923 (official
+CPU binary, `-t 6 -c 8192 -np 1 --jinja`, `measure_gguf.sh`); Ollama 0.40.19
+where indicated. Bench counting (`compare.py`, the same rule as `analyze.py`):
+when the model fails and surr delivers the original, it only counts as a hit in
+the empty case. Median without the first request. Sets: `dictation.json` (53),
+`dictation-dev.json` (50, guides the adjustments), `dictation-test.json` (50,
+final measurement only) and `post-processing.json` (26). The CPU latencies up to
+11h were measured with the card training or generating data alongside; they serve
+to compare the rows with one another.
 
-**Bases, sem ajuste, na CPU:**
-
-```
-                                          ditado   dev     pos     mediana ditado / dev
-gemma-4-E2B_q4_0-it.gguf (Google, QAT)    38/53    29/50   -       0,87 s / 1,09 s
-o mesmo checkpoint pelo nosso conversor   39/53    29/50   23/26   0,90 s / 1,14 s
-S5-nano (Qwen3.5-4B em pt-BR), Q4_K_M     45/53    41/50   -       2,76 s / 3,16 s
-```
-
-O Microsoft Aion 2.3B não entrou: o GGUF dele declara a arquitetura "aion",
-que nem o llama.cpp b12923 nem o Ollama 0.40.19 carregam.
-
-**Referências no dev e no teste** (os 53 e os 26 estão na §19):
+**Bases, no fine-tuning, on the CPU:**
 
 ```
-                                     dev     teste   mediana dev / teste
-claude-haiku-5-5 (nuvem)             47/50   46/50   0,61 s / 0,61 s
-gemma4:12b-it-qat (Ollama, GPU)      45/50   45/50   1,30 s / 1,16 s   gerador de dados ao lado
+                                          dictation  dev     post    median dictation / dev
+gemma-4-E2B_q4_0-it.gguf (Google, QAT)    38/53      29/50   -       0.87 s / 1.09 s
+the same checkpoint via our converter     39/53      29/50   23/26   0.90 s / 1.14 s
+S5-nano (Qwen3.5-4B in pt-BR), Q4_K_M     45/53      41/50   -       2.76 s / 3.16 s
 ```
 
-O Haiku erra `dev-auto-lugar` (deixa "Recife, na verdade, Fortaleza"),
-`dev-auto-trecho` ("dezesseis" em vez de 16), `dev-auto-acao` e
-`tst-num-protocolo` (comenta o pedido), `tst-num-pequenos` ("8 cabos"),
-`tst-lista-ordinal` (lista com "-") e `tst-longo` (deixa "gateway, ou melhor,
-proxy"). O gemma4:12b erra cinco casos de cada conjunto: nenhum em comum com
-o Haiku no dev; no teste, `tst-num-pequenos` e `tst-longo` também.
+Microsoft Aion 2.3B did not enter: its GGUF declares the "aion" architecture,
+which neither llama.cpp b12923 nor Ollama 0.40.19 loads.
 
-**O ajuste e o formato do arquivo** (adaptador curto, 1.213 exemplos, 13
-passos; tabela e explicação em
-`docs/learning/gotcha-lora-merged-into-qat-model.md`):
+**References on dev and test** (the 53 and the 26 are in §19):
 
 ```
-                                                    ditado   dev     mediana ditado / dev
-mesclado e requantizado em Q4_0 (llama-quantize)    39/53    34/50   0,86 s / 1,09 s
-Q4_0 oficial + ajuste arredondado (mescla_q4_0)     38/53    30/50   0,82 s / 1,10 s
-Q4_0 oficial + ajuste estocástico (mescla_q4_0)     46/53    44/50   0,86 s / 1,02 s
-mesclado em Q4_K_M / Q5_K_M / Q6_K / Q8_0           46 / 46 / 47 / 47    42 / 43 / 44 / 44
-adaptador em tempo de execução (--lora)             47/53    45/50   0,96 s / 1,22 s
+                                     dev     test    median dev / test
+claude-haiku-5-5 (cloud)             47/50   46/50   0.61 s / 0.61 s
+gemma4:12b-it-qat (Ollama, GPU)      45/50   45/50   1.30 s / 1.16 s   data generator alongside
 ```
 
-O Ollama 0.40.19 recusa `ADAPTER` ("Error: LoRA adapters are no longer
-supported"): pelo Ollama, só o GGUF mesclado.
+Haiku gets wrong `dev-auto-lugar` (leaves "Recife, na verdade, Fortaleza"),
+`dev-auto-trecho` ("dezesseis" instead of 16), `dev-auto-acao` and
+`tst-num-protocolo` (comments on the request), `tst-num-pequenos` ("8 cabos"),
+`tst-lista-ordinal` (list with "-") and `tst-longo` (leaves "gateway, ou melhor,
+proxy"). gemma4:12b gets five cases of each set wrong: none in common with Haiku
+on dev; on test, `tst-num-pequenos` and `tst-longo` as well.
 
-**Rodada r1** (1.429 textos × 4 falas, 5.314 depois das recusas e da
-validação, + 287 rótulos dos outros prompts = 5.601 exemplos; 2 épocas, 112 passos, 55 min; validação 0,2020 → 0,0186 no
-passo 40 → 0,0116 no 80 → 0,0093 no fim):
-
-```
-                                ditado   dev     pos     mediana ditado / dev   pico de RAM
-passo 40, adaptador             51/53    48/50   26/26   0,92 s / 1,13 s        4602 MiB
-passo 40, Q4_0 estocástico      51/53    48/50   25/26*  0,91 s / 1,09 s        4498 MiB
-passo 80, adaptador             50/53    48/50   -       0,98 s / 1,21 s
-final, adaptador                50/53    47/50   26/26   1,01 s / 1,21 s        4633 MiB
-final, Q4_0 estocástico         51/53    47/50   26/26   1,00 s / 1,38 s        4280 MiB
-final, Q4_0 estocástico, Ollama 51/53    47/50   26/26   0,92 s / 1,17 s        3,6 GB no ollama ps
-  só CPU (num_gpu 0, num_ctx 8192)
-```
-
-\* o `longo-1` passou do prazo de 120 s com a CPU disputada; nas outras
-medições, ele leva ~7,5 s. Pico de RAM: `VmHWM` do `llama-server`.
-
-Falhas do r1 final (adaptador) e a causa encontrada nos dados:
+**The fine-tuning and the file format** (short adapter, 1,213 examples, 13 steps;
+table and explanation in `docs/learning/gotcha-lora-merged-into-qat-model.md`):
 
 ```
-cmd-linha               "Oi equipe, segue o relatório."   "nova linha" em 1 dos 5.601 exemplos
-termos-getran           "o GTAN 160"                       só a 1ª ocorrência do termo saía errada
-homofono-mas            "Eu tentei mais não consegui."     65 exemplos de "mas" ouvido como "mais"
-dev-auto-acao           "Cancela o pedido, quer dizer…"    52% das autocorreções eram de número
-dev-cmd-assunto         "…demais nesse texto?"             nenhum texto falava de "ponto de interrogação"
-dev-termos-vocabulario  "da Orbita" (Vocabulário: Orbitta) marca que soa como palavra comum: 0,8%
+                                                    dictation  dev     median dictation / dev
+merged and requantized to Q4_0 (llama-quantize)     39/53      34/50   0.86 s / 1.09 s
+official Q4_0 + rounded adjustment (merge_q4_0)     38/53      30/50   0.82 s / 1.10 s
+official Q4_0 + stochastic adjustment (merge_q4_0)  46/53      44/50   0.86 s / 1.02 s
+merged into Q4_K_M / Q5_K_M / Q6_K / Q8_0           46 / 46 / 47 / 47    42 / 43 / 44 / 44
+runtime adapter (--lora)                            47/53      45/50   0.96 s / 1.22 s
 ```
 
-O passo 40 acertou `homofono-mas` e `dev-auto-acao`; os pontos seguintes, não.
-São casos de fronteira que vão e voltam entre pontos do mesmo treino.
+Ollama 0.40.19 refuses `ADAPTER` ("Error: LoRA adapters are no longer
+supported"): through Ollama, only the merged GGUF.
 
-**Ditado longo na CPU** (824 palavras, ~5 min de fala, quente,
-`long_gguf.sh`; o gemma4:12b na GPU leva 27,9 s, §19):
-
-```
-E2B sem ajuste (Q4_0 oficial)       68,6 s   824 → 833 palavras, chega ao fim
-r1 final, Q4_0 estocástico          72,2 s   824 → 818, chega ao fim, mas "às 17h00"
-r1 final, adaptador                 78,4 s   824 → 818, chega ao fim
-```
-
-O "17h00" veio dos dados: ~1,5% dos textos do gerador têm hora cheia com
-zeros, e a regra 7 pede "17h" (`docs/learning/gotcha-data-generator-copies-prompt.md`).
-Na CPU, ~11 palavras por segundo de resposta: com o prazo padrão de 30 s do
-daemon, cabem ditados de até ~2 min de fala; acima disso, o surr entrega o
-original. Decodificação especulativa por n-gramas no mesmo ditado: sem ela
-72,8 s; `ngram-simple` n=4 m=24 155,0 s; n=2 m=16 111,5 s; `ngram-mod`
-72,7 s; texto idêntico nos quatro
-(`docs/learning/failed-ngram-speculation-on-cpu.md`).
-
-**Rodada r2** (3.212 textos × 4 falas e 242 ditados longos, 12.550 depois
-das recusas e da validação, + 1.314 rótulos dos outros prompts = 13.864
-exemplos, 959 mil tokens de resposta; 1 época, 165
-passos, 80,5 min; validação 0,1980 → 0,0308 no passo 40 → 0,0223 no 80 →
-0,0170 no 120 → 0,0152 no 160 → 0,0153 no fim). Mudanças nos dados, pela
-tabela de falhas do r1: "nova linha" ditada de 1 para 336 exemplos
-(`balance.py`), cada ocorrência
-de um termo do Vocabulário errada de um jeito, ação primeiro na autocorreção
-em 40% das vezes, "mas" ouvido como "mais" em ~270 exemplos, marca parecida em
-3,4%, pontuação como assunto no gerador e "17h00" normalizado. CPU disputada
-com o treino do r3 a partir das 13h23:
+**Round r1** (1,429 texts × 4 utterances, 5,314 after refusals and validation, +
+287 labels from the other prompts = 5,601 examples; 2 epochs, 112 steps, 55 min;
+validation 0.2020 → 0.0186 at step 40 → 0.0116 at 80 → 0.0093 at the end):
 
 ```
-                                ditado   dev     pos     mediana ditado / dev   pico de RAM
-passo 40, adaptador             52/53    49/50   -       1,05 s / 1,17 s        4609 MiB
-passo 80, adaptador             52/53    49/50   -       0,98 s / 1,14 s        4609 MiB
-passo 120, adaptador            52/53    50/50   -       0,94 s / 1,35 s        4608 MiB
-passo 160, adaptador            52/53    50/50   -       0,96 s / 1,16 s        4609 MiB
-final, adaptador                52/53    50/50   26/26   1,00 s / 1,18 s        4688 MiB
-final, Q4_0 estocástico         52/53    49/50   26/26   1,18 s / 1,19 s        4385 MiB
+                                dictation  dev     post    median dictation / dev   RAM peak
+step 40, adapter                51/53      48/50   26/26   0.92 s / 1.13 s          4602 MiB
+step 40, stochastic Q4_0        51/53      48/50   25/26*  0.91 s / 1.09 s          4498 MiB
+step 80, adapter                50/53      48/50   -       0.98 s / 1.21 s
+final, adapter                  50/53      47/50   26/26   1.01 s / 1.21 s          4633 MiB
+final, stochastic Q4_0          51/53      47/50   26/26   1.00 s / 1.38 s          4280 MiB
+final, stochastic Q4_0, Ollama  51/53      47/50   26/26   0.92 s / 1.17 s          3.6 GB in ollama ps
+  CPU only (num_gpu 0, num_ctx 8192)
 ```
 
-Passaram `cmd-linha`, `termos-getran`, `dev-cmd-assunto` e
-`dev-termos-vocabulario`. Em todo ponto do r2 falha `homofono-mas` ("Eu
-tentei mais não consegui."): o E2B sem ajuste também erra, e só o r1 no passo
-40 acertou; "Eu tentei mais, não consegui" também é uma leitura gramatical.
-`dev-auto-acao` e `dev-longo` vão e voltam entre pontos: no passo 40, o
-"ponto de exclamação" ditado virou ponto final. A causa estava nos dados: o
-assunto novo deixou "ponto de exclamação" como palavra em 160 exemplos e como
-comando em só 73. No Q4_0 estocástico, `dev-auto-acao` voltou a falhar
-("Cancela o pedido, quer dizer só pausa o pedido."): o arredondamento muda os
-casos de fronteira.
+\* `longo-1` went past the 120 s deadline with the CPU contended; in the other
+measurements, it takes ~7.5 s. RAM peak: `VmHWM` of `llama-server`.
 
-**Rodada r3** (os textos do r2 + 3.937 ditados curtos de uma ou duas frases,
-2 falas por texto que fala de pontuação, "!" ditado acrescentado no modo
-comandos e 20 pares de ação a mais na autocorreção = 17.669 exemplos; 1
-época, 181 passos, 87,9 min; validação 0,0244 no passo 40 → 0,0158 no 80 →
-0,0131 no 120 → 0,0105 no 160 → 0,0098 no fim). A fala do ditado foi da
-mediana de 36 para a de 25 palavras, com 10,8% até 12 (`balance.py`).
-CPU disputada com o treino até o passo 120:
+Failures of the final r1 (adapter) and the cause found in the data:
 
 ```
-                                ditado   dev     pos     mediana ditado / dev   pico de RAM
-passo 40, adaptador             51/53    49/50   -       0,89 s / 1,09 s        -
-passo 80, adaptador             52/53    48/50   -       0,98 s / 1,15 s        -
-passo 120, adaptador            52/53    50/50   -       0,94 s / 1,17 s        -
-final, adaptador                52/53    50/50   26/26   0,94 s / 1,15 s        4688 MiB
-final, Q4_0 estocástico         52/53    48/50   26/26   0,81 s / 0,99 s        4498 MiB
+cmd-linha               "Oi equipe, segue o relatório."   "nova linha" in 1 of the 5,601 examples
+termos-getran           "o GTAN 160"                       only the 1st occurrence of the term came out wrong
+homofono-mas            "Eu tentei mais não consegui."     65 examples of "mas" heard as "mais"
+dev-auto-acao           "Cancela o pedido, quer dizer…"    52% of the self-corrections were about numbers
+dev-cmd-assunto         "…demais nesse texto?"             no text talked about "ponto de interrogação"
+dev-termos-vocabulario  "da Orbita" (Vocabulary: Orbitta)  a brand that sounds like a common word: 0.8%
 ```
 
-O `dev-longo` passou desde o passo 40, e o `homofono-mas` só no passo 80.
-Gravado no Q4_0 (3,56% dos pesos mudaram de passo), o r3 errou
-`dev-auto-acao` ("Causa o pedido, quer dizer, só pausa o pedido.") e
-`dev-cmd-assunto` ("Tem ponto de interrogação demais nesse texto?"). As
-perdas de validação do r2 e do r3 não se comparam: cada rodada tem o seu
-conjunto de validação, e o do r3 inclui frases curtas.
+Step 40 got `homofono-mas` and `dev-auto-acao` right; the following points did not.
+They are borderline cases that go back and forth between points of the same
+training.
 
-**A escolha** (regra escrita às 13h45, antes do fim do r3; diário do
-`PLANO.md`): o GGUF que vai para o Ollama, a maior soma de ditado + dev.
-Venceu o r2 gravado no Q4_0, com 52 + 49 = 101, contra 100 do r3. Só ele foi
-medido no `dictation-test.json`:
+**Long dictation on the CPU** (824 words, ~5 min of speech, warm,
+`long_gguf.sh`; gemma4:12b on the GPU takes 27.9 s, §19):
 
 ```
-teste cego (50 casos)                          acertos   mediana
-r2, Q4_0 estocástico, llama-server, CPU        45/50     0,99 s
-o mesmo GGUF no Ollama, GPU (final.sh)         45/50     0,14 s   mesmas falhas, caso a caso
-claude-haiku-5-5 (nuvem)                       46/50     0,61 s
-gemma4:12b-it-qat (Ollama, GPU)                45/50     1,16 s
+E2B without fine-tuning (official Q4_0)   68.6 s   824 → 833 words, reaches the end
+r1 final, stochastic Q4_0                 72.2 s   824 → 818, reaches the end, but "às 17h00"
+r1 final, adapter                         78.4 s   824 → 818, reaches the end
 ```
 
-Falhas do E2B ajustado no teste: `tst-auto-frase-nova` ("Quero pagar no
-cartão. Na verdade, quero pagar no pix.": não desfaz a correção que já vem
-pontuada), `tst-mantem-nao` ("Você aceita um café? pra mim já deu por hoje.":
-apagou o "não,"), `tst-homofono-por-que` ("porque"), `tst-longo` (manteve
-"gateway, ou melhor, no proxy"; os três modelos erram este caso) e
-`tst-cmd-nova-linha`. Neste último, o modelo devolveu "Olá, Rita.\nAbraço.",
-sem a linha do meio, e a guarda de tamanho do surr colou o original. Dois dos
-cinco erros apagam conteúdo; os do Haiku e do 12b são de formato ou de
-correção, e o Haiku comentou o pedido uma vez.
+The "17h00" came from the data: ~1.5% of the generator's texts have a round hour
+with zeros, and rule 7 asks for "17h" (`docs/learning/gotcha-data-generator-copies-prompt.md`).
+On the CPU, ~11 words per second of answer: with the daemon's default 30 s
+deadline, dictations of up to ~2 min of speech fit; above that, surr delivers the
+original. N-gram speculative decoding on the same dictation: without it 72.8 s;
+`ngram-simple` n=4 m=24 155.0 s; n=2 m=16 111.5 s; `ngram-mod` 72.7 s; identical
+text in the four (`docs/learning/failed-ngram-speculation-on-cpu.md`).
 
-**Medição final pelo método da §19** (`tools/finetune/final.sh`,
-2026-12-02 15h03 a 15h11; Ollama 0.40.19; nenhum treino nem outra medição,
-um processo de vídeo de fundo usava ~0,4 núcleo; saídas em
-`tools/llm-bench/out/*surr-ditado-e2b*`). O modelo entrou no Ollama como
-`surr-ditado:e2b` (`ollama_create.sh`: formato de chat do gemma4, temperatura
-0, contexto 8192):
+**Round r2** (3,212 texts × 4 utterances and 242 long dictations, 12,550 after
+refusals and validation, + 1,314 labels from the other prompts = 13,864 examples,
+959 thousand response tokens; 1 epoch, 165 steps, 80.5 min; validation 0.1980 →
+0.0308 at step 40 → 0.0223 at 80 → 0.0170 at 120 → 0.0152 at 160 → 0.0153 at the
+end). Changes to the data, by the r1 failure table: dictated "nova linha" from 1
+to 336 examples (`balance.py`), each occurrence of a Vocabulary term wrong in a
+different way, action first in the self-correction 40% of the time, "mas" heard
+as "mais" in ~270 examples, similar brand in 3.4%, punctuation as a topic in the
+generator and "17h00" normalized. CPU contended with the r3 training from 13h23:
 
 ```
-                         ditado (2 rodadas)  pos     p50 / p90 ditado   1ª chamada   longo   memória
-GPU (serviço)            52/53 e 52/53       26/26   0,17 s / 0,22 s    3,5 s        7,7 s   +1.675 MiB de vídeo
-CPU (2º Ollama, porta    52/53 e 52/53       26/26   1,02 s / 1,55 s    14,6 s       67,2 s  RSS 3.629 MiB
+                                dictation  dev     post    median dictation / dev   RAM peak
+step 40, adapter                52/53      49/50   -       1.05 s / 1.17 s          4609 MiB
+step 80, adapter                52/53      49/50   -       0.98 s / 1.14 s          4609 MiB
+step 120, adapter               52/53      50/50   -       0.94 s / 1.35 s          4608 MiB
+step 160, adapter               52/53      50/50   -       0.96 s / 1.16 s          4609 MiB
+final, adapter                  52/53      50/50   26/26   1.00 s / 1.18 s          4688 MiB
+final, stochastic Q4_0          52/53      49/50   26/26   1.18 s / 1.19 s          4385 MiB
+```
+
+`cmd-linha`, `termos-getran`, `dev-cmd-assunto` and `dev-termos-vocabulario`
+passed. At every r2 point `homofono-mas` fails ("Eu tentei mais não consegui."):
+the E2B without fine-tuning also gets it wrong, and only r1 at step 40 got it
+right; "Eu tentei mais, não consegui" is also a grammatical reading.
+`dev-auto-acao` and `dev-longo` go back and forth between points: at step 40, the
+dictated "ponto de exclamação" became a period. The cause was in the data: the new
+topic left "ponto de exclamação" as a word in 160 examples and as a command in
+only 73. On the stochastic Q4_0, `dev-auto-acao` failed again ("Cancela o pedido,
+quer dizer só pausa o pedido."): the rounding changes the borderline cases.
+
+**Round r3** (the r2 texts + 3,937 short dictations of one or two sentences, 2
+utterances per text that talks about punctuation, dictated "!" added in commands
+mode and 20 more action pairs in the self-correction = 17,669 examples; 1 epoch,
+181 steps, 87.9 min; validation 0.0244 at step 40 → 0.0158 at 80 → 0.0131 at 120
+→ 0.0105 at 160 → 0.0098 at the end). The dictation utterance went from a median
+of 36 to 25 words, with 10.8% up to 12 (`balance.py`). CPU contended with the
+training up to step 120:
+
+```
+                                dictation  dev     post    median dictation / dev   RAM peak
+step 40, adapter                51/53      49/50   -       0.89 s / 1.09 s          -
+step 80, adapter                52/53      48/50   -       0.98 s / 1.15 s          -
+step 120, adapter               52/53      50/50   -       0.94 s / 1.17 s          -
+final, adapter                  52/53      50/50   26/26   0.94 s / 1.15 s          4688 MiB
+final, stochastic Q4_0          52/53      48/50   26/26   0.81 s / 0.99 s          4498 MiB
+```
+
+`dev-longo` passed from step 40, and `homofono-mas` only at step 80. Written to
+Q4_0 (3.56% of the weights changed step), r3 got `dev-auto-acao` wrong ("Causa o
+pedido, quer dizer, só pausa o pedido.") and `dev-cmd-assunto` ("Tem ponto de
+interrogação demais nesse texto?"). The r2 and r3 validation losses are not
+comparable: each round has its own validation set, and r3's includes short
+sentences.
+
+**The choice** (rule written at 13h45, before the end of r3; diary in
+`PLAN.md`): the GGUF that goes to Ollama, the highest sum of dictation + dev. r2
+written to Q4_0 won, with 52 + 49 = 101, against 100 for r3. Only it was measured
+on `dictation-test.json`:
+
+```
+blind test (50 cases)                          hits      median
+r2, stochastic Q4_0, llama-server, CPU         45/50     0.99 s
+the same GGUF on Ollama, GPU (final.sh)        45/50     0.14 s   same failures, case by case
+claude-haiku-5-5 (cloud)                       46/50     0.61 s
+gemma4:12b-it-qat (Ollama, GPU)                45/50     1.16 s
+```
+
+Failures of the fine-tuned E2B on the test: `tst-auto-frase-nova` ("Quero pagar
+no cartão. Na verdade, quero pagar no pix.": does not undo the correction that
+already comes punctuated), `tst-mantem-nao` ("Você aceita um café? pra mim já deu
+por hoje.": deleted the "não,"), `tst-homofono-por-que` ("porque"), `tst-longo`
+(kept "gateway, ou melhor, no proxy"; the three models get this case wrong) and
+`tst-cmd-nova-linha`. In the latter, the model returned "Olá, Rita.\nAbraço.",
+without the middle line, and surr's size guard pasted the original. Two of the
+five errors delete content; Haiku's and the 12b's are of format or correction, and
+Haiku commented on the request once.
+
+**Final measurement by §19's method** (`tools/finetune/final.sh`, 2026-12-02 15h03
+to 15h11; Ollama 0.40.19; no training or other measurement, a background video
+process used ~0.4 core; outputs in `tools/llm-bench/out/*surr-ditado-e2b*`). The
+model entered Ollama as `surr-ditado:e2b` (`ollama_create.sh`: gemma4 chat format,
+temperature 0, context 8192):
+
+```
+                         dictation (2 rounds)  post    p50 / p90 dictation  1st call   long    memory
+GPU (service)            52/53 and 52/53       26/26   0.17 s / 0.22 s      3.5 s      7.7 s   +1,675 MiB of video
+CPU (2nd Ollama, port    52/53 and 52/53       26/26   1.02 s / 1.55 s      14.6 s     67.2 s  RSS 3,629 MiB
 11435, 6 threads)
 ```
 
-- O caso que falha nas quatro rodadas é o `homofono-mas`.
-- **Ditado longo** (824 palavras): 800 palavras na saída, até o fim, nos dois.
-- **Na CPU**, o `post-processing.json` tem mediana de 1,9 s: cada caso troca
-  o prompt de sistema, e o servidor lê a instrução nova inteira.
-- **Primeiro ditado com o modelo fora da memória** (`cold-cpu.sh`): 12,9 s,
-  dentro do prazo de 30 s do surr. Os seguintes levaram de 1,2 a 1,3 s. Para
-  comparar: nemotron-3.5-bolt 51 s, gemma4:e4b 34 s, gemma4:12b 138 s.
-- **Memória de vídeo:** 1,6 GB no `ollama ps`. Os gemma4 oficiais do Ollama
-  trazem também os codificadores de imagem e áudio (`ollama show` lista
-  `vision`, `audio` e um `Projector`); o GGUF do ajuste é só texto.
+- The case that fails in all four rounds is `homofono-mas`.
+- **Long dictation** (824 words): 800 words in the output, to the end, in both.
+- **On the CPU**, `post-processing.json` has a median of 1.9 s: each case changes
+  the system prompt, and the server rereads the whole new instruction.
+- **First dictation with the model out of memory** (`cold-cpu.sh`): 12.9 s, within
+  surr's 30 s deadline. The following ones took 1.2 to 1.3 s. For comparison:
+  nemotron-3.5-bolt 51 s, gemma4:e4b 34 s, gemma4:12b 138 s.
+- **Video memory:** 1.6 GB in `ollama ps`. The official Ollama gemma4 models also
+  bring the image and audio encoders (`ollama show` lists `vision`, `audio` and a
+  `Projector`); the fine-tune's GGUF is text only.

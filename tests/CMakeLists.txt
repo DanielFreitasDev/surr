@@ -12,7 +12,7 @@ ecm_add_test(ProviderTest.cpp
     TEST_NAME provider
     LINK_LIBRARIES surr_core Qt6::Test)
 
-# 0.8: o catálogo da nuvem e o pedido de cada provedor, contra um servidor falso.
+# 0.8: the cloud catalog and each provider's request, against a fake server.
 ecm_add_test(CloudProviderTest.cpp
     TEST_NAME cloudprovider
     LINK_LIBRARIES surr_core Qt6::Test)
@@ -29,79 +29,80 @@ ecm_add_test(ProxyResolverTest.cpp
     TEST_NAME proxyresolver
     LINK_LIBRARIES surr_core Qt6::Test)
 
-# 0.9: o formato da release para a atualização (versões como o dpkg, manifesto,
-# assinatura com chave descartável). Usa dpkg, dpkg-deb, gpg e gpgv quando há.
+# 0.9: the release format for updates (dpkg-style versions, manifest, signature
+# with a throwaway key). Uses dpkg, dpkg-deb, gpg and gpgv when available.
 ecm_add_test(ReleaseManifestTest.cpp
     TEST_NAME releasemanifest
     LINK_LIBRARIES surr_core Qt6::Test)
 target_compile_definitions(releasemanifest PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
-# 0.9: o ajudante root da atualização, sem root: gpgv e dpkg-deb de verdade,
-# apt-get e dpkg falsos, e uma queda simulada em cada etapa.
+# 0.9: the root update helper, run without root: real gpgv and dpkg-deb, fake
+# apt-get and dpkg, and a simulated crash at each step.
 ecm_add_test(UpdateHelperTest.cpp
     TEST_NAME updatehelper
     LINK_LIBRARIES surr_update_helper_core Qt6::Test)
 target_compile_definitions(updatehelper PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-# A mesma transação com chave e pasta por argumento, para a prova como root em
-# contêiner (tools/update/e2e-helper.sh). Nunca é instalado.
+# The same transaction with the key and folder passed as arguments, for the
+# proof as root in a container (tools/update/e2e-helper.sh). Never installed.
 add_executable(surr-update-helper-e2e UpdateHelperE2eMain.cpp)
 target_link_libraries(surr-update-helper-e2e PRIVATE surr_update_helper_core)
 
-# 0.9: a verificação de versão nova e a preparação da pasta para o ajudante,
-# contra o servidor falso, com assinatura de verdade; e a agenda dos avisos.
+# 0.9: the check for a new version and the folder preparation for the helper,
+# against the fake server, with real signatures; and the notice schedule.
 ecm_add_test(UpdateCheckerTest.cpp
     TEST_NAME updatechecker
     LINK_LIBRARIES surr_core Qt6::Test)
 target_compile_definitions(updatechecker PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
-# 0.9: o Atualizar procura de novo na hora do clique (releases assinadas no
-# servidor falso, XDG temporário, bandeja sem ícone; nenhum processo sobe).
+# 0.9: Update checks again at click time (signed releases on the fake server,
+# temporary XDG, tray without an icon; no process is started).
 ecm_add_test(UpdateManagerTest.cpp
     TEST_NAME updatemanager
     LINK_LIBRARIES surr_ui Qt6::Test)
 target_compile_definitions(updatemanager PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
-# 0.9: o supervisor da atualização (ordem das coisas, confirmar ou voltar),
-# com o backend falso: sem pkexec, D-Bus ou processo nenhum.
+# 0.9: the update supervisor (order of steps, confirm or roll back), with the
+# fake backend: no pkexec, D-Bus or process of any kind.
 ecm_add_test(UpdateSupervisorTest.cpp
     TEST_NAME updatesupervisor
     LINK_LIBRARIES surr_ui Qt6::Test)
 
-# 0.9: a marca de uma atualização que parou no meio, resolvida pelo daemon
-# antes de abrir o histórico (devolve o banco migrado, nunca apaga fora).
+# 0.9: the marker of an update that stopped halfway, resolved by the daemon
+# before opening the history (returns the migrated database, never deletes
+# outside its folder).
 ecm_add_test(UpdateRecoveryTest.cpp
     TEST_NAME updaterecovery
     LINK_LIBRARIES surr_ui Qt6::Sql Qt6::Test)
 
-# Cada notificação acha o seu evento no notifyrc do repositório (da 0.1 à
-# 0.8, nenhuma achava: procuravam o Surr.notifyrc). O barramento de sessão
-# aponta para lugar nenhum: nada aparece na área de trabalho de quem testa.
+# Each notification finds its event in the repository's notifyrc (from 0.1 to
+# 0.8 none did: they looked for Surr.notifyrc). The session bus points nowhere,
+# so nothing shows up on the desktop of whoever runs the tests.
 ecm_add_test(NotificationsTest.cpp
     TEST_NAME notifications
     LINK_LIBRARIES surr_ui Qt6::Test)
 target_compile_definitions(notifications PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 set_tests_properties(notifications PROPERTIES
-    ENVIRONMENT "DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent/surr-teste")
+    ENVIRONMENT "DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent/surr-test")
 
-# 0.9: o daemon sai limpo pelo quitForUpdate, o caminho de toda atualização
-# (instância isolada, XDG temporário, barramento próprio sem ativação).
-# Sem dbus-run-session ou gdbus, o teste é pulado (77).
-add_test(NAME saida-limpa
+# 0.9: the daemon exits cleanly through quitForUpdate, the path of every update
+# (isolated instance, temporary XDG, its own bus without activation).
+# Without dbus-run-session or gdbus, the test is skipped (77).
+add_test(NAME clean-output
     COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/clean_output.sh" "$<TARGET_FILE:surr>"
             "${CMAKE_CURRENT_SOURCE_DIR}/isolated-bus.conf")
-set_tests_properties(saida-limpa PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 90)
+set_tests_properties(clean-output PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 90)
 
 ecm_add_test(TextReplacerTest.cpp
     TEST_NAME textreplacer
     LINK_LIBRARIES surr_core Qt6::Test)
 
-# Precisa do surr_platform: Settings usa KConfig.
+# Needs surr_platform: Settings uses KConfig.
 ecm_add_test(SettingsTest.cpp
     TEST_NAME settings
     LINK_LIBRARIES surr_platform Qt6::Test)
 
 # ---------------------------------------------------------------------------
-# Motor local (0.2). Rótulo "engine": `ctest -L engine`.
+# Local engine (0.2). Label "engine": `ctest -L engine`.
 # ---------------------------------------------------------------------------
 add_executable(fake-surr-engine FakeEngine.cpp)
 target_link_libraries(fake-surr-engine PRIVATE Qt6::Core)
@@ -146,40 +147,40 @@ target_compile_definitions(localprovider PRIVATE
     FAKE_ENGINE_PATH="$<TARGET_FILE:fake-surr-engine>")
 set_tests_properties(localprovider PROPERTIES LABELS "engine")
 
-# 0.2: as etapas e os modos novos da máquina de estados. Os casos da 0.1.0
-# ficam intactos em DictationStateMachineTest.cpp.
+# 0.2: the new stages and modes of the state machine. The 0.1.0 cases stay
+# untouched in DictationStateMachineTest.cpp.
 ecm_add_test(DictationStateMachineStagesTest.cpp
     TEST_NAME statemachinestages
     LINK_LIBRARIES surr_core Qt6::Test)
 
-# 0.2: a lista de atalhos enviada ao portal, com os opcionais desligados, é a
-# da 0.1.0. Linka surr_platform (tipos D-Bus), então roda com offscreen.
+# 0.2: the shortcut list sent to the portal, with the optional ones off, is the
+# 0.1.0 list. Links surr_platform (D-Bus types), so it runs with offscreen.
 ecm_add_test(ShortcutListTest.cpp
     TEST_NAME shortcutlist
     LINK_LIBRARIES surr_platform Qt6::Test)
 
-# 0.2: o histórico (surr_store só linka Qt6::Core e Qt6::Sql).
+# 0.2: the history (surr_store only links Qt6::Core and Qt6::Sql).
 ecm_add_test(HistoryStoreTest.cpp
     TEST_NAME historystore
     LINK_LIBRARIES surr_store Qt6::Sql Qt6::Test)
 
-# 0.2: etapas de texto, palavras personalizadas (conjunto fixo) e o gancho.
+# 0.2: text stages, custom words (fixed set) and the hook.
 ecm_add_test(TextPipelineTest.cpp
     TEST_NAME textpipeline
     LINK_LIBRARIES surr_core Qt6::Test)
 
-# 0.2: pós-processamento por LLM, contra servidor simulado.
+# 0.2: LLM post-processing, against a mock server.
 ecm_add_test(LlmClientTest.cpp
     TEST_NAME llmclient
     LINK_LIBRARIES surr_core Qt6::Test)
 
-# 0.6: o botão que baixa o modelo do surr e o instala no Ollama.
+# 0.6: the button that downloads the surr model and installs it into Ollama.
 ecm_add_test(LlmModelInstallerTest.cpp
     TEST_NAME llmmodelinstaller
     LINK_LIBRARIES surr_core Qt6::Test)
 
-# 0.2: transcrição de arquivo — o núcleo (sem áudio) e o rótulo "media"
-# (arquivos de verdade em cada formato, gerados pelo ffmpeg).
+# 0.2: file transcription: the core (no audio) and the "media" label (real
+# files in each format, generated by ffmpeg).
 ecm_add_test(FileChunksTest.cpp
     TEST_NAME filechunks
     LINK_LIBRARIES surr_core Qt6::Test)
@@ -194,8 +195,8 @@ target_compile_definitions(mediadecode PRIVATE
     SURR_ENGINE_BIN="${SURR_ENGINE_BUILD_BIN}")
 set_tests_properties(mediadecode PROPERTIES LABELS "media" TIMEOUT 300)
 
-# Bandeja, sons e o modelo da página Histórico (F6.4, F6.5, F10.1, F10.2).
-# Os de interface precisam de QT_QPA_PLATFORM=offscreen sem sessão gráfica.
+# Tray, sounds and the History page model (F6.4, F6.5, F10.1, F10.2).
+# The interface ones need QT_QPA_PLATFORM=offscreen without a graphical session.
 # 0.10: the interface language, switched at runtime in C++ and QML.
 ecm_add_test(InterfaceLanguageTest.cpp
     TEST_NAME interfacelanguage
@@ -213,29 +214,29 @@ ecm_add_test(HistoryModelTest.cpp
     TEST_NAME historymodel
     LINK_LIBRARIES surr_ui Qt6::Test)
 
-# Lista da página Modelos locais: o modelo avulso com os campos que o QML lê.
+# The Local models page list: the standalone model with the fields QML reads.
 ecm_add_test(ModelsPageTest.cpp
     TEST_NAME modelspage
     LINK_LIBRARIES surr_ui Qt6::Test)
 
-# A aparência da cápsula chega à janela: tamanho, borda, estilo e cor (0.4).
+# The capsule appearance reaches the window: size, border, style and color (0.4).
 ecm_add_test(OverlayAppearanceTest.cpp
     TEST_NAME overlayappearance
     LINK_LIBRARIES surr_ui Qt6::Test)
 
-# A sombra da janela de Configurações (0.6): os ladrilhos refazem a sombra
-# inteira, nada por baixo da janela, e os números são os do Brand.js.
+# The Settings window shadow (0.6): the tiles rebuild the whole shadow, nothing
+# goes under the window, and the numbers are the ones in Brand.js.
 ecm_add_test(WindowShadowTest.cpp
     TEST_NAME windowshadow
     LINK_LIBRARIES surr_ui Qt6::Qml Qt6::Test)
 target_compile_definitions(windowshadow PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
-# Chaves de LLM, uma por provedor, fora do surrrc (F8.4).
+# LLM keys, one per provider, outside surrrc (F8.4).
 ecm_add_test(LlmKeysTest.cpp
     TEST_NAME llmkeys
     LINK_LIBRARIES surr_platform Qt6::Test)
 
-# 0.8: modelo e endereço por provedor da nuvem e a chave emprestada.
+# 0.8: model and address per cloud provider, and the borrowed key.
 ecm_add_test(CloudSetupTest.cpp
     TEST_NAME cloudsetup
     LINK_LIBRARIES surr_platform Qt6::Test)

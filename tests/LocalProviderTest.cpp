@@ -9,9 +9,9 @@
 using namespace surr;
 
 /**
- * O serviço Local e o VAD contra o motor falso: pré-carga, recuo para a CPU
- * quando a GPU cai, descarregamento ocioso, cancelamento, prazos e a falha
- * aberta do VAD. Sem GPU e sem modelo de verdade.
+ * The Local service and the VAD against the fake engine: preload, fallback to
+ * the CPU when the GPU dies, idle unloading, cancellation, deadlines and the
+ * VAD's fail-open behavior. No GPU and no real model.
  */
 class LocalProviderTest : public QObject
 {
@@ -21,14 +21,14 @@ private Q_SLOTS:
     void init()
     {
         dir.reset(new QTemporaryDir);
-        log = dir->filePath(QStringLiteral("pedidos.log"));
+        log = dir->filePath(QStringLiteral("requests.log"));
         qputenv("SURR_FAKE_LOG", log.toLocal8Bit());
         qunsetenv("SURR_FAKE_CRASH_ON");
         qunsetenv("SURR_FAKE_TEXT");
-        model = dir->filePath(QStringLiteral("modelo.gguf"));
+        model = dir->filePath(QStringLiteral("model.gguf"));
         QFile f(model);
         QVERIFY(f.open(QIODevice::WriteOnly));
-        f.write("gguf falso");
+        f.write("fake gguf");
         f.close();
         wav = dir->filePath(QStringLiteral("a.wav"));
         QFile w(wav);
@@ -37,7 +37,7 @@ private Q_SLOTS:
         w.close();
         p.reset(new LocalProvider);
         p->setEnginePath(QStringLiteral(FAKE_ENGINE_PATH));
-        p->setModel(QStringLiteral("teste"), model);
+        p->setModel(QStringLiteral("test"), model);
         p->setAccelerator(QStringLiteral("gpu"));
     }
 
@@ -84,14 +84,14 @@ private:
 
 void LocalProviderTest::notConfiguredWithoutModel()
 {
-    p->setModel(QStringLiteral("x"), dir->filePath(QStringLiteral("nao-existe.gguf")));
+    p->setModel(QStringLiteral("x"), dir->filePath(QStringLiteral("does-not-exist.gguf")));
     QVERIFY(!p->isConfigured());
     QSignalSpy failed(p.get(), &ITranscriptionProvider::failed);
     p->transcribe(wav, {});
     QCOMPARE(failed.count(), 1);
     const auto f = failed.first().first().value<TranscriptionFailure>();
     QCOMPARE(f.kind, TranscriptionError::NotConfigured);
-    QVERIFY(f.message.contains(QLatin1String("Modelos locais")));
+    QVERIFY(f.message.contains(QLatin1String("Local models")));
 }
 
 void LocalProviderTest::transcribesAndReportsSegments()
@@ -103,7 +103,7 @@ void LocalProviderTest::transcribesAndReportsSegments()
     const auto r = done.first().first().value<TranscriptionResult>();
     QCOMPARE(r.text, QStringLiteral("olá mundo"));
     QCOMPARE(r.provider, QStringLiteral("local"));
-    QCOMPARE(r.model, QStringLiteral("teste"));
+    QCOMPARE(r.model, QStringLiteral("test"));
     QCOMPARE(r.segments.size(), 1);
     QVERIFY(r.notice.isEmpty());
     QVERIFY(!p->isBusy());
@@ -132,11 +132,11 @@ void LocalProviderTest::gpuCrashRetriesOnCpuWithNotice()
     QCOMPARE(failed.count(), 0);
     const auto r = done.first().first().value<TranscriptionResult>();
     QVERIFY(r.notice.contains(QLatin1String("CPU")));
-    // O primeiro motor subiu com gpu e caiu; o segundo, com cpu, transcreveu.
+    // The first engine came up with gpu and died; the second, with cpu, transcribed.
     QVERIFY(ops().contains(QStringLiteral("transcribe --accelerator gpu")));
     QVERIFY(ops().contains(QStringLiteral("transcribe --accelerator cpu")));
 
-    // O próximo carregamento volta a tentar a GPU.
+    // The next load tries the GPU again.
     qunsetenv("SURR_FAKE_CRASH_ON");
     QSignalSpy loaded(p.get(), &LocalProvider::loadedChanged);
     p->preload();
@@ -152,7 +152,7 @@ void LocalProviderTest::cpuCrashFailsWithFriendlyMessage()
     p->transcribe(wav, {});
     QVERIFY(failed.wait(5000));
     const auto f = failed.first().first().value<TranscriptionFailure>();
-    QCOMPARE(f.message, QStringLiteral("O motor local parou de responder. Tente de novo."));
+    QCOMPARE(f.message, QStringLiteral("The local engine stopped responding. Try again."));
     QVERIFY(!f.message.contains(QLatin1String("crashed")));
 }
 
@@ -170,7 +170,7 @@ void LocalProviderTest::unloadAfterIdleZeroStopsEngine()
 void LocalProviderTest::neverUnloadDuringCycle()
 {
     p->setUnloadMinutes(0);
-    p->setCycleActive(true); // a tecla está apertada
+    p->setCycleActive(true); // the key is held down
     QSignalSpy loaded(p.get(), &LocalProvider::loadedChanged);
     p->preload();
     QVERIFY(loaded.wait(5000));
@@ -182,15 +182,15 @@ void LocalProviderTest::neverUnloadDuringCycle()
 
 void LocalProviderTest::cancelReportsCancelled()
 {
-    // Sem um modo "lento" no transcribe do falso, o cancelamento é testado
-    // durante a carga: o pedido sai na hora, sem esperar o motor.
+    // Without a "slow" mode in the fake's transcribe, cancellation is tested
+    // during the load: the request leaves at once, without waiting for the engine.
     QSignalSpy failed(p.get(), &ITranscriptionProvider::failed);
     p->transcribe(wav, {});
     p->cancel();
     QCOMPARE(failed.count(), 1);
     QCOMPARE(failed.first().first().value<TranscriptionFailure>().kind, TranscriptionError::Cancelled);
     QVERIFY(!p->isBusy());
-    // Nenhum resultado atrasado escapa depois do cancelamento.
+    // No late result escapes after the cancellation.
     QSignalSpy done(p.get(), &ITranscriptionProvider::finished);
     QTest::qWait(500);
     QCOMPARE(done.count(), 0);
@@ -211,7 +211,7 @@ void LocalProviderTest::vadReportsSpeech()
     vad.setEnginePath(QStringLiteral(FAKE_ENGINE_PATH));
     VadResult got;
     bool done = false;
-    vad.analyze(wav, {}, dir->filePath(QStringLiteral("recorte.wav")), [&](const VadResult &r) {
+    vad.analyze(wav, {}, dir->filePath(QStringLiteral("trimmed.wav")), [&](const VadResult &r) {
         got = r;
         done = true;
     });
@@ -219,14 +219,14 @@ void LocalProviderTest::vadReportsSpeech()
     QVERIFY(got.ok);
     QCOMPARE(got.speechMs, 1200);
     QCOMPARE(got.segments.size(), 1);
-    QCOMPARE(got.trimmedPath, dir->filePath(QStringLiteral("recorte.wav")));
+    QCOMPARE(got.trimmedPath, dir->filePath(QStringLiteral("trimmed.wav")));
     QVERIFY(ops().contains(QStringLiteral("vad --accelerator cpu")));
 }
 
 void LocalProviderTest::vadFailsOpenWhenEngineIsMissing()
 {
     VadAnalyzer vad;
-    vad.setEnginePath(QStringLiteral("/nao/existe/surr-engine"));
+    vad.setEnginePath(QStringLiteral("/does/not/exist/surr-engine"));
     VadResult got;
     got.ok = true;
     bool done = false;

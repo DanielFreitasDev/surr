@@ -1,484 +1,500 @@
-# Ajuste fino de um LLM pequeno para o pós-processamento
+# Fine-tuning a small LLM for post-processing
 
-Programas, dados de avaliação, medições e o passo a passo do ajuste fino do
-Gemma 4 E2B para o prompt "Ditado natural" do surr (2026-12-02). O diário,
-com cada decisão anotada na hora, está em [PLANO.md](PLANO.md). As medições
-brutas estão na [§21 dos achados](../../docs/ENVIRONMENT-FINDINGS.md).
+Programs, evaluation data, measurements and the step-by-step of fine-tuning
+Gemma 4 E2B for surr's "Natural dictation" prompt (2026-12-02). The diary,
+with each decision written down as it was made, is in [PLAN.md](PLAN.md). The
+raw measurements are in [§21 of the findings](../../docs/ENVIRONMENT-FINDINGS.md).
 
-## Resultado em resumo
+## Result in brief
 
-O Gemma 4 E2B ajustado (`surr-ditado:e2b` no Ollama) acerta o mesmo número
-de casos que o gemma4:12b no teste cego, e um a menos que o Claude Haiku
-5.5. Ele ocupa um quinto da memória de vídeo do 12b, responde a um ditado
-curto em ~1 s só no processador e carrega a frio dentro do prazo do surr.
+The fine-tuned Gemma 4 E2B (`surr-ditado:e2b` on Ollama) gets the same number
+of cases right as gemma4:12b on the blind test, and one fewer than Claude Haiku
+5.5. It takes a fifth of the 12b's video memory, answers a short dictation in
+~1 s on the CPU alone, and cold-loads within surr's timeout.
 
-| Modelo | ditado (53) | dev (50) | teste cego (50) | outros prompts (26) | ditado curto | ~5 min de fala | memória |
+| Model | dictation (53) | dev (50) | blind test (50) | other prompts (26) | short dictation | ~5 min of speech | memory |
 |---|---|---|---|---|---|---|---|
-| **E2B ajustado, placa de vídeo** | 52 | 49 | 45 | 26 | 0,17 s | 7,7 s | 1,6 GiB de vídeo |
-| **E2B ajustado, só processador** | 52 | 49¹ | 45¹ | 26 | 1,0 s | 67 s | 3,5 GiB de RAM |
-| gemma4:12b-it-qat, placa de vídeo | 52 | 45 | 45 | 26 | 0,9 s | ~28 s | 7,6 GiB de vídeo |
-| nemotron-3.5-bolt:e4b, só processador | 49 | - | - | 25 | 2,4 s | - | 8,1 GiB de RAM |
-| Claude Haiku 5.5 (nuvem) | 53 | 47 | 46 | 26 | 0,6 s | 5,7 s | - |
-| Gemma 4 E2B sem ajuste, processador | 38 | 29 | - | 23² | 0,9 s | 69 s | - |
+| **Fine-tuned E2B, video card** | 52 | 49 | 45 | 26 | 0.17 s | 7.7 s | 1.6 GiB of video memory |
+| **Fine-tuned E2B, CPU only** | 52 | 49¹ | 45¹ | 26 | 1.0 s | 67 s | 3.5 GiB of RAM |
+| gemma4:12b-it-qat, video card | 52 | 45 | 45 | 26 | 0.9 s | ~28 s | 7.6 GiB of video memory |
+| nemotron-3.5-bolt:e4b, CPU only | 49 | - | - | 25 | 2.4 s | - | 8.1 GiB of RAM |
+| Claude Haiku 5.5 (cloud) | 53 | 47 | 46 | 26 | 0.6 s | 5.7 s | - |
+| Gemma 4 E2B without fine-tuning, CPU | 38 | 29 | - | 23² | 0.9 s | 69 s | - |
 
-Contagem estrita (ver [Como se testa](#como-se-testa)); tempo do ditado
-curto é a mediana com o modelo carregado; RTX 3060 12 GB e Ryzen 5 4600G
-(6 núcleos). ¹ Pelo `llama-server`, com o mesmo arquivo; pelo Ollama na
-placa, os mesmos casos certos e errados. ² O mesmo checkpoint pelo nosso
-conversor.
+Strict count (see [How it is tested](#how-it-is-tested)); the short dictation
+time is the median with the model loaded; RTX 3060 12 GB and Ryzen 5 4600G
+(6 cores). ¹ Through `llama-server`, with the same file; through Ollama on the
+card, the same cases right and wrong. ² The same checkpoint through our
+converter.
 
-**Como ler esses números:**
+**How to read these numbers:**
 
-- O `dictation-dev.json` e, em parte, o `dictation.json` guiaram os dados das
-  rodadas, então os números deles puxam a favor do modelo ajustado.
-- O **teste cego** é o único sem esse viés: ninguém olhou para ele antes da
-  medição final, feita uma vez, só no modelo escolhido.
-- Nele, o E2B ajustado faz 45 de 50, o gemma4:12b também 45 e o Haiku 5.5, 46.
-  Cada um erra casos diferentes.
-- Dois dos cinco erros do E2B ajustado apagam conteúdo: o "não" de uma
-  resposta, e, num caso, a linha do meio, que a guarda de tamanho do surr
-  pegou (colou o original).
+- `dictation-dev.json` and, in part, `dictation.json` guided the data of the
+  rounds, so their numbers lean in favor of the fine-tuned model.
+- The **blind test** is the only one without that bias: nobody looked at it
+  before the final measurement, which was made once, on the chosen model only.
+- On it, the fine-tuned E2B gets 45 of 50, gemma4:12b also 45 and Haiku 5.5, 46.
+  Each one misses different cases.
+- Two of the fine-tuned E2B's five errors delete content: the "não" of an
+  answer and, in one case, the middle line, which surr's length guard caught
+  (it pasted the original).
 
-**O que ele não resolve:** o ditado longo na CPU (5 min de fala em 67 s)
-passa do prazo padrão de 30 s do pós-processamento; ver
-[Como usar no surr](#como-usar-no-surr).
+**What it does not solve:** long dictation on the CPU (5 min of speech in 67 s)
+goes past the default 30 s post-processing timeout; see
+[Using it in surr](#using-it-in-surr).
 
-## A ideia em uma frase
+## The idea in one sentence
 
-Um modelo aberto grande (gemma4:12b, Apache 2.0) escreve textos limpos já no
-formato que o prompt pede; um programa (`speech.py`) desfaz a escrita e produz a
-fala crua correspondente, com números por extenso, pontuação falada ou
-perdida, hesitações, autocorreções e termos escritos errado; o par
-(fala, texto limpo) ensina o modelo pequeno. O rótulo é exato por construção,
-porque a fala nasce do texto limpo, e não o contrário.
+A large open model (gemma4:12b, Apache 2.0) writes clean texts already in the
+format the prompt asks for; a program (`speech.py`) undoes the writing and
+produces the matching raw speech, with numbers spelled out, punctuation
+spoken or lost, hesitations, self-corrections and misspelled terms; the
+(speech, clean text) pair teaches the small model. The label is exact by
+construction, because the speech is born from the clean text, not the other
+way around.
 
-**Nenhum texto do Claude entra no treino.** A Política de Uso da Anthropic
-proíbe usar saídas do Claude para treinar outro modelo sem autorização. O
-Claude escreveu os programas e avaliou; os textos vêm do Gemma 4 e as
-transformações, de regras escritas em código. A chave da Anthropic serviu só
-para medir o Haiku 5.5 como referência
-([decisão](../../docs/learning/decision-finetune-without-claude-data.md)).
+**No text from Claude goes into the training.** Anthropic's Usage Policy
+forbids using Claude's outputs to train another model without authorization.
+Claude wrote the programs and evaluated; the texts come from Gemma 4 and the
+transformations from rules written in code. The Anthropic key was used only
+to measure Haiku 5.5 as a reference
+([decision](../../docs/learning/decision-finetune-without-claude-data.md)).
 
-## Termos usados aqui
+## Terms used here
 
-- **Ajuste fino com LoRA:** em vez de mexer nos bilhões de pesos do
-  modelo, treina-se um par de matrizes pequenas ao lado de cada matriz escolhida (aqui,
-  52,3 milhões de parâmetros, posto 32). O resultado é um "adaptador" de 105 MB.
-- **QAT** (treino ciente da quantização): o Google treinou este checkpoint já
-  pensando no formato **Q4_0**, que guarda cada peso em 4 bits (um número de
-  0 a 15 vezes uma escala por bloco de 32 pesos), para que ele perca pouco
-  nesse formato.
-- **GGUF:** o formato de arquivo do llama.cpp e do Ollama.
-- **Ponto (checkpoint):** o adaptador salvo no meio do treino, a cada 40
-  passos, para comparar.
+- **Fine-tuning with LoRA:** instead of touching the model's billions of
+  weights, a pair of small matrices is trained next to each chosen matrix
+  (here, 52.3 million parameters, rank 32). The result is a 105 MB "adapter".
+- **QAT** (quantization-aware training): Google trained this checkpoint with the
+  **Q4_0** format in mind, which stores each weight in 4 bits (a number from
+  0 to 15 times a scale per block of 32 weights), so that it loses little in
+  that format.
+- **GGUF:** the file format of llama.cpp and Ollama.
+- **Checkpoint:** the adapter saved in the middle of the training, every 40
+  steps, for comparison.
 
-## Peças
+## Pieces
 
-| arquivo | o que faz |
+| file | what it does |
 |---|---|
-| `surr_common.py` | o pedido que o surr manda ao LLM (prompts de fábrica, `systemPrompt`, `userMessage`) e o julgamento da sonda, em Python |
-| `check_prompts.py` | prova que o `surr_common.py` monta pedidos idênticos aos do `surr-probe-llm` (servidor falso no formato OpenAI) |
-| `generate_texts.py` | pede ao gemma4:12b (Ollama) textos limpos por categoria, tom, tamanho e fenômeno; recusa o que foge das regras de escrita |
-| `speech.py` | transforma um texto limpo na fala crua; `venv/bin/python speech.py <textos.jsonl> 10` mostra exemplos |
-| `label_b.py` | o gemma4:12b aplica os outros prompts de fábrica (clean, formal, bullets, short, english) a falas novas, com filtro |
-| `assemble.py` | junta tudo em `treino.jsonl` e `validacao.jsonl`, recusando o que se parece com qualquer caso de avaliação |
-| `balance.py` | confere, antes de treinar, o tamanho da fala contra o dos casos e, para cada comando falado, quantos exemplos o convertem e quantos falam do sinal como palavra |
-| `train.py` | LoRA no Gemma 4 E2B numa RTX 3060 (12 GB); `--conferir` prova o empacotamento |
-| `export.py` | converte o adaptador para GGUF (`--lora` do llama.cpp) e, com `--mesclar`, mescla e quantiza com o conversor e o quantizador do llama.cpp (para comparar) |
-| `merge_q4_0.py` | grava o LoRA direto no Q4_0 oficial, com as escalas do QAT e arredondamento estocástico: o GGUF que vai para o Ollama, do tamanho e da velocidade do original |
-| `measure_gguf.sh` | mede um GGUF pelo caminho do surr: `llama-server` + `surr-probe-llm` nos conjuntos de avaliação; `LORA=` aplica o adaptador em tempo de execução |
-| `eval_round.sh` | avalia um adaptador de uma vez: converte, mede o adaptador em tempo de execução, grava no Q4_0 (`merge_q4_0.py`) e mede de novo |
-| `long_gguf.sh` | o ditado longo da bancada (824 palavras, ~5 min de fala) por um GGUF, quente; `SERVIDOR=` passa opções ao `llama-server` |
-| `measure_ollama.sh` | mede um modelo do Ollama pelo caminho do surr (perfil ollama da sonda) |
-| `ollama_create.sh` | cria o modelo no Ollama a partir do GGUF, com o formato de chat do gemma4 e contexto 8192; `CPU=1` deixa o modelo só na CPU |
-| `final.sh` | a medição final pelo método da bancada (`tools/llm-bench`): Ollama na GPU e só na CPU, 2 rodadas, ditado longo, carga fria, memória de vídeo e RAM |
-| `cloud_eval.sh` | mede um modelo de nuvem (o Haiku 5.5, como referência) com a chave fora do repositório |
-| `compare.py` | compara saídas do `surr-probe-llm` caso a caso (acertos pela regra estrita, mediana, o que mudou) |
-| `out/` | saídas das medições (uma por modelo e conjunto) |
-| `PLANO.md` | o plano e o diário de 2026-12-02, com cada número na hora em que saiu |
+| `surr_common.py` | the request surr sends to the LLM (factory prompts, `systemPrompt`, `userMessage`) and the probe's judging, in Python |
+| `check_prompts.py` | proves that `surr_common.py` builds requests identical to those of `surr-probe-llm` (fake server in the OpenAI format) |
+| `generate_texts.py` | asks gemma4:12b (Ollama) for clean texts by category, tone, length and phenomenon; rejects what breaks the writing rules |
+| `speech.py` | turns a clean text into raw speech; `venv/bin/python speech.py <textos.jsonl> 10` shows examples |
+| `label_b.py` | gemma4:12b applies the other factory prompts (clean, formal, bullets, short, english) to new speech, with a filter |
+| `assemble.py` | puts everything together into `treino.jsonl` and `validacao.jsonl`, rejecting whatever resembles any evaluation case |
+| `balance.py` | checks, before training, the speech length against that of the cases and, for each spoken command, how many examples convert it and how many mention the symbol as a word |
+| `train.py` | LoRA on Gemma 4 E2B on an RTX 3060 (12 GB); `--check` proves the packing |
+| `export.py` | converts the adapter to GGUF (llama.cpp's `--lora`) and, with `--merge`, merges and quantizes with llama.cpp's converter and quantizer (for comparison) |
+| `merge_q4_0.py` | writes the LoRA straight into the official Q4_0, with the QAT scales and stochastic rounding: the GGUF that goes to Ollama, with the size and speed of the original |
+| `measure_gguf.sh` | measures a GGUF through surr's path: `llama-server` + `surr-probe-llm` on the evaluation sets; `LORA=` applies the adapter at run time |
+| `eval_round.sh` | evaluates an adapter in one go: converts, measures the adapter at run time, writes it into the Q4_0 (`merge_q4_0.py`) and measures again |
+| `long_gguf.sh` | the bench's long dictation (824 words, ~5 min of speech) through a GGUF, warm; `SERVER_ARGS=` passes options to `llama-server` |
+| `measure_ollama.sh` | measures an Ollama model through surr's path (the probe's ollama profile) |
+| `ollama_create.sh` | creates the model in Ollama from the GGUF, with the gemma4 chat format and context 8192; `CPU=1` keeps the model on the CPU only |
+| `final.sh` | the final measurement by the bench's method (`tools/llm-bench`): Ollama on the GPU and on the CPU only, 2 rounds, long dictation, cold load, video memory and RAM |
+| `cloud_eval.sh` | measures a cloud model (Haiku 5.5, as a reference) with the key kept outside the repository |
+| `compare.py` | compares `surr-probe-llm` outputs case by case (hits by the strict rule, median, what changed) |
+| `out/` | outputs of the measurements (one per model and set; the files already there keep their Portuguese names, such as `r2-lora-cpu-ditado-dev.txt`, and the scripts now write `<label>-<set>.txt`, and `<label>-long.txt` for the long dictation) |
+| `PLAN.md` | the plan and diary of 2026-12-02, with each number at the moment it came out |
 
-## Passo a passo
+## Step by step
 
-### 1. Ambiente (fora do git)
+### 1. Environment (outside git)
 
-Tudo o que é grande fica em `~/.local/share/surr-finetune/`:
+Everything large lives in `~/.local/share/surr-finetune/`. The stored data
+layout (folder, file and key names such as `dados/`, `treino.jsonl` and
+`entrada`/`saida`) is kept in Portuguese for compatibility with the data already
+generated.
 
-| pasta | o quê | tamanho em 2026-12-02 |
+| folder | what | size on 2026-12-02 |
 |---|---|---|
-| `venv/` | Python 3.12 (uv), torch 2.15 com CUDA 13.2, transformers 5.25, peft 0.22, num2words | 5,8 GB |
-| `hf/` | o checkpoint `google/gemma-4-E2B-it-qat-q4_0-unquantized` | 9,6 GB |
-| `llamacpp/` | binários oficiais do llama.cpp b12923 (CPU e CUDA, SHA-256 conferido) e o fonte da mesma release (`convert_hf_to_gguf.py`) | 329 MB |
-| `gguf/base/` | o GGUF Q4_0 oficial do Google (`gemma-4-E2B_q4_0-it.gguf`) e o S5-nano | 5,8 GB |
-| `dados/` | `textos.jsonl` (3.212 textos), `rotulos_b.jsonl`, e `r2/`, `r3/` com `treino.jsonl` e `validacao.jsonl` | 36 MB |
-| `runs/` | os adaptadores de cada rodada e de cada ponto | 2,8 GB |
-| `gguf/r2/` | **o modelo escolhido**: `modelo-Q4_0-qat.gguf` (3,3 GB) e `lora-f16.gguf` (105 MB) | 3,3 GB |
-| `logs/` | o log de cada etapa | 1,5 MB |
+| `venv/` | Python 3.12 (uv), torch 2.15 with CUDA 13.2, transformers 5.25, peft 0.22, num2words | 5.8 GB |
+| `hf/` | the `google/gemma-4-E2B-it-qat-q4_0-unquantized` checkpoint | 9.6 GB |
+| `llamacpp/` | official llama.cpp b12923 binaries (CPU and CUDA, SHA-256 checked) and the source of the same release (`convert_hf_to_gguf.py`) | 329 MB |
+| `gguf/base/` | Google's official Q4_0 GGUF (`gemma-4-E2B_q4_0-it.gguf`) and the S5-nano | 5.8 GB |
+| `dados/` | `textos.jsonl` (3,212 texts), `rotulos_b.jsonl`, and `r2/`, `r3/` with `treino.jsonl` and `validacao.jsonl` | 36 MB |
+| `runs/` | the adapters of each round and each checkpoint | 2.8 GB |
+| `gguf/r2/` | **the chosen model**: `model-Q4_0-qat.gguf` (3.3 GB) and `lora-f16.gguf` (105 MB) | 3.3 GB |
+| `logs/` | the log of each stage | 1.5 MB |
 
-O treino precisa da placa inteira: tire o gemma4:12b do Ollama antes
-(`ollama stop gemma4:12b-it-qat`). Um ditado nesse meio-tempo recarrega o
-modelo e disputa a memória.
+Training needs the whole card: take gemma4:12b off Ollama first
+(`ollama stop gemma4:12b-it-qat`). A dictation in the meantime reloads the
+model and competes for the memory.
 
-### 2. Textos limpos (`generate_texts.py`)
+### 2. Clean texts (`generate_texts.py`)
 
-O gemma4:12b, pelo Ollama, escreve textos no formato de saída do "Ditado
-natural". Cada lote sorteia categoria (pedido a um assistente de
-programação, mensagem de trabalho ou pessoal, e-mail, anotação, lista,
-agenda, finanças, relato de andamento, passo a passo, texto longo), tom,
-tamanho, fenômenos (números, datas, listas, termos técnicos, pontuação como
-assunto…) e um assunto que o próprio modelo listou antes. O programa
-recusa o que foge das regras de escrita: lista numerada numa linha só, lista
-sem frase de abertura e valores fora do formato. Rodou com
-`--paralelo 3 --semente 1` e foi parado em 3.212 textos (o `--n` é só a
-meta: o programa retoma de onde parou).
+gemma4:12b, through Ollama, writes texts in the output format of "Natural
+dictation". Each batch draws a category (request to a programming assistant,
+work or personal message, email, note, list, schedule, finance, progress
+report, step by step, long text), a tone, a length, phenomena (numbers, dates,
+lists, technical terms, punctuation as a subject…) and a subject that the model
+itself listed beforehand. The program rejects what breaks the writing rules:
+a numbered list on a single line, a list without an opening sentence and
+values outside the format. It ran with `--parallel 3 --seed 1` and was stopped
+at 3,212 texts (`--n` is only the target: the program resumes where it
+stopped).
 
-O gerador copia os exemplos do pedido (o mesmo telefone, a mesma data, "17h00"
-no lugar de "17h"): o `speech.py` sorteia esses valores de novo
-([pegadinha](../../docs/learning/gotcha-data-generator-copies-prompt.md)).
+The generator copies the examples in the request (the same phone number, the
+same date, "17h00" in place of "17h"): `speech.py` draws those values again
+([gotcha](../../docs/learning/gotcha-data-generator-copies-prompt.md)).
 
-### 3. A fala crua (`speech.py`)
+### 3. The raw speech (`speech.py`)
 
-Desfaz a escrita seguindo as regras do prompt ao contrário. Números, horas,
-datas, dinheiro e telefone voltam por extenso, ou ficam em algarismos como o
-Whisper às vezes entrega. Listas viram enumeração falada. A pontuação some,
-sai com erros ou vira comando ("vírgula", "nova linha"). Entram hesitações,
-gagueira e recomeços, autocorreções ("três, quer dizer, quatro"), homófonos
-("mais" no lugar de "mas") e termos do Vocabulário escritos errado ("g tran").
-O que a fala perde de vez (aspas não ditadas, por exemplo) o texto limpo
-também perde, para o rótulo nunca pedir adivinhação.
+It undoes the writing by following the prompt's rules backwards. Numbers, times,
+dates, money and phone numbers come back spelled out, or stay in digits as
+Whisper sometimes delivers them. Lists become a spoken enumeration.
+Punctuation disappears, comes out with errors or becomes a command ("vírgula",
+"nova linha"; that is, comma, new line). Hesitations, stuttering and restarts
+come in, along with self-corrections ("três, quer dizer, quatro"; three, I
+mean, four), homophones ("mais" in place of "mas") and Vocabulary terms
+misspelled ("g tran"). What the speech loses for good (quotation marks that
+were not dictated, for example) the clean text loses too, so the label never
+asks for guesswork.
 
-### 4. Os outros prompts (`label_b.py`)
+### 4. The other prompts (`label_b.py`)
 
-Treinar só o "Ditado natural" ensinaria o modelo a ignorar o prompt de
-sistema. O gemma4:12b aplica os outros prompts de fábrica (clean, formal,
-bullets, short, english) a falas novas, e só fica o que passa num filtro
-automático (guarda de tamanho, idioma, sem Markdown, sem preâmbulo, com as
-palavras do texto). Rodou com `--n 2500 --paralelo 1`: 1.314 rótulos usados.
+Training only "Natural dictation" would teach the model to ignore the system
+prompt. gemma4:12b applies the other factory prompts (clean, formal, bullets,
+short, english) to new speech, and only what passes an automatic filter is
+kept (length guard, language, no Markdown, no preamble, with the words of the
+text). It ran with `--n 2500 --parallel 1`: 1,314 labels used.
 
-### 5. O conjunto de treino (`assemble.py`)
+### 5. The training set (`assemble.py`)
 
-Cada texto vira 4 falas diferentes (2, desde o r3, se o texto fala de
-pontuação). Somam-se ditados longos (300 a 750 palavras, vários textos
-juntos) e, no r3, ditados curtos de uma ou duas frases. **Nenhum exemplo parecido com um caso de
-avaliação entra**: n-gramas de 5 caracteres, Jaccard ≥ 0,5 contra a entrada
-de todo caso dos quatro conjuntos de `tools/eval/`. Saem `treino.jsonl` e
-300 exemplos de validação.
+Each text becomes 4 different speeches (2, since r3, if the text talks about
+punctuation). Long dictations are added (300 to 750 words, several texts
+together) and, in r3, short dictations of one or two sentences. **No example
+similar to an evaluation case goes in**: 5-character n-grams, Jaccard ≥ 0.5
+against the input of every case in the four sets of `tools/eval/`. The output
+is `treino.jsonl` and 300 validation examples.
 
-Depois de montar, confira o equilíbrio com o `balance.py`: a perda de
-validação não acusa um conjunto desequilibrado
-([pegadinha](../../docs/learning/gotcha-training-data-balance.md)).
+After assembling, check the balance with `balance.py`: the validation loss
+does not reveal an unbalanced set
+([gotcha](../../docs/learning/gotcha-training-data-balance.md)).
 
-### 6. O treino (`train.py`)
+### 6. The training (`train.py`)
 
-LoRA em bf16 com laço próprio. Valores usados nas rodadas:
+LoRA in bf16 with a custom loop. Values used in the rounds:
 
-- posto 32, alfa 64, sem dropout;
-- alvos: atenção (q, k, v, o), MLP (gate, up, down) e as duas peças do
-  embedding por camada (`per_layer_input_gate`, `per_layer_projection`) de
-  todas as camadas de texto;
-- taxa de aprendizado 2e-4 com 15 passos de aquecimento;
-- acumulação de 4 sequências empacotadas, de até 6.144 tokens cada;
-- 1 época (2 no r1);
-- validação e ponto salvo a cada 40 passos.
+- rank 32, alpha 64, no dropout;
+- targets: attention (q, k, v, o), MLP (gate, up, down) and the two per-layer
+  embedding pieces (`per_layer_input_gate`, `per_layer_projection`) of all the
+  text layers;
+- learning rate 2e-4 with 15 warmup steps;
+- accumulation of 4 packed sequences, of up to 6,144 tokens each;
+- 1 epoch (2 in r1);
+- validation and a saved checkpoint every 40 steps.
 
-Leva ~810 tokens/s com pico de 8,0 GiB de vídeo: 80,5 min no r2 e 87,9 min
-no r3. O `--conferir` prova que cada exemplo empacotado tem a mesma perda que
-o pedido isolado. Como tudo cabe numa placa de 12 GB está na seção
-[Como o treino cabe numa RTX 3060](#como-o-treino-cabe-numa-rtx-3060).
+It runs at ~810 tokens/s with a peak of 8.0 GiB of video memory: 80.5 min in r2
+and 87.9 min in r3. `--check` proves that each packed example has the same
+loss as the isolated request. How everything fits on a 12 GB card is in the
+section [How training fits on an RTX 3060](#how-training-fits-on-an-rtx-3060).
 
-### 7. Do adaptador ao Ollama
+### 7. From the adapter to Ollama
 
-1. `export.py --adaptador runs/r2/final --saida gguf/r2` converte o
-   adaptador em `lora-f16.gguf`, que o `llama-server --lora` aplica em tempo
-   de execução sobre o Q4_0 oficial. É a referência de qualidade.
-2. `merge_q4_0.py --adaptador runs/r2/final --saida gguf/r2/modelo-Q4_0-qat.gguf`
-   grava o ajuste no Q4_0 oficial. **Por que não mesclar e quantizar de
-   novo:** os pesos do QAT estão exatamente na grade do Q4_0, a mudança do
-   LoRA é menor que meio degrau, e o arredondamento devolve cada peso ao lugar
-   (o ajuste some: 39/53, igual ao modelo sem ajuste). O `merge_q4_0.py`
-   mantém as escalas do QAT e sobe ou desce um degrau com probabilidade igual
-   à fração da mudança (arredondamento estocástico). Na média, cada peso
-   recebe a mudança inteira. No r2, 3,40% dos pesos mudaram de degrau
-   ([pegadinha](../../docs/learning/gotcha-lora-merged-into-qat-model.md)).
-3. `ollama_create.sh gguf/r2/modelo-Q4_0-qat.gguf surr-ditado:e2b` cria o modelo
-   no Ollama: formato de chat do gemma4, temperatura 0 e contexto de 8192 no
-   próprio modelo (a `/v1` ignora o `num_ctx` do pedido). O Ollama 0.40.19
-   recusa adaptador separado (`ADAPTER`), por isso o passo 2.
+1. `export.py --adapter runs/r2/final --output gguf/r2` converts the adapter
+   into `lora-f16.gguf`, which `llama-server --lora` applies at run time on top
+   of the official Q4_0. It is the quality reference.
+2. `merge_q4_0.py --adapter runs/r2/final --output gguf/r2/model-Q4_0-qat.gguf`
+   writes the tuning into the official Q4_0. **Why not merge and quantize
+   again:** the QAT weights are exactly on the Q4_0 grid, the LoRA change is
+   smaller than half a step, and the rounding puts each weight back in place
+   (the tuning vanishes: 39/53, the same as the model without tuning).
+   `merge_q4_0.py` keeps the QAT scales and moves a weight up or down one step
+   with a probability equal to the fraction of the change (stochastic
+   rounding). On average, each weight receives the whole change. In r2, 3.40%
+   of the weights changed step
+   ([gotcha](../../docs/learning/gotcha-lora-merged-into-qat-model.md)).
+3. `ollama_create.sh gguf/r2/model-Q4_0-qat.gguf surr-ditado:e2b` creates the
+   model in Ollama: gemma4 chat format, temperature 0 and a context of 8192 in
+   the model itself (`/v1` ignores the request's `num_ctx`). Ollama 0.40.19
+   refuses a separate adapter (`ADAPTER`), hence step 2.
 
-### 8. Publicação no Hugging Face
+### 8. Publishing on Hugging Face
 
-Desde a 0.6, o modelo está em
+Since 0.6, the model is at
 [`Daniel178452/surr-ditado-e2b`](https://huggingface.co/Daniel178452/surr-ditado-e2b),
-e o botão da página Pós-processamento baixa dali (`postProcessModels` no
-catálogo, com a revisão, o tamanho e o SHA-256). A pasta publicada fica fora
-do git, em `~/surr-modelos/surr-ditado-e2b/`:
+and the button on the Post-processing page downloads from there
+(`postProcessModels` in the catalog, with the revision, the size and the
+SHA-256). The published folder lives outside git, in
+`~/surr-modelos/surr-ditado-e2b/`:
 
-| arquivo | de onde |
+| file | from where |
 |---|---|
-| `surr-ditado-e2b-Q4_0.gguf` | o `gguf/r2/modelo-Q4_0-qat.gguf`, por hard link (o mesmo arquivo) |
-| `README.md` e `Modelfile` | [`publication/`](publication/), versionados aqui: a página do modelo e a receita do Ollama |
-| `template`, `params`, `system` | `publication/`: a mesma receita para o `ollama run hf.co/…` e o botão "Use this model" do Hub |
-| `NOTICE` | `publication/`: o aviso de modificação do Gemma 4 que a Apache 2.0 pede |
-| `assets/` | `publication/assets/`: as imagens da página |
-| `LICENSE` | o texto da Apache 2.0 |
+| `surr-ditado-e2b-Q4_0.gguf` | `gguf/r2/model-Q4_0-qat.gguf`, by hard link (the same file) |
+| `README.md` and `Modelfile` | [`publication/`](publication/), versioned here: the model page and the Ollama recipe |
+| `template`, `params`, `system` | `publication/`: the same recipe for `ollama run hf.co/…` and the Hub's "Use this model" button |
+| `NOTICE` | `publication/`: the Gemma 4 modification notice that Apache 2.0 asks for |
+| `assets/` | `publication/assets/`: the page's images |
+| `LICENSE` | the Apache 2.0 text |
 | `SHA256SUMS` | `sha256sum surr-ditado-e2b-Q4_0.gguf` |
 
-**As imagens** saem do `publication/draw.py` (faixa, gráfico de resultados
-e diagrama, em SVG, com o exemplo real de `publication/example.json`) e de uma
-captura do surr: `surr-snapshot --tema escuro --exemplos --sem-aviso
---atalho Pause --paginas pos --tamanho 1000x1500`, dentro de `unshare -rn`
-(sem rede, a seção mostra o botão "Baixar e instalar", não "Instalado") e de
-`xvfb-run` com `QT_QPA_PLATFORM=xcb`, recortada nos 1000×1075 de cima, com
-cantos e sombra pelo ImageMagick. A coluna da página do Hub tem ~600 px: o
-gráfico e o diagrama são desenhados com 880 de largura, em pé.
+**The images** come from `publication/draw.py` (banner, results chart and
+diagram, in SVG, with the real example from `publication/example.json`) and
+from a capture of surr: `surr-snapshot --theme dark --samples --no-notice
+--shortcut Pause --pages postprocess --size 1000x1500`, inside `unshare -rn`
+(no network, so the section shows the "Download and install in Ollama" button,
+not "Installed") and `xvfb-run` with `QT_QPA_PLATFORM=xcb`, cropped to the top
+1000×1075, with corners and shadow by ImageMagick. The Hub page's column is
+~600 px: the chart and the diagram are drawn 880 wide, in portrait.
 
-**A receita do Hub** (`template`, `params`, `system`) é o formato do Gemma 4
-em Go, a temperatura 0, o contexto de 8192 e o prompt Ditado natural. O
-`template` reproduz o que o `RENDERER gemma4` do Ollama 0.40.19 monta para
-mensagens de texto (`model/renderers/gemma4.go`: sem pensamento, o
-`emptyBlockOnNothink` só vale para o `gemma4-large`), e o executor do
-llama-server tira o `<bos>` inicial, porque o tokenizador do Gemma 4 já o
-põe. O `system` é o `kNaturalDictation` do `PromptLibrary.cpp`, sem quebra de
-linha no fim. A prova é o `publication/check-ollama.sh`: num Ollama isolado,
-só no processador, cria o modelo pelo `Modelfile` e pelos três arquivos
-(ou pelo `ollama pull hf.co/…`, com `--hf`), roda os 129 casos de ditado,
-dev e outros prompts em cada um e compara as respostas e os tokens de cada
-pedido. Em 2026-12-02: iguais nos 129, e a receita rodada duas vezes também
-(controle).
+**The Hub recipe** (`template`, `params`, `system`) is the Gemma 4 format in
+Go, temperature 0, a context of 8192 and the Natural dictation prompt. The
+`template` reproduces what Ollama 0.40.19's `RENDERER gemma4` builds for text
+messages (`model/renderers/gemma4.go`: no thinking, `emptyBlockOnNothink` only
+applies to `gemma4-large`), and llama-server's runner strips the leading
+`<bos>`, because the Gemma 4 tokenizer already adds it. The `system` is
+`kNaturalDictation` from `PromptLibrary.cpp`, with no line break at the end.
+The proof is `publication/check-ollama.sh`: on an isolated Ollama, CPU only,
+it creates the model from the `Modelfile` and from the three files (or from
+`ollama pull hf.co/…`, with `--hf`), runs the 129 dictation, dev and other
+prompts cases on each and compares the answers and the tokens of each request.
+On 2026-12-02: identical on all 129, and the recipe run twice was too
+(control).
 
-Para publicar de novo (um commit com o que mudou na pasta):
+To publish again (one commit with what changed in the folder):
 
 ```sh
 P=~/.local/share/surr-finetune/venv/bin/python
 $P -I -c 'import sys; from huggingface_hub import HfApi; a = HfApi(); a.create_repo(sys.argv[1], exist_ok=True); print(a.upload_folder(repo_id=sys.argv[1], folder_path=sys.argv[2], commit_message=sys.argv[3]))' \
-  Daniel178452/surr-ditado-e2b ~/surr-modelos/surr-ditado-e2b "Atualiza a página do modelo"
+  Daniel178452/surr-ditado-e2b ~/surr-modelos/surr-ditado-e2b "Update the model page"
 ```
 
-Antes de publicar uma página nova, valide os metadados no Hub
-(`ModelCard(texto).validate()`) e, depois, olhe a página publicada numa
-captura ([pegadinha](../../docs/learning/gotcha-hugging-face-pages.md)).
-A revisão nova vai para o catálogo (o `revision` da entrada
-`surr-ditado-e2b`), e a etiqueta `surr-<versão>` do repositório marca a que
-cada versão do surr baixa.
+Before publishing a new page, validate the metadata on the Hub
+(`ModelCard(text).validate()`) and then look at the published page in a
+capture ([gotcha](../../docs/learning/gotcha-hugging-face-pages.md)).
+The new revision goes into the catalog (the `revision` of the
+`surr-ditado-e2b` entry), and the repository's `surr-<version>` tag marks the
+one each surr version downloads.
 
-## Como se testa
+## How it is tested
 
-### Os conjuntos
+### The sets
 
-Ficam em `tools/eval/`, cada caso com a fala crua, o Vocabulário e as
-Substituições do caso, e o que a resposta precisa conter, não pode conter ou
-tem de ser exatamente:
+They live in `tools/eval/`, each case with the raw speech, the case's
+Vocabulary and Replacements, and what the answer must contain, must not
+contain or has to be exactly:
 
-| conjunto | casos | para quê |
+| set | cases | what for |
 |---|---|---|
-| `dictation.json` | 53 | o da tabela do README e da bancada; serviu para achar falhas no r1 |
-| `dictation-dev.json` | 50 | guia os ajustes dos dados; pode ser olhado à vontade |
-| `dictation-test.json` | 50 | **cego**: só para a medição final, uma vez, no modelo escolhido |
-| `post-processing.json` | 26 | os outros prompts de fábrica (clean, formal, bullets, short, english) |
+| `dictation.json` | 53 | the one in the README table and the bench; it was used to find failures in r1 |
+| `dictation-dev.json` | 50 | guides the data adjustments; it can be looked at freely |
+| `dictation-test.json` | 50 | **blind**: only for the final measurement, once, on the chosen model |
+| `post-processing.json` | 26 | the other factory prompts (clean, formal, bullets, short, english) |
 
-O dev e o teste foram escritos pelo Claude em 2026-12-02, mais difíceis que
-o `dictation.json`. Servem só para medir: o `assemble.py` recusa qualquer exemplo
-de treino parecido com eles.
+The dev and test sets were written by Claude on 2026-12-02, harder than
+`dictation.json`. They serve only to measure: `assemble.py` rejects any
+training example similar to them.
 
-### O caminho da medição
+### The measurement path
 
-Toda medição passa pelo `surr-probe-llm`, a sonda do surr. Ela monta o mesmo
-pedido que o daemon manda (prompt de sistema com o Vocabulário e as
-Substituições de cada caso), limpa a resposta do mesmo jeito e aplica a mesma
-guarda de tamanho: resposta vazia, menor que 0,3 ou maior que 3 vezes a
-entrada faz o surr colar o original. O `check_prompts.py` provou que a cópia
-em Python (`surr_common.py`), usada no treino, monta pedidos idênticos: 179
-pedidos, nenhum diferente. Um pedido por vez, como o surr faz.
+Every measurement goes through `surr-probe-llm`, surr's probe. It builds the
+same request the daemon sends (system prompt with each case's Vocabulary and
+Replacements), cleans the answer the same way and applies the same length
+guard: an empty answer, smaller than 0.3 or larger than 3 times the input
+makes surr paste the original. `check_prompts.py` proved that the Python copy
+(`surr_common.py`), used in the training, builds identical requests: 179
+requests, none different. One request at a time, as surr does.
 
-- `measure_gguf.sh cpu <arquivo.gguf> <rótulo> <conjuntos…>` sobe um
-  `llama-server` b12923 (6 threads, contexto 8192) e mede; `LORA=` aplica o
-  adaptador por cima. O pico de RAM sai no fim.
-- `eval_round.sh runs/r2/final r2` mede o adaptador e o Q4_0 gravado nos
-  conjuntos de sempre (o teste fica de fora); `SO_LORA=1` mede só o
-  adaptador, para comparar pontos.
-- `measure_ollama.sh <modelo> <rótulo> <conjuntos…>` mede um modelo do Ollama.
-- `final.sh <modelo-Q4_0-qat.gguf>` repete o método da bancada
-  (`tools/llm-bench`) no modelo escolhido.
-- `cloud_eval.sh` mede o Haiku 5.5 com a chave lida de um arquivo fora do
-  repositório.
-- `python3 -I compare.py <saídas…>` põe as saídas lado a lado.
+- `measure_gguf.sh cpu <file.gguf> <label> <sets…>` starts a b12923
+  `llama-server` (6 threads, context 8192) and measures; `LORA=` applies the
+  adapter on top. The RAM peak comes out at the end.
+- `eval_round.sh runs/r2/final r2` measures the adapter and the Q4_0 with the
+  tuning written in on the usual sets (the test set stays out); `LORA_ONLY=1`
+  measures only the adapter, to compare checkpoints.
+- `measure_ollama.sh <model> <label> <sets…>` measures an Ollama model.
+- `final.sh <model-Q4_0-qat.gguf>` repeats the bench's method
+  (`tools/llm-bench`) on the chosen model.
+- `cloud_eval.sh` measures Haiku 5.5 with the key read from a file outside the
+  repository.
+- `python3 -I compare.py <outputs…>` puts the outputs side by side.
 
-### A contagem
+### The count
 
-Um caso conta como certo quando a **resposta do próprio modelo** passa. Se o
-modelo falha e o surr cola o original, a sonda marca ✔ quando o original
-passa. Isso só conta como acerto no caso vazio, em que devolver vazio é o
-certo. É a mesma regra do `analyze.py` da bancada. A mediana de tempo não
-inclui o primeiro pedido, que lê o prompt de sistema inteiro.
+A case counts as right when the **model's own answer** passes. If the model
+fails and surr pastes the original, the probe marks ✔ when the original passes.
+That only counts as a hit in the empty case, where returning empty is the
+right thing. It is the same rule as the bench's `analyze.py`. The time median
+does not include the first request, which reads the whole system prompt.
 
-### A escolha do modelo e o teste cego
+### Choosing the model and the blind test
 
-Entre pontos de um mesmo treino, 1 ou 2 casos vão e voltam. Gravar no Q4_0
-muda mais 0 a 2, e a perda de validação não acompanha os acertos. Por isso, a
-regra foi escrita no diário antes de ver o r3:
+Between checkpoints of the same training, 1 or 2 cases come and go. Writing
+into the Q4_0 changes 0 to 2 more, and the validation loss does not follow the
+hits. For that reason, the rule was written in the diary before seeing r3:
 
-- ganha o GGUF que vai para o Ollama com a maior soma de ditado + dev;
-- no empate, decide o `post-processing.json`, e depois a rodada mais nova;
-- só o escolhido é medido no teste cego, uma vez
-  ([decisão](../../docs/learning/decision-finetuned-model-selection.md)).
+- the GGUF that goes to Ollama with the highest dictation + dev sum wins;
+- on a tie, `post-processing.json` decides, and then the newest round;
+- only the chosen one is measured on the blind test, once
+  ([decision](../../docs/learning/decision-finetuned-model-selection.md)).
 
-## As rodadas
+## The rounds
 
-| rodada | dados | treino | gravado no Q4_0: ditado / dev / outros prompts |
+| round | data | training | written into the Q4_0: dictation / dev / other prompts |
 |---|---|---|---|
-| curta | 1.213 exemplos | 13 passos | 46 / 44 / - |
-| r1 | 1.429 textos × 4 falas (5.314 depois das recusas e da validação) + 287 rótulos B = 5.601 | 2 épocas, 112 passos, 55 min | 51 / 47 / 26 |
-| **r2** | 3.212 textos × 4 falas e 242 longos (12.550 depois das recusas e da validação) + 1.314 rótulos B = 13.864 | 1 época, 165 passos, 80,5 min | **52 / 49 / 26** |
-| r3 | o r2 + 3.937 curtos e o "!" ditado (16.355 do ditado) + 1.314 rótulos B = 17.669 | 1 época, 181 passos, 87,9 min | 52 / 48 / 26 |
+| short | 1,213 examples | 13 steps | 46 / 44 / - |
+| r1 | 1,429 texts × 4 speeches (5,314 after rejections and validation) + 287 B labels = 5,601 | 2 epochs, 112 steps, 55 min | 51 / 47 / 26 |
+| **r2** | 3,212 texts × 4 speeches and 242 long ones (12,550 after rejections and validation) + 1,314 B labels = 13,864 | 1 epoch, 165 steps, 80.5 min | **52 / 49 / 26** |
+| r3 | r2 + 3,937 short ones and the dictated "!" (16,355 of the dictation) + 1,314 B labels = 17,669 | 1 epoch, 181 steps, 87.9 min | 52 / 48 / 26 |
 
-- **r1 → r2:** a tabela de falhas do r1 virou mudança nos dados:
-  - "nova linha" ditada foi de 1 exemplo para 336 (`balance.py`);
-  - cada ocorrência de um termo do Vocabulário sai errada de um jeito;
-  - a autocorreção de ação ("cancela, quer dizer, pausa") aparece mais;
-  - "mas" ouvido como "mais" foi de 65 para ~270 exemplos;
-  - entraram marca parecida e pontuação como assunto;
-  - "17h00" foi normalizado.
-- **r2 → r3:** a fala do treino tinha mediana de 36 palavras e a dos casos, 9;
-  e o "ponto de exclamação" aparecia mais como palavra que como comando. O r3
-  corrigiu os dois. Resolveu o caso visado, mas não mudou o total.
+- **r1 → r2:** r1's failure table became changes in the data:
+  - a dictated "nova linha" (new line) went from 1 example to 336 (`balance.py`);
+  - each occurrence of a Vocabulary term comes out wrong in a different way;
+  - action self-correction ("cancela, quer dizer, pausa"; cancel, I mean, pause)
+    appears more;
+  - "mas" heard as "mais" went from 65 to ~270 examples;
+  - a similar-sounding brand and punctuation as a subject came in;
+  - "17h00" was normalized.
+- **r2 → r3:** the training speech had a median of 36 words and the cases', 9;
+  and "ponto de exclamação" (exclamation mark) showed up more as a word than as
+  a command. r3 fixed both. It solved the targeted case but did not change the
+  total.
 
-Os detalhes de cada rodada, com as falhas caso a caso, estão no
-[PLANO.md](PLANO.md) e na §21 dos achados.
+The details of each round, with the failures case by case, are in
+[PLAN.md](PLAN.md) and in §21 of the findings.
 
-## Resultado
+## Result
 
-O escolhido é o **r2 gravado no Q4_0** (`gguf/r2/modelo-Q4_0-qat.gguf`,
-`surr-ditado:e2b` no Ollama): 101 de 103 em ditado + dev, contra 100 do r3.
+The chosen one is **r2 written into the Q4_0** (`gguf/r2/model-Q4_0-qat.gguf`,
+`surr-ditado:e2b` on Ollama): 101 of 103 on dictation + dev, against 100 for
+r3.
 
-- **Teste cego:** 45/50, igual pelo `llama-server` na CPU e pelo Ollama na
-  GPU, caso a caso. O Haiku 5.5 faz 46 e o gemma4:12b, 45. Os cinco erros:
-  - `tst-auto-frase-nova`: não desfez a correção que já vinha pontuada
-    ("Quero pagar no cartão. Na verdade, quero pagar no pix.");
-  - `tst-mantem-nao`: apagou o "não," de "você aceita um café? não, pra mim
-    já deu";
-  - `tst-homofono-por-que`: escreveu "porque" no lugar de "por que";
-  - `tst-longo`: manteve "gateway, ou melhor, no proxy"; os três modelos erram
-    este caso;
-  - `tst-cmd-nova-linha`: devolveu "Olá, Rita.\nAbraço.", sem a linha do
-    meio. A guarda de tamanho do surr colou o original.
-- **Pelo método da bancada** (`final.sh`, Ollama 0.40.19):
+- **Blind test:** 45/50, the same through `llama-server` on the CPU and through
+  Ollama on the GPU, case by case. Haiku 5.5 gets 46 and gemma4:12b, 45. The
+  five errors:
+  - `tst-auto-frase-nova`: did not undo the correction that already came
+    punctuated ("Quero pagar no cartão. Na verdade, quero pagar no pix."; I
+    want to pay by card. Actually, I want to pay with pix.);
+  - `tst-mantem-nao`: deleted the "não," from "você aceita um café? não, pra
+    mim já deu" (would you like a coffee? no, I'm good);
+  - `tst-homofono-por-que`: wrote "porque" in place of "por que";
+  - `tst-longo`: kept "gateway, ou melhor, no proxy"; all three models miss
+    this case;
+  - `tst-cmd-nova-linha`: returned "Olá, Rita.\nAbraço.", without the middle
+    line. surr's length guard pasted the original.
+- **By the bench's method** (`final.sh`, Ollama 0.40.19):
 
-  | onde | ditado (2 rodadas) | outros prompts | tempo do ditado curto (mediana, p90) | primeira chamada |
+  | where | dictation (2 rounds) | other prompts | short dictation time (median, p90) | first call |
   |---|---|---|---|---|
-  | na placa | 52/53 nas duas | 26/26 | 0,17 s e 0,22 s | 3,5 s |
-  | só no processador | 52/53 nas duas | 26/26 | 1,02 s e 1,55 s | 14,6 s |
+  | on the card | 52/53 in both | 26/26 | 0.17 s and 0.22 s | 3.5 s |
+  | CPU only | 52/53 in both | 26/26 | 1.02 s and 1.55 s | 14.6 s |
 
-  O caso que falha é sempre o `homofono-mas` ("Eu tentei mais não
-  consegui"), que o E2B sem ajuste também erra.
-- **Ditado de ~5 min** (824 palavras): 7,7 s na placa e 67 s no processador,
-  com o texto até o fim nos dois.
-- **Memória:** +1,6 GiB de vídeo, contra 7,6 GiB do gemma4:12b; só no
-  processador, 3,5 GiB de RAM, contra 8,1 GiB do nemotron-3.5-bolt. Os
-  gemma4 oficiais do Ollama trazem também os codificadores de imagem e áudio;
-  este GGUF é só texto.
-- **Carga a frio no processador:** o primeiro ditado com o modelo fora da
-  memória levou 12,9 s, dentro do prazo de 30 s do surr, e os seguintes
-  1,2 a 1,3 s. O nemotron-3.5-bolt leva 51 s e cola o original.
+  The case that fails is always `homofono-mas` ("Eu tentei mais não
+  consegui"; I tried but I couldn't), which the E2B without tuning also misses.
+- **~5 min dictation** (824 words): 7.7 s on the card and 67 s on the CPU, with
+  the text through to the end in both.
+- **Memory:** +1.6 GiB of video memory, against 7.6 GiB for gemma4:12b; CPU
+  only, 3.5 GiB of RAM, against 8.1 GiB for nemotron-3.5-bolt. The official
+  gemma4 models on Ollama also carry the image and audio encoders; this GGUF
+  is text only.
+- **Cold load on the CPU:** the first dictation with the model out of memory
+  took 12.9 s, within surr's 30 s timeout, and the following ones 1.2 to
+  1.3 s. nemotron-3.5-bolt takes 51 s and pastes the original.
 
-## Como usar no surr
+## Using it in surr
 
-Desde a 0.6, o surr instala o modelo sozinho: **Configurações →
-Pós-processamento → Ollama (local) → Modelo treinado para o surr → Baixar e
-instalar no Ollama** ([passo 8](#8-publicação-no-hugging-face)). Para baixar
-à mão, a [página do modelo](https://huggingface.co/Daniel178452/surr-ditado-e2b)
-tem o GGUF e o `Modelfile`. Até a 0.5 o modelo não era distribuído: o arquivo
-tem 3,3 GB e só existia na máquina onde foi treinado.
+Since 0.6, surr installs the model by itself: **Settings →
+Post-processing → Ollama (local) → Model trained for surr → Download and
+install in Ollama** ([step 8](#8-publishing-on-hugging-face)). To download by
+hand, the [model page](https://huggingface.co/Daniel178452/surr-ditado-e2b)
+has the GGUF and the `Modelfile`. Up to 0.5 the model was not distributed: the
+file is 3.3 GB and only existed on the machine where it was trained.
 
-Para recriar, siga [Como reproduzir](#como-reproduzir). Com o GGUF em mãos:
+To recreate it, follow [How to reproduce](#how-to-reproduce). With the GGUF in
+hand:
 
 ```sh
-tools/finetune/ollama_create.sh ~/.local/share/surr-finetune/gguf/r2/modelo-Q4_0-qat.gguf surr-ditado:e2b
-# só no processador, mesmo com placa de vídeo:
-CPU=1 tools/finetune/ollama_create.sh ~/.local/share/surr-finetune/gguf/r2/modelo-Q4_0-qat.gguf surr-ditado:e2b-cpu
+tools/finetune/ollama_create.sh ~/.local/share/surr-finetune/gguf/r2/model-Q4_0-qat.gguf surr-ditado:e2b
+# CPU only, even with a video card:
+CPU=1 tools/finetune/ollama_create.sh ~/.local/share/surr-finetune/gguf/r2/model-Q4_0-qat.gguf surr-ditado:e2b-cpu
 ```
 
-Em **Configurações → Pós-processamento**, escolha **Ollama (local)**, digite
-`surr-ditado:e2b` e use **Testar**. Ele foi treinado para o prompt
-**Ditado natural** e para os outros prompts de fábrica. Um prompt escrito por
-você não foi medido.
+Under **Settings → Post-processing**, choose **Ollama (local)**, type
+`surr-ditado:e2b` and use **Test**. It was trained for the **Natural
+dictation** prompt and for the other factory prompts. A prompt written by you
+was not measured.
 
-- **Só no processador**, deixe o modelo sempre carregado
-  (`OLLAMA_KEEP_ALIVE=-1`, como no README principal). A carga a frio cabe nos
-  30 s, mas atrasa o primeiro ditado.
-- **Ditado longo no processador:** 5 min de fala levam 67 s. Pela proporção,
-  até uns 2 minutos cabem nos 30 s padrão; não foi medido. Para ditados mais
-  longos, aumente o prazo em **Pós-processamento** (120 s cobre os 5 min).
-- Para voltar, digite o modelo anterior (por exemplo `gemma4:12b-it-qat`).
-  Para tirar o ajustado do Ollama: `ollama rm surr-ditado:e2b`.
+- **CPU only**, keep the model always loaded
+  (`OLLAMA_KEEP_ALIVE=-1`, as in the main README). The cold load fits in the
+  30 s, but delays the first dictation.
+- **Long dictation on the CPU:** 5 min of speech takes 67 s. By proportion,
+  up to about 2 minutes fit in the default 30 s; this was not measured. For
+  longer dictations, raise the timeout in **Post-processing** (120 s covers the
+  5 min).
+- To go back, type the previous model (for example `gemma4:12b-it-qat`). To
+  remove the fine-tuned one from Ollama: `ollama rm surr-ditado:e2b`.
 
-## Limitações e o que não funcionou
+## Limitations and what did not work
 
-- **Apaga conteúdo às vezes:** dois dos cinco erros no teste cego tiram texto
-  (um "não", uma linha). A guarda de tamanho só pega a perda grande.
-- **`homofono-mas`** ("eu tentei mais não consegui") falha no r2 inteiro e no
-  modelo sem ajuste; "Eu tentei mais, não consegui" também é gramatical.
-- **Mesclar o LoRA e requantizar em Q4_0** apaga o ajuste. Mesclado em
-  Q4_K_M a Q8_0, o adaptador curto empatou ou perdeu até 2 casos no dev para
-  o `merge_q4_0.py`, em arquivos maiores; o Q8_0 levou 1,60 s por ditado,
-  contra 1,02 s.
-- **Adaptador separado no Ollama 0.40.19:** recusado.
-- **Decodificação especulativa por n-gramas** deixou o ditado longo 1,5 a 2
-  vezes mais lento na CPU
-  ([abordagem que falhou](../../docs/learning/failed-ngram-speculation-on-cpu.md)).
-- **Outras bases pesquisadas** (2026-12-02):
-  - S5-nano (Qwen3.5-4B em pt-BR): 45/53 e 41/50 sem ajuste, mas ~3 s por
-    ditado na CPU;
-  - Microsoft Aion 2.3B: o GGUF usa uma arquitetura que nem o llama.cpp
-    b12923 nem o Ollama carregam;
-  - Qwen3.5-2B: arquitetura híbrida, que relê o prompt a cada ditado na CPU;
-  - LFM3-1.7B: licença própria;
-  - Gemma 4 E4B: 47/53 sem ajuste e ~2 vezes o tempo do E2B, o segundo
-    candidato se o E2B não bastasse.
-- **Cada rodada custa ~1h30 de placa** e o modelo do dia a dia fica fora dela
-  nesse tempo.
+- **It sometimes deletes content:** two of the five errors on the blind test
+  remove text (a "não", a line). The length guard only catches a large loss.
+- **`homofono-mas`** ("eu tentei mais não consegui") fails across the whole r2
+  and in the model without tuning; "Eu tentei mais, não consegui" is also
+  grammatical.
+- **Merging the LoRA and requantizing to Q4_0** erases the tuning. Merged into
+  Q4_K_M through Q8_0, the short adapter tied or lost up to 2 cases on dev
+  against `merge_q4_0.py`, in larger files; Q8_0 took 1.60 s per dictation,
+  against 1.02 s.
+- **A separate adapter on Ollama 0.40.19:** refused.
+- **Speculative decoding by n-grams** made long dictation 1.5 to 2 times
+  slower on the CPU
+  ([failed approach](../../docs/learning/failed-ngram-speculation-on-cpu.md)).
+- **Other bases researched** (2026-12-02):
+  - S5-nano (Qwen3.5-4B in pt-BR): 45/53 and 41/50 without tuning, but ~3 s
+    per dictation on the CPU;
+  - Microsoft Aion 2.3B: the GGUF uses an architecture that neither llama.cpp
+    b12923 nor Ollama load;
+  - Qwen3.5-2B: hybrid architecture, which rereads the prompt at each dictation
+    on the CPU;
+  - LFM3-1.7B: its own license;
+  - Gemma 4 E4B: 47/53 without tuning and ~2 times the E2B's time, the second
+    candidate if the E2B was not enough.
+- **Each round costs ~1h30 of card time** and the everyday model stays off it
+  during that time.
 
-## Como reproduzir
+## How to reproduce
 
-Com o `build-dev` compilado (`cmake --build build-dev`, na raiz do
-repositório) e o ambiente do passo 1, a partir da pasta de dados:
+With `build-dev` built (`cmake --build build-dev`, at the repository root) and
+the environment from step 1, from the data folder:
 
 ```sh
-cd ~/.local/share/surr-ajuste-fino
+cd ~/.local/share/surr-finetune
 R=~/desenvolvimento/projetos/cpp/surr/tools/finetune
 E=~/desenvolvimento/projetos/cpp/surr/tools/eval
-# dados (o gemma4:12b no Ollama; o r2 usou os 3.212 primeiros textos)
-python3 -I $R/generate_texts.py --n 10000 --saida dados/textos.jsonl --paralelo 3 --semente 1
-venv/bin/python $R/label_b.py --textos dados/textos.jsonl --saida dados/rotulos_b.jsonl --n 2500 --paralelo 1
-venv/bin/python $R/assemble.py --textos dados/textos.jsonl --rotulos-b dados/rotulos_b.jsonl \
-    --saida dados/r2 --variantes 4 --longos 250 --semente 2
-python3 -I $R/balance.py dados/r2                         # tamanho e equilíbrio
-# treino (tire o gemma4:12b da placa antes: ollama stop gemma4:12b-it-qat)
-venv/bin/python $R/train.py --dados dados/r2 --conferir      # a prova do empacotamento
-venv/bin/python $R/train.py --dados dados/r2 --saida runs/r2 --epocas 1 --val-cada 40 --salvar-cada 40 --semente 2
-# avaliação: adaptador e Q4_0 gravado, na CPU (gguf/r2/lora-f16.gguf e modelo-Q4_0-qat.gguf)
+# data (gemma4:12b on Ollama; r2 used the first 3,212 texts)
+python3 -I $R/generate_texts.py --n 10000 --output dados/textos.jsonl --parallel 3 --seed 1
+venv/bin/python $R/label_b.py --texts dados/textos.jsonl --output dados/rotulos_b.jsonl --n 2500 --parallel 1
+venv/bin/python $R/assemble.py --texts dados/textos.jsonl --labels-b dados/rotulos_b.jsonl \
+    --output dados/r2 --variants 4 --long 250 --seed 2
+python3 -I $R/balance.py dados/r2                         # length and balance
+# training (take gemma4:12b off the card first: ollama stop gemma4:12b-it-qat)
+venv/bin/python $R/train.py --data dados/r2 --check      # the packing proof
+venv/bin/python $R/train.py --data dados/r2 --output runs/r2 --epochs 1 --val-every 40 --save-every 40 --seed 2
+# evaluation: adapter and written Q4_0, on the CPU (gguf/r2/lora-f16.gguf and model-Q4_0-qat.gguf)
 $R/eval_round.sh runs/r2/final r2
-SO_LORA=1 $R/eval_round.sh runs/r2/passo-40 r2p40 $E/dictation.json $E/dictation-dev.json
-python3 -I $R/compare.py $R/out/r2-lora-cpu-ditado-dev.txt $R/out/r2-q4qat-cpu-ditado-dev.txt
-# só no escolhido, uma vez: o teste cego
-$R/measure_gguf.sh cpu gguf/r2/modelo-Q4_0-qat.gguf r2-q4qat-cpu $E/dictation-test.json
-# a medição final e o modelo no Ollama (surr-ditado:e2b)
-$R/final.sh "$PWD/gguf/r2/modelo-Q4_0-qat.gguf"
+LORA_ONLY=1 $R/eval_round.sh runs/r2/passo-40 r2p40 $E/dictation.json $E/dictation-dev.json
+python3 -I $R/compare.py $R/out/r2-lora-cpu-dictation-dev.txt $R/out/r2-q4qat-cpu-dictation-dev.txt
+# only on the chosen one, once: the blind test
+$R/measure_gguf.sh cpu gguf/r2/model-Q4_0-qat.gguf r2-q4qat-cpu $E/dictation-test.json
+# the final measurement and the model on Ollama (surr-ditado:e2b)
+$R/final.sh "$PWD/gguf/r2/model-Q4_0-qat.gguf"
 ```
 
-O r3 usou o mesmo caminho com `--curtos 4000 --semente 3` no `assemble.py` e
-`--semente 3` no treino.
+r3 used the same path with `--short 4000 --seed 3` on `assemble.py` and
+`--seed 3` on the training.
 
-## Como o treino cabe numa RTX 3060
+## How training fits on an RTX 3060
 
-- A tabela de embeddings por camada do E2B (PLE, 2,35 B parâmetros, 4,7 GB
-  em bf16) fica na CPU: é só consulta, e o resultado vai para a placa.
-- Várias falas por sequência com o prompt de sistema uma vez só (o "Ditado
-  natural" tem 2.274 tokens). Cada fala enxerga o prompt e a si mesma, nunca
-  as vizinhas, inclusive na janela deslizante de 512, e as posições dela
-  recomeçam logo depois do prompt: é exatamente um pedido isolado do surr.
-  O `--conferir` mostra a perda de cada exemplo empacotado igual à do pedido
-  isolado.
-- As 20 camadas finais reaproveitam K/V das anteriores; nelas, só as posições
-  que preveem um token da resposta são calculadas.
-- Perda só na resposta, com a cabeça de saída (262.144 tokens) em pedaços.
+- E2B's per-layer embedding table (PLE, 2.35 B parameters, 4.7 GB in bf16)
+  stays on the CPU: it is only a lookup, and the result goes to the card.
+- Several speeches per sequence with the system prompt only once (the "Natural
+  dictation" has 2,274 tokens). Each speech sees the prompt and itself, never
+  its neighbors, including in the 512 sliding window, and its positions restart
+  right after the prompt: it is exactly one isolated surr request. `--check`
+  shows the loss of each packed example equal to that of the isolated request.
+- The last 20 layers reuse K/V from the earlier ones; in them, only the
+  positions that predict an answer token are computed.
+- Loss only on the answer, with the output head (262,144 tokens) in chunks.
 
-Detalhes e medidas: [pegadinha do treino na 3060](../../docs/learning/gotcha-training-gemma4-e2b-on-3060.md).
+Details and measurements: [training gotcha on the 3060](../../docs/learning/gotcha-training-gemma4-e2b-on-3060.md).

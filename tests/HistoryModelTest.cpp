@@ -1,6 +1,6 @@
-// Modelo de dados da página Histórico (F6.4): paginação, busca sem acento,
-// filtros, favoritar, apagar, exportar e os estados da página. Tudo num XDG
-// temporário: nada do usuário é lido nem gravado.
+// Data model of the History page (F6.4): pagination, accent-insensitive search,
+// filters, favoriting, deleting, exporting and the page states. All in a
+// temporary XDG: nothing of the user's is read or written.
 #include "PagesBackend.h"
 
 #include "HistoryStore.h"
@@ -42,7 +42,7 @@ class HistoryModelTest : public QObject
             e.status = i == 3 ? QStringLiteral("failed") : QStringLiteral("ok");
             if (i == 3) {
                 e.finalText.clear();
-                e.error = QStringLiteral("O serviço não respondeu.");
+                e.error = QStringLiteral("The service did not respond.");
             }
             store.insert(e);
         }
@@ -70,7 +70,7 @@ private Q_SLOTS:
         m.reload();
         QCOMPARE(m.state(), QStringLiteral("ready"));
         QCOMPARE(m.total(), 120);
-        QCOMPARE(m.rowCount(), 50); // uma página
+        QCOMPARE(m.rowCount(), 50); // one page
         QVERIFY(m.canLoadMore());
         m.loadMore();
         QCOMPARE(m.rowCount(), 100);
@@ -78,13 +78,13 @@ private Q_SLOTS:
         QCOMPARE(m.rowCount(), 120);
         QVERIFY(!m.canLoadMore());
 
-        // Mais novo primeiro, com os papéis que a página usa.
+        // Newest first, with the roles the page uses.
         QCOMPARE(role(m, 0, "finalText").toString(), QStringLiteral("Ditado número 119."));
         QCOMPARE(role(m, 0, "modelName").toString(), QStringLiteral("whisper-large-v3-turbo-q8_0"));
-        QCOMPARE(role(m, 0, "audioUrl").toString(), QString()); // sem gravação
+        QCOMPARE(role(m, 0, "audioUrl").toString(), QString()); // no recording
         QVERIFY(!role(m, 0, "when").toString().isEmpty());
 
-        // Busca sem acento e sem caixa.
+        // Search ignoring accents and case.
         m.setQuery(QStringLiteral("reuniao detran"));
         QCOMPARE(m.total(), 1);
         QCOMPARE(role(m, 0, "finalText").toString(), QStringLiteral("Reunião no Detran às três."));
@@ -92,13 +92,13 @@ private Q_SLOTS:
         QCOMPARE(m.state(), QStringLiteral("empty"));
         m.setQuery(QString());
 
-        // Filtro de situação, com a mensagem de erro no papel `failure`.
+        // Status filter, with the error message in the `failure` role.
         m.setStatusFilter(QStringLiteral("failed"));
         QCOMPARE(m.total(), 1);
-        QCOMPARE(role(m, 0, "failure").toString(), QStringLiteral("O serviço não respondeu."));
+        QCOMPARE(role(m, 0, "failure").toString(), QStringLiteral("The service did not respond."));
         m.setStatusFilter(QString());
 
-        // Favoritar e filtrar favoritos.
+        // Favoriting and filtering by favorites.
         const qlonglong id = role(m, 0, "entryId").toLongLong();
         m.toggleFavorite(id);
         QVERIFY(role(m, 0, "favorite").toBool());
@@ -106,16 +106,16 @@ private Q_SLOTS:
         QCOMPARE(m.total(), 1);
         m.setFavoritesOnly(false);
 
-        // Exportar em Markdown.
-        const QString md = m_dir.filePath(QStringLiteral("saida.md"));
+        // Export to Markdown.
+        const QString md = m_dir.filePath(QStringLiteral("output.md"));
         QVERIFY(m.exportEntry(id, QUrl::fromLocalFile(md).toString()));
         QFile f(md);
         QVERIFY(f.open(QIODevice::ReadOnly));
         const QString content = QString::fromUtf8(f.readAll());
-        QVERIFY(content.startsWith(QStringLiteral("# Ditado de ")));
+        QVERIFY(content.startsWith(QStringLiteral("# Dictation from ")));
         QVERIFY(content.contains(QStringLiteral("Ditado número 119.")));
 
-        // Apagar um e apagar tudo.
+        // Delete one and delete everything.
         QSignalSpy notices(&m, &HistoryModel::notice);
         m.remove(id);
         QCOMPARE(m.total(), 119);

@@ -7,9 +7,9 @@
 using namespace surr;
 
 /**
- * O cliente do motor contra um motor falso (`fake-surr-engine`), que simula o
- * que o de verdade só faz de vez em quando: demorar, travar, morrer, escrever
- * lixo. Nada aqui precisa de GPU nem de modelo.
+ * The engine client against a fake engine (`fake-surr-engine`), which
+ * simulates what the real one only does once in a while: being slow, hanging,
+ * dying, writing garbage. Nothing here needs a GPU or a model.
  */
 class EngineClientTest : public QObject
 {
@@ -39,7 +39,7 @@ private Q_SLOTS:
     void engineErrorCodeIsPassedThrough();
 
 private:
-    /// Dispara um pedido e espera a resposta girando o event loop do teste.
+    /// Fires a request and waits for the reply by spinning the test's event loop.
     EngineReply call(const QJsonObject &req, int timeoutMs = 3000)
     {
         EngineReply out;
@@ -68,7 +68,7 @@ void EngineClientTest::roundTrip()
 {
     const EngineReply r = call(op("hello"));
     QVERIFY(r.ok);
-    QCOMPARE(r.data.value(QStringLiteral("engine")).toString(), QStringLiteral("falso"));
+    QCOMPARE(r.data.value(QStringLiteral("engine")).toString(), QStringLiteral("fake"));
     QVERIFY(client->isRunning());
     QVERIFY(!client->isBusy());
 }
@@ -148,7 +148,7 @@ void EngineClientTest::cancelInterruptsInFlightAndDropsQueue()
     QVERIFY(t.elapsed() < 2000);
     QCOMPARE(first.code, QStringLiteral("cancelled"));
     QCOMPARE(second.code, QStringLiteral("cancelled"));
-    // O motor continua vivo e utilizável.
+    // The engine is still alive and usable.
     QVERIFY(call(op("hello")).ok);
 }
 
@@ -169,7 +169,7 @@ void EngineClientTest::stopFailsPendingAndNextRequestRestarts()
 
 void EngineClientTest::missingProgramFailsFast()
 {
-    client->setProgram(QStringLiteral("/caminho/que/nao/existe/surr-engine"));
+    client->setProgram(QStringLiteral("/path/that/does/not/exist/surr-engine"));
     const EngineReply r = call(op("hello"));
     QVERIFY(!r.ok);
     QCOMPARE(r.code, QStringLiteral("not_started"));

@@ -1,18 +1,18 @@
-# O motor local (surr-engine) e a transcribe.cpp, compilados como projeto à
-# parte — ver engine/CMakeLists.txt para o porquê (flags do KDE não podem
-# chegar ao código de terceiros).
+# The local engine (surr-engine) and transcribe.cpp, built as a separate
+# project; see engine/CMakeLists.txt for why (the KDE flags must not reach
+# third-party code).
 include(ExternalProject)
 
-option(SURR_ENGINE_VULKAN "Compila o motor local com Vulkan (GPU)" ON)
-option(SURR_DISTRIBUTION_BUILD "Gera binários para distribuir em outras máquinas" OFF)
+option(SURR_ENGINE_VULKAN "Build the local engine with Vulkan (GPU)" ON)
+option(SURR_DISTRIBUTION_BUILD "Build binaries to distribute to other machines" OFF)
 
 set(SURR_VAD_MODEL_NAME "silero-vad-v6.2-F32.gguf")
 set(SURR_VAD_MODEL_INSTALLED "${KDE_INSTALL_FULL_DATADIR}/surr/models/${SURR_VAD_MODEL_NAME}")
 set(SURR_ENGINE_INSTALLED "${KDE_INSTALL_FULL_LIBEXECDIR}/surr-engine")
 set(SURR_ENGINE_BUILD_BIN "${CMAKE_BINARY_DIR}/bin/surr-engine")
 
-# No pacote, o computador que vai rodar o motor pode ter outra CPU e só
-# dispõe dos dados instalados. O build de desenvolvimento usa os do checkout.
+# In the package, the machine that runs the engine may have a different CPU and
+# only has the installed data. The development build uses the checkout's data.
 if(SURR_DISTRIBUTION_BUILD)
     set(SURR_FALLBACK_DATA_DIR "${KDE_INSTALL_FULL_DATADIR}/surr")
 else()
@@ -36,5 +36,5 @@ ExternalProject_Add(surr_engine_build
     USES_TERMINAL_BUILD ON
 )
 
-# Fora do PATH: é um ajudante interno, chamado só pelo surr.
+# Outside the PATH: it is an internal helper, called only by surr.
 install(PROGRAMS "${SURR_ENGINE_BUILD_BIN}" DESTINATION "${KDE_INSTALL_LIBEXECDIR}")

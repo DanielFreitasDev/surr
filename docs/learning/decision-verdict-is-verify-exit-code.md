@@ -1,47 +1,49 @@
 ---
-name: O veredito de "pronto" é o código de saída do verify.sh
-description: pronto é o verify.sh sair 0; só entra check que a máquina decide sozinha e que se sabe deixar vermelho.
+name: The verdict of "done" is verify.sh's exit code
+description: done is verify.sh exiting 0; only a check the machine decides on its own and that is known to turn red gets in.
 type: project
 category: decision
 date: 2026-08-31
 ---
-<!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
+<!-- Migrated from the old LEARNING.md on 2026-11-30 (plan 0.2, F1.4), with the original text preserved below. -->
 
-### 2026-08-31 — O veredito de "pronto" é o código de saída do `verify.sh`
+### 2026-08-31 — The verdict of "done" is the exit code of `verify.sh`
 
-**Categoria:** Decisões de arquitetura
+**Category:** Architecture decisions
 
-**Problema/Contexto:** "Analise e veja se está tudo certo" é ordem de busca, não
-teste: sempre sobra alguma coisa, e cada sessão limpa reencontra o que a sessão
-anterior já tinha considerado e aceito. Auditoria sem critério determinístico
-não termina.
+**Problem/Context:** "Analyze and see whether everything is right" is a search
+order, not a test: something always remains, and each clean session rediscovers
+what the previous session had already considered and accepted. An audit without
+a deterministic criterion does not end.
 
-**Solução ou insight:** O contrato ficou em `ACCEPTANCE.md` e o juiz em
-`./verify.sh` — 12 checks, sai 0 só se todos passarem. As regras que
-importam:
+**Solution or insight:** The contract went into `ACCEPTANCE.md` and the judge
+into `./verify.sh` — 12 checks, exits 0 only if all pass. The rules that
+matter:
 
-- **Só entra check que a máquina decide sozinha.** Nada de rede: um check que
-  depende do proxy ou da Groq daria "FALHOU" sem o projeto ter defeito.
-- **Cada check tem uma resposta para "o que eu quebraria para deixá-lo
-  vermelho?"** Sem essa resposta, o check é decoração e sai da lista.
-- **O que depende de humano vai para "Só eu julgo"** e é marcado **uma vez** —
-  é a memória que a sessão limpa não tem. O ditado ponta a ponta mora ali:
-  no Wayland não dá para simular a tecla Pause.
-- **"NÃO faz parte" e "Limitações aceitas" são definitivos.** Nada listado
-  neles volta a ser relatado como achado.
+- **Only a check that the machine decides on its own gets in.** No network: a
+  check that depends on the proxy or on Groq would say "FAILED" without the
+  project having a defect.
+- **Each check has an answer to "what would I break to turn it red?"** Without
+  that answer, the check is decoration and leaves the list.
+- **What depends on a human goes to "Only I judge"** and is marked **once** —
+  it is the memory a clean session does not have. End-to-end dictation lives
+  there: on Wayland there is no way to simulate the Pause key.
+- **"NOT part of it" and "Accepted limitations" are definitive.** Nothing listed
+  in them is reported again as a finding.
 
-Três checks cobrem promessas que nenhum teste unitário alcançava: `sem-x11`
-(o ferramental de X11 falha em silêncio e é o que uma sessão futura mais tende
-a reintroduzir "para consertar a colagem"), `sem-bloqueio` (event loop aninhado
-reordena `Activated`/`Deactivated` e quebra o push-to-talk) e `log-limpo`
-(chave, token ou texto ditado num `qCDebug`).
+Three checks cover promises that no unit test reached: `no-x11` (X11 tooling
+fails silently and is what a future session most tends to reintroduce "to fix
+pasting"), `no-blocking` (a nested event loop reorders `Activated`/`Deactivated`
+and breaks push-to-talk) and `clean-log` (a key, token or dictated text in a
+`qCDebug`).
 
-**Por que importa:** Tira o veredito da opinião e põe num `rc`. "Pronto" deixa
-de ser "ninguém acha mais nada", que é infalsificável, e passa a ser
-"`./verify.sh` sai 0". Sem isso, cada rodada de revisão mexe em código que
-já funciona — e o risco de regressão passa a ser maior que o de defeito
-remanescente. Protocolo completo: o próprio `ACCEPTANCE.md` e, na versão 0.2,
-`docs/plan/PLAN.md` com `docs/plan/AUDIT.md`.
+**Why it matters:** It takes the verdict out of opinion and puts it in an `rc`.
+"Done" stops being "nobody finds anything else", which is unfalsifiable, and
+becomes "`./verify.sh` exits 0". Without that, each round of review touches code
+that already works — and the regression risk becomes greater than the risk of a
+remaining defect. Full protocol: `ACCEPTANCE.md` itself and, in version 0.2,
+`docs/plan/PLAN.md` with `docs/plan/AUDIT.md`.
 
-*Correção em 2026-11-30:* a versão original apontava para
-`~/desenvolvimento/documentacao/PROMPT_DE_VERIFICACAO.md`, que não existe mais.
+*Correction on 2026-11-30:* the original version pointed to
+`~/desenvolvimento/documentacao/PROMPT_DE_VERIFICACAO.md`, which no longer
+exists.

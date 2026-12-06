@@ -1,24 +1,25 @@
 ---
-name: Abrir o histórico cria o banco; sonda e ferramenta precisam checar antes
-description: HistoryStore::open cria history.sqlite3 se não existir; uma sonda rodada fora de XDG isolado criou um banco vazio na pasta real.
+name: Opening the history creates the database; probe and tool must check first
+description: HistoryStore::open creates history.sqlite3 if it does not exist; a probe run outside an isolated XDG created an empty database in the real folder.
 type: project
 category: gotcha
 date: 2026-12-01
 ---
-**Problema/Contexto:** durante o plano 0.2 apareceu um
-`~/.local/share/surr/history.sqlite3` vazio na máquina do Daniel, antes de a 0.2
-ser instalada.
+**Problem/Context:** during plan 0.2 an empty
+`~/.local/share/surr/history.sqlite3` showed up on Daniel's machine, before 0.2
+was installed.
 
-**Causa:** a `surr-probe-history` abre o `HistoryStore`, e abrir **cria** o
-arquivo (com `0600`, pasta `0700`) quando ele não existe. Rodada uma vez sem
-`XDG_DATA_HOME` isolado, criou o banco na pasta real.
+**Cause:** `surr-probe-history` opens the `HistoryStore`, and opening **creates**
+the file (with `0600`, folder `0700`) when it does not exist. Run once without an
+isolated `XDG_DATA_HOME`, it created the database in the real folder.
 
-**Solução:** a sonda confere a existência do arquivo antes e, sem banco, só diz
-"total: 0"; o banco vazio foi removido (0 registros, conferido).
+**Solution:** the probe checks that the file exists first and, without a
+database, only says "total: 0"; the empty database was removed (0 records,
+checked).
 
-**Como aplicar:** ferramenta de leitura nunca chama `HistoryStore::open()` sem
-checar o arquivo; testes e ferramentas de UI usam XDG temporário
-(`surr-snapshot`, `HistoryModelTest`, `tools/e2e/dictation.sh`).
+**How to apply:** a read tool never calls `HistoryStore::open()` without
+checking the file; tests and UI tools use a temporary XDG (`surr-snapshot`,
+`HistoryModelTest`, `tools/e2e/dictation.sh`).
 
-**Evidência:** `docs/plan/DIARY.md` (alterações vivas, 2026-12-01) e
+**Evidence:** `docs/plan/DIARY.md` (live changes, 2026-12-01) and
 `docs/ENVIRONMENT-FINDINGS.md` §18.

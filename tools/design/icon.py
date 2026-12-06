@@ -1,42 +1,42 @@
 #!/usr/bin/env python3
-"""icon.py — gera o ícone do aplicativo, um SVG por tamanho, na grade de pixels.
+"""icon.py — generates the application icon, one SVG per size, on the pixel grid.
 
-O ícone é a marca do banner e da janela (BrandMark.qml): o quadrado com o
-gradiente violeta e o microfone branco. Um SVG só, escalado, borra nos tamanhos
-pequenos: com o microfone desenhado na grade de 48, a 22 px cada traço cai em
-1,375 px e cada borda reta vira meia-tinta. Por isso cada tamanho em que o
-Plasma pede o ícone tem o seu desenho, com as medidas inteiras daquele tamanho
-(a mesma regra da cápsula: medidas inteiras por tamanho, nunca escala), e o
-escalável é o de 48, que também cai inteiro em 96.
+The icon is the mark of the banner and the window (BrandMark.qml): the square
+with the violet gradient and the white microphone. A single scaled SVG blurs at
+small sizes: with the microphone drawn on the 48 grid, at 22 px each stroke
+falls on 1.375 px and each straight edge turns to half-tone. So each size at
+which Plasma asks for the icon has its own drawing, with whole measures of that
+size (the same rule as the capsule: whole measures per size, never scale), and
+the scalable one is the 48, which also falls whole at 96.
 
-Regras da grade (centro x = N/2, N par):
-- corpo e haste com largura par (centrados num inteiro);
-- traço do arco de espessura s, com os lados em cx ± r: r é inteiro se s é
-  par e termina em ,5 se s é ímpar, para as bordas caírem em pixel inteiro;
-- o fundo do arco, ay + r ± s/2, também inteiro; a base, retângulo inteiro.
+Grid rules (center x = N/2, N even):
+- body and stem with an even width (centered on a whole number);
+- arc stroke of thickness s, with the sides at cx ± r: r is a whole number if
+  s is even and ends in .5 if s is odd, so the edges fall on a whole pixel;
+- the bottom of the arc, ay + r ± s/2, also whole; the base, a whole rectangle.
 
-Uso: python3 -I tools/design/icon.py <pasta-de-saída>
-Grava <pasta>/<N>x<N>/br.com.cepify.Surr.svg e <pasta>/br.com.cepify.Surr.svg
-(o escalável, de 48). O data/icons/ do repositório é a saída versionada.
+Usage: python3 -I tools/design/icon.py <output-dir>
+Writes <dir>/<N>x<N>/br.com.cepify.Surr.svg and <dir>/br.com.cepify.Surr.svg
+(the scalable one, the 48). The repository's data/icons/ is the versioned output.
 """
 import pathlib
 import sys
 
-FUNDO = ("#a48bff", "#5a3df0")  # Brand.violetSoft → Brand.violetDeep
-LUZ = 0.45  # Brand.markSheen: a luz do alto, por dentro, até a metade
+BACKGROUND = ("#a48bff", "#5a3df0")  # Brand.violetSoft → Brand.violetDeep
+SHEEN = 0.45  # Brand.markSheen: the light from the top, inside, down to the middle
 
-# Por tamanho, tudo em pixels daquele tamanho. m: margem do quadrado; R: raio
-# do canto; s: traço do arco e espessura da base; corpo (largura, topo, fim);
-# arco (r da linha central, ay = altura das pontas); haste (largura); base
-# (topo, largura). No de 48 o microfone ocupa 57 % da altura do quadrado,
-# como na BrandMark (55 %); nos pequenos, mais (64 % no de 24 e no de 32, 71 %
-# no de 16), para continuar legível: é o tamanho óptico, como no Breeze.
-TAMANHOS = {
-    16: dict(m=1, R=4, s=1, corpo=(4, 3, 9), r=3.5, ay=7, haste=2, base=(12, 6), luz=False),
-    22: dict(m=1, R=5, s=1, corpo=(4, 5, 12), r=3.5, ay=10, haste=2, base=(16, 8), luz=False),
-    24: dict(m=1, R=6, s=1, corpo=(4, 5, 13), r=4.5, ay=11, haste=2, base=(18, 8), luz=True),
-    32: dict(m=2, R=8, s=2, corpo=(6, 7, 18), r=6, ay=15, haste=2, base=(23, 10), luz=True),
-    48: dict(m=3, R=11, s=2, corpo=(8, 12, 26), r=8, ay=22, haste=2, base=(34, 12), luz=True),
+# Per size, everything in pixels of that size. m: margin of the square; R:
+# corner radius; s: arc stroke and base thickness; body (width, top, end);
+# arc (r of the center line, ay = height of the tips); stem (width); base
+# (top, width). At 48 the microphone takes 57 % of the square's height, like
+# in the BrandMark (55 %); at the small sizes, more (64 % at 24 and 32, 71 %
+# at 16), to stay legible: it is the optical size, like in Breeze.
+SIZES = {
+    16: dict(m=1, R=4, s=1, body=(4, 3, 9), r=3.5, ay=7, stem=2, base=(12, 6), sheen=False),
+    22: dict(m=1, R=5, s=1, body=(4, 5, 12), r=3.5, ay=10, stem=2, base=(16, 8), sheen=False),
+    24: dict(m=1, R=6, s=1, body=(4, 5, 13), r=4.5, ay=11, stem=2, base=(18, 8), sheen=True),
+    32: dict(m=2, R=8, s=2, body=(6, 7, 18), r=6, ay=15, stem=2, base=(23, 10), sheen=True),
+    48: dict(m=3, R=11, s=2, body=(8, 12, 26), r=8, ay=22, stem=2, base=(34, 12), sheen=True),
 }
 
 
@@ -47,43 +47,43 @@ def num(v):
 def svg(n, p):
     cx = n / 2
     m, R, s = p["m"], p["R"], p["s"]
-    lado = n - 2 * m
-    bw, btopo, bfim = p["corpo"]
+    side = n - 2 * m
+    bw, btop_body, bend = p["body"]
     r, ay = p["r"], p["ay"]
-    fundo_arco = ay + r + s / 2  # borda de baixo do arco
-    hw = p["haste"]
+    arc_bottom = ay + r + s / 2  # bottom edge of the arc
+    hw = p["stem"]
     btop, bl = p["base"]
-    # Conferência da grade: nenhuma borda reta fora do pixel inteiro.
-    for borda in (cx - bw / 2, cx + bw / 2, cx - r - s / 2, cx - r + s / 2, ay + r - s / 2,
-                  fundo_arco, cx - hw / 2, cx - bl / 2):
-        assert abs(borda - round(borda)) < 1e-9, (n, borda)
-    partes = [
+    # Grid check: no straight edge off a whole pixel.
+    for edge in (cx - bw / 2, cx + bw / 2, cx - r - s / 2, cx - r + s / 2, ay + r - s / 2,
+                  arc_bottom, cx - hw / 2, cx - bl / 2):
+        assert abs(edge - round(edge)) < 1e-9, (n, edge)
+    parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n} {n}" width="{n}" height="{n}">',
-        f'  <!-- Gerado por tools/design/icon.py ({n} px, na grade). A marca do',
-        '       banner e da janela: o quadrado violeta com o microfone branco. -->',
+        f'  <!-- Generated by tools/design/icon.py ({n} px, on the grid). The mark of the',
+        '       banner and the window: the violet square with the white microphone. -->',
         '  <defs>',
-        '    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">',
-        f'      <stop offset="0" stop-color="{FUNDO[0]}"/>',
-        f'      <stop offset="1" stop-color="{FUNDO[1]}"/>',
+        '    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">',
+        f'      <stop offset="0" stop-color="{BACKGROUND[0]}"/>',
+        f'      <stop offset="1" stop-color="{BACKGROUND[1]}"/>',
         '    </linearGradient>',
     ]
-    if p["luz"]:
-        partes += [
-            '    <linearGradient id="luz" x1="0" y1="0" x2="0" y2="1">',
-            f'      <stop offset="0" stop-color="#ffffff" stop-opacity="{num(LUZ)}"/>',
+    if p["sheen"]:
+        parts += [
+            '    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">',
+            f'      <stop offset="0" stop-color="#ffffff" stop-opacity="{num(SHEEN)}"/>',
             '      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>',
             '    </linearGradient>',
         ]
-    partes.append('  </defs>')
-    partes.append(f'  <rect x="{m}" y="{m}" width="{lado}" height="{lado}" rx="{num(R)}" fill="url(#fundo)"/>')
-    if p["luz"]:
-        partes.append(f'  <rect x="{num(m + 0.5)}" y="{num(m + 0.5)}" width="{lado - 1}" height="{lado - 1}" '
-                      f'rx="{num(R - 0.5)}" fill="none" stroke="url(#luz)"/>')
-    partes += [
+    parts.append('  </defs>')
+    parts.append(f'  <rect x="{m}" y="{m}" width="{side}" height="{side}" rx="{num(R)}" fill="url(#background)"/>')
+    if p["sheen"]:
+        parts.append(f'  <rect x="{num(m + 0.5)}" y="{num(m + 0.5)}" width="{side - 1}" height="{side - 1}" '
+                      f'rx="{num(R - 0.5)}" fill="none" stroke="url(#sheen)"/>')
+    parts += [
         '  <g fill="#ffffff">',
-        f'    <rect x="{num(cx - bw / 2)}" y="{btopo}" width="{bw}" height="{bfim - btopo}" rx="{num(bw / 2)}"/>',
-        f'    <rect x="{num(cx - hw / 2)}" y="{num(fundo_arco)}" width="{hw}" height="{num(btop - fundo_arco)}"/>',
+        f'    <rect x="{num(cx - bw / 2)}" y="{btop_body}" width="{bw}" height="{bend - btop_body}" rx="{num(bw / 2)}"/>',
+        f'    <rect x="{num(cx - hw / 2)}" y="{num(arc_bottom)}" width="{hw}" height="{num(btop - arc_bottom)}"/>',
         f'    <rect x="{num(cx - bl / 2)}" y="{btop}" width="{bl}" height="{s}" rx="{num(s / 2)}"/>',
         '  </g>',
         f'  <path d="M{num(cx - r)} {num(ay)}A{num(r)} {num(r)} 0 0 0 {num(cx + r)} {num(ay)}" fill="none" '
@@ -91,22 +91,22 @@ def svg(n, p):
         '</svg>',
         '',
     ]
-    return "\n".join(partes)
+    return "\n".join(parts)
 
 
 def main():
     if len(sys.argv) != 2:
         print(__doc__.strip().splitlines()[-4])
         return 2
-    saida = pathlib.Path(sys.argv[1])
-    for n, p in TAMANHOS.items():
-        texto = svg(n, p)
+    output = pathlib.Path(sys.argv[1])
+    for n, p in SIZES.items():
+        text = svg(n, p)
         if n == 48:
-            (saida / "br.com.cepify.Surr.svg").write_text(texto, encoding="utf-8")
+            (output / "br.com.cepify.Surr.svg").write_text(text, encoding="utf-8")
         else:
-            pasta = saida / f"{n}x{n}"
-            pasta.mkdir(parents=True, exist_ok=True)
-            (pasta / "br.com.cepify.Surr.svg").write_text(texto, encoding="utf-8")
+            folder = output / f"{n}x{n}"
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "br.com.cepify.Surr.svg").write_text(text, encoding="utf-8")
     return 0
 
 

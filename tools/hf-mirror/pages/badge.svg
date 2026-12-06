@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="{{titulo}}: {{subtitulo}}">
-  <!-- Faixa do alto das páginas do surr no Hugging Face. Modelo preenchido
-       pelo tools/hf-mirror/mirror.py com os dados de pages/badges.json;
-       o visual é o do docs/assets/banner.svg. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="{{title}}: {{subtitle}}">
+  <!-- Banner at the top of the surr pages on Hugging Face. Template filled in
+       by tools/hf-mirror/mirror.py with the data from pages/badges.json;
+       the look is that of docs/assets/banner.svg. -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#120d2b"/>
@@ -50,7 +50,7 @@
   <rect width="1280" height="360" rx="24" fill="url(#glowA)"/>
   <rect width="1280" height="360" rx="24" fill="url(#glowB)"/>
 
-  <!-- Ícone: o microfone do surr -->
+  <!-- Icon: the surr microphone -->
   <g transform="translate(88 104)">
     <circle cx="64" cy="64" r="70" fill="#7c5cff" opacity="0.55" filter="url(#soft)"/>
     <rect x="0" y="0" width="128" height="128" rx="34" fill="url(#mic)"/>
@@ -63,16 +63,16 @@
     </g>
   </g>
 
-  <!-- Textos -->
-  <text x="262" y="100" class="t" font-size="17" font-weight="700" letter-spacing="3" fill="#b9b2ff">{{sobretitulo}}</text>
-  <text x="258" y="168" class="t" font-size="{{tamanho_titulo}}" font-weight="800" letter-spacing="-1.5" fill="url(#title)">{{titulo}}</text>
-  <text x="262" y="212" class="t" font-size="24" font-weight="600" fill="#e8e6ff">{{subtitulo}}</text>
-  <text x="262" y="246" class="t" font-size="17" fill="#a9a6c9">{{linha}}</text>
+  <!-- Texts -->
+  <text x="262" y="100" class="t" font-size="17" font-weight="700" letter-spacing="3" fill="#b9b2ff">{{eyebrow}}</text>
+  <text x="258" y="168" class="t" font-size="{{title_size}}" font-weight="800" letter-spacing="-1.5" fill="url(#title)">{{title}}</text>
+  <text x="262" y="212" class="t" font-size="24" font-weight="600" fill="#e8e6ff">{{subtitle}}</text>
+  <text x="262" y="246" class="t" font-size="17" fill="#a9a6c9">{{line}}</text>
 
-  <!-- Etiquetas -->
+  <!-- Labels -->
   <g class="t" font-size="15" font-weight="600" transform="translate(262 274)">
-      {{etiquetas}}
+      {{labels}}
   </g>
 
-  {{direita}}
+  {{right}}
 </svg>

@@ -1,186 +1,190 @@
-# Relatório da execução do plano 0.2
+# Execution report of plan 0.2
 
-Daniel, o surr 0.2.0 está pronto, instalado no seu computador, funcionando e
-publicado: <https://github.com/DanielFreitasDev/surr/releases/tag/v0.2.0>.
-Nada do que a 0.1.0 fazia foi removido. O daemon que roda na sua sessão já é a
-0.2.0 e subiu sem nenhum diálogo.
+Daniel, surr 0.2.0 is ready, installed on your computer, working and
+published: <https://github.com/DanielFreitasDev/surr/releases/tag/v0.2.0>.
+Nothing that 0.1.0 did was removed. The daemon running in your session is
+already 0.2.0 and came up without any dialog.
 
-## O que mudou
+## What changed
 
-**Transcrição local.** O serviço **Local** roda o modelo neste computador, sem
-internet. Ele usa a [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp),
-a mesma biblioteca do Handy, num processo separado (`surr-engine`). Os arquivos
-são os mesmos do Handy:
+**Local transcription.** The **Local** service runs the model on this
+computer, with no internet. It uses
+[transcribe.cpp](https://github.com/handy-computer/transcribe.cpp), the same
+library as Handy, in a separate process (`surr-engine`). The files are the
+same as Handy's:
 
-- Whisper Large v3 Turbo Q8_0, o padrão;
-- Parakeet Ultra, Parakeet TDT v3, Qwen3-ASR e Whisper Large v3.
+- Whisper Large v3 Turbo Q8_0, the default;
+- Parakeet Ultra, Parakeet TDT v3, Qwen3-ASR and Whisper Large v3.
 
-A página **Modelos locais** baixa o modelo, confere o SHA-256, retoma o download
-de onde parou e testa com um clipe. Medido na sua RTX 3060: o Turbo transcreve
-10 s de fala em 0,34 s.
+The **Local models** page downloads the model, verifies the SHA-256, resumes
+the download where it stopped and tests with a clip. Measured on your RTX
+3060: Turbo transcribes 10 s of speech in 0.34 s.
 
-**O Parakeet, que você citou.** Ele entrou, e é o melhor no processador. No
-Parakeet Ultra o erro médio em pt-BR ficou em 12,95% (Turbo: 13,51%). Na CPU ele
-leva 0,66 s para 10 s de fala, contra 10,3 s do Turbo. Por isso o catálogo o
-recomenda para quem não tem placa de vídeo.
+**Parakeet, which you mentioned.** It came in, and it is the best on the
+processor. On Parakeet Ultra the average error in pt-BR came out at 12.95%
+(Turbo: 13.51%). On the CPU it takes 0.66 s for 10 s of speech, against
+Turbo's 10.3 s. That is why the catalog recommends it for those without a
+video card.
 
-**Filtro de silêncio (VAD).** Antes de chamar qualquer serviço, o Silero VAD
-confere se houve fala. Gravação sem fala não é enviada nem vira o "Obrigado por
-assistir" que o Whisper inventa. Ele vem ligado; se falhar, o áudio segue
-inteiro, como antes.
+**Silence filter (VAD).** Before calling any service, Silero VAD checks
+whether there was speech. A recording with no speech is not sent and does not
+turn into the "Thanks for watching" that Whisper makes up. It comes on; if it
+fails, the audio goes through whole, as before.
 
-**Histórico com as gravações.** Dá para buscar sem acento, favoritar, ouvir,
-copiar de novo, comparar o texto bruto com o final, retranscrever com outro
-serviço, refinar, exportar e apagar.
+**History with the recordings.** You can search without accents, favorite,
+listen, copy again, compare the raw text with the final one, re-transcribe
+with another service, refine, export and delete.
 
-**Transcrição de arquivo.** Pela janela (arrastar e soltar) ou por
-`surr --transcribe arquivo.mp3 --output legenda.srt`. Aceita mp3, m4a, ogg,
-opus, flac, wav e o áudio de mp4, mkv e webm. Um arquivo de 5 min leva 6,9 s na
-GPU.
+**File transcription.** Through the window (drag and drop) or
+`surr --transcribe file.mp3 --output subtitles.srt`. It accepts mp3, m4a,
+ogg, opus, flac, wav and the audio of mp4, mkv and webm. A 5 min file takes
+6.9 s on the GPU.
 
-**Palavras personalizadas.** Você cadastra "GETRAN" e o que *soar* parecido
-("G-Tran", "Gê Tran") vira GETRAN. Num conjunto fixo de 67 casos, acertou 40 de
-42 trocas e não trocou nenhuma das 25 frases que não podiam mudar.
+**Custom words.** You register "GETRAN" and whatever *sounds* similar
+("G-Tran", "Gê Tran") becomes GETRAN. On a fixed set of 67 cases, it got 40
+of 42 replacements right and replaced none of the 25 sentences that could not
+change.
 
-**Pós-processamento por LLM.** É opcional e começa desligado. Funciona com:
+**LLM post-processing.** It is optional and starts off. It works with:
 
 - Anthropic, OpenAI, OpenRouter, Groq, Moonshot, Z.ai, DeepSeek, Gemini,
-  Mistral, xAI, Cerebras e Together;
-- os locais: Ollama, LM Studio, llama.cpp, vLLM e Jan;
-- dois personalizados, um compatível com a OpenAI e um no formato da Anthropic.
+  Mistral, xAI, Cerebras and Together;
+- the local ones: Ollama, LM Studio, llama.cpp, vLLM and Jan;
+- two custom ones, one OpenAI-compatible and one in Anthropic's format.
 
-Se o LLM falhar, demorar ou devolver algo estranho, o surr cola o texto
-original e avisa.
+If the LLM fails, takes too long or returns something strange, surr pastes
+the original text and warns you.
 
-**O que mais o Handy tinha de bom:**
+**What else Handy had that was good:**
 
-- controle por linha de comando (`--start`, `--stop`, `--toggle`, `--cancel`,
+- command-line control (`--start`, `--stop`, `--toggle`, `--cancel`,
   `--status`);
-- modos de tecla "alternar" e "híbrido";
-- atalhos opcionais de refinar e cancelar;
-- pré-carga do modelo enquanto a tecla está apertada e descarregamento depois
-  de 5 min parado;
-- sons de início, fim e erro;
-- remoção de hesitações;
-- um gancho para um programa seu;
-- espaço ao final do texto;
-- uma bandeja mais rica.
+- "toggle" and "hybrid" key modes;
+- optional refine and cancel shortcuts;
+- model preload while the key is held down and unload after 5 min idle;
+- start, end and error sounds;
+- removal of hesitations;
+- a hook for a program of yours;
+- a space at the end of the text;
+- a richer tray.
 
-**Janela nova.** Tem navegação lateral no visual das Configurações do Plasma e
-funciona nos temas claro e escuro.
+**New window.** It has side navigation in the look of Plasma's Settings and
+works in the light and dark themes.
 
-**Os guias aplicados.** O `AGENTS.md` virou a entrada comum, o `CLAUDE.md` virou
-ponte e o `LEARNING.md` virou índice, com 35 tópicos em `docs/learning/`. Os
-commits seguem o padrão do guia.
+**The guides applied.** `AGENTS.md` became the common entry point,
+`CLAUDE.md` became a bridge and `LEARNING.md` became an index, with 35 topics
+in `docs/learning/`. The commits follow the guide's format.
 
-## Onde o surr faz melhor que o Handy
+## Where surr does better than Handy
 
-- **O motor mora em processo separado.** Se o driver de vídeo travar, só ele
-  cai. O surr repete aquele ditado no processador e avisa. Sair do processo
-  também devolve a memória de vídeo inteira (medido).
-- **Um servidor local não passa pelo proxy.** O Handy teve esse defeito.
-- **Nenhuma falha vira texto colado, e nenhuma transcrição se perde.** O texto
-  vai para o histórico antes da colagem.
-- **O download é retomável** e só é usado depois de conferido.
+- **The engine lives in a separate process.** If the video driver hangs, only
+  it goes down. surr repeats that dictation on the processor and warns you.
+  Exiting the process also returns all the video memory (measured).
+- **A local server does not go through the proxy.** Handy had that defect.
+- **No failure becomes pasted text, and no transcription is lost.** The text
+  goes to the history before the paste.
+- **The download is resumable** and is only used after being verified.
 
-## O que mudou de padrão
+## What changed by default
 
-- **O histórico vem ligado e guarda a gravação de cada ditado.** Antes, o áudio
-  era apagado logo após o envio. Fica só no seu computador
-  (`~/.local/share/surr/`, permissão só sua): textos por 365 dias, gravações
-  por 30 dias e até 1 GB. Para pausar, use a bandeja → **Pausar o histórico**.
-  Para desligar ou apagar, use **Configurações → Histórico**.
-- **O filtro de silêncio vem ligado.**
-- Todo o resto começa desligado ou sem efeito. Seu serviço continua o servidor
-  Whisper próprio e o atalho continua o Pause.
+- **The history comes on and keeps each dictation's recording.** Before, the
+  audio was deleted right after sending. It stays only on your computer
+  (`~/.local/share/surr/`, permission only yours): texts for 365 days,
+  recordings for 30 days and up to 1 GB. To pause, use the tray → **Pause
+  history**. To turn off or delete, use **Settings → History**.
+- **The silence filter comes on.**
+- Everything else starts off or without effect. Your service remains your own
+  Whisper server and the shortcut remains Pause.
 
-## Como foi validado
+## How it was validated
 
-- **O juiz.** O `./verify.sh` passou de 12 para **20 checks**, todos verdes,
-  em 316 s. Cada um dos 8 checks novos foi visto **vermelho** com o defeito
-  plantado numa cópia temporária do repositório (tabela em `EVIDENCE.md`,
-  F11.1).
-- **A suíte.** São 26 testes, entre eles um motor falso que trava, cai e
-  responde lixo, o motor de verdade com clipes do FLEURS e um servidor de LLM
-  simulado.
-- **Ditados de ponta a ponta sem você.** Uma instância de teste isolada, com um
-  microfone virtual, "falou" clipes do FLEURS: erro de palavras 0% com o modelo
-  local.
-- **No daemon instalado, quatro rodadas.** Local na GPU, Local na CPU, o seu
-  servidor Whisper com o VAD ligado e o seu servidor com refinamento pelo Ollama.
-  Todas deram certo e ficaram no histórico.
-- **Revisão independente.** Quatro revisores de contexto limpo (Sonnet e Opus;
-  nenhum Fable) leram o código novo. Dois defeitos graves foram achados e
-  corrigidos, cada um com teste que falhava antes:
-  - cancelar durante o "Refinando…" acabava colando o texto;
-  - o motor às vezes respondia "ocupado" a um pedido encadeado.
+- **The judge.** `./verify.sh` went from 12 to **20 checks**, all green, in
+  316 s. Each of the 8 new checks was seen **red** with the defect planted in
+  a temporary copy of the repository (table in `EVIDENCE.md`, F11.1).
+- **The suite.** There are 26 tests, among them a fake engine that hangs,
+  crashes and answers garbage, the real engine with FLEURS clips and a
+  simulated LLM server.
+- **End-to-end dictations without you.** An isolated test instance, with a
+  virtual microphone, "spoke" FLEURS clips: word error 0% with the local
+  model.
+- **On the installed daemon, four rounds.** Local on the GPU, Local on the
+  CPU, your Whisper server with the VAD on and your server with refinement
+  through Ollama. All worked and ended up in the history.
+- **Independent review.** Four clean-context reviewers (Sonnet and Opus; none
+  Fable) read the new code. Two serious defects were found and fixed, each
+  with a test that failed before:
+  - cancelling during "Refining…" ended up pasting the text;
+  - the engine sometimes answered "busy" to a chained request.
 
-  Destino de cada achado: `EVIDENCE.md`, F12.1.
-- Todas as provas, com comando e saída: `docs/plan/EVIDENCE.md`.
+  Destination of each finding: `EVIDENCE.md`, F12.1.
+- All the proofs, with command and output: `docs/plan/EVIDENCE.md`.
 
-## Decisões que tomei por você
+## Decisions I made for you
 
-- **O motor local roda num processo separado**, com Vulkan, e não CUDA. Não há
-  CUDA no sistema, e o Vulkan foi o mais rápido nas medições.
-- **O VAD roda sempre na CPU**, num motor próprio. Quem usa só a nuvem não paga
-  a inicialização da placa de vídeo.
-- **O Anthropic começa no `claude-opus-5-5`**, que é o que a orientação oficial
-  manda; a tela deixa trocar. Não usei os `fallbacks` do servidor, porque um
-  modelo trocado por trás mudaria o custo sem você ver.
-- **Prompts editados e chaves de LLM gravam na hora**, como as chaves de
-  transcrição. O resto da janela continua com Aplicar/OK.
-- **O som de início silencia os primeiros 380 ms da gravação.** Medido: sem
-  isso, o som saía na caixa e entrava no microfone. Os sons começam desligados.
-- **Ficaram como estão, depois da revisão:**
-  - uma palavra comum cadastrada como sigla (por exemplo "IA") troca a caixa
-    também em "eu ia falar". Para esses casos, use a Substituição exata;
-  - a folga de tamanho que deixa um prompt de "tópicos" crescer. A defesa
-    contra injeção é o próprio prompt, que barrou 11 de 11 tentativas na
-    avaliação.
-- **Apaguei os 4 registros de teste do daemon real**, com as gravações, depois
-  da prova. Assim o seu histórico começa vazio.
+- **The local engine runs in a separate process**, with Vulkan, not CUDA.
+  There is no CUDA on the system, and Vulkan was the fastest in the
+  measurements.
+- **The VAD always runs on the CPU**, in its own engine. Whoever uses only the
+  cloud does not pay for the video card's initialization.
+- **Anthropic starts at `claude-opus-5-5`**, which is what the official
+  guidance dictates; the screen lets you change it. I did not use the
+  server's `fallbacks`, because a model swapped behind your back would change
+  the cost without you seeing it.
+- **Edited prompts and LLM keys are saved immediately**, like the
+  transcription keys. The rest of the window keeps Apply/OK.
+- **The start sound mutes the first 380 ms of the recording.** Measured:
+  without it, the sound came out of the speaker and into the microphone. The
+  sounds start off.
+- **They stay as they are, after the review:**
+  - a common word registered as an acronym (for example "IA") changes the
+    case in "eu ia falar" too. For those cases, use the exact Replacement;
+  - the size margin that lets a "topics" prompt grow. The defense against
+    injection is the prompt itself, which blocked 11 of 11 attempts in the
+    evaluation.
+- **I deleted the 4 test records from the real daemon**, with the recordings,
+  after the proof. That way your history starts empty.
 
-## O que ficou pendente
+## What is still pending
 
-- **Pós-processamento com chave de verdade.** Não há chave de LLM paga nesta
-  máquina, nem da Groq. Por isso esses provedores foram provados só contra um
-  servidor simulado. A caixinha está em "Só eu julgo".
-- **As caixinhas novas de "Só eu julgo" são suas:**
-  - ditar com o Local pela tecla Pause, com a sua voz;
-  - reiniciar a máquina sem o diálogo voltar;
-  - ligar um atalho opcional;
-  - ouvir uma gravação;
-  - transcrever um arquivo pela janela;
-  - dizer se a janela ficou bonita;
-  - conferir se as palavras personalizadas acertam os seus nomes.
-- **Modelo local que "pensa" é lento no refinamento.** O `qwen3:4b` do Ollama
-  leva de 20 a 50 s. O Ollama 0.33 não deixa desligar o raciocínio pela API
-  compatível com OpenAI (testei três formas). Às vezes ele estoura o limite e o
-  surr cola o original.
-- **Achados de baixa gravidade da revisão** ficaram listados para a 0.3, nas
-  pendências do `DIARY.md`. Nenhum perde transcrição.
-- **O cliente `surr --status`** às vezes imprime avisos do Qt ao sair
-  (`QThreadStorage …`). A resposta está certa. É cosmético, fica para a 0.3.
-- **A sua área de transferência** ficou com a frase de um clipe de teste ("O
-  gabinete do governador afirmou que 19 dos feridos eram agentes policiais.").
+- **Post-processing with a real key.** There is no paid LLM key on this
+  machine, not even Groq's. That is why those providers were proven only
+  against a simulated server. The checkbox is under "Only I judge".
+- **The new "Only I judge" checkboxes are yours:**
+  - dictate with Local through the Pause key, with your voice;
+  - restart the machine without the dialog coming back;
+  - turn on an optional shortcut;
+  - listen to a recording;
+  - transcribe a file through the window;
+  - say whether the window turned out pretty;
+  - check whether the custom words get your names right.
+- **A local model that "thinks" is slow at refinement.** Ollama's `qwen3:4b`
+  takes 20 to 50 s. Ollama 0.33 does not let you turn off reasoning through
+  the OpenAI-compatible API (I tried three ways). Sometimes it blows the limit
+  and surr pastes the original.
+- **Low-severity review findings** were listed for 0.3, in the pending items
+  of `DIARY.md`. None loses a transcription.
+- **The `surr --status` client** sometimes prints Qt warnings on exit
+  (`QThreadStorage …`). The answer is right. It is cosmetic, left for 0.3.
+- **Your clipboard** was left with the sentence from a test clip ("O gabinete
+  do governador afirmou que 19 dos feridos eram agentes policiais.").
 
-## Como voltar para a 0.1.0, se precisar
+## How to go back to 0.1.0, if needed
 
 ```bash
 cd ~/desenvolvimento/projetos/cpp/surr
-tools/plan/revert.sh            # para o daemon, devolve os arquivos da 0.1.0 e inicia
-tools/plan/revert.sh --com-surrrc   # idem, e devolve também o surrrc antigo
+tools/plan/revert.sh            # stops the daemon, restores the 0.1.0 files and starts it
+tools/plan/revert.sh --com-surrrc   # same, and also restores the old surrrc
 ```
 
-O backup está em `~/.local/share/surr-backup/0.1.0/`, conferido por SHA-256. Um
-`surrrc` gravado pela 0.2 funciona na 0.1.0, que ignora as chaves novas.
+The backup is in `~/.local/share/surr-backup/0.1.0/`, verified by SHA-256. A
+`surrrc` written by 0.2 works on 0.1.0, which ignores the new keys.
 
-## Números da execução
+## Execution numbers
 
-- **Daemon real:** 2 reinícios, de um orçamento de 4. Os dois foram saudáveis,
-  em 2 e 3 s.
-- **Subagentes:** 4, todos de revisão e só leitura.
-- **Temperatura:** a GPU passou de 78 °C só durante as respostas do Ollama. A
-  avaliação esperava a placa voltar a 65 °C antes de cada caso.
+- **Real daemon:** 2 restarts, out of a budget of 4. Both were healthy, in 2
+  and 3 s.
+- **Subagents:** 4, all for review and read-only.
+- **Temperature:** the GPU went over 78 °C only during Ollama's responses. The
+  evaluation waited for the card to get back to 65 °C before each case.
 
-LEARNING: 12 tópicos novos e 1 atualizado em `docs/learning/` (índice no `LEARNING.md`, 35 tópicos); comandos da 0.2 no `AGENTS.md`.
+LEARNING: 12 new topics and 1 updated in `docs/learning/` (index in `LEARNING.md`, 35 topics); 0.2 commands in `AGENTS.md`.

@@ -1,33 +1,32 @@
 ---
-name: O servidor Whisper próprio não tem endereço padrão no código
-description: o endereço do servidor próprio não pode estar no repositório público; padrão vazio e isConfigured() falso até o usuário digitar.
+name: The own Whisper server has no default address in the code
+description: the own server's address cannot be in the public repository; empty default and isConfigured() false until the user types it.
 type: project
 category: decision
 date: 2026-10-28
 ---
-<!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
+<!-- Migrated from the old LEARNING.md on 2026-11-30 (plan 0.2, F1.4), with the original text preserved below. -->
 
-### 2026-10-28 — O servidor Whisper próprio não tem endereço padrão no código
+### 2026-10-28 — The own Whisper server has no default address in the code
 
-**Categoria:** Decisões de arquitetura
+**Category:** Architecture decisions
 
-**Problema/Contexto:** O repositório ia virar público, e o endereço do servidor
-Whisper próprio não podia aparecer nele. Ele estava como padrão em dois lugares
-(`CepifyProvider::defaultBaseUrl()` e o `SURR_GET` de `cepifyBaseUrl`), nos
-testes, na documentação e em mensagens de commit antigas.
+**Problem/Context:** The repository was going public, and the own Whisper
+server's address could not appear in it. It was the default in two places
+(`CepifyProvider::defaultBaseUrl()` and the `SURR_GET` of `cepifyBaseUrl`), in
+the tests, in the documentation and in old commit messages.
 
-**Solução ou insight:** O padrão passou a ser vazio. Sem base, o endpoint fica
-inválido e `isConfigured()` devolve false, então a bandeja mostra
-"Configuração pendente" até o usuário digitar o endereço. O
-`surr-probe-transcribe` passou a ler o endereço do `surrrc`
-(`Settings().cepifyBaseUrl()`), porque dependia do padrão. Nesta máquina o
-endereço foi gravado no `surrrc` com `kwriteconfig6`, para o daemon seguir igual.
-Os testes usam `whisper.exemplo.com.br`.
+**Solution or insight:** The default became empty. With no base, the endpoint is
+invalid and `isConfigured()` returns false, so the tray shows "Setup required"
+until the user types the address. `surr-probe-transcribe` now reads the address
+from the `surrrc` (`Settings().cepifyBaseUrl()`), because it depended on the
+default. On this machine the address was written to the `surrrc` with
+`kwriteconfig6`, so the daemon stays the same. The tests use
+`whisper.exemplo.com.br`.
 
-A regra do `CLAUDE.md` ("toda chave nova precisa de um padrão utilizável")
-continua valendo: o padrão utilizável é o Groq, que é o serviço padrão.
+The `CLAUDE.md` rule ("every new key needs a usable default") still holds: the
+usable default is Groq, which is the default service.
 
-**Por que importa:** Tirar dos arquivos não basta para um repositório público:
-o histórico do Git guarda cada versão antiga. Qualquer valor que não pode ficar
-público tem de sair também do histórico (e das mensagens de commit), antes de
-publicar.
+**Why it matters:** Removing it from the files is not enough for a public
+repository: Git history keeps every old version. Any value that cannot be public
+has to leave the history too (and the commit messages), before publishing.

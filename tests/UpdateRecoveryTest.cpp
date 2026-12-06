@@ -21,52 +21,53 @@ using namespace surr;
 
 namespace {
 
-/// Um banco com a versão de esquema @p version e um registro marcado @p tag.
+/// A database with schema version @p version and one record marked @p tag.
 bool makeDb(const QString &path, int version, const QString &tag)
 {
     QDir().mkpath(QFileInfo(path).path());
     bool ok = false;
     {
-        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("teste-banco"));
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("test-db"));
         db.setDatabaseName(path);
         if (db.open()) {
             QSqlQuery q(db);
-            ok = q.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS marca (texto TEXT)"))
-                && q.exec(QStringLiteral("INSERT INTO marca VALUES ('%1')").arg(tag))
+            ok = q.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS mark (text TEXT)"))
+                && q.exec(QStringLiteral("INSERT INTO mark VALUES ('%1')").arg(tag))
                 && q.exec(QStringLiteral("PRAGMA user_version = %1").arg(version));
         }
         db.close();
     }
-    QSqlDatabase::removeDatabase(QStringLiteral("teste-banco"));
+    QSqlDatabase::removeDatabase(QStringLiteral("test-db"));
     return ok;
 }
 
-/// Os registros de marca do banco em @p path.
+/// The mark records of the database at @p path.
 QStringList tags(const QString &path)
 {
     QStringList out;
     {
-        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("teste-leitura"));
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("test-read"));
         db.setDatabaseName(path);
         if (db.open()) {
             QSqlQuery q(db);
-            q.exec(QStringLiteral("SELECT texto FROM marca"));
+            q.exec(QStringLiteral("SELECT text FROM mark"));
             while (q.next()) {
                 out << q.value(0).toString();
             }
         }
         db.close();
     }
-    QSqlDatabase::removeDatabase(QStringLiteral("teste-leitura"));
+    QSqlDatabase::removeDatabase(QStringLiteral("test-read"));
     return out;
 }
 
 } // namespace
 
 /**
- * A marca de uma atualização que parou no meio (a unidade de boot desfez a
- * instalação, ou o supervisor morreu): o daemon que sobe depois a resolve
- * antes de abrir o histórico. Pastas XDG isoladas: nada do usuário.
+ * The marker of an update that stopped halfway (the boot unit undid the
+ * installation, or the supervisor died): the daemon that starts afterwards
+ * resolves it before opening the history. Isolated XDG folders: nothing from
+ * the user.
  */
 class UpdateRecoveryTest : public QObject
 {
@@ -129,10 +130,10 @@ void UpdateRecoveryTest::noMarkerNoWork()
 
 void UpdateRecoveryTest::leavesAnUpdateInProgressAlone()
 {
-    // O daemon novo sobe no meio da troca, com o supervisor vivo: a marca e a
-    // cópia são dele, e nada se mexe.
+    // The new daemon starts in the middle of the swap, with the supervisor
+    // alive: the marker and the copy are its, and nothing is touched.
     QVERIFY(makeDb(snapshot() + QLatin1Char('/') + HistoryStore::databaseFileName(), HistoryStore::kSchemaVersion,
-                   QStringLiteral("antes")));
+                   QStringLiteral("before")));
     writeMarker(QStringLiteral(SURR_VERSION_STRING "-1"), QStringLiteral("9.9.9-1"), snapshot(), ::getpid());
     QVERIFY(UpdateManager::resolvePendingUpdate().isEmpty());
     QVERIFY(QFileInfo::exists(UpdateManager::pendingMarkerPath()));
@@ -141,54 +142,55 @@ void UpdateRecoveryTest::leavesAnUpdateInProgressAlone()
 
 void UpdateRecoveryTest::bringsBackAMigratedHistory()
 {
-    // A versão nova migrou o banco e o boot voltou a instalação: esta versão o
-    // abriria só para leitura. A cópia de antes da troca volta.
+    // The new version migrated the database and the boot undid the
+    // installation: this version would open it read-only. The pre-swap copy
+    // comes back.
     QVERIFY(makeDb(snapshot() + QLatin1Char('/') + HistoryStore::databaseFileName(), HistoryStore::kSchemaVersion,
-                   QStringLiteral("antes")));
-    QVERIFY(makeDb(db(), HistoryStore::kSchemaVersion + 1, QStringLiteral("migrado")));
+                   QStringLiteral("before")));
+    QVERIFY(makeDb(db(), HistoryStore::kSchemaVersion + 1, QStringLiteral("migrated")));
     writeMarker(QStringLiteral(SURR_VERSION_STRING "-1"), QStringLiteral("9.9.9-1"), snapshot(), 0);
     const QString message = UpdateManager::resolvePendingUpdate();
-    QVERIFY2(message.contains(QStringLiteral("interrompida")), qPrintable(message));
+    QVERIFY2(message.contains(QStringLiteral("interrupted")), qPrintable(message));
     QVERIFY(message.contains(QStringLiteral(SURR_VERSION_STRING)));
     QCOMPARE(HistoryStore::schemaVersionAt(db()), HistoryStore::kSchemaVersion);
-    QCOMPARE(tags(db()), QStringList{QStringLiteral("antes")});
+    QCOMPARE(tags(db()), QStringList{QStringLiteral("before")});
     QVERIFY(!QFileInfo::exists(UpdateManager::pendingMarkerPath()));
-    QVERIFY(!QFileInfo::exists(QFileInfo(snapshot()).path())); // a cópia, com texto ditado, sai
+    QVERIFY(!QFileInfo::exists(QFileInfo(snapshot()).path())); // the copy, with dictated text, goes away
 }
 
 void UpdateRecoveryTest::keepsTheHistoryWhenTheSchemaDidNotChange()
 {
     QVERIFY(makeDb(snapshot() + QLatin1Char('/') + HistoryStore::databaseFileName(), HistoryStore::kSchemaVersion,
-                   QStringLiteral("antes")));
-    QVERIFY(makeDb(db(), HistoryStore::kSchemaVersion, QStringLiteral("ditado-na-versao-nova")));
+                   QStringLiteral("before")));
+    QVERIFY(makeDb(db(), HistoryStore::kSchemaVersion, QStringLiteral("dictated-in-the-new-version")));
     writeMarker(QStringLiteral(SURR_VERSION_STRING "-1"), QStringLiteral("9.9.9-1"), snapshot(), 0);
     QVERIFY(!UpdateManager::resolvePendingUpdate().isEmpty());
-    // Sem migração, o que foi ditado na versão nova fica.
-    QCOMPARE(tags(db()), QStringList{QStringLiteral("ditado-na-versao-nova")});
+    // Without a migration, what was dictated in the new version stays.
+    QCOMPARE(tags(db()), QStringList{QStringLiteral("dictated-in-the-new-version")});
     QVERIFY(!QFileInfo::exists(UpdateManager::pendingMarkerPath()));
 }
 
 void UpdateRecoveryTest::neverDeletesOutsideTheUpdateCache()
 {
-    // A marca mora numa pasta do usuário: apontando para outro lugar, nada lá
-    // é apagado nem copiado de volta.
-    const QString elsewhere = m_xdg->filePath(QStringLiteral("importante/historico"));
+    // The marker lives in a user folder: pointing elsewhere, nothing there is
+    // deleted or copied back.
+    const QString elsewhere = m_xdg->filePath(QStringLiteral("important/history"));
     QVERIFY(makeDb(elsewhere + QLatin1Char('/') + HistoryStore::databaseFileName(), HistoryStore::kSchemaVersion,
-                   QStringLiteral("de-fora")));
-    QVERIFY(makeDb(db(), HistoryStore::kSchemaVersion + 1, QStringLiteral("migrado")));
+                   QStringLiteral("from-outside")));
+    QVERIFY(makeDb(db(), HistoryStore::kSchemaVersion + 1, QStringLiteral("migrated")));
     writeMarker(QStringLiteral(SURR_VERSION_STRING "-1"), QStringLiteral("9.9.9-1"), elsewhere, 0);
     UpdateManager::resolvePendingUpdate();
     QVERIFY(QFileInfo::exists(elsewhere + QLatin1Char('/') + HistoryStore::databaseFileName()));
-    QCOMPARE(tags(db()), QStringList{QStringLiteral("migrado")});
+    QCOMPARE(tags(db()), QStringList{QStringLiteral("migrated")});
     QVERIFY(!QFileInfo::exists(UpdateManager::pendingMarkerPath()));
 }
 
 void UpdateRecoveryTest::announcesAnUpdateThatFinished()
 {
-    // O supervisor morreu depois de confirmar: a versão nova é esta.
+    // The supervisor died after confirming: the new version is this one.
     writeMarker(QStringLiteral("0.0.1-1"), QStringLiteral(SURR_VERSION_STRING "-1"), snapshot(), 0);
     const QString message = UpdateManager::resolvePendingUpdate();
-    QCOMPARE(message, QStringLiteral("Surr atualizado para a versão " SURR_VERSION_STRING "."));
+    QCOMPARE(message, QStringLiteral("Surr updated to version " SURR_VERSION_STRING "."));
     QVERIFY(!QFileInfo::exists(UpdateManager::pendingMarkerPath()));
 }
 

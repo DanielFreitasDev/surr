@@ -1,34 +1,34 @@
-"""Cópias dos modelos de voz do catálogo na conta do projeto no Hugging Face.
+"""Copies of the catalog's speech models on the project's Hugging Face account.
 
     P=~/.local/share/surr-finetune/venv/bin/python
-    $P -I tools/hf-mirror/mirror.py --conta <conta> --cache <pasta vazia>
-        [--so-conferir | --so-arquivos] [--gravar]
+    $P -I tools/hf-mirror/mirror.py --account <account> --cache <empty folder>
+        [--check-only | --files-only] [--write]
 
-Roda com o huggingface_hub (2.x) e um login com permissão de escrita
-(`hf auth login`). Pedido do Daniel na 0.6 (docs/plan/0.6-DOWNLOADS.md): os
-modelos que o surr baixa precisam continuar baixáveis se a origem sair do ar,
-e cada cópia tem a página completa, em português.
+Runs with huggingface_hub (2.x) and a login with write permission
+(`hf auth login`). Requested by Daniel in 0.6 (docs/plan/0.6-DOWNLOADS.md): the
+models surr downloads must stay downloadable if the origin goes offline, and
+each copy has a complete model card.
 
-Para cada repositório de origem do catálogo (o campo `origin` de cada modelo,
-ou `repository` e `revision` enquanto o catálogo ainda aponta para a origem):
+For each origin repository in the catalog (each model's `origin` field, or
+`repository` and `revision` while the catalog still points at the origin):
 
-1. acha cada arquivo numa cópia local (`--locais`, padrão a pasta de modelos
-   do surr) com o tamanho e o SHA-256 do catálogo; sem ela, baixa da origem,
-   na revisão fixa, para `--cache`, e confere;
-2. cria `<conta>/<nome da origem>`, público, e envia num commit os arquivos,
-   o SHA256SUMS, a página da origem sem alteração (`ORIGEM.md`, na revisão
-   fixa) e a LICENSE e o NOTICE da origem (da revisão mais nova: a fixa ainda
-   não os tinha);
-3. num segundo commit, a página em português (`pages/<nome>.md`, com os
-   campos `{{…}}` preenchidos) e a faixa do alto (`pages/faixa.svg`, com
-   os dados de `pages/badges.json`);
-4. confere pelo Hugging Face o tamanho e o SHA-256 de cada arquivo;
-5. com `--gravar`, aponta o catálogo para a cópia (`repository` e `revision`,
-   a revisão conferida) e guarda a origem em `origin`.
+1. finds each file in a local copy (`--local`, default the surr models folder)
+   with the catalog's size and SHA-256; without one, downloads it from the
+   origin, at the pinned revision, into `--cache`, and checks it;
+2. creates `<account>/<origin name>`, public, and uploads in one commit the
+   files, the SHA256SUMS, the origin's page unchanged (`ORIGIN.md`, at the
+   pinned revision) and the origin's LICENSE and NOTICE (from the newest
+   revision: the pinned one did not have them yet);
+3. in a second commit, the model card (`pages/<name>.md`, with the `{{…}}`
+   fields filled in) and the banner (`pages/badge.svg`, with the data from
+   `pages/badges.json`);
+4. checks the size and SHA-256 of each file through Hugging Face;
+5. with `--write`, points the catalog at the copy (`repository` and
+   `revision`, the checked revision) and keeps the origin in `origin`.
 
-Nada é apagado. Rodar de novo só envia o que mudou: o Hub descarta arquivo
-igual e não cria commit vazio. `--so-conferir` faz só o passo 1, sem login;
-`--so-arquivos`, os passos 1, 2 e 4.
+Nothing is deleted. Running again only uploads what changed: the Hub discards
+an identical file and does not create an empty commit. `--check-only` does only
+step 1, without login; `--files-only`, steps 1, 2 and 4.
 """
 import argparse
 import hashlib
@@ -41,321 +41,322 @@ import yaml
 from huggingface_hub import CommitOperationAdd, HfApi, hf_hub_download
 from huggingface_hub.errors import RepositoryNotFoundError
 
-RAIZ = pathlib.Path(__file__).resolve().parents[2]
-CATALOGO = RAIZ / "src/core/catalog/models.json"
-PAGINAS = pathlib.Path(__file__).resolve().parent / "paginas"
-PROJETO = "https://github.com/DanielFreitasDev/surr"
-# A coleção que junta os modelos do surr na conta do projeto (criada em
-# 2026-12-02 pela API; o endereço tem um sufixo que o Hugging Face sorteia).
-COLECAO = "https://huggingface.co/collections/Daniel178452/surr-ditado-por-voz-6b107df04369ea85b286266e"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+CATALOG = ROOT / "src/core/catalog/models.json"
+PAGES = pathlib.Path(__file__).resolve().parent / "pages"
+PROJECT = "https://github.com/DanielFreitasDev/surr"
+# The collection that gathers surr's models on the project account (created
+# on 2026-12-02 through the API; the address has a suffix Hugging Face draws).
+COLLECTION = "https://huggingface.co/collections/Daniel178452/surr-ditado-por-voz-6b107df04369ea85b286266e"
 
 
-def sha256(caminho):
+def sha256(path):
     h = hashlib.sha256()
-    with open(caminho, "rb") as f:
-        while bloco := f.read(8 << 20):
-            h.update(bloco)
+    with open(path, "rb") as f:
+        while block := f.read(8 << 20):
+            h.update(block)
     return h.hexdigest()
 
 
-def origem(m):
+def origin(m):
     o = m.get("origin")
     if o:
         return o["repository"], o["revision"]
     return m["repository"], m["revision"]
 
 
-def grupos(catalogo):
-    """{(repositório de origem, revisão): [modelos]}, na ordem do catálogo."""
-    saida = {}
-    for m in catalogo["models"]:
-        saida.setdefault(origem(m), []).append(m)
-    return saida
+def groups(catalog):
+    """{(origin repository, revision): [models]}, in catalog order."""
+    result = {}
+    for m in catalog["models"]:
+        result.setdefault(origin(m), []).append(m)
+    return result
 
 
-def arquivo_local(m, locais, cache, repo, rev):
-    """Um arquivo com o tamanho e a soma do catálogo: o local ou o baixado."""
-    candidato = locais / m["file"]
-    if candidato.is_file() and candidato.stat().st_size == m["bytes"]:
-        if sha256(candidato) == m["sha256"]:
-            return candidato, "cópia local"
-        print("   %s: a cópia local tem outra soma; baixo da origem" % m["file"])
-    destino = cache / repo.replace("/", "__")
-    destino.mkdir(parents=True, exist_ok=True)
-    baixado = pathlib.Path(hf_hub_download(repo_id=repo, filename=m["file"], revision=rev, local_dir=destino))
-    if baixado.stat().st_size != m["bytes"] or sha256(baixado) != m["sha256"]:
-        sys.exit("%s: o arquivo baixado da origem não bate com o catálogo" % m["file"])
-    return baixado, "baixado da origem"
+def local_file(m, local_dir, cache, repo, rev):
+    """A file with the catalog's size and checksum: the local one or the downloaded one."""
+    candidate = local_dir / m["file"]
+    if candidate.is_file() and candidate.stat().st_size == m["bytes"]:
+        if sha256(candidate) == m["sha256"]:
+            return candidate, "local copy"
+        print("   %s: the local copy has a different checksum; downloading from the origin" % m["file"])
+    dest = cache / repo.replace("/", "__")
+    dest.mkdir(parents=True, exist_ok=True)
+    downloaded = pathlib.Path(hf_hub_download(repo_id=repo, filename=m["file"], revision=rev, local_dir=dest))
+    if downloaded.stat().st_size != m["bytes"] or sha256(downloaded) != m["sha256"]:
+        sys.exit("%s: the file downloaded from the origin does not match the catalog" % m["file"])
+    return downloaded, "downloaded from the origin"
 
 
-def texto_da_origem(repo, nome, rev, cache):
-    """Um arquivo de texto da origem, numa revisão, pela pasta de cache."""
-    destino = cache / ("%s@%s" % (repo.replace("/", "__"), rev[:12]))
-    destino.mkdir(parents=True, exist_ok=True)
-    caminho = hf_hub_download(repo_id=repo, filename=nome, revision=rev, local_dir=destino)
-    return pathlib.Path(caminho).read_text(encoding="utf-8")
+def origin_text(repo, name, rev, cache):
+    """A text file from the origin, at a revision, through the cache folder."""
+    dest = cache / ("%s@%s" % (repo.replace("/", "__"), rev[:12]))
+    dest.mkdir(parents=True, exist_ok=True)
+    path = hf_hub_download(repo_id=repo, filename=name, revision=rev, local_dir=dest)
+    return pathlib.Path(path).read_text(encoding="utf-8")
 
 
-def metadados(texto):
-    """O YAML do alto de uma página do Hugging Face, como dicionário de textos.
+def metadata(text):
+    """The YAML at the top of a Hugging Face page, as a dictionary of strings.
 
-    Com o BaseLoader, todo valor fica texto: no YAML 1.1 do PyYAML, o código do
-    norueguês (`no`) viraria `false`, e o Hub recusa a página (visto em
-    2026-12-02 no validador, com as listas de idiomas do Whisper).
+    With the BaseLoader, every value stays a string: in PyYAML's YAML 1.1, the
+    Norwegian code (`no`) would become `false`, and the Hub rejects the page
+    (seen on 2026-12-02 in the validator, with the Whisper language lists).
     """
-    if not texto.startswith("---\n"):
+    if not text.startswith("---\n"):
         return {}
-    return yaml.load(texto[4:texto.index("\n---\n", 4)], Loader=yaml.BaseLoader) or {}
+    return yaml.load(text[4:text.index("\n---\n", 4)], Loader=yaml.BaseLoader) or {}
 
 
-def tamanho(n):
-    """Como a lateral do Hub mostra (base 1000), com a base 1024 do surr entre
-    parênteses: "886 MB (845 MiB)". Só uma das duas confundia quem compara."""
+def size(n):
+    """As the Hub sidebar shows it (base 1000), with surr's base 1024 in
+    parentheses: "886 MB (845 MiB)". Showing only one of the two confused anyone comparing."""
     if n >= 10 ** 9:
-        return ("%.2f GB (%.2f GiB)" % (n / 1e9, n / (1 << 30))).replace(".", ",")
+        return "%.2f GB (%.2f GiB)" % (n / 1e9, n / (1 << 30))
     return "%d MB (%d MiB)" % (round(n / 1e6), round(n / (1 << 20)))
 
 
-def quantizacao(arquivo):
-    return arquivo.rsplit("-", 1)[1].removesuffix(".gguf")
+def quantization(filename):
+    return filename.rsplit("-", 1)[1].removesuffix(".gguf")
 
 
-def campos_da_pagina(conta, repo_id, repo, rev, modelos, meta_origem, colecao):
-    # O SHA-256 fica fora da tabela: com 64 caracteres, ele estoura a coluna
-    # estreita da página do Hub (visto na captura de 2026-12-02).
-    linhas = ["| Arquivo | Quantização | Tamanho |", "|---|---|---|"]
-    for m in modelos:
+def page_fields(account, repo_id, repo, rev, models, origin_meta, collection):
+    # The SHA-256 stays out of the table: at 64 characters it overflows the
+    # Hub page's narrow column (seen in the 2026-12-02 screenshot).
+    rows = ["| File | Quantization | Size |", "|---|---|---|"]
+    for m in models:
         url = "https://huggingface.co/%s/resolve/main/%s?download=true" % (repo_id, m["file"])
-        linhas.append("| [`%s`](%s) | %s | %s |" % (m["file"], url, quantizacao(m["file"]), tamanho(m["bytes"])))
-    linhas += ["", "SHA-256 (o mesmo do `SHA256SUMS`):", "", "```text"]
-    linhas += ["%s  %s" % (m["sha256"], m["file"]) for m in modelos]
-    linhas += ["```"]
-    idiomas = meta_origem.get("language") or []
-    aviso = ("> [!NOTE]\n"
-             "> **Cópia fiel, sem nenhuma alteração.** Os arquivos são os de "
-             "[`%s`](https://huggingface.co/%s/tree/%s), na revisão `%s`, com o mesmo SHA-256. A cópia existe "
-             "para o [surr](%s) continuar baixando o modelo se a origem mudar ou sair do ar. O mérito é de quem "
-             "treinou e de quem converteu o modelo: veja **Origem e licença**, no fim da página."
-             % (repo, repo, rev, rev[:7], PROJETO))
-    nomes = " ou no ".join("**%s**" % m["name"] for m in modelos)
-    no_surr = (
-        "1. Instale o surr: [instruções no GitHub](%s#-instalação) (pacote `.deb` para o Kubuntu).\n"
-        "2. Em **Configurações → Modelos locais**, no **Catálogo**, clique em **Baixar** no %s. O surr 0.6 ou mais "
-        "novo baixa deste repositório, confere o SHA-256 e guarda o arquivo em `~/.local/share/surr/models/`. O "
-        "download continua com a janela fechada e retoma de onde parou.\n"
-        "3. Em **Configurações → Transcrição**, escolha **Local**. Em **Modelos locais → Modelo em uso**, escolha o "
-        "mesmo modelo e clique em **Aplicar**.\n"
-        "4. Segure **Pause**, fale e solte: o texto é colado onde estava o cursor, e o áudio não sai do computador.\n\n"
-        "Para um arquivo de áudio ou vídeo, pelo terminal:\n\n"
-        "```bash\nsurr --transcribe reuniao.mp3 --provider local --model %s \\\n     --language pt --output reuniao.srt\n```"
-        % (PROJETO, nomes, modelos[0]["id"]))
-    arquivos = "".join("  %s \\\n" % m["file"] for m in modelos)
-    baixar = (
-        "Pela CLI do Hugging Face (`pip install -U huggingface_hub`):\n\n"
+        rows.append("| [`%s`](%s) | %s | %s |" % (m["file"], url, quantization(m["file"]), size(m["bytes"])))
+    rows += ["", "SHA-256 (the same as in `SHA256SUMS`):", "", "```text"]
+    rows += ["%s  %s" % (m["sha256"], m["file"]) for m in models]
+    rows += ["```"]
+    languages = origin_meta.get("language") or []
+    notice = ("> [!NOTE]\n"
+              "> **Faithful copy, with no changes at all.** The files are those of "
+              "[`%s`](https://huggingface.co/%s/tree/%s), at revision `%s`, with the same SHA-256. The copy exists "
+              "so [surr](%s) can keep downloading the model if the origin changes or goes offline. The credit goes to "
+              "whoever trained and whoever converted the model: see **Origin and license** at the end of the page."
+              % (repo, repo, rev, rev[:7], PROJECT))
+    names = " or ".join("**%s**" % m["name"] for m in models)
+    in_surr = (
+        "1. Install surr: [instructions on GitHub](%s#-installation) (`.deb` package for Kubuntu).\n"
+        "2. In **Settings → Local models**, in the **Catalog**, click **Download** on %s. surr 0.6 or newer "
+        "downloads from this repository, checks the SHA-256 and stores the file in `~/.local/share/surr/models/`. The "
+        "download continues with the window closed and resumes where it stopped.\n"
+        "3. In **Settings → Transcription**, choose **Local**. In **Local models → Model in use**, choose the "
+        "same model and click **Apply**.\n"
+        "4. Hold **Pause**, speak and release: the text is pasted where the cursor was, and the audio never leaves the computer.\n\n"
+        "For an audio or video file, from the terminal:\n\n"
+        "```bash\nsurr --transcribe meeting.mp3 --provider local --model %s \\\n     --language pt --output meeting.srt\n```"
+        % (PROJECT, names, models[0]["id"]))
+    files = "".join("  %s \\\n" % m["file"] for m in models)
+    download = (
+        "With the Hugging Face CLI (`pip install -U huggingface_hub`):\n\n"
         "```bash\nhf download %s \\\n%s  SHA256SUMS --local-dir .\nsha256sum -c SHA256SUMS\n```\n\n"
-        "Ou só com o `curl`:\n\n```bash\nR=https://huggingface.co/%s/resolve/main\n%s\ncurl -L -O $R/SHA256SUMS\n"
+        "Or with just `curl`:\n\n```bash\nR=https://huggingface.co/%s/resolve/main\n%s\ncurl -L -O $R/SHA256SUMS\n"
         "sha256sum -c SHA256SUMS --ignore-missing\n```"
-        % (repo_id, arquivos, repo_id, "\n".join("curl -L -O $R/%s" % m["file"] for m in modelos)))
+        % (repo_id, files, repo_id, "\n".join("curl -L -O $R/%s" % m["file"] for m in models)))
     return {
-        "conta": conta,
+        "account": account,
         "repo": repo_id,
-        "origem": repo,
-        "revisao_origem": rev,
-        "revisao_origem_curta": rev[:7],
-        "idiomas": "\n".join('  - "%s"' % i for i in idiomas),
-        "n_idiomas": str(len(idiomas)),
-        "arquivos": "\n".join(linhas),
-        "aviso_copia": aviso,
-        "no_surr": no_surr,
-        "baixar": baixar,
-        "faixa": "https://huggingface.co/%s/resolve/main/assets/faixa.svg" % repo_id,
-        "colecao": colecao,
+        "origin": repo,
+        "origin_revision": rev,
+        "origin_revision_short": rev[:7],
+        "languages": "\n".join('  - "%s"' % i for i in languages),
+        "n_languages": str(len(languages)),
+        "files": "\n".join(rows),
+        "copy_notice": notice,
+        "in_surr": in_surr,
+        "download": download,
+        "badge": "https://huggingface.co/%s/resolve/main/assets/badge.svg" % repo_id,
+        "collection": collection,
     }
 
 
-def preenche(texto, campos, onde):
-    for k, v in campos.items():
-        texto = texto.replace("{{%s}}" % k, v)
-    if "{{" in texto:
-        resto = texto[texto.index("{{"):][:40]
-        sys.exit("%s: campo sem valor: %s" % (onde, resto))
-    return texto
+def fill(text, fields, where):
+    for k, v in fields.items():
+        text = text.replace("{{%s}}" % k, v)
+    if "{{" in text:
+        rest = text[text.index("{{"):][:40]
+        sys.exit("%s: field without a value: %s" % (where, rest))
+    return text
 
 
-# A cápsula do surr gravando, como no docs/assets/banner.svg: (x, y, altura)
-# de cada barra e o atraso da animação.
-BARRAS = [(56, 18, 24, -0.10), (66, 14, 32, -0.30), (76, 10, 40, -0.55), (86, 16, 28, -0.20), (96, 8, 44, -0.70),
+# The surr capsule recording, as in docs/assets/banner.svg: (x, y, height)
+# of each bar and the animation delay.
+BARS = [(56, 18, 24, -0.10), (66, 14, 32, -0.30), (76, 10, 40, -0.55), (86, 16, 28, -0.20), (96, 8, 44, -0.70),
           (106, 12, 36, -0.40), (116, 6, 48, -0.95), (126, 12, 36, -0.15), (136, 8, 44, -0.60), (146, 16, 28, -0.35),
           (156, 10, 40, -0.85), (166, 14, 32, -0.25), (176, 18, 24, -0.50), (186, 20, 20, -0.05)]
 
 
-def lado_direito(dados):
-    """A cápsula gravando ou, com "antes" e "depois", a transcrição e o texto pronto."""
-    if "antes" not in dados:
-        barras = "".join('<rect class="bar" x="%d" y="%d" width="5" height="%d" rx="2.5" style="animation-delay:%.2fs"/>'
-                         % b for b in BARRAS)
+def right_side(data):
+    """The capsule recording or, with "before" and "after", the raw transcription and the final text."""
+    if "before" not in data:
+        bars = "".join('<rect class="bar" x="%d" y="%d" width="5" height="%d" rx="2.5" style="animation-delay:%.2fs"/>'
+                         % b for b in BARS)
         return ('<g transform="translate(948 100)">'
                 '<rect width="260" height="60" rx="30" fill="#212126" fill-opacity="0.95" stroke="#ffffff" stroke-opacity="0.12"/>'
                 '<circle class="dot" cx="34" cy="30" r="6" fill="#e05252"/>'
                 '<g fill="url(#bars)">%s</g>'
-                '<text x="224" y="36" class="t" font-size="16" text-anchor="middle" fill="#f2f2f4">3,3 s</text></g>\n'
+                '<text x="224" y="36" class="t" font-size="16" text-anchor="middle" fill="#f2f2f4">3.3 s</text></g>\n'
                 '  <text x="1078" y="196" class="t" font-size="15" text-anchor="middle" fill="#a9a6c9">'
-                'Segure Pause, fale, solte.</text>' % barras)
-    linhas = []
-    for i, texto in enumerate(dados["antes"]):
-        linhas.append('<text x="18" y="%d" font-size="15" fill="#c9c6e3">%s</text>' % (52 + 22 * i, escape(texto)))
-    for i, texto in enumerate(dados["depois"]):
-        linhas.append('<text x="18" y="%d" font-size="15" fill="#f2f2f4">%s</text>' % (184 + 22 * i, escape(texto)))
+                'Hold Pause, speak, release.</text>' % bars)
+    lines = []
+    for i, text in enumerate(data["before"]):
+        lines.append('<text x="18" y="%d" font-size="15" fill="#c9c6e3">%s</text>' % (52 + 22 * i, escape(text)))
+    for i, text in enumerate(data["after"]):
+        lines.append('<text x="18" y="%d" font-size="15" fill="#f2f2f4">%s</text>' % (184 + 22 * i, escape(text)))
     return ('<g transform="translate(900 66)" class="t">'
             '<rect width="320" height="96" rx="16" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.12"/>'
-            '<text x="18" y="27" font-size="12" font-weight="700" letter-spacing="2" fill="#ff8f9b">TRANSCRIÇÃO CRUA</text>'
+            '<text x="18" y="27" font-size="12" font-weight="700" letter-spacing="2" fill="#ff8f9b">RAW TRANSCRIPTION</text>'
             '<path d="M160 104v18m-7-7 7 7 7-7" fill="none" stroke="#b9b2ff" stroke-width="2.5" stroke-linecap="round" '
             'stroke-linejoin="round"/>'
             '<rect y="130" width="320" height="96" rx="16" fill="#1fd1c1" fill-opacity="0.08" stroke="#3fd8c8" '
             'stroke-opacity="0.35"/>'
-            '<text x="18" y="159" font-size="12" font-weight="700" letter-spacing="2" fill="#5ce0d2">TEXTO PRONTO</text>'
-            '%s</g>' % "".join(linhas))
+            '<text x="18" y="159" font-size="12" font-weight="700" letter-spacing="2" fill="#5ce0d2">FINAL TEXT</text>'
+            '%s</g>' % "".join(lines))
 
 
-def faixa(nome):
-    """A faixa do alto da página: o modelo `faixa.svg` com os dados do modelo."""
-    dados = json.loads((PAGINAS / "badges.json").read_text(encoding="utf-8"))[nome]
-    svg = (PAGINAS / "faixa.svg").read_text(encoding="utf-8")
-    # Etiquetas com largura estimada: ~8,6 px por caractere no corpo 15,
-    # seminegrito (conferido no Chromium, que é o que desenha a página).
-    x, grupos_svg = 0, []
-    for etiqueta in dados["etiquetas"]:
-        largura = round(30 + 8.6 * len(etiqueta))
-        grupos_svg.append(
+def banner(name):
+    """The banner at the top of the page: the `badge.svg` template with the model's data."""
+    data = json.loads((PAGES / "badges.json").read_text(encoding="utf-8"))[name]
+    svg = (PAGES / "badge.svg").read_text(encoding="utf-8")
+    # Labels with an estimated width: ~8.6 px per character at size 15,
+    # semibold (checked in Chromium, which is what draws the page).
+    x, svg_groups = 0, []
+    for label in data["labels"]:
+        width = round(30 + 8.6 * len(label))
+        svg_groups.append(
             '<g transform="translate(%d 0)"><rect width="%d" height="32" rx="16" fill="#ffffff" fill-opacity="0.08" '
             'stroke="#ffffff" stroke-opacity="0.14"/><text x="%d" y="21" text-anchor="middle" fill="#d9d5ff">%s</text></g>'
-            % (x, largura, largura // 2, escape(etiqueta)))
-        x += largura + 10
-    campos = {k: escape(v) for k, v in dados.items() if isinstance(v, str)}
-    campos["etiquetas"] = "\n      ".join(grupos_svg)
-    # O título ocupa até ~640 px, para não encostar no desenho da direita.
-    campos["tamanho_titulo"] = str(min(64, int(640 / (0.58 * len(dados["titulo"])))))
-    campos["direita"] = lado_direito(dados)
-    return preenche(svg, campos, "faixa.svg (%s)" % nome)
+            % (x, width, width // 2, escape(label)))
+        x += width + 10
+    fields = {k: escape(v) for k, v in data.items() if isinstance(v, str)}
+    fields["labels"] = "\n      ".join(svg_groups)
+    # The title takes up to ~640 px, so it does not touch the drawing on the right.
+    fields["title_size"] = str(min(64, int(640 / (0.58 * len(data["title"])))))
+    fields["right"] = right_side(data)
+    return fill(svg, fields, "badge.svg (%s)" % name)
 
 
-def no_hub(api, repo_id):
-    """{arquivo: (tamanho, sha256)} do que já está na cópia, e a revisão."""
+def on_hub(api, repo_id):
+    """{file: (size, sha256)} of what is already in the copy, and the revision."""
     try:
         info = api.model_info(repo_id, files_metadata=True)
     except RepositoryNotFoundError:
         return {}, None
-    arquivos = {}
+    files = {}
     for s in info.siblings or []:
         lfs = s.lfs
-        arquivos[s.rfilename] = (lfs.size if lfs else s.size, lfs.sha256 if lfs else None)
-    return arquivos, info.sha
+        files[s.rfilename] = (lfs.size if lfs else s.size, lfs.sha256 if lfs else None)
+    return files, info.sha
 
 
-def grava_catalogo(catalogo, apontar):
-    for m in catalogo["models"]:
-        chave = origem(m)
-        if chave not in apontar:
+def write_catalog(catalog, pointers):
+    for m in catalog["models"]:
+        key = origin(m)
+        if key not in pointers:
             continue
-        repo_copia, rev_copia = apontar[chave]
-        novo = {}
+        copy_repo, copy_rev = pointers[key]
+        new = {}
         for k, v in m.items():
             if k == "origin":
                 continue
             if k == "repository":
-                v = repo_copia
+                v = copy_repo
             elif k == "revision":
-                v = rev_copia
-            novo[k] = v
+                v = copy_rev
+            new[k] = v
             if k == "revision":
-                novo["origin"] = {"repository": chave[0], "revision": chave[1]}
+                new["origin"] = {"repository": key[0], "revision": key[1]}
         m.clear()
-        m.update(novo)
-    CATALOGO.write_text(json.dumps(catalogo, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        m.update(new)
+    CATALOG.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--conta", required=True, help="conta ou organização do Hugging Face que recebe as cópias")
-    ap.add_argument("--locais", type=pathlib.Path, default=pathlib.Path.home() / ".local/share/surr/models")
-    ap.add_argument("--cache", type=pathlib.Path, required=True, help="pasta vazia para os downloads da origem")
-    ap.add_argument("--gravar", action="store_true", help="aponta o catálogo para as cópias conferidas")
-    ap.add_argument("--colecao", default=COLECAO, help="endereço da coleção citada nas páginas")
-    so = ap.add_mutually_exclusive_group()
-    so.add_argument("--so-conferir", action="store_true", help="só o passo 1, sem login e sem enviar nada")
-    so.add_argument("--so-arquivos", action="store_true", help="envia os arquivos, sem a página em português")
+    ap.add_argument("--account", required=True, help="Hugging Face account or organization that receives the copies")
+    ap.add_argument("--local", type=pathlib.Path, default=pathlib.Path.home() / ".local/share/surr/models",
+                    help="folder with local copies of the model files")
+    ap.add_argument("--cache", type=pathlib.Path, required=True, help="empty folder for the downloads from the origin")
+    ap.add_argument("--write", action="store_true", help="point the catalog at the checked copies")
+    ap.add_argument("--collection", default=COLLECTION, help="address of the collection cited in the pages")
+    only = ap.add_mutually_exclusive_group()
+    only.add_argument("--check-only", action="store_true", help="only step 1, without login and without uploading anything")
+    only.add_argument("--files-only", action="store_true", help="upload the files, without the model card")
     a = ap.parse_args()
 
-    catalogo = json.loads(CATALOGO.read_text(encoding="utf-8"))
+    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
     api = HfApi()
-    if not a.so_conferir:
-        eu = api.whoami()
-        contas = [eu["name"]] + [o["name"] for o in eu.get("orgs", [])]
-        if a.conta not in contas:
-            sys.exit("o login é de %s, que não pode escrever em %s" % (eu["name"], a.conta))
+    if not a.check_only:
+        me = api.whoami()
+        accounts = [me["name"]] + [o["name"] for o in me.get("orgs", [])]
+        if a.account not in accounts:
+            sys.exit("the login is %s, which cannot write to %s" % (me["name"], a.account))
 
-    apontar = {}
-    for (repo, rev), modelos in grupos(catalogo).items():
-        nome = repo.split("/", 1)[1]
-        repo_id = "%s/%s" % (a.conta, nome)
+    pointers = {}
+    for (repo, rev), models in groups(catalog).items():
+        name = repo.split("/", 1)[1]
+        repo_id = "%s/%s" % (a.account, name)
         print("== %s @ %s -> %s" % (repo, rev[:12], repo_id))
-        # O que a cópia já tem, com o tamanho e a soma certos, não precisa de
-        # arquivo local: atualizar a página não baixa nada.
-        ja = {} if a.so_conferir else no_hub(api, repo_id)[0]
-        locais = {}
-        for m in modelos:
-            if ja.get(m["file"]) == (m["bytes"], m["sha256"]):
-                print("   %s: já está na cópia, conferido pelo Hub" % m["file"])
+        # What the copy already has, with the right size and checksum, needs no
+        # local file: updating the page downloads nothing.
+        already = {} if a.check_only else on_hub(api, repo_id)[0]
+        local = {}
+        for m in models:
+            if already.get(m["file"]) == (m["bytes"], m["sha256"]):
+                print("   %s: already in the copy, checked by the Hub" % m["file"])
                 continue
-            caminho, de_onde = arquivo_local(m, a.locais, a.cache, repo, rev)
-            locais[m["file"]] = caminho
-            print("   %s: %s, soma conferida" % (m["file"], de_onde))
-        if a.so_conferir:
+            path, source = local_file(m, a.local, a.cache, repo, rev)
+            local[m["file"]] = path
+            print("   %s: %s, checksum verified" % (m["file"], source))
+        if a.check_only:
             continue
 
-        # Passo 2: os arquivos, a página da origem e a licença.
-        pagina_origem = texto_da_origem(repo, "README.md", rev, a.cache)
-        cabeca = api.model_info(repo).sha
-        licenca = texto_da_origem(repo, "LICENSE", cabeca, a.cache)
-        aviso = texto_da_origem(repo, "NOTICE", cabeca, a.cache)
-        somas = "".join("%s  %s\n" % (m["sha256"], m["file"]) for m in modelos)
-        ops = [CommitOperationAdd(path_in_repo="ORIGEM.md", path_or_fileobj=pagina_origem.encode("utf-8")),
-               CommitOperationAdd(path_in_repo="LICENSE", path_or_fileobj=licenca.encode("utf-8")),
-               CommitOperationAdd(path_in_repo="NOTICE", path_or_fileobj=aviso.encode("utf-8")),
-               CommitOperationAdd(path_in_repo="SHA256SUMS", path_or_fileobj=somas.encode("utf-8"))]
-        for arquivo, caminho in locais.items():
-            ops.append(CommitOperationAdd(path_in_repo=arquivo, path_or_fileobj=str(caminho)))
+        # Step 2: the files, the origin's page and the license.
+        origin_page = origin_text(repo, "README.md", rev, a.cache)
+        head = api.model_info(repo).sha
+        license_text = origin_text(repo, "LICENSE", head, a.cache)
+        notice = origin_text(repo, "NOTICE", head, a.cache)
+        sums = "".join("%s  %s\n" % (m["sha256"], m["file"]) for m in models)
+        ops = [CommitOperationAdd(path_in_repo="ORIGIN.md", path_or_fileobj=origin_page.encode("utf-8")),
+               CommitOperationAdd(path_in_repo="LICENSE", path_or_fileobj=license_text.encode("utf-8")),
+               CommitOperationAdd(path_in_repo="NOTICE", path_or_fileobj=notice.encode("utf-8")),
+               CommitOperationAdd(path_in_repo="SHA256SUMS", path_or_fileobj=sums.encode("utf-8"))]
+        for filename, path in local.items():
+            ops.append(CommitOperationAdd(path_in_repo=filename, path_or_fileobj=str(path)))
         api.create_repo(repo_id, repo_type="model", private=False, exist_ok=True)
         api.create_commit(repo_id, operations=ops,
-                          commit_message="Copia %s de %s" % (", ".join(m["file"] for m in modelos), repo),
-                          commit_description="Arquivos e página da origem na revisão %s, sem alteração. LICENSE e "
-                                             "NOTICE da revisão %s da origem (a %s ainda não os tinha)."
-                                             % (rev, cabeca, rev[:12]))
+                          commit_message="Copy %s from %s" % (", ".join(m["file"] for m in models), repo),
+                          commit_description="Files and origin page at revision %s, unchanged. LICENSE and "
+                                             "NOTICE from revision %s of the origin (%s did not have them yet)."
+                                             % (rev, head, rev[:12]))
 
-        # Passo 3: a página em português e a faixa.
-        if not a.so_arquivos:
-            campos = campos_da_pagina(a.conta, repo_id, repo, rev, modelos, metadados(pagina_origem), a.colecao)
-            texto = preenche((PAGINAS / ("%s.md" % nome)).read_text(encoding="utf-8"), campos, "%s.md" % nome)
-            # Mensagem distinta quando a página já existe: o histórico ("Files and
-            # versions") mostra cada mudança pelo que ela é.
-            ja_tem = "assets/faixa.svg" in no_hub(api, repo_id)[0]
-            mensagem = "Atualiza a página em português" if ja_tem else "Escreve a página em português"
-            api.create_commit(repo_id, commit_message=mensagem, operations=[
-                CommitOperationAdd(path_in_repo="README.md", path_or_fileobj=texto.encode("utf-8")),
-                CommitOperationAdd(path_in_repo="assets/faixa.svg", path_or_fileobj=faixa(nome).encode("utf-8"))])
+        # Step 3: the model card and the banner.
+        if not a.files_only:
+            fields = page_fields(a.account, repo_id, repo, rev, models, metadata(origin_page), a.collection)
+            text = fill((PAGES / ("%s.md" % name)).read_text(encoding="utf-8"), fields, "%s.md" % name)
+            # A distinct message when the page already exists: the history ("Files and
+            # versions") shows each change for what it is.
+            has_page = "assets/badge.svg" in on_hub(api, repo_id)[0]
+            message = "Update the model card" if has_page else "Write the model card"
+            api.create_commit(repo_id, commit_message=message, operations=[
+                CommitOperationAdd(path_in_repo="README.md", path_or_fileobj=text.encode("utf-8")),
+                CommitOperationAdd(path_in_repo="assets/badge.svg", path_or_fileobj=banner(name).encode("utf-8"))])
 
-        # Passo 4: conferência pelo próprio Hugging Face.
-        ja, revisao = no_hub(api, repo_id)
-        for m in modelos:
-            if ja.get(m["file"]) != (m["bytes"], m["sha256"]):
-                sys.exit("%s/%s: o Hugging Face informa %r, o catálogo pede %r"
-                         % (repo_id, m["file"], ja.get(m["file"]), (m["bytes"], m["sha256"])))
-        print("   conferido no Hugging Face: revisão %s" % revisao)
-        apontar[(repo, rev)] = (repo_id, revisao)
+        # Step 4: verification by Hugging Face itself.
+        already, revision = on_hub(api, repo_id)
+        for m in models:
+            if already.get(m["file"]) != (m["bytes"], m["sha256"]):
+                sys.exit("%s/%s: Hugging Face reports %r, the catalog expects %r"
+                         % (repo_id, m["file"], already.get(m["file"]), (m["bytes"], m["sha256"])))
+        print("   verified on Hugging Face: revision %s" % revision)
+        pointers[(repo, rev)] = (repo_id, revision)
 
-    if a.gravar and apontar:
-        grava_catalogo(catalogo, apontar)
-        print("catálogo apontado para as cópias: %s" % CATALOGO.relative_to(RAIZ))
+    if a.write and pointers:
+        write_catalog(catalog, pointers)
+        print("catalog pointed at the copies: %s" % CATALOG.relative_to(ROOT))
 
 
 if __name__ == "__main__":

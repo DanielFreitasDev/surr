@@ -1,38 +1,39 @@
 #!/usr/bin/env bash
-# O daemon sai limpo pelo quitForUpdate, o caminho de toda atualização (0.9).
+# The daemon exits cleanly through quitForUpdate, the path of every update (0.9).
 #
-# Até a prova humana da 0.9 (2026-12-03), o controlador era destruído depois
-# de o Qt desmontar a aplicação: o histórico não fechava o banco ("QSqlDatabase
-# requires a QCoreApplication") e a cápsula avisava "disconnect: Unexpected
-# nullptr" a cada atualização. Instância isolada (--instance: sem portal, sem
-# bandeja, chaves em arquivo), XDG temporário e barramento de sessão próprio,
-# sem ativação de serviço: nada do usuário é tocado e nada aparece na tela.
+# Until the 0.9 manual check (2026-12-03), the controller was destroyed after Qt
+# tore the application down: the history did not close the database
+# ("QSqlDatabase requires a QCoreApplication") and the capsule warned
+# "disconnect: Unexpected nullptr" on every update. Isolated instance
+# (--instance: no portal, no tray, keys in a file), temporary XDG and its own
+# session bus, without service activation: nothing of the user's is touched and
+# nothing shows on screen.
 #
-# Uso: clean_output.sh <binário surr> <configuração do barramento>
+# Usage: clean_output.sh <surr binary> <bus configuration>
 set -u
 
-if [ "${1:-}" = "--dentro" ]; then
-    # Já dentro do barramento isolado.
+if [ "${1:-}" = "--inside" ]; then
+    # Already inside the isolated bus.
     bin=$2 d=$3
     mkdir -p "$d/config" "$d/data" "$d/cache" "$d/run"
     chmod 700 "$d/run"
     export XDG_CONFIG_HOME="$d/config" XDG_DATA_HOME="$d/data" XDG_CACHE_HOME="$d/cache" XDG_RUNTIME_DIR="$d/run"
-    QT_QPA_PLATFORM=offscreen "$bin" --instance saida_limpa --no-portal > "$d/surr.log" 2>&1 &
+    QT_QPA_PLATFORM=offscreen "$bin" --instance clean_output --no-portal > "$d/surr.log" 2>&1 &
     pid=$!
     for _ in $(seq 1 200); do
-        grep -q " pronto" "$d/surr.log" && break
+        grep -q " ready" "$d/surr.log" && break
         kill -0 "$pid" 2>/dev/null || break
         sleep 0.1
     done
-    if ! grep -q " pronto" "$d/surr.log"; then
-        echo "FALHOU: a instância não ficou pronta em 20 s"
+    if ! grep -q " ready" "$d/surr.log"; then
+        echo "FAILED: the instance was not ready within 20 s"
         cat "$d/surr.log"
         kill -9 "$pid" 2>/dev/null
         exit 1
     fi
-    if ! gdbus call --session --dest br.com.cepify.Surr.Instance_saida_limpa --object-path /Control \
+    if ! gdbus call --session --dest br.com.cepify.Surr.Instance_clean_output --object-path /Control \
         --method br.com.cepify.Surr.Control.quitForUpdate >/dev/null; then
-        echo "FALHOU: o quitForUpdate não chegou à instância"
+        echo "FAILED: quitForUpdate did not reach the instance"
         kill -9 "$pid" 2>/dev/null
         exit 1
     fi
@@ -41,30 +42,30 @@ if [ "${1:-}" = "--dentro" ]; then
         sleep 0.1
     done
     if kill -0 "$pid" 2>/dev/null; then
-        echo "FALHOU: a instância não saiu em 20 s"
+        echo "FAILED: the instance did not exit within 20 s"
         kill -9 "$pid" 2>/dev/null
         exit 1
     fi
     wait "$pid"
     rc=$?
-    falhou=0
+    failed=0
     if [ "$rc" -ne 0 ]; then
-        echo "FALHOU: a instância saiu com $rc"
-        falhou=1
+        echo "FAILED: the instance exited with $rc"
+        failed=1
     fi
     if grep -E "QSqlDatabase requires a QCoreApplication|Unexpected nullptr parameter" "$d/surr.log"; then
-        echo "FALHOU: aviso de desmontagem na saída (o controlador saiu depois da aplicação)"
-        falhou=1
+        echo "FAILED: teardown warning on exit (the controller was destroyed after the application)"
+        failed=1
     fi
-    [ "$falhou" -eq 0 ] && echo "saída limpa: rc 0, sem aviso de desmontagem"
-    exit "$falhou"
+    [ "$failed" -eq 0 ] && echo "clean output: rc 0, no teardown warning"
+    exit "$failed"
 fi
 
-bin=${1:?uso: clean_output.sh <binário surr> <configuração do barramento>}
-conf=${2:?falta a configuração do barramento}
-for ferramenta in dbus-run-session gdbus; do
-    command -v "$ferramenta" >/dev/null || { echo "sem $ferramenta: teste pulado"; exit 77; }
+bin=${1:?usage: clean_output.sh <surr binary> <bus configuration>}
+conf=${2:?missing the bus configuration}
+for tool in dbus-run-session gdbus; do
+    command -v "$tool" >/dev/null || { echo "no $tool: test skipped"; exit 77; }
 done
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
-dbus-run-session --config-file="$conf" -- bash "$0" --dentro "$bin" "$d"
+dbus-run-session --config-file="$conf" -- bash "$0" --inside "$bin" "$d"

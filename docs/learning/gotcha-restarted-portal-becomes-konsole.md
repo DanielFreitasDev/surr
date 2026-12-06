@@ -1,54 +1,55 @@
 ---
-name: Reinício do portal apaga o app-id registrado; do terminal ele vira org.kde.konsole
-description: depois de reiniciar o portal, um surr lançado do terminal vira org.kde.konsole; teste de portal se faz pela unidade do autostart.
+name: Restarting the portal erases the registered app-id; from the terminal it becomes org.kde.konsole
+description: after restarting the portal, a surr launched from the terminal becomes org.kde.konsole; portal tests are done through the autostart unit.
 type: project
 category: gotcha
 date: 2026-08-31
 ---
-<!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
+<!-- Migrated from the old LEARNING.md on 2026-11-30 (plan 0.2, F1.4), with the original text preserved below. -->
 
-### 2026-08-31 — Reinício do portal apaga o app-id registrado; do terminal ele vira `org.kde.konsole`
+### 2026-08-31 — Restarting the portal erases the registered app-id; from the terminal it becomes `org.kde.konsole`
 
-**Categoria:** Pegadinhas de ambiente, dependências ou bibliotecas
+**Category:** Environment, dependency or library gotchas
 
-**Problema/Contexto:** Testando um reinício do portal com o surr lançado **do
-terminal**, o KDE abriu dois diálogos dizendo *"Konsole deseja registrar o
-seguinte atalho"* e *"Konsole está solicitando privilégios especiais"*, e o
-`Start` voltou recusado. O log do portal mostra a identidade trocando no meio
-do caminho:
+**Problem/Context:** Testing a portal restart with surr launched **from the
+terminal**, KDE opened two dialogs saying *"Konsole wants to register the
+following shortcut"* and *"Konsole is requesting special privileges"*, and
+`Start` came back refused. The portal log shows the identity changing midway:
 
 ```
-xdp-kde-GlobalShortcuts:  app_id: "br.com.cepify.Surr"   (antes do reinício)
-xdp-kde-GlobalShortcuts:  app_id: "org.kde.konsole"      (depois)
+xdp-kde-GlobalShortcuts:  app_id: "br.com.cepify.Surr"   (before the restart)
+xdp-kde-GlobalShortcuts:  app_id: "org.kde.konsole"      (after)
 ```
 
-O `Registry.Register` do `main.cpp` amarra o app-id à conexão **dentro do
-processo do portal**. O portal reiniciado não sabe mais quem somos e cai na
-dedução por cgroup — que, para um processo lançado do terminal, é o terminal.
-Sob a unidade do autostart a dedução acerta: testado o mesmo reinício com
-`systemctl --user restart app-br.com.cepify.Surr@autostart.service`, o app_id
-seguiu `br.com.cepify.Surr`, sem diálogo nenhum e restaurando em silêncio.
+`Registry.Register` in `main.cpp` ties the app-id to the connection **inside the
+portal's process**. The restarted portal no longer knows who we are and falls
+back to cgroup deduction — which, for a process launched from the terminal, is
+the terminal. Under the autostart unit the deduction gets it right: with the same
+restart tested through `systemctl --user restart
+app-br.com.cepify.Surr@autostart.service`, the app_id stayed
+`br.com.cepify.Surr`, with no dialog at all and restoring silently.
 
-O estrago fica gravado sob o nome errado. Para limpar:
+The damage is stored under the wrong name. To clean up:
 
 ```bash
 kwriteconfig6 --file kglobalshortcutsrc --group org.kde.konsole --key dictate --delete
 
-# permissões de entrada concedidas ao app-id errado:
+# input permissions granted to the wrong app-id:
 dbus-send --session --print-reply --dest=org.freedesktop.impl.portal.PermissionStore \
   /org/freedesktop/impl/portal/PermissionStore \
   org.freedesktop.impl.portal.PermissionStore.List string:"remote-desktop"
-# ...Lookup em cada id para ver o app-id, e Delete nos que não são br.com.cepify.Surr
+# ...Lookup on each id to see the app-id, and Delete on those that are not br.com.cepify.Surr
 ```
 
-**Solução ou insight:** Teste de portal se faz com o daemon na unidade do
-autostart, não com `surr` solto no terminal. O terminal serve para o cenário de
-boot (portal parado, surr antes) — ali nada reinicia no meio e o app-id
-registrado na partida vale a sessão inteira.
+**Solution or insight:** A portal test is done with the daemon under the
+autostart unit, not with a loose `surr` in the terminal. The terminal serves the
+boot scenario (portal stopped, surr first) — there nothing restarts midway and
+the app-id registered at startup holds for the whole session.
 
-**Por que importa:** Já tinha acontecido de a permissão parar em
-`org.kde.konsole` por rodar de `build/` sem instalar (está no `CLAUDE.md`). O
-mecanismo agora é outro e o binário instalado não protege: basta o portal
-reiniciar. O efeito é o mesmo — `kglobalshortcutsrc` e o armazém de permissões
-guardam concessões sob o nome de quem lançou o processo, e ninguém percebe até
-um diálogo aparecer com o nome errado.
+**Why it matters:** It had already happened that the permission ended up on
+`org.kde.konsole` because of running from `build/` without installing (it is in
+`CLAUDE.md`). The mechanism is now another and the installed binary does not
+protect: it is enough for the portal to restart. The effect is the same —
+`kglobalshortcutsrc` and the permission store keep grants under the name of
+whoever launched the process, and nobody notices until a dialog appears with the
+wrong name.

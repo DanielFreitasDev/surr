@@ -1,61 +1,61 @@
 ---
-name: O teste do pacote roda sem o tema do KDE e com outra fonte
-description: o contêiner do CI não tem plasma-integration nem Noto; teclas padrão e medidas de texto mudam. Como reproduzir aqui com Docker.
+name: The package test runs without the KDE theme and with another font
+description: the CI container has no plasma-integration or Noto; default keys and text measurements change. How to reproduce here with Docker.
 type: project
 category: gotcha
 date: 2026-12-01
 updated: 2026-12-01
 ---
-O teste de instalação do workflow **Pacote para Kubuntu** roda o
-`surr-snapshot` num Ubuntu 26.04 limpo. Lá ele instala só as dependências do
-`.deb` e roda com `--no-install-recommends` e `QT_QUICK_BACKEND=software`.
-Esse ambiente não é a sessão daqui, e o que passa aqui pode falhar lá.
+The install test of the **Package for Kubuntu** workflow runs `surr-snapshot` on
+a clean Ubuntu 26.04. There it installs only the `.deb` dependencies and runs
+with `--no-install-recommends` and `QT_QUICK_BACKEND=software`. That
+environment is not the session here, and what passes here can fail there.
 
-**Problema/Contexto:** duas diferenças apareceram na 0.3.0.
-- **Sem o tema de plataforma do KDE** (plasma-integration), a tecla padrão
-  `StandardKey.Find` tem mais de uma combinação. Um `Shortcut { sequence: … }`
-  avisa "Only binding to one of multiple key bindings" no log, e o aviso
-  derruba o check do instantâneo. Use `sequences: [StandardKey.Find]`.
-- **Fonte DejaVu Sans, não Noto Sans.** A largura do texto muda, as quebras de
-  linha mudam, e um laço de layout que nunca aparecia aqui travou a página
-  Aplicativo (`bug-scrollbar-froze-window.md`).
+**Problem/Context:** two differences showed up in 0.3.0.
+- **Without KDE's platform theme** (plasma-integration), the default key
+  `StandardKey.Find` has more than one combination. A `Shortcut { sequence: … }`
+  warns "Only binding to one of multiple key bindings" in the log, and the
+  warning fails the snapshot check. Use `sequences: [StandardKey.Find]`.
+- **DejaVu Sans font, not Noto Sans.** The text width changes, the line breaks
+  change, and a layout loop that never showed up here froze the App page
+  (`bug-scrollbar-froze-window.md`).
 
-**Como reproduzir aqui** (sem compilar o pacote): uma imagem igual à do CI,
-com as dependências trazidas pelo `.deb` publicado e o `surr-snapshot`
-compilado aqui montado por cima.
+**How to reproduce here** (without building the package): an image equal to the
+CI's, with the dependencies brought by the published `.deb` and the
+`surr-snapshot` built here mounted on top.
 1. `gh release download v0.2.1 --pattern 'surr_*_amd64.deb'`
-2. O Dockerfile:
-   - copia o `ca-certificates.crt` da máquina e configura o APT para o
-     espelho HTTPS, como no workflow;
-   - parte de `ubuntu:26.04@sha256:d66b366d…`;
-   - instala o `.deb`, mais as bibliotecas que a versão nova pedir.
-3. Rode `docker run --init --rm -v <bin>:/saida:ro <imagem>` com
-   `QT_QUICK_BACKEND=software` e `/saida/surr-snapshot /tmp/j --exemplos`.
+2. The Dockerfile:
+   - copies the machine's `ca-certificates.crt` and configures APT for the HTTPS
+     mirror, as in the workflow;
+   - starts from `ubuntu:26.04@sha256:d66b366d…`;
+   - installs the `.deb`, plus the libraries the new version asks for.
+3. Run `docker run --init --rm -v <bin>:/out:ro <image>` with
+   `QT_QUICK_BACKEND=software` and `/out/surr-snapshot /tmp/j --samples`.
 
-Sem saída direta para a internet, o contêiner precisa do proxy da máquina
+Without a direct exit to the internet, the container needs the machine's proxy
 (`gotcha-docker-only-reaches-internet-via-proxy.md`).
 
-Para travamento, o `gdb -p <pid> -batch -ex "thread 1" -ex bt` dentro do
-contêiner (com `--cap-add=SYS_PTRACE`) mostra onde a thread principal está.
+For a hang, `gdb -p <pid> -batch -ex "thread 1" -ex bt` inside the container
+(with `--cap-add=SYS_PTRACE`) shows where the main thread is.
 
-**Por que importa:** o CI é o único lugar onde o `.deb` é testado sem a sessão
-do Plasma. Falha lá impede a release de ganhar os arquivos, e tentar adivinhar
-de longe custa um ciclo de 20 minutos por tentativa.
+**Why it matters:** CI is the only place where the `.deb` is tested without the
+Plasma session. A failure there stops the release from getting its files, and
+guessing from afar costs a 20-minute cycle per attempt.
 
-**Evidência:** run 46711330712 do workflow (0.3.0) falhou nos dois pontos. A
-imagem montada assim reproduziu os dois (`historico` rc 1 pelo aviso,
-`aplicativo` rc 124) e confirmou a correção (10 páginas em 9 s, sem aviso), em
+**Evidence:** run 46711330712 of the workflow (0.3.0) failed on both points. The
+image assembled this way reproduced both (`history` rc 1 from the warning,
+`app` rc 124) and confirmed the fix (10 pages in 9 s, no warning), on
 2026-12-01.
 
-*Atualização (0.4.0):* antes da release, a ordem que funcionou foi:
-1. a réplica em Docker, para iterar rápido: páginas, estilos da cápsula, nove
-   tamanhos de janela e os testes de QML;
-2. o workflow de verdade disparado no branch (`gh workflow run deb-package.yml
-   --ref <branch>`), que compila, testa e instala sem publicar.
+*Update (0.4.0):* before the release, the order that worked was:
+1. the Docker replica, to iterate fast: pages, capsule styles, nine window
+   sizes and the QML tests;
+2. the real workflow dispatched on the branch (`gh workflow run deb-package.yml
+   --ref <branch>`), which builds, tests and installs without publishing.
 
-Os dois passaram, e a release saiu de primeira (`docs/PACKAGING.md`):
-- **Runs:** ensaio no branch 46747040028; release 46749474858.
-- **Pacote reproduzível:** o `.deb` do ensaio e o da release saíram idênticos,
-  com o mesmo digest e duas atestações (branch da63bf8 e tag `v0.4.0` em
-  3b44496). A árvore do merge é a do branch, e a compilação é determinística:
-  o pacote ensaiado é exatamente o publicado.
+Both passed, and the release went out on the first try (`docs/PACKAGING.md`):
+- **Runs:** dry run on the branch 46747040028; release 46749474858.
+- **Reproducible package:** the dry run's `.deb` and the release's came out
+  identical, with the same digest and two attestations (branch da63bf8 and tag
+  `v0.4.0` at 3b44496). The merge tree is the branch's, and the build is
+  deterministic: the rehearsed package is exactly the published one.

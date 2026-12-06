@@ -1,16 +1,28 @@
-"""O que o surr manda ao LLM e como a sonda julga a resposta, em Python.
+"""What surr sends to the LLM and how the probe judges the answer, in Python.
 
-Espelha `src/core/PromptLibrary.cpp` (prompts de fábrica, `systemPrompt`,
-`userMessage`, `acceptable`), `TextReplacer::corrections` e o `--eval` do
-`tools/surr-probe-llm.cpp`. O treino e a avaliação rápida usam este módulo
-para que o modelo veja exatamente o texto que o daemon envia; o
-`check_prompts.py` prova a igualdade contra a sonda de verdade.
+Mirrors `src/core/PromptLibrary.cpp` (built-in prompts, `systemPrompt`,
+`userMessage`, `acceptable`), `TextReplacer::corrections` and the `--eval` of
+`tools/surr-probe-llm.cpp`. Training and the quick evaluation use this module
+so that the model sees exactly the text the daemon sends; `check_prompts.py`
+proves the equality against the real probe.
 """
 import json
+import os
 import pathlib
 import re
 
-RAIZ = pathlib.Path(__file__).resolve().parents[2]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+# Everything large lives outside git (venv, models, data, runs, GGUF files).
+FINETUNE_HOME = pathlib.Path(os.environ.get("SURR_FINETUNE_HOME")
+                             or pathlib.Path.home() / ".local/share/surr-finetune")
+
+# Prompt ids that older stored data and eval files still use.
+PROMPT_ALIASES = {"ditado": "dictation"}
+
+
+def canonical_prompt_id(name):
+    return PROMPT_ALIASES.get(name, name)
 
 _RULES_TAIL = (
     "\n5. Preserve nomes próprios, siglas, números, termos técnicos e trechos em outro\n"
@@ -43,17 +55,17 @@ def _head(task, r1, r2, r3):
 
 
 def _natural_dictation():
-    fonte = (RAIZ / "src/core/PromptLibrary.cpp").read_text(encoding="utf-8")
-    m = re.search(r'kNaturalDictation = R"PROMPT\((.*?)\)PROMPT"', fonte, re.S)
+    source = (ROOT / "src/core/PromptLibrary.cpp").read_text(encoding="utf-8")
+    m = re.search(r'kNaturalDictation = R"PROMPT\((.*?)\)PROMPT"', source, re.S)
     if not m:
-        raise RuntimeError("kNaturalDictation não encontrado em PromptLibrary.cpp")
+        raise RuntimeError("kNaturalDictation not found in PromptLibrary.cpp")
     return m.group(1)
 
 
 def prompts():
-    """Os seis prompts de fábrica, pelo id que o surr usa."""
+    """The six built-in prompts, by the id surr uses."""
     return {
-        "ditado": _natural_dictation(),
+        "dictation": _natural_dictation(),
         "clean": (
             "Você corrige textos ditados por voz. Você vai receber, entre as marcas\n"
             "<transcricao> e </transcricao>, a transcrição bruta de uma fala.\n"
@@ -92,12 +104,12 @@ def prompts():
 
 
 def _simplified(s):
-    # QString::simplified: tira espaço das pontas e junta espaços internos.
+    # QString::simplified: trims the ends and collapses inner whitespace.
     return " ".join(s.split())
 
 
 def corrections(rules_text):
-    """TextReplacer::corrections: 'errado1, errado2 = certo', uma regra por linha."""
+    """TextReplacer::corrections: 'wrong1, wrong2 = right', one rule per line."""
     out = []
     for line in (rules_text or "").split("\n"):
         eq = line.rfind("=")
@@ -144,13 +156,13 @@ def system_prompt(prompt_text, terms=(), replacements=""):
 
 
 def user_message(transcript):
-    """PromptLibrary::userMessage: as marcas de dentro da fala são neutralizadas."""
+    """PromptLibrary::userMessage: marks inside the speech are neutralized."""
     safe = transcript.replace("<transcricao>", "‹transcricao›").replace("</transcricao>", "‹/transcricao›")
     return "<transcricao>\n%s\n</transcricao>" % safe
 
 
 def acceptable(inp, out, min_ratio=0.3, max_ratio=3.0):
-    """PromptLibrary::acceptable, com os padrões do PostProcessConfig."""
+    """PromptLibrary::acceptable, with the PostProcessConfig defaults."""
     out = out.strip()
     if not out:
         return False
@@ -189,7 +201,7 @@ def load_cases(path):
 
 
 def judge(case, raw_output):
-    """O que a sonda faz com um caso: (aprovado, problemas, texto entregue)."""
+    """What the probe does with a case: (passed, problems, delivered text)."""
     inp = case["input"]
     out = strip_reasoning(raw_output or "")
     ok = acceptable(inp, out)
@@ -198,22 +210,23 @@ def judge(case, raw_output):
     lower = delivered.lower()
     for v in case.get("must_contain", []):
         if v.lower() not in lower:
-            problems.append('faltou "%s"' % v)
+            problems.append('missing "%s"' % v)
     for v in case.get("must_contain_exact", []):
         if v not in delivered:
-            problems.append('faltou exato "%s"' % v)
+            problems.append('missing exact "%s"' % v)
     for v in case.get("must_not_contain", []):
         if v.lower() in lower:
-            problems.append('contém "%s"' % v)
-    if case.get("prompt", "clean") != "english" and not looks_portuguese(delivered):
-        problems.append("idioma trocado")
-    # Como na sonda, a queda para o original não reprova sozinha: o caso
-    # "vazio" passa justamente quando o modelo devolve vazio e o original vai.
+            problems.append('contains "%s"' % v)
+    if canonical_prompt_id(case.get("prompt", "clean")) != "english" and not looks_portuguese(delivered):
+        problems.append("language changed")
+    # As in the probe, falling back to the original does not fail a case by
+    # itself: the "empty" case passes exactly when the model returns nothing
+    # and the original goes through.
     return not problems, problems, delivered
 
 
 def case_messages(case, prompt_table=None):
-    """Mensagens de chat (system, user) de um caso de avaliação."""
+    """Chat messages (system, user) of an evaluation case."""
     table = prompt_table or prompts()
-    sp = system_prompt(table[case.get("prompt", "clean")], case.get("terms", []), case.get("replacements", ""))
+    sp = system_prompt(table[canonical_prompt_id(case.get("prompt", "clean"))], case.get("terms", []), case.get("replacements", ""))
     return [{"role": "system", "content": sp}, {"role": "user", "content": user_message(case["input"])}]

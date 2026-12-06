@@ -753,7 +753,7 @@ msgid "Testing only: does not talk to the portal (no shortcut and no pasting)."
 msgstr ""
 
 #: src/main.cpp:108
-msgid "With --settings: opens on this page (historico, arquivo, modelos…)."
+msgid "With --settings: opens on this page (history, file, models…)."
 msgstr ""
 
 #: src/main.cpp:109
@@ -762,7 +762,7 @@ msgid "page"
 msgstr ""
 
 #: src/main.cpp:113
-msgid "With --preview: capsule style (classica, aurora, ilha…)."
+msgid "With --preview: capsule style (classic, aurora, island…)."
 msgstr ""
 
 #: src/main.cpp:114
@@ -1120,7 +1120,7 @@ msgid "Apply"
 msgstr ""
 
 #: src/qml/Settings.qml:776 src/qml/components/ConfirmDialog.qml:143
-#: src/qml/pages/PageFile.qml:161 src/qml/pages/PageModels.qml:215
+#: src/qml/pages/PageFile.qml:161 src/qml/pages/PageModels.qml:217
 #: src/qml/pages/PagePostProcess.qml:239
 msgctxt "@action:button"
 msgid "Cancel"
@@ -1343,7 +1343,7 @@ msgid "Color code, in hexadecimal"
 msgstr ""
 
 #: src/qml/components/ConfirmDialog.qml:21 src/qml/pages/PageHistory.qml:341
-#: src/qml/pages/PageModels.qml:223 src/qml/pages/PageModels.qml:250
+#: src/qml/pages/PageModels.qml:225 src/qml/pages/PageModels.qml:252
 msgctxt "@action:button"
 msgid "Delete"
 msgstr ""
@@ -1537,7 +1537,7 @@ msgid "Third-party components"
 msgstr ""
 
 #: src/qml/pages/PageApp.qml:278
-msgid "transcribe.cpp and ggml (MIT); Silero VAD (MIT); Whisper models (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); FLEURS test clips (CC-BY 4.0). Details in docs/TERCEIROS.md."
+msgid "transcribe.cpp and ggml (MIT); Silero VAD (MIT); Whisper models (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); FLEURS test clips (CC-BY 4.0). Details in docs/THIRD-PARTY.md."
 msgstr ""
 
 #: src/qml/pages/PageAudio.qml:11
@@ -2324,24 +2324,24 @@ msgstr ""
 msgid "Error rate: %1"
 msgstr ""
 
-#: src/qml/pages/PageModels.qml:191
+#: src/qml/pages/PageModels.qml:193
 msgid "License %1 · %2"
 msgstr ""
 
-#: src/qml/pages/PageModels.qml:192
+#: src/qml/pages/PageModels.qml:194
 msgid "License %1"
 msgstr ""
 
-#: src/qml/pages/PageModels.qml:207
+#: src/qml/pages/PageModels.qml:209
 msgctxt "@action:button"
 msgid "Download"
 msgstr ""
 
-#: src/qml/pages/PageModels.qml:248
+#: src/qml/pages/PageModels.qml:250
 msgid "Delete the model?"
 msgstr ""
 
-#: src/qml/pages/PageModels.qml:249
+#: src/qml/pages/PageModels.qml:251
 msgid "\"%1\" is removed from the disk. To use it again, you will have to download it again."
 msgstr ""
 

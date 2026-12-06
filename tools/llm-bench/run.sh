@@ -1,11 +1,11 @@
 #!/bin/bash
-# Uma configuração da bateria: modelo + servidor + parâmetros injetados.
+# One configuration of the battery: model + server + injected parameters.
 #
-#   run.sh <rótulo> <provedor-do-surr> <servidor sem /v1> <modelo> <json-injetado> <eval.json> <repetições>
+#   run.sh <label> <surr-provider> <server without /v1> <model> <injected-json> <eval.json> <repetitions>
 #
-# Mede primeiro a chamada fria (modelo descarregado no Ollama; no llama.cpp,
-# prompt ainda fora do cache) pelo caminho do surr, com prazo largo; depois
-# roda a avaliação fixa com o prazo padrão do daemon (30 s).
+# First measures the cold call (model unloaded in Ollama; in llama.cpp, prompt
+# not yet in the cache) through surr's path, with a generous deadline; then
+# runs the fixed evaluation with the daemon's default deadline (30 s).
 set -u
 BENCH=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$BENCH/../.." && pwd)
@@ -20,9 +20,9 @@ trap 'kill $pp 2>/dev/null' EXIT
 sleep 0.7
 base="http://127.0.0.1:$port/v1"
 
-# Ollama: descarrega tudo (VRAM limpa), aquece uma vez (a primeira carga de
-# cada modelo compila kernels e lê o disco: custo único, medido em 36-44 s)
-# e descarrega de novo, para a chamada fria medir só carregar + prompt.
+# Ollama: unload everything (clean VRAM), warm up once (the first load of
+# each model compiles kernels and reads the disk: a one-time cost, measured
+# at 36-44 s) and unload again, so the cold call measures only load + prompt.
 unload_all() {
   for m in $(curl -s --noproxy '*' "$upstream/api/ps" | python3 -I -c 'import json,sys; print(" ".join(x["name"] for x in json.load(sys.stdin)["models"]))'); do
     curl -s --noproxy '*' "$upstream/api/generate" -d "{\"model\":\"$m\",\"keep_alive\":0}" > /dev/null
@@ -35,9 +35,9 @@ if [ "$provider" = ollama ]; then
   unload_all
 fi
 {
-  echo "### $label  ($model @ $upstream, injeta $inject)"
-  echo "### fria:"
-  $PROBE --provider "$provider" --base "$base" --model "$model" --prompt ditado --timeout 600 \
+  echo "### $label  ($model @ $upstream, injects $inject)"
+  echo "### cold:"
+  $PROBE --provider "$provider" --base "$base" --model "$model" --prompt dictation --timeout 600 \
     --text "eu tentei mais não consegui abrir o arquivo, aí eu mandei pro João"
   [ "$provider" = ollama ] && OLLAMA_HOST=${upstream#http://} ollama ps | sed 's/^/### ps: /'
   nvidia-smi --query-gpu=memory.used,temperature.gpu --format=csv,noheader | sed 's/^/### gpu: /'

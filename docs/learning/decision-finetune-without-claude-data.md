@@ -1,38 +1,39 @@
 ---
-name: O ajuste fino do LLM do pós-processamento não usa nenhum texto do Claude
-description: a Política de Uso da Anthropic proíbe treinar modelo com saída do Claude; os dados vêm do gemma4:12b (Apache 2.0) e de um programa que transforma o texto limpo na fala, e o Claude só escreve código e mede.
+name: Fine-tuning the post-processing LLM uses no text from Claude
+description: Anthropic's Usage Policy forbids training a model on Claude's output; the data comes from gemma4:12b (Apache 2.0) and from a program that turns the clean text into speech, and Claude only writes code and measures.
 type: project
 category: decision
 date: 2026-12-02
 ---
-O treino do modelo pequeno do pós-processamento (`tools/finetune/`) não
-tem nenhum texto escrito pelo Claude, nem do Haiku pela API nem do Claude
-Code que conduz o trabalho. Os textos limpos vêm do `gemma4:12b-it-qat` no
-Ollama (Apache 2.0, permite treinar outro modelo) e a fala crua sai deles por
-regras escritas em código (`speech.py`). A chave da Anthropic que o Daniel deu
-serviu só para medir o Haiku 5.5 como referência nos conjuntos de avaliação.
+The training of the small post-processing model (`tools/finetune/`) contains no
+text written by Claude, neither from Haiku through the API nor from the Claude
+Code that drives the work. The clean texts come from `gemma4:12b-it-qat` in
+Ollama (Apache 2.0, allows training another model) and the raw speech comes out
+of them through rules written in code (`speech.py`). The Anthropic key that
+Daniel provided served only to measure Haiku 5.5 as a reference on the
+evaluation sets.
 
-**Por quê:** a Política de Uso da Anthropic, conferida na página em
-2026-12-02, proíbe "use outputs to train an AI model (e.g. model
-distillation) without prior authorization". Destilar o Haiku seria o
-caminho mais curto para "tão bom quanto o Haiku", e é justamente o vedado.
-A mesma regra vale para o texto que o Claude Code escreve na conversa: ele
-pode escrever o gerador, nunca os exemplos.
+**Why:** Anthropic's Usage Policy, checked on the page on 2026-12-02, forbids
+"use outputs to train an AI model (e.g. model distillation) without prior
+authorization". Distilling Haiku would be the shortest path to "as good as
+Haiku", and that is exactly what is prohibited. The same rule holds for the text
+Claude Code writes in the conversation: it can write the generator, never the
+examples.
 
-**Como funciona sem destilar:** o rótulo é exato por construção. O
-gemma4:12b escreve o texto já no formato de saída do "Ditado natural"
-(números em algarismos, listas, pontuação), e o `speech.py` desfaz isso:
-números por extenso, pontuação falada ou perdida, hesitações, gagueira,
-autocorreção inserida ("às nove, quer dizer, às dez"), homófonos e termos do
-Vocabulário escritos errado. Só os outros prompts de fábrica (clean, formal,
-bullets, short, english) dependem do rótulo do gemma4:12b, com filtro
-automático (`label_b.py`).
+**How it works without distilling:** the label is exact by construction.
+gemma4:12b writes the text already in the output format of "Natural dictation"
+(numbers as digits, lists, punctuation), and `speech.py` undoes it: numbers
+spelled out, punctuation spoken or lost, hesitations, stuttering, an inserted
+self-correction ("at nine, I mean, at ten"), homophones and Vocabulary terms
+spelled wrong. Only the other factory prompts (clean, formal, bullets, short,
+english) depend on gemma4:12b's label, with an automatic filter
+(`label_b.py`).
 
-**Como aplicar:** dado de treino novo só sai de modelo com licença que
-permita treinar e de transformação por programa. Exemplo escrito à mão pelo
-Claude, mesmo "só para completar uma categoria", não entra. Os quatro
-conjuntos de avaliação também nunca entram (o `assemble.py` recusa o que se
-parece com qualquer caso, por n-gramas de caracteres).
+**How to apply:** new training data only comes from a model whose license
+allows training and from a program transformation. An example written by hand
+by Claude, even "just to complete a category", does not go in. The four
+evaluation sets also never go in (`assemble.py` refuses whatever resembles any
+case, by character n-grams).
 
-**Evidência:** `tools/finetune/PLAN.md` (restrições e diário);
+**Evidence:** `tools/finetune/PLAN.md` (constraints and diary);
 `tools/finetune/README.md`.

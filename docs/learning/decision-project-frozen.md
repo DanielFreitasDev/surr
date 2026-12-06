@@ -1,60 +1,60 @@
 ---
-name: O projeto congelado — auditoria nova só com pedido explícito ou defeito real de uso
-description: regra de congelamento: sem auditoria espontânea; mudar só com pedido explícito do Daniel ou defeito real de uso.
+name: The project is frozen — a new audit only on an explicit request or a real defect in use
+description: freeze rule: no spontaneous audit; change only on Daniel's explicit request or a real defect in use.
 type: project
 category: decision
 date: 2026-08-31
 updated: 2026-12-01
 ---
-<!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
+<!-- Migrated from the old LEARNING.md on 2026-11-30 (plan 0.2, F1.4), with the original text preserved below. -->
 
-**Atualização em 2026-11-30:** o Daniel **descongelou** o projeto com um pedido
-explícito, registrado em `docs/plan/REQUEST.md` e executado pelo
-`docs/plan/PLAN.md` (versão 0.2). A regra abaixo continua valendo para tudo o
-que não estiver nesse pedido: nenhuma sessão abre auditoria por conta própria.
-Ao fim do plano o projeto é congelado de novo, na 0.2.0 (o `ACCEPTANCE.md` traz a
-linha em vigor).
+**Update on 2026-11-30:** Daniel **unfroze** the project with an explicit
+request, recorded in `docs/plan/REQUEST.md` and carried out by
+`docs/plan/PLAN.md` (version 0.2). The rule below still holds for everything
+that is not in that request: no session opens an audit on its own. At the end of
+the plan the project is frozen again, at 0.2.0 (`ACCEPTANCE.md` carries the line
+in force).
 
-**Atualização em 2026-12-01:** **congelado de novo, na versão 0.2.0**, com o
-`./verify.sh` em 20 checks verdes e a 0.2.0 instalada e funcionando. A regra
-abaixo volta a valer inteira; o que ficou para depois está no
-`docs/plan/REPORT.md` e nas pendências do `docs/plan/DIARY.md`.
+**Update on 2026-12-01:** **frozen again, at version 0.2.0**, with
+`./verify.sh` at 20 green checks and 0.2.0 installed and working. The rule below
+holds in full again; what was left for later is in `docs/plan/REPORT.md` and in
+the pending items of `docs/plan/DIARY.md`.
 
-### 2026-08-31 — O projeto está CONGELADO: auditoria nova só com defeito real de uso
+### 2026-08-31 — The project is FROZEN: a new audit only with a real defect in use
 
-**Categoria:** Decisões de arquitetura
+**Category:** Architecture decisions
 
-**Problema/Contexto:** O `ACCEPTANCE.md` termina com a linha
+**Problem/Context:** `ACCEPTANCE.md` ends with the line
 
 ```
-CONGELADO em 27d27aa — 2026-08-31. Só mexer com pedido explícito meu ou defeito
-real de uso.
+FROZEN at 27d27aa — 2026-08-31. Only touch with an explicit request from me or
+a real defect in use.
 ```
 
-Ela foi escrita depois de uma rodada de verificação em ambiente limpo (sem
-`DISPLAY`, sem `WAYLAND_DISPLAY`, sem variáveis de proxy) em que o
-`./verify.sh` saiu 0 nos 12 checks e nenhum P0 foi reproduzido — e depois de
-o ditado ponta a ponta já estar marcado em "Só eu julgo".
+It was written after a round of verification in a clean environment (no
+`DISPLAY`, no `WAYLAND_DISPLAY`, no proxy variables) in which `./verify.sh`
+exited 0 on all 12 checks and no P0 was reproduced — and after end-to-end
+dictation was already marked in "Only I judge".
 
-**Solução ou insight:** Sessão nova neste repositório **não abre auditoria por
-conta própria.** Nada de "analise e veja se está tudo certo" espontâneo, nada de
-varrer o código atrás de melhoria. O que vale:
+**Solution or insight:** A new session in this repository **does not open an
+audit on its own.** No spontaneous "analyze and see whether everything is
+right", no sweeping the code looking for improvements. What holds:
 
-- pedido explícito do Daniel — aí faça só o que ele pediu;
-- defeito real observado no uso — aí o defeito é o ponto de partida, não uma
-  varredura;
-- mudança de código de verdade — aí rode o `./verify.sh` **inteiro** e cole a
-  saída, sem canalizar o script — no zsh o `PIPESTATUS` não existe e o
-  veredito some (ver a entrada dele em *Pegadinhas*).
+- an explicit request from Daniel — then do only what he asked;
+- a real defect observed in use — then the defect is the starting point, not a
+  sweep;
+- a real code change — then run the **whole** `./verify.sh` and paste the
+  output, without piping the script — in zsh `PIPESTATUS` does not exist and the
+  verdict vanishes (see its entry in *Gotchas*).
 
-Descongelar é decisão do Daniel, e apagar a linha do `ACCEPTANCE.md` faz parte
-dela.
+Unfreezing is Daniel's decision, and deleting the line from `ACCEPTANCE.md` is
+part of it.
 
-**Por que importa:** Este é o passo que fecha o loop de revisão sem fim (o
-protocolo de verificação da época, que não existe mais como arquivo, existia
-para matá-lo). A partir daqui, cada rodada extra
-de revisão mexe em código que hoje passa: o risco de regressão ficou **maior**
-que o de defeito remanescente. Uma sessão limpa não tem como saber disso lendo o
-código — o código parece tão auditável quanto no primeiro dia. Por isso a nota
-mora aqui, que entra no contexto sozinho, e não só no `ACCEPTANCE.md`, que alguém
-precisa lembrar de abrir.
+**Why it matters:** This is the step that closes the endless review loop (the
+verification protocol of the time, which no longer exists as a file, existed to
+kill it). From here on, each extra round of review touches code that passes
+today: the regression risk became **greater** than the risk of a remaining
+defect. A clean session has no way of knowing that by reading the code — the
+code looks as auditable as on the first day. That is why the note lives here,
+which enters the context by itself, and not only in `ACCEPTANCE.md`, which
+someone has to remember to open.

@@ -1,22 +1,32 @@
 #!/usr/bin/env python3
-"""contract.py — retrato da superfície pública do surr e conferência contra ele.
+"""contract.py — snapshot of surr's public surface, and a check against it.
 
-Dois modos:
+Three modes:
 
-  contract.py gerar <ref>          imprime o retrato JSON da versão <ref> do git
-  contract.py conferir <json> [bin] confere a árvore atual contra o retrato
+  contract.py generate <ref>              print the JSON snapshot of git version <ref>
+  contract.py check <json> [bin]          check the current tree against the snapshot
+  contract.py refresh-hashes <json>       re-snapshot the "untouched" hashes
 
-O retrato guarda o que a 0.1.0 prometeu a quem já usa o surr:
+The snapshot records what 0.1.0 promised to people who already use surr:
 
-  - as chaves do ~/.config/surrrc com o padrão de cada uma (Settings.cpp);
-  - as opções de linha de comando (main.cpp);
-  - os métodos D-Bus exportados em /Control (Q_SCRIPTABLE);
-  - os nomes dos casos de teste, por arquivo;
-  - o SHA-256 dos arquivos de teste que o plano manda manter intactos.
+  - the ~/.config/surrrc keys with each one's default (Settings.cpp);
+  - the command-line options (main.cpp);
+  - the D-Bus methods exported on /Control (Q_SCRIPTABLE);
+  - the test case names, per file;
+  - the SHA-256 of the test files the plan says to keep untouched.
 
-"Conferir" falha se qualquer coisa do retrato sumiu ou mudou de padrão.
-Acrescentar é livre: o retrato é um piso, não um teto. Quando o caminho de um
-binário é passado, as opções são conferidas também no `--help` de verdade.
+"check" fails if anything in the snapshot is gone or changed its default.
+Adding is free: the snapshot is a floor, not a ceiling. When a binary path is
+passed, the options are also checked against the real `--help`.
+
+The "untouched" hashes only change by a conscious decision. When one of the
+files in UNTOUCHED is edited on purpose (for example, a translation of its
+comments), re-snapshot the hashes from the working tree, keeping everything
+else in the JSON as it is:
+
+  python3 tools/contract/contract.py refresh-hashes tests/contract/0.1.0.json
+
+Run it from the repository root.
 """
 
 import hashlib
@@ -27,30 +37,30 @@ import re
 import subprocess
 import sys
 
-INTACTOS = ["tests/DictationStateMachineTest.cpp", "tests/TextReplacerTest.cpp"]
+UNTOUCHED = ["tests/DictationStateMachineTest.cpp", "tests/TextReplacerTest.cpp"]
 
 
-def ler_ref(ref, caminho):
-    return subprocess.run(["git", "show", f"{ref}:{caminho}"], check=True,
+def read_ref(ref, path):
+    return subprocess.run(["git", "show", f"{ref}:{path}"], check=True,
                           capture_output=True, text=True).stdout
 
 
-def ler_arvore(caminho):
-    return pathlib.Path(caminho).read_text(encoding="utf-8")
+def read_tree(path):
+    return pathlib.Path(path).read_text(encoding="utf-8")
 
 
-def listar_ref(ref, padrao):
-    saida = subprocess.run(["git", "ls-tree", "-r", "--name-only", ref], check=True,
-                           capture_output=True, text=True).stdout.split()
-    return [s for s in saida if re.fullmatch(padrao, s)]
+def list_ref(ref, pattern):
+    out = subprocess.run(["git", "ls-tree", "-r", "--name-only", ref], check=True,
+                         capture_output=True, text=True).stdout.split()
+    return [s for s in out if re.fullmatch(pattern, s)]
 
 
-def listar_arvore(padrao):
+def list_tree(pattern):
     return sorted(str(p) for p in pathlib.Path(".").rglob("*")
-                  if p.is_file() and re.fullmatch(padrao, str(p)))
+                  if p.is_file() and re.fullmatch(pattern, str(p)))
 
 
-def normaliza_padrao(expr):
+def normalize_default(expr):
     expr = expr.strip()
     m = re.fullmatch(r'QStringLiteral\("((?:[^"\\]|\\.)*)"\)', expr)
     if m:
@@ -60,131 +70,156 @@ def normaliza_padrao(expr):
     return expr
 
 
-def chaves(settings_cpp):
-    achadas = {}
-    for g, k, padrao in re.findall(
+def keys(settings_cpp):
+    found = {}
+    for g, k, default in re.findall(
             r'SURR_GET\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*(.+?)\)\s*;', settings_cpp):
-        achadas[f"{g}/{k}"] = normaliza_padrao(padrao)
-    return achadas
+        found[f"{g}/{k}"] = normalize_default(default)
+    return found
 
 
-def opcoes(main_cpp):
-    nomes = set(re.findall(r'QCommandLineOption\s+\w+\s*\(\s*(?:QStringList\s*\{\s*)?'
+def options(main_cpp):
+    names = set(re.findall(r'QCommandLineOption\s+\w+\s*\(\s*(?:QStringList\s*\{\s*)?'
                            r'QStringLiteral\("([^"]+)"\)', main_cpp))
     if "addHelpOption" in main_cpp:
-        nomes.add("help")
+        names.add("help")
     if "addVersionOption" in main_cpp:
-        nomes.add("version")
-    return sorted(nomes)
+        names.add("version")
+    return sorted(names)
 
 
-def metodos_dbus(cabecalhos):
-    nomes = set()
-    for texto in cabecalhos:
-        nomes.update(re.findall(r'Q_SCRIPTABLE\s+[\w:<>,\s\*&]*?\b(\w+)\s*\(', texto))
-    return sorted(nomes)
+def dbus_methods(headers):
+    names = set()
+    for text in headers:
+        names.update(re.findall(r'Q_SCRIPTABLE\s+[\w:<>,\s\*&]*?\b(\w+)\s*\(', text))
+    return sorted(names)
 
 
-def casos(texto):
-    """Funções de teste: os slots privados, sem init/cleanup e sem *_data."""
-    nomes = []
-    partes = re.split(r'(\n\s*(?:private|public|protected)\s*(?:Q_SLOTS|slots)?\s*:)', texto)
-    dentro = False
-    for parte in partes:
-        if re.fullmatch(r'\n\s*private\s*(?:Q_SLOTS|slots)\s*:', parte):
-            dentro = True
+def cases(text):
+    """Test functions: the private slots, without init/cleanup and without *_data."""
+    names = []
+    parts = re.split(r'(\n\s*(?:private|public|protected)\s*(?:Q_SLOTS|slots)?\s*:)', text)
+    inside = False
+    for part in parts:
+        if re.fullmatch(r'\n\s*private\s*(?:Q_SLOTS|slots)\s*:', part):
+            inside = True
             continue
-        if re.fullmatch(r'\n\s*(?:private|public|protected)\s*(?:Q_SLOTS|slots)?\s*:', parte):
-            dentro = False
+        if re.fullmatch(r'\n\s*(?:private|public|protected)\s*(?:Q_SLOTS|slots)?\s*:', part):
+            inside = False
             continue
-        if dentro:
-            for nome in re.findall(r'^\s*void\s+(\w+)\s*\(\s*\)', parte, re.M):
-                if nome in ("init", "cleanup", "initTestCase", "cleanupTestCase") \
-                        or nome.endswith("_data"):
+        if inside:
+            for name in re.findall(r'^\s*void\s+(\w+)\s*\(\s*\)', part, re.M):
+                if name in ("init", "cleanup", "initTestCase", "cleanupTestCase") \
+                        or name.endswith("_data"):
                     continue
-                nomes.append(nome)
-    return nomes
+                names.append(name)
+    return names
 
 
-def retrato(ler, listar):
-    testes = {}
-    for arq in listar(r"tests/[^/]+Test\.cpp"):
-        testes[arq] = casos(ler(arq))
-    cabecalhos = [ler(a) for a in listar(r"src/.+\.h")]
+def snapshot(read, list_files):
+    tests = {}
+    for path in list_files(r"tests/[^/]+Test\.cpp"):
+        tests[path] = cases(read(path))
+    headers = [read(p) for p in list_files(r"src/.+\.h")]
     return {
-        "surrrc": chaves(ler("src/platform/Settings.cpp")),
-        "linha_de_comando": opcoes(ler("src/main.cpp")),
-        "dbus_control": metodos_dbus(cabecalhos),
-        "testes": testes,
-        "intactos": {a: hashlib.sha256(ler(a).encode("utf-8")).hexdigest()
-                     for a in INTACTOS},
+        "surrrc": keys(read("src/platform/Settings.cpp")),
+        "command_line": options(read("src/main.cpp")),
+        "dbus_control": dbus_methods(headers),
+        "tests": tests,
+        "untouched": {p: hashlib.sha256(read(p).encode("utf-8")).hexdigest()
+                      for p in UNTOUCHED},
     }
 
 
-def gerar(ref):
-    r = retrato(lambda c: ler_ref(ref, c), lambda p: listar_ref(ref, p))
-    r = {"versao": ref, **r}
-    print(json.dumps(r, ensure_ascii=False, indent=2, sort_keys=False))
+def generate(ref):
+    snap = snapshot(lambda c: read_ref(ref, c), lambda p: list_ref(ref, p))
+    snap = {"version": ref, **snap}
+    print(json.dumps(snap, ensure_ascii=False, indent=2, sort_keys=False))
 
 
-def conferir(arquivo, binario=None):
-    base = json.loads(pathlib.Path(arquivo).read_text(encoding="utf-8"))
-    agora = retrato(ler_arvore, listar_arvore)
-    erros = []
+def tree_hash(path):
+    return hashlib.sha256(pathlib.Path(path).read_text(encoding="utf-8").encode("utf-8")).hexdigest()
 
-    for chave, padrao in base["surrrc"].items():
-        if chave not in agora["surrrc"]:
-            erros.append(f"chave do surrrc sumiu: {chave}")
-        elif agora["surrrc"][chave] != padrao:
-            erros.append(f"padrão mudou em {chave}: era {padrao!r}, agora "
-                         f"{agora['surrrc'][chave]!r}")
 
-    for opcao in base["linha_de_comando"]:
-        if opcao not in agora["linha_de_comando"]:
-            erros.append(f"opção de linha de comando sumiu do main.cpp: --{opcao}")
+def refresh_hashes(path):
+    """Rewrite only the "untouched" hashes of the JSON, from the working tree."""
+    file = pathlib.Path(path)
+    base = json.loads(file.read_text(encoding="utf-8"))
+    for name in UNTOUCHED:
+        if not pathlib.Path(name).exists():
+            print(f"file missing, hash not refreshed: {name}")
+            return 1
+    before = base["untouched"]
+    base["untouched"] = {name: tree_hash(name) for name in UNTOUCHED}
+    file.write_text(json.dumps(base, ensure_ascii=False, indent=2, sort_keys=False) + "\n",
+                    encoding="utf-8")
+    for name, digest in base["untouched"].items():
+        state = "unchanged" if before.get(name) == digest else "updated"
+        print(f"{state}: {name} {digest}")
+    return 0
 
-    if binario:
-        ajuda = subprocess.run([binario, "--help"], capture_output=True, text=True,
-                               timeout=20, env={**os.environ,
-                                                "QT_QPA_PLATFORM": "offscreen"})
-        for opcao in base["linha_de_comando"]:
-            if f"--{opcao}" not in ajuda.stdout:
-                erros.append(f"--help do binário não lista --{opcao}")
 
-    for metodo in base["dbus_control"]:
-        if metodo not in agora["dbus_control"]:
-            erros.append(f"método D-Bus sumiu de /Control: {metodo}")
+def check(path, binary=None):
+    base = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    now = snapshot(read_tree, list_tree)
+    errors = []
 
-    for arq, nomes in base["testes"].items():
-        atuais = agora["testes"].get(arq)
-        if atuais is None:
-            erros.append(f"arquivo de teste sumiu: {arq}")
+    for key, default in base["surrrc"].items():
+        if key not in now["surrrc"]:
+            errors.append(f"surrrc key is gone: {key}")
+        elif now["surrrc"][key] != default:
+            errors.append(f"default changed for {key}: was {default!r}, now "
+                          f"{now['surrrc'][key]!r}")
+
+    for option in base["command_line"]:
+        if option not in now["command_line"]:
+            errors.append(f"command-line option is gone from main.cpp: --{option}")
+
+    if binary:
+        help_run = subprocess.run([binary, "--help"], capture_output=True, text=True,
+                                  timeout=20, env={**os.environ,
+                                                   "QT_QPA_PLATFORM": "offscreen"})
+        for option in base["command_line"]:
+            if f"--{option}" not in help_run.stdout:
+                errors.append(f"the binary's --help does not list --{option}")
+
+    for method in base["dbus_control"]:
+        if method not in now["dbus_control"]:
+            errors.append(f"D-Bus method is gone from /Control: {method}")
+
+    for path_, names in base["tests"].items():
+        current = now["tests"].get(path_)
+        if current is None:
+            errors.append(f"test file is gone: {path_}")
             continue
-        for nome in nomes:
-            if nome not in atuais:
-                erros.append(f"caso de teste sumiu: {arq}::{nome}")
+        for name in names:
+            if name not in current:
+                errors.append(f"test case is gone: {path_}::{name}")
 
-    for arq, soma in base["intactos"].items():
-        p = pathlib.Path(arq)
+    for path_, digest in base["untouched"].items():
+        p = pathlib.Path(path_)
         if not p.exists():
-            erros.append(f"arquivo que devia ficar intacto sumiu: {arq}")
-        elif hashlib.sha256(p.read_text(encoding="utf-8").encode("utf-8")).hexdigest() != soma:
-            erros.append(f"arquivo que devia ficar intacto mudou: {arq}")
+            errors.append(f"file that had to stay untouched is gone: {path_}")
+        elif tree_hash(p) != digest:
+            errors.append(f"file that had to stay untouched changed: {path_} "
+                          "(if deliberate: contract.py refresh-hashes <json>)")
 
-    for e in erros:
+    for e in errors:
         print(e)
-    if not erros:
-        print(f"contrato {base['versao']} preservado: {len(base['surrrc'])} chaves, "
-              f"{len(base['linha_de_comando'])} opções, {len(base['dbus_control'])} "
-              f"métodos D-Bus, {sum(len(v) for v in base['testes'].values())} casos de teste")
-    return 1 if erros else 0
+    if not errors:
+        print(f"contract {base['version']} preserved: {len(base['surrrc'])} keys, "
+              f"{len(base['command_line'])} options, {len(base['dbus_control'])} "
+              f"D-Bus methods, {sum(len(v) for v in base['tests'].values())} test cases")
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":
-    if len(sys.argv) >= 3 and sys.argv[1] == "gerar":
-        gerar(sys.argv[2])
-    elif len(sys.argv) >= 3 and sys.argv[1] == "conferir":
-        sys.exit(conferir(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None))
+    if len(sys.argv) >= 3 and sys.argv[1] == "generate":
+        generate(sys.argv[2])
+    elif len(sys.argv) >= 3 and sys.argv[1] == "check":
+        sys.exit(check(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None))
+    elif len(sys.argv) == 3 and sys.argv[1] == "refresh-hashes":
+        sys.exit(refresh_hashes(sys.argv[2]))
     else:
         print(__doc__)
         sys.exit(2)

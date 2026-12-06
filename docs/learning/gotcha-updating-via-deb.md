@@ -1,51 +1,52 @@
 ---
-name: Atualizar o surr pelo .deb
-description: o .deb novo instalado por cima atualiza no lugar (0.8.0 → 0.8.1 provado num Ubuntu 26.04 limpo); a mesma versão não reinstala, a anterior pede confirmação e o processo aberto segue no binário antigo até reiniciar.
+name: Updating surr through the .deb
+description: the new .deb installed on top updates in place (0.8.0 → 0.8.1 proven on a clean Ubuntu 26.04); the same version does not reinstall, the earlier one asks for confirmation and the open process stays on the old binary until restart.
 type: project
 category: gotcha
 date: 2026-12-03
 ---
-Atualizar é instalar o `.deb` novo por cima (`sudo apt install ./surr_<versão>-1_amd64.deb`):
-o APT troca os arquivos do pacote `surr` pelos da versão maior. Nada atualiza
-sozinho, e o que já está aberto continua na versão antiga até reiniciar.
-Desde a 0.9, o próprio surr faz isso numa transação, a partir de um pedido
-da pessoa (`decision-self-update-transaction.md`); o caminho à mão
-continua valendo, e é o da 0.8 para a 0.9.
+Updating is installing the new `.deb` on top (`sudo apt install ./surr_<version>-1_amd64.deb`):
+APT swaps the `surr` package files for those of the higher version. Nothing
+updates by itself, and what is already open stays on the old version until
+restart. Since 0.9, surr itself does this in a transaction, from a person's
+request (`decision-self-update-transaction.md`); the manual path still holds, and
+it is the one from 0.8 to 0.9.
 
-**Problema/Contexto:** o workflow do pacote testa instalar e remover num Ubuntu
-limpo, nunca atualizar de uma release para a seguinte. Em 2026-12-03 a pergunta
-"instalar o .deb novo atualiza?" foi respondida com o teste da Evidência.
+**Problem/Context:** the package workflow tests install and remove on a clean
+Ubuntu, never updating from one release to the next. On 2026-12-03 the question
+"does installing the new .deb update?" was answered with the test in the
+Evidence.
 
-**Como aplicar:**
-- Versão maior por cima: atualiza (`Unpacking surr (0.8.1-1) over (0.8.0-1)`).
-- Mesma versão: `surr is already the newest version`, e nada muda, mesmo que o
-  arquivo seja outro. Um `.deb` refeito precisa de revisão nova no
+**How to apply:**
+- Higher version on top: it updates (`Unpacking surr (0.8.1-1) over (0.8.0-1)`).
+- Same version: `surr is already the newest version`, and nothing changes, even
+  if the file is another. A rebuilt `.deb` needs a new revision in
   `debian/changelog` (`docs/PACKAGING.md`).
-- Versão menor: o APT marca `DOWNGRADED` e pede confirmação; com `-y`, recusa
-  sem `--allow-downgrades`.
-- O pacote só grava em `/usr` e não tem scripts de instalação (`dpkg-deb -I`:
-  só `control` e `md5sums`). `surrrc`, histórico, KWallet e modelos baixados
-  ficam como estão, e nenhum script reinicia o daemon.
-- O processo aberto segue no binário antigo: o motor aberto durante a
-  atualização ficou com o `/proc/<pid>/exe` em `… (deleted)`. Por leitura do
-  código (não executado): o daemon antigo abre a janela por
-  `QCoreApplication::applicationFilePath()` e o motor pelo caminho do libexec
-  (`EnginePaths`), e misturaria peças de duas versões até reiniciar. Por isso o
-  README manda sair pela bandeja antes e abrir o surr depois.
-- Ninguém avisa nem baixa a versão nova: o pacote vem de um arquivo, sem
-  repositório APT, e o código não consulta as releases (busca por
-  `releases/latest` e `api.github.com` em `src/` e `engine/`). O `apt upgrade`
-  e o Discover não enxergam o surr.
-- Numa máquina com o surr compilado em `~/.local`, o `.deb` só passa a valer
-  depois da migração (`gotcha-migrating-from-local-to-package.md`): o `PATH`, o
-  lançador de `~/.local/share/applications` e o autostart apontam para
+- Lower version: APT flags `DOWNGRADED` and asks for confirmation; with `-y`, it
+  refuses without `--allow-downgrades`.
+- The package only writes to `/usr` and has no install scripts (`dpkg-deb -I`:
+  only `control` and `md5sums`). `surrrc`, history, KWallet and downloaded models
+  stay as they are, and no script restarts the daemon.
+- The open process stays on the old binary: the engine open during the update was
+  left with `/proc/<pid>/exe` at `… (deleted)`. By reading the code (not
+  executed): the old daemon opens the window through
+  `QCoreApplication::applicationFilePath()` and the engine through the libexec
+  path (`EnginePaths`), and would mix parts of two versions until restart. That
+  is why the README says to quit through the tray first and open surr afterwards.
+- Nobody warns or downloads the new version: the package comes from a file,
+  without an APT repository, and the code does not query the releases (search for
+  `releases/latest` and `api.github.com` in `src/` and `engine/`). `apt upgrade`
+  and Discover do not see surr.
+- On a machine with surr built in `~/.local`, the `.deb` only takes effect after
+  the migration (`gotcha-migrating-from-local-to-package.md`): `PATH`, the
+  launcher in `~/.local/share/applications` and the autostart point to
   `~/.local/bin/surr`.
 
-**Evidência:** `ubuntu:26.04` descartável, com os `.deb` da release (SHA-256
-conferido). Primeiro, a 0.8.0 (`Surr 0.8.0`) e o motor aberto
-(`sleep 600 | surr-engine`). Depois, a 0.8.1 por cima: `1 upgraded`,
-`Surr 0.8.1`, o inode do `/usr/bin/surr` trocado e o motor aberto em
-`(deleted)`. A 0.8.1 de novo deu `already the newest version`. A 0.8.0 com `-y`
-deu `E: Packages were downgraded and -y was used without --allow-downgrades`;
-com `--allow-downgrades`, `Surr 0.8.0`. Como o contêiner chegou à internet:
+**Evidence:** disposable `ubuntu:26.04`, with the release `.deb` files (SHA-256
+checked). First, 0.8.0 (`Surr 0.8.0`) and the engine open
+(`sleep 600 | surr-engine`). Then 0.8.1 on top: `1 upgraded`, `Surr 0.8.1`, the
+inode of `/usr/bin/surr` swapped and the engine open at `(deleted)`. 0.8.1 again
+gave `already the newest version`. 0.8.0 with `-y` gave `E: Packages were
+downgraded and -y was used without --allow-downgrades`; with
+`--allow-downgrades`, `Surr 0.8.0`. How the container reached the internet:
 `gotcha-docker-only-reaches-internet-via-proxy.md`.

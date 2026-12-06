@@ -1,11 +1,11 @@
-// Folha de ícones nos tamanhos em que aparecem: o do aplicativo (menu,
-// gerenciador de tarefas, Alt+Tab, notificação) e os da bandeja, um por
-// estado, sobre a cor de fundo do tema, como o Plasma os carrega (pelo tema de
-// plataforma do KDE, que pinta o currentColor e as classes ColorScheme-*).
+// Icon sheet at the sizes they appear in: the application's (menu, task
+// manager, Alt+Tab, notification) and the tray ones, one per state, over the
+// theme's background color, the way Plasma loads them (through the KDE
+// platform theme, which paints currentColor and the ColorScheme-* classes).
 //
-// Uso: tools/design/icons.sh <pasta> [--fonte DIR] [--escala 2], que monta o
-// XDG isolado com os ícones da árvore e roda esta folha nos dois temas. Salva
-// icones-tema-<claro|escuro>.png na pasta atual.
+// Usage: tools/design/icons.sh <folder> [--fonte DIR] [--escala 2], which sets
+// up the isolated XDG with the tree's icons and runs this sheet in both
+// themes. Saves icons-theme-<light|dark>.png in the current folder.
 import QtQuick
 import QtTest
 import org.kde.kirigami as Kirigami
@@ -15,21 +15,21 @@ Item {
     width: sheet.implicitWidth
     height: sheet.implicitHeight
 
-    // Os tamanhos reais: 16 (menu em lista, notificação), 22 e 24 (bandeja,
-    // conforme a altura do painel), 32 e 48 (gerenciador de tarefas, menu em
-    // grade, Alt+Tab).
+    // The real sizes: 16 (list menu, notification), 22 and 24 (tray,
+    // depending on the panel height), 32 and 48 (task manager, grid menu,
+    // Alt+Tab).
     readonly property var sizes: [16, 22, 24, 32, 48]
     readonly property var icons: [
         { name: "br.com.cepify.Surr", label: "app" },
-        { name: "audio-input-microphone", label: "pronto" },
-        { name: "media-record", label: "gravando" },
-        { name: "view-refresh", label: "transcrevendo" },
-        { name: "dialog-warning", label: "erro" }
+        { name: "audio-input-microphone", label: "done" },
+        { name: "media-record", label: "recording" },
+        { name: "view-refresh", label: "transcribing" },
+        { name: "dialog-warning", label: "error" }
     ]
 
     Rectangle {
         id: sheet
-        // A cor da janela do esquema (a do painel e do menu no Breeze).
+        // The scheme's window color (the panel's and the menu's in Breeze).
         color: Kirigami.Theme.backgroundColor
         implicitWidth: grid.implicitWidth + 24
         implicitHeight: grid.implicitHeight + 24
@@ -52,7 +52,7 @@ Item {
                     source: root.icons[Math.floor(index / root.sizes.length)].name
                     width: size
                     height: size
-                    // Sem animação de troca: a foto é do ícone assentado.
+                    // No switch animation: the shot is of the settled icon.
                     animated: false
                 }
             }
@@ -60,15 +60,15 @@ Item {
     }
 
     TestCase {
-        name: "Icones"
+        name: "Icons"
         when: windowShown
 
-        function test_folha() {
+        function test_sheet() {
             wait(300)
             const c = sheet.color
             const dark = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b < 0.5
             const target = root.Window.contentItem ? root.Window.contentItem : root
-            grabImage(target).save("icones-tema-" + (dark ? "escuro" : "claro") + ".png")
+            grabImage(target).save("icons-theme-" + (dark ? "dark" : "light") + ".png")
         }
     }
 }

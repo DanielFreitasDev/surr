@@ -1,47 +1,49 @@
 ---
-name: O teste settings não roda sem display; os outros rodam
-description: linkar surr_platform puxa Qt6::Gui e o QTEST_MAIN cria QGuiApplication; sem sessão gráfica, use QT_QPA_PLATFORM=offscreen.
+name: The settings test does not run without a display; the others do
+description: linking surr_platform pulls in Qt6::Gui and QTEST_MAIN creates a QGuiApplication; without a graphical session, use QT_QPA_PLATFORM=offscreen.
 type: project
 category: gotcha
 date: 2026-08-31
 ---
-<!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
+<!-- Migrated from the old LEARNING.md on 2026-11-30 (plan 0.2, F1.4), with the original text preserved below. -->
 
-### 2026-08-31 — O teste `settings` não roda sem display; os outros rodam
+### 2026-08-31 — The `settings` test does not run without a display; the others do
 
-**Categoria:** Pegadinhas de ambiente, dependências ou bibliotecas
+**Category:** Environment, dependency or library gotchas
 
-**Problema/Contexto:** O `README.md` e o `src/CMakeLists.txt` afirmam que a
-suíte do ctest é headless. Isso vale para os seis testes que linkam só
-`surr_core`, mas **não** para `settings`, que linka `surr_platform`. Sem
-display de verdade ele aborta antes do primeiro caso:
+**Problem/Context:** `README.md` and `src/CMakeLists.txt` state that the ctest
+suite is headless. That holds for the six tests that link only `surr_core`, but
+**not** for `settings`, which links `surr_platform`. Without a real display it
+aborts before the first case:
 
 ```
-$ env -u DISPLAY -u WAYLAND_DISPLAY XDG_RUNTIME_DIR=/tmp/vazio ./build/bin/settings
+$ env -u DISPLAY -u WAYLAND_DISPLAY XDG_RUNTIME_DIR=/tmp/empty ./build/bin/settings
 This application failed to start because no Qt platform plugin could be initialized.
 ```
 
-O mesmo comando em `./build/bin/statemachine` passa os 16 casos. A causa é o
-`QTEST_MAIN`, que escolhe a classe de aplicação pelas macros de compilação:
-`surr_platform` linka `Qt6::Gui` como PUBLIC, o CMake propaga `-DQT_GUI_LIB`
-para o objeto do teste, e o `QTEST_MAIN` instancia um `QGuiApplication` em vez
-de `QCoreApplication`.
+The same command on `./build/bin/statemachine` passes the 16 cases. The cause is
+`QTEST_MAIN`, which picks the application class from the compile macros:
+`surr_platform` links `Qt6::Gui` as PUBLIC, CMake propagates `-DQT_GUI_LIB` to
+the test object, and `QTEST_MAIN` instantiates a `QGuiApplication` instead of
+`QCoreApplication`.
 
-Numa sessão Plasma normal isso passa despercebido: mesmo com `DISPLAY` e
-`WAYLAND_DISPLAY` apagados, o plugin wayland acha o socket sozinho pelo
-`XDG_RUNTIME_DIR`. Só um ambiente de verdade sem sessão gráfica expõe a falha.
+In a normal Plasma session this goes unnoticed: even with `DISPLAY` and
+`WAYLAND_DISPLAY` erased, the wayland plugin finds the socket on its own through
+`XDG_RUNTIME_DIR`. Only an environment truly without a graphical session exposes
+the failure.
 
-**Solução ou insight:** Em máquina sem sessão gráfica (CI, contêiner, sessão
-SSH), rode com `QT_QPA_PLATFORM=offscreen` — verificado, passa os 6 casos:
+**Solution or insight:** On a machine without a graphical session (CI,
+container, SSH session), run with `QT_QPA_PLATFORM=offscreen` — verified, it
+passes the 6 cases:
 
 ```bash
 QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
 ```
 
-A regra geral: **um teste é headless até linkar algo que puxe `Qt6::Gui`.**
-Teste novo que precise ser headless de verdade tem de ficar em `surr_core`.
+The general rule: **a test is headless until it links something that pulls in
+`Qt6::Gui`.** A new test that has to be truly headless must stay in `surr_core`.
 
-**Por que importa:** Botar a suíte em CI sem isso dá uma falha que não
-reproduz na máquina de ninguém. E é o primeiro sinal de que a fronteira das
-camadas vazou: se um teste começou a precisar de `surr_platform`, vale
-perguntar se a lógica testada não deveria estar em `surr_core`.
+**Why it matters:** Putting the suite in CI without this gives a failure that
+does not reproduce on anyone's machine. And it is the first sign that the layer
+boundary leaked: if a test started needing `surr_platform`, it is worth asking
+whether the logic under test should not be in `surr_core`.

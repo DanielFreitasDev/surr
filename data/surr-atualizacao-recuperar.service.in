@@ -1,10 +1,11 @@
-# Desfaz no boot uma atualização do surr que parou no meio (queda de energia,
-# processo morto): volta à versão anterior, que ficou guardada e conferida.
-# Sem o diário da transação, a unidade nem roda. Termina antes dos logins,
-# para o surr da sessão já nascer na versão certa.
-# Desenho: docs/plan/0.9-UPDATE.md, D7.
+# Rolls back, at boot, a surr update that stopped halfway (power cut, killed
+# process): returns to the previous version, which was kept and verified.
+# Without the transaction journal, the unit does not even run. It finishes
+# before the logins, so the surr of the session is already born on the right
+# version.
+# Design: docs/plan/0.9-UPDATE.md, D7.
 [Unit]
-Description=Desfaz uma atualização do Surr interrompida
+Description=Roll back an interrupted Surr update
 Documentation=https://github.com/DanielFreitasDev/surr
 ConditionPathExists=/var/lib/surr/atualizacao/transacao.json
 After=local-fs.target

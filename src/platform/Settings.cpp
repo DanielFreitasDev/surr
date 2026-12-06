@@ -86,7 +86,11 @@ void migrateTo010(KConfig &config)
     if (app.readEntry(QStringLiteral("configVersion"), 0) >= 10) {
         return;
     }
-    const bool existingInstall = !config.groupList().isEmpty();
+    // The surrrc file itself, not config.groupList(): a KConfig also merges
+    // kdeglobals from XDG_CONFIG_DIRS, so on a Plasma desktop the group list is
+    // never empty, even before surr ever wrote anything.
+    const bool existingInstall = QFile::exists(
+        QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/surrrc"));
     if (existingInstall) {
         KConfigGroup stt(&config, QStringLiteral("Transcription"));
         if (!stt.hasKey(QStringLiteral("language"))) {

@@ -1,371 +1,378 @@
-# Sistema visual do surr
+# The surr visual system
 
-As regras da janela de configurações e da cápsula, com os valores e o porquê.
-Os valores moram em código, aqui só o resumo:
+The rules for the settings window and the capsule, with the values and the
+reasons. The values live in code; only the summary is here:
 
-- janela: [`src/qml/components/Brand.js`](../../src/qml/components/Brand.js);
-- cápsula: [`src/qml/capsules/CapsuleTokens.js`](../../src/qml/capsules/CapsuleTokens.js)
-  e o contrato [`CapsuleStyle.qml`](../../src/qml/capsules/CapsuleStyle.qml).
+- window: [`src/qml/components/Brand.js`](../../src/qml/components/Brand.js);
+- capsule: [`src/qml/capsules/CapsuleTokens.js`](../../src/qml/capsules/CapsuleTokens.js)
+  and the contract [`CapsuleStyle.qml`](../../src/qml/capsules/CapsuleStyle.qml).
 
-Quem confere: `tools/design/tokens.py` (todo par de cor da janela, nos dois
-temas), `tests/qml/tst_capsules.qml` (tema, cor no tema, tons de estado,
-grade e movimento da cápsula) e `tools/capsules/tst_contrast.qml` (o
-contraste de cada estilo, medido na imagem). Como medir uma imagem: [`tools/design/README.md`](../../tools/design/README.md).
+What checks them: `tools/design/tokens.py` (every color pair of the window, in
+both themes), `tests/qml/tst_capsules.qml` (theme, color within the theme,
+state tones, grid and motion of the capsule) and `tools/capsules/tst_contrast.qml`
+(the contrast of each style, measured on the image). How to measure an image:
+[`tools/design/README.md`](../../tools/design/README.md).
 
-## Princípios
+## Principles
 
-1. **Claro e escuro são o mesmo desenho em duas luzes.** Mesma hierarquia e
-   mesmo peso. Nenhum dos dois é o outro invertido.
-2. **O acento é só para ação e estado.** O resto é neutro, e o neutro tem a
-   tinta da marca: violeta quase preto no claro, branco no escuro.
-3. **Uma luz só, de cima.** Toda sombra cai para baixo e é tingida, nunca
-   cinza.
-4. **Nada que só exista com GPU carrega informação.** Por software não há
-   sombra do `ShadowedRectangle` nem `MultiEffect`, e a borda tem de bastar.
-5. **Cor derivada em OKLCH, gravada em hex.** O matiz fica e só a
-   luminosidade se move, porque uma mistura em sRGB passa por meios-tons
-   apagados.
+1. **Light and dark are the same design under two lights.** Same hierarchy and
+   same weight. Neither is the other inverted.
+2. **The accent is only for action and state.** Everything else is neutral, and
+   the neutral carries the brand ink: near-black violet in light, white in dark.
+3. **A single light, from above.** Every shadow falls downward and is tinted,
+   never gray.
+4. **Nothing that only exists with a GPU carries information.** Under software
+   rendering there is no `ShadowedRectangle` shadow and no `MultiEffect`, so the
+   border has to be enough.
+5. **Color derived in OKLCH, stored as hex.** The hue stays and only the
+   lightness moves, because a mix in sRGB passes through washed-out midtones.
 
-## Cor
+## Color
 
-### Superfícies e texto (janela)
+### Surfaces and text (window)
 
-| Token | Claro | Escuro | Papel |
+| Token | Light | Dark | Role |
 |---|---|---|---|
-| `windowBg` | `#f6f5fb` | `#121120` | fundo da página |
-| `sidebarBg` | `#eeecf6` | `#0d0c18` | barra lateral |
-| `card` | `#ffffff` | `#1a1929` | cartão |
-| `cardHover` | `#fbfaff` | `#201f31` | cartão sob o mouse |
-| `inset` | `#f3f2f9` | `#131222` | campo, trilho, segmentado (um degrau abaixo do cartão) |
-| `raised` | `#ffffff` | `#2a2840` | o que flutua sobre o cartão |
-| `text` | `#1b1830` | `#f1effa` | texto |
-| `text2` | `#5c5873` | `#aaa5c3` | texto secundário |
-| `text3` | `#6b697e` | `#8a85a0` | título de seção, dica de campo vazio, ícone de apoio |
-| `fieldBorder` | `#1b1640` a 50 % | branco a 35 % | contorno de campo, rádio, interruptor desligado |
+| `windowBg` | `#f6f5fb` | `#121120` | page background |
+| `sidebarBg` | `#eeecf6` | `#0d0c18` | sidebar |
+| `card` | `#ffffff` | `#1a1929` | card |
+| `cardHover` | `#fbfaff` | `#201f31` | card under the mouse |
+| `inset` | `#f3f2f9` | `#131222` | field, track, segmented control (one step below the card) |
+| `raised` | `#ffffff` | `#2a2840` | whatever floats over the card |
+| `text` | `#1b1830` | `#f1effa` | text |
+| `text2` | `#5c5873` | `#aaa5c3` | secondary text |
+| `text3` | `#6b697e` | `#8a85a0` | section title, empty-field hint, supporting icon |
+| `fieldBorder` | `#1b1640` at 50% | white at 35% | outline of a field, radio, switch when off |
 
-### Acento e estados
+### Accent and states
 
-| Token | Claro | Escuro | Uso |
+| Token | Light | Dark | Use |
 |---|---|---|---|
-| `accent` | `#5b3df0` | `#a48bff` | link, item ativo, refinando |
-| `accentFill` | `#6246ea` | `#7656f8` | botão principal (texto branco por cima) |
-| `success` | `#0b7a6f` | `#3fd8c8` | pronto |
-| `warning` | `#8a5a00` | `#ffc857` | aviso |
-| `danger` | `#c0283c` | `#ff7a88` | erro |
-| `dangerFill` | `#d4364a` | `#d4364d` | botão de perigo |
-| `info` | `#2663c9` | `#60aaf3` | trabalhando (transcrevendo, carregando) |
+| `accent` | `#5b3df0` | `#a48bff` | link, active item, refining |
+| `accentFill` | `#6246ea` | `#7656f8` | primary button (white text on top) |
+| `success` | `#0b7a6f` | `#3fd8c8` | done |
+| `warning` | `#8a5a00` | `#ffc857` | notice |
+| `danger` | `#c0283c` | `#ff7a88` | error |
+| `dangerFill` | `#d4364a` | `#d4364d` | danger button |
+| `info` | `#2663c9` | `#60aaf3` | working (transcribing, loading) |
 
-Os chips usam o tom sobre o mesmo tom a 10–20 % (`*Soft`).
+Chips use the tone over the same tone at 10-20% (`*Soft`).
 
-**Os tons do botão** (`ActionButton.tone`): `primary` e `danger` cheios, com
-texto branco; `dangerQuiet` para o apagar que se repete em cada item de uma
-lista (Histórico, catálogo de Modelos): texto na cor dos vizinhos e só a
-lixeira em vermelho, que acende inteiro no hover e no foco, para o vermelho
-não competir com o conteúdo de cada cartão. O apagar que aparece uma vez só
-segue `danger`. **Botão cheio desligado:** a superfície do campo (`inset`)
-com o texto em `text3`, sem contorno, igual nos dois temas; o desenho com
-contorno parecia um botão secundário ligado (`build-design/f5/botao/`).
+**The button tones** (`ActionButton.tone`): `primary` and `danger` are filled,
+with white text; `dangerQuiet` is for the delete that repeats on every item of a
+list (History, Models catalog): text in the neighbors' color and only the trash
+can in red, which lights up entirely on hover and focus, so the red does not
+compete with the content of each card. The delete that appears only once
+follows `danger`. **Disabled filled button:** the field surface (`inset`) with
+the text in `text3`, no outline, the same in both themes; the outlined design
+looked like an enabled secondary button (`build-design/f5/botao/`).
 
-### Contraste medido (WCAG 2.2)
+### Measured contrast (WCAG 2.2)
 
-Texto pede 4,5:1; componente e borda de campo, 3:1. Pior caso de cada token em
-qualquer superfície onde ele aparece (`tokens.py`, 0 pares reprovados):
+Text requires 4.5:1; component and field border, 3:1. Worst case of each token
+on any surface where it appears (`tokens.py`, 0 failing pairs):
 
-| Par | Claro | Escuro | Antes |
+| Pair | Light | Dark | Before |
 |---|---|---|---|
-| `text3` sobre a pior superfície | 4,55 (barra lateral) | 4,89 (cartão) | 2,96–4,42 |
-| texto branco sobre `accentFill` | 5,86 | 4,71 | 4,35 no escuro |
-| texto branco sobre `dangerFill` | 4,74 | 4,74 | 3,88 no escuro |
-| `fieldBorder` sobre cartão / inset / barra lateral | 3,35 / 3,27 / 3,22 | 3,21 / 3,20 / 3,16 | 1,8–2,0 |
-| `success` / `warning` / `danger` / `info` sobre o cartão | 5,21 / 5,93 / 5,82 / 5,66 | 9,77 / 11,24 / 6,91 / 7,03 | — |
-| tom do chip sobre o próprio fundo suave | ≥ 4,53 | ≥ 5,06 | — |
+| `text3` on the worst surface | 4.55 (sidebar) | 4.89 (card) | 2.96-4.42 |
+| white text on `accentFill` | 5.86 | 4.71 | 4.35 in dark |
+| white text on `dangerFill` | 4.74 | 4.74 | 3.88 in dark |
+| `fieldBorder` on card / inset / sidebar | 3.35 / 3.27 / 3.22 | 3.21 / 3.20 / 3.16 | 1.8-2.0 |
+| `success` / `warning` / `danger` / `info` on the card | 5.21 / 5.93 / 5.82 / 5.66 | 9.77 / 11.24 / 6.91 / 7.03 | — |
+| chip tone on its own soft background | ≥ 4.53 | ≥ 5.06 | — |
 
-### Pares das páginas
+### Page pairs
 
-Cada página tem um par de cores do espectro do banner (`Brand.hues`), usado
-no quadrado do ícone e nos destaques dela. São 11 páginas para 10 pares: o
-Aplicativo volta ao violeta da marca, porque é a página do próprio surr.
+Each page has a color pair from the banner spectrum (`Brand.hues`), used on
+its icon square and its highlights. There are 11 pages for 10 pairs: App goes
+back to the brand violet, because it is the page about surr itself.
 
-A ponta escura dos pares vai de L 0,517 (violeta) a 0,708 (âmbar), e o glifo
-branco no quadrado do âmbar fica a 1,56–2,71:1. **Fica assim de propósito:**
-o quadrado do cabeçalho é enfeite (o título ao lado diz a página), o glifo é
-uma forma cheia que lê pela silhueta, e as duas alternativas que subiam o
-contraste puxavam o âmbar para o marrom (`build-design/f5/pares/`).
+The dark end of the pairs goes from L 0.517 (violet) to 0.708 (amber), and the
+white glyph on the amber square sits at 1.56-2.71:1. **It stays that way on
+purpose:** the header square is decoration (the title next to it says the
+page), the glyph is a solid shape that reads by its silhouette, and the two
+alternatives that raised the contrast pulled the amber toward brown
+(`build-design/f5/pares/`).
 
-O **brilho atrás do quadrado** (o `Glow`, 2,4 vezes o lado do quadrado) mora
-na janela, atrás da página e fora do recorte dela, com a aurora: dentro da
-página, a borda de cima (logo abaixo da faixa de título) cortava o círculo
-numa reta, num fundo que continua por trás das duas (degrau de 10,6 níveis
-no escuro e 14,7 no claro; agora 1,6 e 2,0). A página informa o centro e o
-diâmetro; o brilho acompanha a entrada e a rolagem e some nos primeiros
-36 px de rolagem. As alternativas que cabiam dentro da página mudavam o
-desenho: menor, ele vira um contorno fino; descido, uma sombra colorida
-(`build-design/f7/brilho/`).
+The **glow behind the square** (the `Glow`, 2.4 times the side of the square)
+lives in the window, behind the page and outside its clip, together with the
+aurora: inside the page, the top edge (just below the title strip) cut the
+circle with a straight line, over a background that continues behind both (a
+step of 10.6 levels in dark and 14.7 in light; now 1.6 and 2.0). The page
+reports the center and the diameter; the glow follows the entrance and the
+scroll and fades out over the first 36 px of scrolling. The alternatives that
+fit inside the page changed the design: smaller, it becomes a thin outline;
+lowered, a colored shadow (`build-design/f7/brilho/`).
 
-**Ícone de linha** (`RowText`, o ícone pequeno num quadradinho tingido): a
-cor é a da página com a luminosidade movida até o piso
-`Brand.rowIconContrast`, **3:1 no claro e 4,5:1 no escuro**, no mesmo matiz
-(o `legibleOn` da cápsula). O piso é maior no escuro porque a razão do WCAG 2
-superestima a cor escura sobre fundo escuro: a 3:1, o violeta e o orquídea
-sumiam. Antes, a ponta escura do par dava de 2,45 a 5,28:1, conforme a página.
+**Line icon** (`RowText`, the small icon in a small tinted square): the color
+is the page color with the lightness moved down to the `Brand.rowIconContrast`
+floor, **3:1 in light and 4.5:1 in dark**, in the same hue (the capsule's
+`legibleOn`). The floor is higher in dark because the WCAG 2 ratio overstates
+dark color on a dark background: at 3:1, violet and orchid vanished. Before,
+the dark end of the pair gave 2.45 to 5.28:1, depending on the page.
 
-## Sombra e elevação
+## Shadow and elevation
 
-Cinco degraus com nome. Cada um tem duas camadas: **contato** (curta, colada,
-mais firme) e **ambiente** (larga e leve). A cor é a tinta do texto: `#2a2060`
-no claro e `#05040c` no escuro. No escuro a sombra quase some, então o degrau
-sobe também pela cor da superfície e por um fio de luz no topo (`sheen`:
-branco a 7 %).
+Five named steps. Each has two layers: **contact** (short, tight, firmer) and
+**ambient** (wide and light). The color is the text ink: `#2a2060` in light and
+`#05040c` in dark. In dark the shadow almost disappears, so the step also rises
+through the surface color and a thread of light at the top (`sheen`: white at
+7%).
 
-| Degrau | Onde | Contato [y, tamanho] | Ambiente [y, tamanho] | Alfa claro | Alfa escuro |
+| Step | Where | Contact [y, size] | Ambient [y, size] | Light alpha | Dark alpha |
 |---|---|---|---|---|---|
-| `flat` | linhas, campos, chips | — | — | — | — |
-| `card` | cartões das páginas | 1, 3 | 4, 14 | 0,07 / 0,05 | 0,34 / 0,22 |
-| `floating` | barra de ações, menu, dica, aviso | 2, 6 | 8, 24 | 0,10 / 0,09 | 0,40 / 0,30 |
-| `overlay` | diálogos | 4, 10 | 16, 40 | 0,14 / 0,12 | 0,48 / 0,38 |
-| `window` | a própria janela (KWin) | 2, 8 | 10, 56 | 0,16 / 0,25 | 0,50 / 0,34 |
+| `flat` | rows, fields, chips | — | — | — | — |
+| `card` | page cards | 1, 3 | 4, 14 | 0.07 / 0.05 | 0.34 / 0.22 |
+| `floating` | action bar, menu, hint, notice | 2, 6 | 8, 24 | 0.10 / 0.09 | 0.40 / 0.30 |
+| `overlay` | dialogs | 4, 10 | 16, 40 | 0.14 / 0.12 | 0.48 / 0.38 |
+| `window` | the window itself (KWin) | 2, 8 | 10, 56 | 0.16 / 0.25 | 0.50 / 0.34 |
 
-A sombra da janela é a única que o KWin desenha, com os ladrilhos do
-`WindowShadow.cpp`. A ambiente dela vai a 56 px: é o alcance da sombra do
-Breeze nas outras janelas do Plasma, medido no KWin aninhado contra o papel de
-parede sem janela (queda de L em OKLab). Com 30 px, a do primeiro desenho
-deste sistema, a janela do surr parecia colada no fundo ao lado das outras: a
-10 px da borda escurecia 2 a 6 pontos, contra 9 a 14 do Breeze. No escuro, o
-Breeze separa a janela com um contorno claro; o surr não tem contorno, então a
-camada de contato fica firme (0,50) e faz esse papel. Por dentro da forma da
-janela a sombra é zero: a barra lateral é translúcida e a mostraria.
+The window shadow is the only one KWin draws, with the tiles of
+`WindowShadow.cpp`. Its ambient layer goes to 56 px: that is the reach of the
+Breeze shadow on the other Plasma windows, measured in the nested KWin against
+the wallpaper with no window (drop in L in OKLab). With 30 px, the one in the
+first draft of this system, the surr window looked glued to the background next
+to the others: at 10 px from the edge it darkened 2 to 6 points, against 9 to
+14 for Breeze. In dark, Breeze separates the window with a light outline; surr
+has no outline, so the contact layer stays firm (0.50) and plays that role.
+Inside the window shape the shadow is zero: the sidebar is translucent and would
+show it.
 
-A cápsula tem a sua (`CapsuleTokens.shadowContact` e `shadowAmbient`), menor,
-porque mora numa janela com só 24 px de folga em volta: claro 1, 3 e 6, 16;
-escuro 2, 4 e 5, 16. Todo estilo com corpo em pílula usa as duas camadas;
-Aurora, Onda e Espectro tinham uma faixa com gradiente só vertical, de lados
-retos, que se lia como uma laje sob a pílula (degrau de 11,6 níveis entre
-vizinhos logo abaixo da Aurora clara; com as duas camadas, 3,2). Por baixo
-de um corpo translúcido, o `ShadowedRectangle` da sombra é transparente: um
-corpo opaco trocaria o fundo que o vidro deixa passar.
+The capsule has its own (`CapsuleTokens.shadowContact` and `shadowAmbient`),
+smaller, because it lives in a window with only 24 px of slack around it:
+light 1, 3 and 6, 16; dark 2, 4 and 5, 16. Every style with a pill-shaped body
+uses both layers; Aurora, Wave and Spectrum had a band with a vertical-only
+gradient and straight sides, which read as a slab under the pill (a step of 11.6
+levels between neighbors just below the light Aurora; with both layers, 3.2).
+Under a translucent body, the shadow's `ShadowedRectangle` is transparent: an
+opaque body would change the background that the glass lets through.
 
-## Forma
+## Shape
 
-- **Raios por nível:** cartão 14, controle 10, pequeno 7 (chip, tecla). O de
-  dentro é o de fora menos o recuo, para as curvas ficarem concêntricas.
-- **Fios de 1 px físico**, em posição inteira. Um fio fracionário vira 2 px
-  borrados.
-- **Borda opaca** quando ela encosta no papel de parede ou numa sombra: borda
-  translúcida se mistura com o que está atrás e vira um anel sujo.
+- **Radii per level:** card 14, control 10, small 7 (chip, key). The inner one
+  is the outer one minus the inset, so the curves stay concentric.
+- **Hairlines of 1 physical px**, at an integer position. A fractional hairline
+  becomes 2 blurry px.
+- **Opaque border** when it touches the wallpaper or a shadow: a translucent
+  border mixes with what is behind it and becomes a dirty ring.
 
-## Tipo
+## Type
 
-Fonte do sistema (Noto Sans no Plasma), sempre pelos tamanhos do tema do
-Kirigami (`defaultFont`, `smallFont`), para acompanhar a fonte do usuário.
-Peso: regular, com negrito para título e seleção. **Algarismos tabulares**
-(`Brand.tabular`, `{ "tnum": 1 }`) onde o número muda ao vivo: o tempo da
-cápsula, o "Baixando 42%", o volume, o passo, o progresso do arquivo e o
-relógio da prévia não empurram o resto. A Noto Sans já tem algarismos de
-mesma largura; a regra protege quem usa outra fonte.
+System font (Noto Sans on Plasma), always through the Kirigami theme sizes
+(`defaultFont`, `smallFont`), to follow the user's font. Weight: regular, with
+bold for titles and selection. **Tabular figures** (`Brand.tabular`,
+`{ "tnum": 1 }`) wherever the number changes live: the capsule's time, the
+"Downloading 42%", the volume, the step, the file progress and the preview
+clock do not push the rest around. Noto Sans already has figures of the same
+width; the rule protects whoever uses another font.
 
-**Seis tamanhos, numa escala.** Abaixo do corpo, a fonte pequena do tema e
-o rótulo de grupo; acima, terça maior (×1,25 por degrau):
+**Six sizes, on one scale.** Below the body, the theme's small font and the
+group label; above, a major third (×1.25 per step):
 
-| Token | × | Onde |
+| Token | × | Where |
 |---|---|---|
-| `smallFont` | tema | dica, legenda, metadado |
-| `typeOverline` | 0,92 × pequena | rótulo de grupo da barra lateral, em caixa alta |
-| corpo | 1 | texto, rótulo, botão |
-| `typeHeading` | 1,25 | título de diálogo e de estado vazio |
-| `typeDisplay` | 1,55 | o nome do app (barra lateral e página Aplicativo), espaçamento −0,6 |
-| `typeTitle` | 1,9 | título da página |
+| `smallFont` | theme | hint, caption, metadata |
+| `typeOverline` | 0.92 × small | sidebar group label, in capitals |
+| body | 1 | text, label, button |
+| `typeHeading` | 1.25 | dialog and empty-state title |
+| `typeDisplay` | 1.55 | the app name (sidebar and App page), spacing −0.6 |
+| `typeTitle` | 1.9 | page title |
 
-Antes eram cinco multiplicadores soltos, e o mesmo papel saía em dois
-tamanhos (`build-design/f5/tipos/`).
+Before, there were five loose multipliers, and the same role came out in two
+sizes (`build-design/f5/tipos/`).
 
-**Quebra de linha à moda da tipografia** (`Brand.typeset`), na frase que
-quebra (subtítulo da página, descrição de linha, de cartão e de estilo): a
-última palavra nunca fica sozinha na última linha, e palavra de uma letra
-(o, a, e, é) não termina linha. Só troca espaços por espaços inseparáveis; o
-texto é o mesmo. Durante o refino, "lugar." ficava sozinho no subtítulo da
-Cápsula a 980×700, "coloridas." na galeria, e "Escolha o" terminava a linha a
-760×520 (`build-design/f7/tipografia/`).
+**Typographic line breaking** (`Brand.typeset`), on any sentence that wraps
+(page subtitle, row, card and style description): the last word never sits
+alone on the last line, and a one-letter word (a, I, ...) does not end a line.
+It only swaps spaces for non-breaking spaces; the text is the same. During the
+refinement, "place." sat alone in the Capsule subtitle at 980×700, "colored."
+in the gallery, and "Choose the" ended the line at 760×520
+(`build-design/f7/tipografia/`).
 
-## Ritmo
+## Rhythm
 
-Espaçamento pelas unidades do Kirigami: `smallSpacing` 4, `mediumSpacing` 6,
-`largeSpacing` 8 e `gridUnit` (18 px na fonte padrão; acompanha a fonte).
-A mesma relação tem a mesma distância em todas as páginas.
+Spacing through the Kirigami units: `smallSpacing` 4, `mediumSpacing` 6,
+`largeSpacing` 8 and `gridUnit` (18 px in the default font; it follows the
+font). The same relation has the same distance on every page.
 
-**Um passo só dentro de uma caixa:** o diálogo tem o mesmo recuo (22 px, o
-`padding` dele) no topo, nos lados, no vão até os botões e embaixo deles. O
-rodapé de um `T.Dialog` fica colado na borda de baixo, fora do recuo; antes
-da 0.7 o espaço ia todo para cima dos botões, e o botão encostava na borda.
+**One step only inside a box:** the dialog has the same inset (22 px, its
+`padding`) at the top, on the sides, in the gap down to the buttons and below
+them. The footer of a `T.Dialog` sits against the bottom edge, outside the
+inset; before 0.7 all the space went above the buttons, and the button touched
+the edge.
 
-## Movimento
+## Motion
 
-**Janela:** uma tabela em múltiplos das durações do Kirigami, que seguem a
-velocidade de animação do Plasma (zero desliga):
+**Window:** a table in multiples of the Kirigami durations, which follow the
+Plasma animation speed (zero turns it off):
 
-| Papel | Duração | Curva |
+| Role | Duration | Curve |
 |---|---|---|
-| micro: hover, pressionado, foco | `shortDuration` | OutCubic |
-| estado: cor, borda, troca de estado | `longDuration` | OutCubic |
-| deslocamento ou mudança de tamanho | `longDuration` × 1,5 | OutCubic |
-| ambiente: papel de parede, troca de página | `longDuration` × 2 | OutCubic |
+| micro: hover, pressed, focus | `shortDuration` | OutCubic |
+| state: color, border, state change | `longDuration` | OutCubic |
+| displacement or size change | `longDuration` × 1.5 | OutCubic |
+| ambient: wallpaper, page change | `longDuration` × 2 | OutCubic |
 
-Só o que "pousa" (selo, marcação) usa OutBack.
+Only what "lands" (seal, checkmark) uses OutBack.
 
-**Cápsula:** os dez estilos falam a mesma língua: a tabela
-`CapsuleTokens.motion`, que cada estilo lê como `s.motion` na velocidade de
-animação do Plasma (`motionAt(Kirigami.Units.longDuration)`: o dobro no
-Plasma lento, zero com as animações desligadas). A cápsula aparece, troca de
-fase e some como um objeto que muda:
+**Capsule:** the ten styles speak the same language: the
+`CapsuleTokens.motion` table, which each style reads as `s.motion` at the
+Plasma animation speed (`motionAt(Kirigami.Units.longDuration)`: double on slow
+Plasma, zero with animations off). The capsule appears, changes phase and
+disappears like one object that changes:
 
-| Papel | Na velocidade padrão | Curva |
+| Role | At default speed | Curve |
 |---|---|---|
-| `fade`: aparecer, sumir, texto ou ícone que troca | 170 ms | OutCubic |
-| `rise`: subir ao aparecer | 240 ms | OutCubic |
-| `pop`: o corpo cresce ao aparecer, selo que pousa | 260 ms | OutBack 1,3 |
-| `morph`: largura e posição entre fases | 300 ms | OutCubic |
-| `level`: barras seguindo o microfone | 90 ms | OutQuad |
+| `fade`: appear, disappear, text or icon that swaps | 170 ms | OutCubic |
+| `rise`: rise on appearing | 240 ms | OutCubic |
+| `pop`: the body grows on appearing, seal that lands | 260 ms | OutBack 1.3 |
+| `morph`: width and position between phases | 300 ms | OutCubic |
+| `level`: bars following the microphone | 90 ms | OutQuad |
 
-Ficam de fora só as exceções que são a identidade de um estilo: a mola da Ilha,
-o tubo que liga do Terminal e o piscar do Neon. Animação contínua (pulso, onda,
-anel) só roda com `animating`.
+Only the exceptions that are a style's identity stay out: Island's spring,
+Terminal's connecting tube and Neon's flicker. Continuous animation (pulse,
+wave, ring) only runs with `animating`.
 
-## Texto
+## Text
 
-O renderizador é o nativo, com a suavização do sistema, nas duas superfícies, e
-**sempre em 1:1**: nenhum texto passa por `scale` depois de desenhado. Em 1:1 o
-subpixel é o mesmo de todo app do KDE na tela.
+The renderer is the native one, with the system smoothing, on both surfaces,
+and **always at 1:1**: no text goes through `scale` after being drawn. At 1:1
+the subpixel is the same as in every KDE app on screen.
 
-A franja de cor medida no "3.2 s" da miniatura (|R−B| 136) é esse subpixel, e
-em 1:1 ela é a mesma: 136 antes e depois, 171 no título da página. Ampliado,
-o texto escalado de antes e o de agora quase não diferem (pixels cheios do
-"3.2 s" no tamanho Grande: 14 % antes, 17 % agora). O que a escala estragava
-de verdade era a geometria (veja "Grade de pixels", abaixo).
+The color fringe measured on the "3.2 s" of the thumbnail (|R−B| 136) is that
+subpixel, and at 1:1 it is the same: 136 before and after, 171 on the page
+title. Enlarged, the scaled text of before and the current one barely differ
+(solid pixels of the "3.2 s" at the Large size: 14% before, 17% now). What the
+scaling really damaged was the geometry (see "Pixel grid", below).
 
-As imagens do README saem de um KWin aninhado, que entrega texto em tons de
-cinza e por isso fica bom em qualquer tela.
+The README images come from a nested KWin, which delivers grayscale text and so
+looks good on any screen.
 
-## O que fica em volta: ícone e imagens do README
+## What surrounds it: icon and README images
 
-- **O ícone do app é a marca**: o quadrado com o gradiente violeta
-  (`violetSoft` → `violetDeep`) e o microfone branco, com a luz só no alto (a
-  regra do `Sheen`), o mesmo da `BrandMark` e do banner. Colorido de propósito:
-  o Plasma pinta só os ícones simbólicos. Cada tamanho em que o Plasma o pede
-  (16, 22, 24, 32 e o escalável de 48) tem o desenho dele, com as bordas retas
-  em pixel inteiro e o microfone maior nos pequenos (tamanho óptico), gerado
-  pelo `tools/design/icon.py`. Os ícones da bandeja seguem os do Breeze,
-  monocromáticos.
-- **As imagens do README** (`tools/design/readme.sh`) são da escala 2, nos dois
-  temas, sobre o palco do laboratório (gradiente e as manchas violeta e
-  turquesa da marca), em cartões de raio 14 com o fio de contorno de 1 px: o
-  escuro, branco a 10 %; o claro, tinta a 12 %. A cápsula tem fundo
-  transparente; a janela leva o palco atrás, porque a barra lateral é
-  translúcida. Nas três janelas os temas se alternam (escuro, claro, escuro).
+- **The app icon is the brand**: the square with the violet gradient
+  (`violetSoft` → `violetDeep`) and the white microphone, with the light only
+  at the top (the `Sheen` rule), the same as the `BrandMark` and the banner.
+  Colored on purpose: Plasma only paints symbolic icons. Each size at which
+  Plasma asks for it (16, 22, 24, 32 and the scalable 48) has its own drawing,
+  with straight edges on whole pixels and a larger microphone on the small ones
+  (optical size), generated by `tools/design/icon.py`. The tray icons follow
+  Breeze's, monochrome.
+- **The README images** (`tools/design/readme.sh`) are at scale 2, in both
+  themes, on the lab stage (gradient and the brand's violet and turquoise
+  blotches), in cards with radius 14 and the 1 px outline: in dark, white at
+  10%; in light, ink at 12%. The capsule has a transparent background; the
+  window gets the stage behind it, because the sidebar is translucent. Across
+  the three windows the themes alternate (dark, light, dark).
 
-## A cápsula
+## The capsule
 
-- **Segue o tema.** A fonte da verdade é a mesma da janela: a luminância da cor
-  de fundo do sistema, relida a cada gravação. A chave `Capsule/theme`
-  (`auto`, `light`, `dark`; padrão `auto`) permite fixar um tema.
-- **A clara é desenhada, não invertida.** Cada estilo tem o par
-  `s.dark ? escuro : claro` em toda cor própria.
-- **Corpo opaco ou quase.** O contraste do texto não pode depender do papel de
-  parede. Texto ≥ 4,5:1 sobre o corpo; ponto, barras e selo ≥ 3:1.
+- **It follows the theme.** The source of truth is the same as the window's:
+  the luminance of the system background color, re-read at every recording. The
+  `Capsule/theme` key (`auto`, `light`, `dark`; default `auto`) allows pinning a
+  theme.
+- **The light one is designed, not inverted.** Each style has the pair
+  `s.dark ? dark : light` on every color of its own.
+- **Opaque or nearly opaque body.** The text contrast cannot depend on the
+  wallpaper. Text ≥ 4.5:1 on the body; dot, bars and seal ≥ 3:1.
 
-  | Corpo | Texto | Texto de apoio | Erro | Aviso |
+  | Body | Text | Supporting text | Error | Notice |
   |---|---|---|---|---|
-  | claro `#fbfaff` | `#1b1830` 16,6:1 | `#5c5873` 6,5:1 | `#c0283c` 5,6:1 | `#8a5a00` 5,7:1 |
-  | escuro `#212126` | `#f2f2f4` 14,3:1 | `#b3b2bd` 7,7:1 | `#ffb4b4` 9,5:1 | `#ffe2a6` 12,7:1 |
+  | light `#fbfaff` | `#1b1830` 16.6:1 | `#5c5873` 6.5:1 | `#c0283c` 5.6:1 | `#8a5a00` 5.7:1 |
+  | dark `#212126` | `#f2f2f4` 14.3:1 | `#b3b2bd` 7.7:1 | `#ffb4b4` 9.5:1 | `#ffe2a6` 12.7:1 |
 
-- **Os tons de estado são os da janela.** Erro, pronto, aviso e refinando
-  usam o mesmo par dos chips e avisos; trabalhando usa o `info`; gravando usa
-  a cor da cápsula. O estado nunca depende só da cor, porque cada fase tem
-  texto e forma próprios. A exceção é o pronto numa cápsula da família do
-  turquesa (cor a menos de 30° do `success` no OKLCH: o ciano do Neon a 25°,
-  a Turquesa da paleta a 0°): ali ele teria a cor de gravando, e vai para o
-  verde irmão do `success`, com a mesma luminosidade e o mesmo croma no matiz
-  do verde de antes (`#76d698` no escuro, `#3b7951` no claro).
-- **O aviso no claro tem um âmbar de forma.** O `warning` claro da janela
-  (`#8a5a00`, 5,7:1) é tom de texto, e numa forma grande (a esfera do Orbe, o
-  tubo do Neon, o anel da Aurora) virava bronze. A cápsula usa `#be8104`: o
-  mesmo matiz (75° no OKLCH) no piso de forma, 3,2:1 sobre o corpo. O texto do
-  aviso segue no tom de texto (`inkNotice`), e quem desenha sobre vidro
-  (Vidro) leva o tom ao piso sobre o pior corpo, como faz com a cor
-  escolhida. A alternativa a 4,4:1 (`#9f6b06`, que ainda aceitava o sinal
-  branco) quase não mudava nada (`build-design/f7/aviso/`).
-- **O sinal sobre o tom é a tinta que mais lê** (`Tokens.onTone`): a escura
-  `#16141f` sobre os tons do escuro e sobre o âmbar do aviso no claro (5,5:1;
-  o branco daria 3,3:1), o branco sobre os outros tons do claro. Teste: todo
-  sinal lê a 4,5:1 sobre todo tom de estado, nos dois temas.
-- **A cor escolhida, no tema.** Ela passa por `Tokens.adapt`: mantém o matiz
-  OKLCH e move a luminosidade só até 3,2:1 sobre o corpo. No escuro, as cores
-  do catálogo já passam e saem iguais. No claro, as luminosas escurecem (âmbar,
-  turquesa, o verde do Terminal). Cor sem croma é o caso-limite: Branco na
-  clara vira grafite `#3d3a4f`, preto na escura vira `#c9c8d2`.
-- **Grade de pixels.** O estilo se desenha no tamanho escolhido
-  (`unit` = 0,85, 1 ou 1,2; o palco e a miniatura passam o deles): toda
-  medida passa por `px()`, e as barras paradas por `even()` (altura par,
-  simétrica em volta do meio). Nenhum `scale` dá tamanho. Animado a cada
-  quadro pode ser contínuo; parado, cai na grade. Medido nas barras da
-  Clássica: no Grande, larguras 3, 4, 4, 4, 3 a cada 7, 7, 7, 8 px viram 4 px
-  a cada 8; no palco da janela de 760 px, 3 px a cada 4, 5, 5, 4 viram 2 px a
-  cada 4.
-- **Folga de 24 px.** Brilho e sombra se apagam dentro dela.
-- **A borda separa.** No software não há sombra; a borda opaca (claro
-  `#d6d3e3`, escuro `#39393e`) é o que separa a pílula do papel de parede.
+- **The state tones are the window's.** Error, done, notice and refining use the
+  same pair as the chips and notices; working uses `info`; recording uses the
+  capsule's color. State never depends on color alone, because each phase has
+  its own text and shape. The exception is done on a capsule of the turquoise
+  family (a color within 30° of `success` in OKLCH: Neon's cyan at 25°, the
+  palette's Turquoise at 0°): there it would have the recording color, and it
+  goes to the sibling green of `success`, with the same lightness and the same
+  chroma at the hue of the previous green (`#76d698` in dark, `#3b7951` in
+  light).
+- **The notice in light has a shape amber.** The window's light `warning`
+  (`#8a5a00`, 5.7:1) is a text tone, and on a large shape (Orb's sphere, Neon's
+  tube, Aurora's ring) it turned bronze. The capsule uses `#be8104`: the same
+  hue (75° in OKLCH) at the shape floor, 3.2:1 on the body. The notice text
+  stays in the text tone (`inkNotice`), and whoever draws over glass (Glass)
+  takes the tone to the floor over the worst body, as it does with the chosen
+  color. The alternative at 4.4:1 (`#9f6b06`, which still accepted the white
+  sign) barely changed anything (`build-design/f7/aviso/`).
+- **The sign on the tone is the ink that reads best** (`Tokens.onTone`): the
+  dark `#16141f` on the tones in dark and on the notice amber in light (5.5:1;
+  white would give 3.3:1), white on the other tones in light. Test: every sign
+  reads at 4.5:1 on every state tone, in both themes.
+- **The chosen color, in the theme.** It goes through `Tokens.adapt`: it keeps
+  the OKLCH hue and moves the lightness only as far as 3.2:1 on the body. In
+  dark, the catalog colors already pass and come out unchanged. In light, the
+  bright ones darken (amber, turquoise, Terminal's green). A color without
+  chroma is the limit case: White on the light one becomes graphite `#3d3a4f`,
+  black on the dark one becomes `#c9c8d2`.
+- **Pixel grid.** The style is drawn at the chosen size (`unit` = 0.85, 1 or
+  1.2; the stage and the thumbnail pass their own): every measure goes through
+  `px()`, and the idle bars through `even()` (even height, symmetric around the
+  middle). No `scale` sets the size. Animated on every frame it can be
+  continuous; at rest it snaps to the grid. Measured on Classic's bars: at
+  Large, widths 3, 4, 4, 4, 3 every 7, 7, 7, 8 px become 4 px every 8; on the
+  760 px window stage, 3 px every 4, 5, 5, 4 become 2 px every 4.
+- **24 px of slack.** Glow and shadow fade out inside it.
+- **The border separates.** In software there is no shadow; the opaque border
+  (light `#d6d3e3`, dark `#39393e`) is what separates the pill from the
+  wallpaper.
 
-### Clara e escura, estilo a estilo
+### Light and dark, style by style
 
-A escura é a de sempre, refinada (sombra em duas camadas tingidas, grade de
-pixels). A clara é desenhada para a luz, com o mesmo conceito:
+The dark one is the usual one, refined (two-layer tinted shadow, pixel grid).
+The light one is designed for the light, with the same concept:
 
-| Estilo | A clara |
+| Style | The light one |
 |---|---|
-| Clássica | a mesma pílula em `#fbfaff`, borda opaca `#d6d3e3` (separa do papel branco sem sombra), texto da janela |
-| Aurora | vidro branco fosco com o mesmo anel que gira; coral e turquesa da marca escurecidos até 3,2:1 sobre o branco |
-| Ilha | "porcelana": marfim `#faf9f6`, esmalte sutil no lugar do brilho do vidro preto e um fio quente por dentro; a mesma mola |
-| Onda | pílula branca opaca; as ondas em tons mais fundos da mesma família (no claro, o brilho vira cor) |
-| Orbe | a esfera numa pílula quase branca; o halo vira uma sombra colorida curta embaixo da esfera, que acende com a voz |
-| Mínima | vidro branco fosco a 86 % (a 76 %, o texto de apoio caía a 3,9:1); erro `#a51d31` |
-| Neon | "neon de dia": tubo sólido de croma alto com um fio claro dentro; o halo vira duas cópias que caem para baixo |
-| Vidro | é o tema dele (opacidade 0,87 → 0,91). A releitura é a escura, "vidro fumê": vidro escuro a 93 %, filete e linha de luz em branco baixo |
-| Terminal | "LCD": cristal `#e2e8d8`, tinta `#005619` (7:1), sem brilho; as linhas viram as fileiras do cristal |
-| Espectro | pílula branca opaca; cada matiz do arco-íris passa pela regra da cápsula clara, e o pico vira tampa mais escura |
+| Classic | the same pill in `#fbfaff`, opaque border `#d6d3e3` (separates from white paper without shadow), window text |
+| Aurora | frosted white glass with the same rotating ring; the brand's coral and turquoise darkened to 3.2:1 on white |
+| Island | "porcelain": ivory `#faf9f6`, subtle enamel in place of the black glass shine and a warm thread inside; the same spring |
+| Wave | opaque white pill; the waves in deeper tones of the same family (in light, the glow becomes color) |
+| Orb | the sphere in a nearly white pill; the halo becomes a short colored shadow under the sphere, which lights up with the voice |
+| Minimal | frosted white glass at 86% (at 76%, the supporting text dropped to 3.9:1); error `#a51d31` |
+| Neon | "daytime neon": solid high-chroma tube with a light thread inside; the halo becomes two copies that fall downward |
+| Glass | it is its own theme (opacity 0.87 → 0.91). The reinterpretation is the dark one, "smoked glass": dark glass at 93%, fillet and line of light in low white |
+| Terminal | "LCD": crystal `#e2e8d8`, ink `#005619` (7:1), no glow; the lines become the crystal's rows |
+| Spectrum | opaque white pill; each rainbow hue passes through the light-capsule rule, and the peak becomes a darker cap |
 
-Cor quase sem croma (Branco escolhido, saturação abaixo de 0,2) não ganha
-saturação de neon: no Neon de dia, o Branco vira grafite.
+A color with almost no chroma (chosen White, saturation below 0.2) does not get
+neon saturation: on daytime Neon, White becomes graphite.
 
-### Contraste medido, estilo a estilo
+### Measured contrast, style by style
 
-Medido na imagem por `tools/capsules/tst_contrast.qml`: a cor declarada do
-texto contra o que está desenhado atrás dele, fileira por fileira, em cada
-fase com texto, sobre quatro papéis de parede (o escuro e o claro do
-laboratório, preto e branco puros), por software e na GPU. São 1552 medidas.
-A tabela mostra o pior caso de cada estilo e tema, com o fundo e a fase onde
-ele acontece. Texto pede 4,5:1; sinal de 1 ou 2 caracteres (✓, i), 3:1.
+Measured on the image by `tools/capsules/tst_contrast.qml`: the declared text
+color against what is drawn behind it, row by row, in every phase with text,
+over four wallpapers (the lab's dark and light, pure black and white), in
+software and on the GPU. That is 1552 measurements. The table shows the worst
+case of each style and theme, with the background and the phase where it
+happens. Text requires 4.5:1; a sign of 1 or 2 characters (✓, i), 3:1.
 
-| Estilo | Claro: texto | Claro: sinal | Escuro: texto | Escuro: sinal |
+| Style | Light: text | Light: sign | Dark: text | Dark: sign |
 |---|---|---|---|---|
-| Clássica | 5,59 (erro) | 3,19 (aviso) | 9,48 (erro) | 9,06 (pronto) |
-| Aurora | 4,96 (preto, erro) | 3,49 (pronto) | 9,50 (branco, erro) | 13,00 (escuro, pronto) |
-| Ilha | 5,39 (erro) | — | 12,29 (preparando) | — |
-| Onda | 5,65 (erro) | 4,28 (pronto) | 8,53 (branco, erro) | 10,68 (erro) |
-| Orbe | 5,60 (erro) | — | 11,89 (erro) | — |
-| Mínima | 4,71 (preto, preparando) | — | 4,72 (branco, preparando) | — |
-| Neon | 5,00 (aviso) | — | 11,02 (refinando) | — |
-| Vidro | 4,58 (preto, erro) | 3,05 (preto, aviso) | 6,39 (branco, preparando) | 4,07 (branco, erro) |
-| Terminal | 4,67 (aviso) | 4,69 (transcrevendo) | 5,90 (branco, erro) | 5,71 (branco, refinando) |
-| Espectro | 5,65 (erro) | 4,35 (pronto) | 8,18 (branco, gravando) | 11,74 (pronto) |
+| Classic | 5.59 (error) | 3.19 (notice) | 9.48 (error) | 9.06 (done) |
+| Aurora | 4.96 (black, error) | 3.49 (done) | 9.50 (white, error) | 13.00 (dark, done) |
+| Island | 5.39 (error) | — | 12.29 (preparing) | — |
+| Wave | 5.65 (error) | 4.28 (done) | 8.53 (white, error) | 10.68 (error) |
+| Orb | 5.60 (error) | — | 11.89 (error) | — |
+| Minimal | 4.71 (black, preparing) | — | 4.72 (white, preparing) | — |
+| Neon | 5.00 (notice) | — | 11.02 (refining) | — |
+| Glass | 4.58 (black, error) | 3.05 (black, notice) | 6.39 (white, preparing) | 4.07 (white, error) |
+| Terminal | 4.67 (notice) | 4.69 (transcribing) | 5.90 (white, error) | 5.71 (white, refining) |
+| Spectrum | 5.65 (error) | 4.35 (done) | 8.18 (white, recording) | 11.74 (done) |
 
-Refeita na F7.2, depois do âmbar de forma do aviso no claro (os sinais do
-aviso passam a ser o pior caso da Clássica e do Vidro, ainda acima de 3:1) e
-da sombra em duas camadas na Aurora, na Onda e no Espectro (o texto do
-escuro sobre papel branco perde até 0,33, ainda acima de 8:1).
+Redone in F7.2, after the shape amber of the notice in light (the notice signs
+become the worst case of Classic and Glass, still above 3:1) and the two-layer
+shadow on Aurora, Wave and Spectrum (the dark text on white paper loses up to
+0.33, still above 8:1).
 
-Sem fundo indicado, o pior caso é igual nos quatro (corpo opaco). Os estilos
-de corpo translúcido (Aurora, Mínima, Vidro) perdem no papel do tema oposto,
-como previsto: a cor do texto deles é calculada contra o corpo composto sobre
-esse papel. Na Ilha, no Orbe e na Mínima os sinais (✓, !, i) são traços, não
-fonte, e ficam fora desta medida: a forma de estado deles usa os tons de
-estado da janela ou o `legible()` da Mínima (≥ 3:1 sobre o corpo), e o traço
-sobre um selo cheio usa `Tokens.onTone` (tinta escura sobre tom claro, branco
-sobre tom fundo).
+With no background indicated, the worst case is the same on all four (opaque
+body). The styles with a translucent body (Aurora, Minimal, Glass) lose on the
+wallpaper of the opposite theme, as expected: their text color is computed
+against the body composited over that wallpaper. On Island, Orb and Minimal the
+signs (✓, !, i) are strokes, not font, and are left out of this measurement:
+their state shape uses the window's state tones or Minimal's `legible()` (≥ 3:1
+on the body), and the stroke on a filled seal uses `Tokens.onTone` (dark ink on
+a light tone, white on a deep tone).

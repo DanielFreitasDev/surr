@@ -1,51 +1,51 @@
 ---
-name: Os dados de treino precisam do tamanho e do equilíbrio do uso real
-description: no ajuste fino do E2B, a fala do treino tinha mediana de 36 palavras contra 9 nos casos, e "ponto de exclamação" aparecia mais como palavra que como comando; a perda de validação não acusa nenhum dos dois. Corrigir no r3 resolveu o caso visado sem mudar o total. Confira com o balance.py.
+name: Training data needs the size and balance of real use
+description: in the E2B fine-tuning, the training speech had a median of 36 words against 9 in the cases, and "ponto de exclamação" appeared more as a word than as a command; the validation loss flags neither. Fixing it in r3 solved the targeted case without changing the total. Check with balance.py.
 type: project
 category: gotcha
 date: 2026-12-02
 ---
-Antes de treinar, conte o tamanho da fala e, para cada comando falado,
-quantos exemplos o convertem e quantos o mantêm como palavra
-(`tools/finetune/balance.py <pasta do conjunto>`). A perda de validação
-não mostra nenhum dos dois desequilíbrios, porque é medida sobre dados com o
-mesmo desequilíbrio.
+Before training, count the speech size and, for each spoken command, how many
+examples convert it and how many keep it as a word
+(`tools/finetune/balance.py <dataset folder>`). The validation loss shows neither
+imbalance, because it is measured on data with the same imbalance.
 
-**Problema/Contexto:** dois desequilíbrios apareceram nas rodadas do ajuste
-fino do Gemma 4 E2B (`tools/finetune/`, ACHADOS §21).
+**Problem/Context:** two imbalances showed up in the Gemma 4 E2B fine-tuning
+rounds (`tools/finetune/`, ENVIRONMENT-FINDINGS §21).
 
-1. **O tamanho da fala.** O gerador escreve textos de várias frases. No r2, a
-   fala tinha mediana de 36 palavras e só 5,6% dos exemplos tinham até 12.
-   Os 103 casos de `dictation.json` e `dictation-dev.json`, como a maioria dos
-   ditados de um push-to-talk, têm mediana de 9, e 84 deles têm até 12.
-2. **O fenômeno que compete com um comando.** Para ensinar que "tem ponto de
-   interrogação demais nesse texto" não leva "?" (`dev-cmd-assunto`), o
-   gerador passou a escrever textos que falam de pontuação. Com 4 falas por
-   texto, o r2 ficou com "ponto de exclamação" como palavra em 162 exemplos e
-   como comando (vira "!") em só 73. No passo 40 do r2, o "ponto de
-   exclamação" ditado no fim do `dev-longo` virou ponto final.
+1. **Speech size.** The generator writes texts of several sentences. In r2, the
+   speech had a median of 36 words and only 5.6% of the examples had up to 12.
+   The 103 cases of `dictation.json` and `dictation-dev.json`, like most
+   push-to-talk dictations, have a median of 9, and 84 of them have up to 12.
+2. **The phenomenon that competes with a command.** To teach that "tem ponto de
+   interrogação demais nesse texto" (there are too many question marks in this
+   text) does not take "?" (`dev-cmd-assunto`), the generator started writing
+   texts that talk about punctuation. With 4 speeches per text, r2 ended up with
+   "ponto de exclamação" (exclamation mark) as a word in 162 examples and as a
+   command (becomes "!") in only 73. At r2's step 40, the "ponto de exclamação"
+   dictated at the end of `dev-longo` became a period.
 
-**O que o r3 mudou, e o que mediu:** `assemble.py --curtos 4000` (frases
-avulsas, mediana de 11 palavras), 2 falas por texto que fala de pontuação e
-"!" ditado acrescentado no modo comandos. A mediana da fala caiu para 25
-palavras, com 10,8% até 12. O "ponto de exclamação" passou a 521 comandos contra 123
-palavras, e o `dev-longo` passou já no passo 40. O total não mudou: o r3
-gravado no Q4_0 fez 52/53 e 48/50, contra 52/53 e 49/50 do r2. Com menos
-textos sobre pontuação, "ponto de interrogação" como palavra caiu de 133 para
-91 exemplos, e o `dev-cmd-assunto` falhou no passo 80 e no r3 gravado.
+**What r3 changed, and what it measured:** `assemble.py --short 4000` (single
+sentences, median of 11 words), 2 speeches per text that talks about punctuation
+and "!" dictated added in the commands mode. The speech median fell to 25 words,
+with 10.8% up to 12. "ponto de exclamação" went to 521 commands against 123
+words, and `dev-longo` passed already at step 40. The total did not change: r3
+written into Q4_0 got 52/53 and 48/50, against r2's 52/53 and 49/50. With fewer
+texts about punctuation, "ponto de interrogação" as a word fell from 133 to 91
+examples, and `dev-cmd-assunto` failed at step 80 and in the r3 written out.
 
-**Por que importa:** os sinais são fracos. Entre um ponto e outro do mesmo
-treino, 1 ou 2 casos vão e voltam, e o r2 acertou parênteses em todo ponto
-com 70 comandos contra 119 palavras. A contagem é barata e mostra o
-desequilíbrio antes de gastar 80 minutos de placa. O que ela não prova é que
-corrigi-lo melhora o total.
+**Why it matters:** the signals are weak. Between one point and another of the
+same training, 1 or 2 cases come and go, and r2 got parentheses right at every
+point with 70 commands against 119 words. The count is cheap and shows the
+imbalance before spending 80 minutes of card time. What it does not prove is that
+fixing it improves the total.
 
-**Como aplicar:** rode o `balance.py` depois do `assemble.py`. Fenômeno novo
-entra com poucas falas por texto, e o comando que ele imita ganha exemplos.
-Não persiga um caso que vai e volta entre pontos: os 103 casos não separam
-esse efeito do ruído.
+**How to apply:** run `balance.py` after `assemble.py`. A new phenomenon enters
+with few speeches per text, and the command it imitates gets examples. Do not
+chase a case that comes and goes between points: the 103 cases do not separate
+that effect from noise.
 
-**Evidência:** `tools/finetune/PLAN.md`, diário de 12h40 a 15h00;
-`tools/finetune/out/r2*-cpu-*.txt`, `r3*-cpu-*.txt` e `r3p*-cpu-*.txt`;
-contagens do `balance.py` sobre `dados/r2/treino.jsonl` e
-`dados/r3/treino.jsonl` (fora do git, em `~/.local/share/surr-finetune/`).
+**Evidence:** `tools/finetune/PLAN.md`, diary from 12:40 to 15:00;
+`tools/finetune/out/r2*-cpu-*.txt`, `r3*-cpu-*.txt` and `r3p*-cpu-*.txt`;
+`balance.py` counts over `dados/r2/treino.jsonl` and `dados/r3/treino.jsonl`
+(outside git, in `~/.local/share/surr-finetune/`).

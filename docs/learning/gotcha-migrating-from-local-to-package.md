@@ -1,49 +1,50 @@
 ---
-name: Migrar do surr compilado em ~/.local para o .deb, pelo terminal
-description: a migração do README sem a bandeja (parar a unidade, apt, renomear dois arquivos, copiar o .desktop para o autostart, daemon-reload) manteve atalho, carteira e sessão de colagem sem diálogo; um cmake --install em ~/.local depois disso cria duas versões.
+name: Migrating from surr built in ~/.local to the .deb, from the terminal
+description: the README migration without the tray (stop the unit, apt, rename two files, copy the .desktop to autostart, daemon-reload) kept the shortcut, the wallet and the paste session without a dialog; a cmake --install into ~/.local after that creates two versions.
 type: project
 category: gotcha
 date: 2026-12-02
 ---
-A migração do README ("Já uso o Surr compilado em `~/.local`") também se faz
-pelo terminal, sem a bandeja. O daemon novo herda atalho, carteira e sessão
-de colagem sem pedir nada. Depois dela, atualize só pelo `.deb`.
+The README migration ("I already use surr built in `~/.local`") can also be done
+from the terminal, without the tray. The new daemon inherits the shortcut, the
+wallet and the paste session without asking anything. After it, update only
+through the `.deb`.
 
-**Problema/Contexto:** em 2026-12-02 o daemon desta máquina passou do surr
-0.2.0 compilado em `~/.local` para o pacote 0.5.0. Não há método D-Bus para
-sair. A caixa "Iniciar com a sessão" só copia o `.desktop` instalado para
-`~/.config/autostart/` (`Settings::setAutostart`), e o systemd gera a
-unidade `app-br.com.cepify.Surr@autostart.service` a partir dessa cópia.
+**Problem/Context:** on 2026-12-02 this machine's daemon went from surr 0.2.0
+built in `~/.local` to the 0.5.0 package. There is no D-Bus method to quit. The
+"Start with the session" box only copies the installed `.desktop` to
+`~/.config/autostart/` (`Settings::setAutostart`), and systemd generates the unit
+`app-br.com.cepify.Surr@autostart.service` from that copy.
 
-**Como aplicar:** com o daemon ocioso (`surr --status`):
+**How to apply:** with the daemon idle (`surr --status`):
 
 ```bash
 systemctl --user stop app-br.com.cepify.Surr@autostart.service
-sudo apt install ./surr_<versão>-1_amd64.deb
-mv ~/.local/bin/surr ~/.local/bin/surr.anterior
-mv ~/.local/share/applications/br.com.cepify.Surr.desktop{,.anterior}
+sudo apt install ./surr_<version>-1_amd64.deb
+mv ~/.local/bin/surr ~/.local/bin/surr.previous
+mv ~/.local/share/applications/br.com.cepify.Surr.desktop{,.previous}
 cp /usr/share/applications/br.com.cepify.Surr.desktop ~/.config/autostart/
-systemctl --user daemon-reload   # a unidade passa a ExecStart=:/usr/bin/surr
+systemctl --user daemon-reload   # the unit now has ExecStart=:/usr/bin/surr
 systemctl --user start app-br.com.cepify.Surr@autostart.service
 ```
 
-O resto da instalação antiga (motor, ícone, notifyrc, VAD, clipe, metainfo)
-não atrapalha. O motor é procurado ao lado do executável e depois no libexec
-instalado, nunca no `PATH` (`EnginePaths.h`). De v0.2.0 a v0.5.0, só o
-metainfo mudou em `data/`. Depois da migração, um `cmake --install` em
-`~/.local` volta a valer no terminal e no menu, mas o autostart continua no
-`/usr/bin/surr`: são duas versões ao mesmo tempo.
+The rest of the old installation (engine, icon, notifyrc, VAD, clip, metainfo)
+does no harm. The engine is looked up next to the executable and then in the
+installed libexec, never in `PATH` (`EnginePaths.h`). From v0.2.0 to v0.5.0,
+only the metainfo changed in `data/`. After the migration, a `cmake --install`
+into `~/.local` takes effect again in the terminal and in the menu, but the
+autostart stays on `/usr/bin/surr`: two versions at the same time.
 
-Para conferir o pacote instalado sem tocar no daemon, use
-`tools/e2e/dictation.sh --bin /usr/bin/surr --keep`. A sonda do histórico não
-vai no pacote, então o texto final se lê com
-`XDG_DATA_HOME=<temporário>/data build-dev/bin/surr-probe-history --last-text`.
+To check the installed package without touching the daemon, use
+`tools/e2e/dictation.sh --bin /usr/bin/surr --keep`. The history probe does not
+ship in the package, so the final text is read with
+`XDG_DATA_HOME=<temporary>/data build-dev/bin/surr-probe-history --last-text`.
 
-**Evidência:** o daemon novo registrou `surr 0.5.0 pronto`, `carteira
-aberta`, `atalho registrado; gatilho: "Pause"`, `sessão RemoteDesktop
-iniciada` e `EIS conectado`. A sessão de colagem começou 1,9 s depois da
-partida, sem diálogo de permissão. A linha `qt.qpa.services: Failed to
-register with host portal … Connection already associated` aparece em toda
-partida desde a 0.2.0. É o Qt tentando registrar o app-id depois de o
-`main.cpp` já tê-lo feito, e não muda nada. O ditado de ponta a ponta com o
-binário instalado transcreveu no Vulkan da RTX 3060 e refinou pelo Ollama.
+**Evidence:** the new daemon logged `surr 0.5.0 ready`, `wallet opened`,
+`shortcut registered; trigger: "Pause"`, `RemoteDesktop session started` and
+`EIS connected`. The paste session started 1.9 s after startup, without a
+permission dialog. The line `qt.qpa.services: Failed to register with host
+portal … Connection already associated` appears on every start since 0.2.0. It
+is Qt trying to register the app-id after `main.cpp` already did, and changes
+nothing. End-to-end dictation with the installed binary transcribed on the RTX
+3060's Vulkan and refined through Ollama.

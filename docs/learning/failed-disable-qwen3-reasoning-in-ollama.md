@@ -1,47 +1,48 @@
 ---
-name: Não dá para desligar o raciocínio do qwen3 pela API compatível do Ollama
-description: o qwen3 de 2025 pensa sempre pela /v1; reasoning_effort none põe o raciocínio no texto, fechado com </think>, que o surr remove. Nos modelos de 2026 que pensam, o mesmo campo desliga.
+name: Qwen3's reasoning cannot be turned off through Ollama's compatible API
+description: the 2025 qwen3 always thinks through /v1; reasoning_effort none puts the reasoning in the text, closed with </think>, which surr removes. On the 2026 models that think, the same field turns it off.
 type: project
 category: failed
 date: 2026-12-01
 updated: 2026-12-01
 ---
-Pela API compatível com OpenAI, o `qwen3:4b` sempre pensa. O
-`"reasoning_effort": "none"` só muda **onde** o raciocínio aparece: no
-`content`, sem `<think>` de abertura e **com** `</think>` no fim. O
-`stripReasoning` do surr remove esse trecho. Nos modelos de 2026 que pensam
-(qwen3.5, gemma4:12b, granite4.2, nemotron-3-nano, mimo-v2.6, ornith-1.5), o
-mesmo campo desliga o raciocínio de verdade, e o surr passou a mandá-lo ao
-Ollama ([decisão](decision-local-postprocess-model.md)).
+Through the OpenAI-compatible API, `qwen3:4b` always thinks.
+`"reasoning_effort": "none"` only changes **where** the reasoning appears: in
+`content`, with no opening `<think>` and **with** `</think>` at the end. surr's
+`stripReasoning` removes that stretch. On the 2026 models that think (qwen3.5,
+gemma4:12b, granite4.2, nemotron-3-nano, mimo-v2.6, ornith-1.5), the same field
+really turns reasoning off, and surr started sending it to Ollama
+([decision](decision-local-postprocess-model.md)).
 
-**Problema/Contexto:** o `qwen3:4b` pensa antes de responder. No
-pós-processamento isso custa ~30 s e às vezes estoura o limite de tokens.
+**Problem/Context:** `qwen3:4b` thinks before answering. In post-processing
+that costs ~30 s and sometimes blows the token limit.
 
-**O que foi tentado** (Ollama 0.33.2, `POST /v1/chat/completions`):
+**What was tried** (Ollama 0.33.2, `POST /v1/chat/completions`):
 
-- `"think": false` → ignorado: o raciocínio continua no campo `reasoning`
-  (832 caracteres para "diga oi"). Também ignorado na 0.40.19.
-- `"reasoning_effort": "none"` → o raciocínio vai para o `content`.
-  **Correção (medida de novo em 2026-12-01):** o primeiro teste usou
-  `max_tokens` 200, que cortou o raciocínio antes do `</think>`, e por isso
-  pareceu "sem marcas, impossível de separar". Com 1500 tokens, o texto
-  termina em `…</think>`, seguido da frase corrigida, na 0.33.2 e na
-  0.40.19. O surr pede pelo menos 4096 tokens e remove tudo até o
+- `"think": false` → ignored: the reasoning stays in the `reasoning` field
+  (832 characters for "say hi"). Also ignored on 0.40.19.
+- `"reasoning_effort": "none"` → the reasoning goes into `content`.
+  **Correction (measured again on 2026-12-01):** the first test used
+  `max_tokens` 200, which cut the reasoning before the `</think>`, and that is
+  why it looked "unmarked, impossible to separate". With 1500 tokens, the text
+  ends in `…</think>`, followed by the corrected sentence, on 0.33.2 and on
+  0.40.19. surr asks for at least 4096 tokens and removes everything up to the
   `</think>`.
-- `/no_think` na mensagem de sistema → 793 caracteres em `reasoning`.
+- `/no_think` in the system message → 793 characters in `reasoning`.
 
-**Por que importa:** quem usa o qwen3 de 2025 continua com 18 a 30 s por
-ditado, e muitas vezes o prazo estoura e cai no original, com ou sem o campo.
-Só a API nativa (`/api/chat` com `think: false`) desliga, e o surr fala o
-dialeto compatível. Mandar `reasoning_effort` nunca piora: o qwen3 fica igual,
-e os modelos novos que pensam ficam de 10 a 190 vezes mais rápidos (gemma4:12b
-de 5,1 para 0,5 s; qwen3.5:4b de 57,7 para 0,3 s na 0.33.2).
+**Why it matters:** whoever uses the 2025 qwen3 stays at 18 to 30 s per
+dictation, and often the deadline blows and falls back to the original, with or
+without the field. Only the native API (`/api/chat` with `think: false`) turns
+it off, and surr speaks the compatible dialect. Sending `reasoning_effort`
+never makes things worse: qwen3 stays the same, and the new models that think
+become 10 to 190 times faster (gemma4:12b from 5.1 to 0.5 s; qwen3.5:4b from
+57.7 to 0.3 s on 0.33.2).
 
-**Como aplicar:** para pós-processamento local rápido, use um modelo de 2026
-(ver [desempenho](performance-local-llm-postprocessing.md)), não o
-qwen3. O surr segue seguro com o qwen3: prazo, queda para o original e remoção
-do raciocínio marcado.
+**How to apply:** for fast local post-processing, use a 2026 model (see
+[performance](performance-local-llm-postprocessing.md)), not qwen3. surr stays
+safe with qwen3: deadline, fallback to the original and removal of the marked
+reasoning.
 
-**Evidência:** `docs/ENVIRONMENT-FINDINGS.md` §18 (primeiro teste) e §19
-(correção: o pedido direto à `/v1`, descrito lá, e o caminho do surr no
-Ollama 0.33.2 e no 0.40.19).
+**Evidence:** `docs/ENVIRONMENT-FINDINGS.md` §18 (first test) and §19
+(correction: the direct request to `/v1`, described there, and surr's path on
+Ollama 0.33.2 and 0.40.19).

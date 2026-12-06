@@ -1,76 +1,76 @@
 ---
-name: O surr pede ao LLM local que não pense e use temperatura 0, e sugere o modelo medido
-description: reasoning_effort none e temperatura 0 nos perfis Ollama e llama.cpp; a página sugere surr-ditado:e2b (desde a 0.6), gemma4:12b (GPU) e nemotron-3.5-bolt (CPU), sem virar padrão.
+name: surr asks the local LLM not to think and to use temperature 0, and suggests the measured model
+description: reasoning_effort none and temperature 0 in the Ollama and llama.cpp profiles; the page suggests surr-ditado:e2b (since 0.6), gemma4:12b (GPU) and nemotron-3.5-bolt (CPU), without making them the default.
 type: project
 category: decision
 date: 2026-12-01
 updated: 2026-12-02
 ---
-Os perfis `ollama` e `llamacpp` mandam raciocínio desligado, `temperature` 0 e
-`presence_penalty` 0. A página Pós-processamento mostra, com o Ollama
-escolhido, os modelos que venceram a medição: `gemma4:12b-it-qat` com placa
-de vídeo e `nemotron-3.5-bolt:e4b` com placa menor ou só o processador.
-Desde a 0.6, a sugestão começa pelo `surr-ditado:e2b`, instalado por um
-botão da mesma página.
+The `ollama` and `llamacpp` profiles send reasoning off, `temperature` 0 and
+`presence_penalty` 0. The Post-processing page shows, with Ollama chosen, the
+models that won the measurement: `gemma4:12b-it-qat` with a video card and
+`nemotron-3.5-bolt:e4b` with a smaller card or only the processor. Since 0.6,
+the suggestion starts with `surr-ditado:e2b`, installed by a button on the same
+page.
 
-**Problema/Contexto:** o Daniel pediu uma referência medida do melhor LLM
-pequeno local para o pós-processamento, na GPU e na CPU (2026-12-01). Foram
-medidos 21 modelos pelo caminho do surr ([desempenho](performance-local-llm-postprocessing.md)).
-Sem as duas mudanças, boa parte dos modelos de 2026 pensava por 1,4 a 60 s ou
-voltava vazia. Com elas, respondem em menos de 1 s na GPU. Os mais aleatórios
-também erravam mais: o qwen3.5:4b foi de 43 para 48 casos certos.
+**Problem/Context:** Daniel asked for a measured reference of the best small
+local LLM for post-processing, on the GPU and the CPU (2026-12-01). 21 models
+were measured through surr's path ([performance](performance-local-llm-postprocessing.md)).
+Without the two changes, a good part of the 2026 models thought for 1.4 to 60 s
+or came back empty. With them, they answer in under 1 s on the GPU. The more
+random ones also erred more: qwen3.5:4b went from 43 to 48 correct cases.
 
-**Por que assim:**
+**Why this way:**
 
-- `reasoning_effort: "none"` é o único campo que a API compatível do Ollama
-  obedece (0.33.2 e 0.40.19). No qwen3 de 2025, que pensa sempre, o
-  raciocínio vem no texto fechado por `</think>`, que o `stripReasoning`
-  remove. O resultado fica igual ao de antes, nunca pior
-  ([nota](failed-disable-qwen3-reasoning-in-ollama.md)).
-- A temperatura vai explícita porque, sem ela, o Ollama usava 1,0 até a
-  0.40.13 e depois a padrão do modelo (no qwen3.5, 1,0 com penalidade 1,5).
-  Assim, cada versão daria um resultado. Nenhum modelo piorou com 0 além da
-  variação entre repetições. Só os perfis medidos mudaram: LM Studio, vLLM e
-  Jan seguem sem campo extra.
-- A sugestão é só texto (`LlmProfile::modelHint`), só nos perfis locais e
-  nunca vira padrão. Modelos mudam, e a mesma regra vale para o
-  `defaultModel`.
-- **O E2B ajustado entra primeiro, mas não sozinho (2026-12-02).** Ele
-  empata com o gemma4:12b (52/53, 45/50 no teste cego e 26/26 nos outros
-  prompts de fábrica) com um quinto da memória, na GPU ou na CPU. O treino
-  usou só os prompts de fábrica; com um prompt escrito pelo usuário, não foi
-  medido. Por isso o gemma4:12b e o nemotron-3.5-bolt seguem na sugestão,
-  como "modelos gerais". Nada foi tirado dela: a regra do projeto é
-  acrescentar.
-- **Ollama antigo:** antes da 0.11.5, o campo não existe e é ignorado. Da
-  0.11.5 à 0.12.3 (agosto e setembro de 2025), a validação só aceita "high",
-  "medium" e "low", e o "none" volta HTTP 400 em qualquer modelo. Da 0.12.4
-  em diante, ele desliga o raciocínio. Nesse 400, o `LlmClient` repete o pedido uma vez,
-  sem o campo e dentro do mesmo prazo: quem ficou numa dessas versões tem o
-  pós-processamento de antes, sem o ganho. Os modelos sugeridos pedem a
-  0.30.5 ou mais nova, então a repetição só serve a modelos mais antigos.
+- `reasoning_effort: "none"` is the only field Ollama's compatible API obeys
+  (0.33.2 and 0.40.19). On the 2025 qwen3, which always thinks, the reasoning
+  comes in the text closed by `</think>`, which `stripReasoning` removes. The
+  result is the same as before, never worse
+  ([note](failed-disable-qwen3-reasoning-in-ollama.md)).
+- The temperature is sent explicitly because, without it, Ollama used 1.0 up to
+  0.40.13 and the model's default afterwards (on qwen3.5, 1.0 with penalty 1.5).
+  So each version would give a different result. No model got worse with 0
+  beyond the variation between repetitions. Only the measured profiles changed:
+  LM Studio, vLLM and Jan remain with no extra field.
+- The suggestion is text only (`LlmProfile::modelHint`), only on the local
+  profiles and never becomes the default. Models change, and the same rule holds
+  for `defaultModel`.
+- **The fine-tuned E2B comes first, but not alone (2026-12-02).** It ties with
+  gemma4:12b (52/53, 45/50 on the blind test and 26/26 on the other factory
+  prompts) with a fifth of the memory, on the GPU or the CPU. The training used
+  only the factory prompts; with a user-written prompt, it was not measured.
+  That is why gemma4:12b and nemotron-3.5-bolt stay in the suggestion, as
+  "general models". Nothing was removed from it: the project's rule is to add.
+- **Old Ollama:** before 0.11.5, the field does not exist and is ignored. From
+  0.11.5 to 0.12.3 (August and September 2025), validation only accepts "high",
+  "medium" and "low", and "none" returns HTTP 400 on any model. From 0.12.4 on,
+  it turns reasoning off. On that 400, `LlmClient` repeats the request once,
+  without the field and within the same deadline: whoever stayed on one of
+  those versions gets the old post-processing, without the gain. The suggested
+  models require 0.30.5 or newer, so the repetition only serves older models.
 
-**Alternativas descartadas:**
+**Discarded alternatives:**
 
-- A API nativa do Ollama (`/api/chat` com `think: false`) desliga também o
-  qwen3, mas exige um terceiro dialeto no `LlmClient` (pedido, resposta,
-  erros e limite diferentes). O ganho seria só no qwen3 de 2025, que perde
-  dos modelos novos de qualquer jeito.
-- Pedir contexto maior pela API: a `/v1` ignora `num_ctx`. Fica a
-  configuração do serviço ([pegadinha](gotcha-ollama-in-postprocessing.md)).
-- Perguntar a versão (`/api/version`) antes de mandar o campo: um pedido a
-  mais em todo ditado, e só para o Ollama. A repetição só custa algo a quem
-  está numa versão de 2025 que recusa o campo.
-- Pré-aquecer o LLM ao apertar a tecla, como o motor de transcrição faz:
-  adiado. Nos gemma4 e qwen3.5 na CPU, um pedido extra relê de centenas a
-  milhares de tokens e pode atrasar o ditado curto em vez de adiantar.
+- Ollama's native API (`/api/chat` with `think: false`) also turns qwen3 off,
+  but requires a third dialect in `LlmClient` (different request, response,
+  errors and limit). The gain would be only on the 2025 qwen3, which loses to
+  the new models anyway.
+- Asking for a larger context through the API: `/v1` ignores `num_ctx`. What
+  remains is the service's configuration ([gotcha](gotcha-ollama-in-postprocessing.md)).
+- Asking for the version (`/api/version`) before sending the field: one more
+  request on every dictation, and only for Ollama. The repetition only costs
+  something to whoever is on a 2025 version that refuses the field.
+- Pre-warming the LLM when the key is pressed, as the transcription engine
+  does: postponed. On gemma4 and qwen3.5 on the CPU, an extra request rereads
+  hundreds to thousands of tokens and can delay the short dictation instead of
+  speeding it up.
 
-**Como aplicar:** para medir de novo (modelos novos), use o método da
-ACHADOS §19 e atualize juntos o `modelHint`, a tabela do README e o tópico de
-desempenho. Para um provedor local novo, só mande `temperature` depois de
-medir com o surr.
+**How to apply:** to measure again (new models), use the method of
+ENVIRONMENT-FINDINGS §19 and update together the `modelHint`, the README table and the
+performance topic. For a new local provider, only send `temperature` after
+measuring with surr.
 
-**Evidência:** ACHADOS §19; `LlmClientTest::providerQuirks` (corpo do
-Ollama e do llama.cpp), `LlmClientTest::ollamaThatRefusesReasoningEffort`
-(o 400 da 0.12.3, a repetição sem o campo e o prazo) e
-`LlmClientTest::everyProfileLoads` (sugestão só nos locais).
+**Evidence:** ENVIRONMENT-FINDINGS §19; `LlmClientTest::providerQuirks` (the Ollama and
+llama.cpp body), `LlmClientTest::ollamaThatRefusesReasoningEffort` (the 0.12.3
+400, the repetition without the field and the deadline) and
+`LlmClientTest::everyProfileLoads` (suggestion only on the local ones).

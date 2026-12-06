@@ -1,38 +1,39 @@
 ---
-name: Nesta máquina o contêiner Docker só chega à internet pelo proxy
-description: sem saída direta, o apt do contêiner falha com "Unable to connect to archive.ubuntu.com"; o proxy escuta no 127.0.0.1 do host, então é --network host e o proxy no APT.
+name: On this machine the Docker container only reaches the internet through the proxy
+description: with no direct way out, the container's apt fails with "Unable to connect to archive.ubuntu.com"; the proxy listens on the host's 127.0.0.1, so it is --network host and the proxy in APT.
 type: project
 category: gotcha
 date: 2026-12-03
 ---
-Contêiner que baixa da internet aqui precisa do proxy da máquina, e o proxy
-escuta no `127.0.0.1` do host. Rode com `--network host` e passe o proxy ao APT.
+A container that downloads from the internet here needs the machine's proxy, and
+the proxy listens on the host's `127.0.0.1`. Run with `--network host` and pass
+the proxy to APT.
 
-**Problema/Contexto:** em 2026-12-03, o `apt-get update` num `ubuntu:26.04`
-falhou com `Unable to connect to archive.ubuntu.com:80`. Com o espelho HTTPS do
-workflow, deu `Unable to connect to azure.archive.ubuntu.com:443`, com e sem
-`--network host`. O DNS resolvia dentro do contêiner. O host também não sai
-direto (`curl --noproxy '*'` deu 000); só pelo proxy de `https_proxy` (200), o
-da ACHADOS §5. O Docker não tem proxy configurado (não há
-`~/.docker/config.json`).
+**Problem/Context:** on 2026-12-03, `apt-get update` in an `ubuntu:26.04` failed
+with `Unable to connect to archive.ubuntu.com:80`. With the workflow's HTTPS
+mirror, it gave `Unable to connect to azure.archive.ubuntu.com:443`, with and
+without `--network host`. DNS resolved inside the container. The host does not
+go out directly either (`curl --noproxy '*'` gave 000); only through the
+`https_proxy` proxy (200), the one in ENVIRONMENT-FINDINGS §5. Docker has no proxy
+configured (there is no `~/.docker/config.json`).
 
-**Por que importa:** o erro parece do espelho do Ubuntu. A receita de
-reproduzir o CI em Docker (`gotcha-package-test-without-kde-theme.md`) não
-fala do proxy.
+**Why it matters:** the error looks like the Ubuntu mirror's. The recipe for
+reproducing CI in Docker (`gotcha-package-test-without-kde-theme.md`) does not
+mention the proxy.
 
-**Como aplicar:** mantenha a receita do workflow (espelho HTTPS e as raízes do
-host em `/surr-apt-ca.crt`) e acrescente o proxy:
+**How to apply:** keep the workflow's recipe (HTTPS mirror and the host's roots
+in `/surr-apt-ca.crt`) and add the proxy:
 
 ```bash
 docker run --rm --init --network host -e APT_PROXY="$https_proxy" \
-  -v /etc/ssl/certs/ca-certificates.crt:/surr-apt-ca.crt:ro … ubuntu:26.04 bash roteiro.sh
-# no roteiro, antes do apt-get update:
+  -v /etc/ssl/certs/ca-certificates.crt:/surr-apt-ca.crt:ro … ubuntu:26.04 bash script.sh
+# in the script, before apt-get update:
 printf 'Acquire::http::Proxy "%s";\nAcquire::https::Proxy "%s";\n' "$APT_PROXY" "$APT_PROXY" \
   > /etc/apt/apt.conf.d/86surr-proxy
 ```
 
-Num `docker build`, o equivalente seria `--network host` com
-`--build-arg https_proxy=…` (não testado).
+In a `docker build`, the equivalent would be `--network host` with
+`--build-arg https_proxy=…` (not tested).
 
-**Evidência:** as três tentativas acima e o teste de atualização que passou com
-esta receita (`gotcha-updating-via-deb.md`), em 2026-12-03.
+**Evidence:** the three attempts above and the update test that passed with this
+recipe (`gotcha-updating-via-deb.md`), on 2026-12-03.

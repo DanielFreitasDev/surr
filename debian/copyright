@@ -1,10 +1,10 @@
-O surr e seu empacotamento são distribuídos sob a GPL, versão 3 ou
-posterior, a critério de quem recebe a cópia.
-Copyright © 2026 Daniel Freitas e colaboradores do surr.
-Código-fonte: https://github.com/DanielFreitasDev/surr
-O texto integral da GPL versão 3 está em /usr/share/common-licenses/GPL-3.
+surr and its packaging are distributed under the GPL, version 3 or later, at
+the choice of whoever receives the copy.
+Copyright © 2026 Daniel Freitas and the surr contributors.
+Source code: https://github.com/DanielFreitasDev/surr
+The full text of the GPL version 3 is in /usr/share/common-licenses/GPL-3.
 
-O motor inclui código distribuído sob a licença MIT:
+The engine includes code distributed under the MIT license:
   transcribe.cpp — Copyright (c) 2026 The transcribe.cpp authors
   ggml — Copyright (c) 2023-2026 The ggml authors
   llamafile/sgemm — Copyright 2024 Mozilla Foundation
@@ -30,9 +30,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-O modelo Silero VAD acompanha a licença em /usr/share/surr/models/LICENSE.silero-vad.
-O clipe sample-ptbr.wav vem do FLEURS (Conneau et al., Google), item
-fleurs_2932522176903992902, convertido para 16 kHz mono pelo projeto.
-Origem: https://huggingface.co/datasets/google/fleurs
-Licença: Creative Commons Atribuição 4.0 Internacional
+The Silero VAD model comes with its license in /usr/share/surr/models/LICENSE.silero-vad.
+The sample-ptbr.wav clip comes from FLEURS (Conneau et al., Google), item
+fleurs_2932522176903992902, converted to 16 kHz mono by the project.
+Source: https://huggingface.co/datasets/google/fleurs
+License: Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/

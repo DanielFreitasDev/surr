@@ -1,36 +1,37 @@
 #!/usr/bin/env python3
-"""readme.py — acabamento das imagens do README (tools/design/readme.sh).
+"""readme.py — finishing touches for the README images (tools/design/readme.sh).
 
-  readme.py fundo <sobre-preto.png> <sobre-branco.png> <saída.png>
-      Tira o fundo transparente exato de uma composição fotografada sobre
-      preto e sobre branco (fosqueamento por diferença): para cada pixel de
-      cor C e opacidade a, preto = a·C e branco = a·C + (1 − a)·255, então
-      a = 1 − (branco − preto)/255 e C = preto/a. A borda suavizada e a sombra
-      saem com a opacidade certa, e a imagem assenta em qualquer fundo (o
-      GitHub claro e o escuro). Confere: recomposta sobre preto e sobre
-      branco, a saída tem de devolver as duas fotos (no máximo 2 níveis), e os
-      três canais têm de concordar na opacidade; senão algo além do fundo
-      mudou entre as fotos (uma animação, por exemplo) e a saída é recusada.
+  readme.py background <on-black.png> <on-white.png> <out.png>
+      Extracts the exact transparent background from a composition photographed
+      over black and over white (difference matting): for each pixel of color C
+      and opacity a, black = a·C and white = a·C + (1 − a)·255, so
+      a = 1 − (white − black)/255 and C = black/a. The smoothed edge and the
+      shadow come out with the right opacity, and the image sits on any
+      background (light and dark GitHub). It checks: recomposed over black and
+      over white, the output must give the two photos back (2 levels at most),
+      and the three channels must agree on the opacity; otherwise something
+      beyond the background changed between the photos (an animation, for
+      example) and the output is refused.
 
-  readme.py janela <sobre-preto.png> <sobre-branco.png> <saída.png> X Y L A
-      O mesmo, recortando antes o retângulo X Y L A (em pixels da foto).
+  readme.py window <on-black.png> <on-white.png> <out.png> X Y W H
+      The same, first cropping the rectangle X Y W H (in photo pixels).
 
-  readme.py cartao <foto.png> <saída.png> X Y L A <claro|escuro> [escala]
-      Recorta o retângulo X Y L A da foto do KWin aninhado (a janela com a
-      sombra, sobre o palco) num cartão de cantos redondos, como os cartões
-      da cápsula do tst_readme.qml: raio de 14 px e fio de contorno de 1 px na
-      escala da foto (2 por padrão), o fio escuro no tema claro e o claro no
-      escuro. Os cantos saem suavizados (desenhados em 4× e reduzidos).
+  readme.py card <photo.png> <out.png> X Y W H <light|dark> [scale]
+      Crops the rectangle X Y W H from the nested KWin's photo (the window with
+      its shadow, over the stage) into a rounded card, like the capsule cards
+      of tst_readme.qml: 14 px radius and a 1 px outline at the photo's scale
+      (2 by default), the outline dark in the light theme and light in the dark
+      one. The corners come out smoothed (drawn at 4× and scaled down).
 
-  readme.py confere <foto.png> <janela.png> X Y
-      Confere que a janela está em X Y na foto do KWin: compara a faixa do
-      título da página (opaca e parada) da foto com a foto que a própria
-      janela tirou de si (surr-snapshot). Diferença média acima de 3 níveis:
-      a janela não está onde o recorte espera, ou não é a mesma página.
+  readme.py check <photo.png> <window.png> X Y
+      Checks that the window is at X Y in the KWin photo: compares the page
+      title strip (opaque and still) of the photo with the shot the window took
+      of itself (surr-snapshot). A mean difference above 3 levels: the window is
+      not where the crop expects it, or it is not the same page.
 
-  readme.py vitrine <saída.png> <imagem.png>…
-      Cada imagem sobre o fundo do GitHub claro (#ffffff) e do escuro
-      (#0d1117), lado a lado, para conferir como assenta nos dois.
+  readme.py showcase <out.png> <image.png>…
+      Each image over light GitHub's background (#ffffff) and dark's
+      (#0d1117), side by side, to check how it sits on both.
 """
 import sys
 
@@ -38,129 +39,129 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 GITHUB = ((255, 255, 255), (13, 17, 23))
-# Os mesmos do Palco do tst_readme.qml: raio e fio de contorno (cor, opacidade).
-RAIO = 14
-FIO = {"claro": ((28, 23, 48), 0.12), "escuro": ((255, 255, 255), 0.10)}
+# The same as tst_readme.qml's Stage: radius and outline (color, opacity).
+RADIUS = 14
+OUTLINE = {"light": ((28, 23, 48), 0.12), "dark": ((255, 255, 255), 0.10)}
 SUPER = 4
 
 
-def carregar(caminho):
-    return np.asarray(Image.open(caminho).convert("RGB"), dtype=np.float64)
+def load(path):
+    return np.asarray(Image.open(path).convert("RGB"), dtype=np.float64)
 
 
-def fosquear(preto, branco):
-    if preto.shape != branco.shape:
-        raise SystemExit(f"tamanhos diferentes: {preto.shape} e {branco.shape}")
-    dif = np.clip(branco - preto, 0, 255)
-    discordancia = float((dif.max(axis=2) - dif.min(axis=2)).max())
-    a = 1.0 - dif.mean(axis=2) / 255.0
+def matte(black, white):
+    if black.shape != white.shape:
+        raise SystemExit(f"different sizes: {black.shape} and {white.shape}")
+    diff = np.clip(white - black, 0, 255)
+    disagreement = float((diff.max(axis=2) - diff.min(axis=2)).max())
+    a = 1.0 - diff.mean(axis=2) / 255.0
     a = np.clip(a, 0.0, 1.0)
-    cor = np.zeros_like(preto)
-    visivel = a > 1e-6
-    cor[visivel] = preto[visivel] / a[visivel][:, None]
-    cor = np.clip(np.rint(cor), 0, 255)
-    alfa = np.rint(a * 255.0)
-    # Recompõe sobre preto e sobre branco, como o navegador faria.
-    a8 = (alfa / 255.0)[:, :, None]
-    erro_preto = float(np.abs(cor * a8 - preto).max())
-    erro_branco = float(np.abs(cor * a8 + (1 - a8) * 255.0 - branco).max())
-    rgba = np.dstack([cor, alfa]).astype(np.uint8)
-    return rgba, discordancia, erro_preto, erro_branco
+    color = np.zeros_like(black)
+    visible = a > 1e-6
+    color[visible] = black[visible] / a[visible][:, None]
+    color = np.clip(np.rint(color), 0, 255)
+    alpha = np.rint(a * 255.0)
+    # Recomposes over black and over white, as the browser would.
+    a8 = (alpha / 255.0)[:, :, None]
+    black_error = float(np.abs(color * a8 - black).max())
+    white_error = float(np.abs(color * a8 + (1 - a8) * 255.0 - white).max())
+    rgba = np.dstack([color, alpha]).astype(np.uint8)
+    return rgba, disagreement, black_error, white_error
 
 
-def fundo(args, recorte=None):
+def background(args, crop=None):
     if len(args) != 3:
         raise SystemExit(__doc__)
-    preto, branco = carregar(args[0]), carregar(args[1])
-    if recorte:
-        x, y, l, a = recorte
-        preto, branco = preto[y:y + a, x:x + l], branco[y:y + a, x:x + l]
-    rgba, disc, ep, eb = fosquear(preto, branco)
-    print(f"{args[2]}: {rgba.shape[1]}×{rgba.shape[0]}, canais discordam até {disc:.0f}, "
-          f"erro sobre preto {ep:.1f}, sobre branco {eb:.1f}")
-    # Até 3 níveis de discordância é arredondamento da borda suavizada; mais
-    # que isso é conteúdo que mudou entre as duas fotos.
-    if disc > 3 or ep > 2 or eb > 2:
-        print("RECUSADA: as duas fotos diferem além do fundo")
+    black, white = load(args[0]), load(args[1])
+    if crop:
+        x, y, w, h = crop
+        black, white = black[y:y + h, x:x + w], white[y:y + h, x:x + w]
+    rgba, disagreement, be, we = matte(black, white)
+    print(f"{args[2]}: {rgba.shape[1]}×{rgba.shape[0]}, channels disagree by up to {disagreement:.0f}, "
+          f"error over black {be:.1f}, over white {we:.1f}")
+    # Up to 3 levels of disagreement is rounding of the smoothed edge; more
+    # than that is content that changed between the two photos.
+    if disagreement > 3 or be > 2 or we > 2:
+        print("REFUSED: the two photos differ beyond the background")
         return 1
     Image.fromarray(rgba, "RGBA").save(args[2], optimize=True)
     return 0
 
 
-def mascara(l, a, raio, recuo=0):
-    """Retângulo redondo l × a (recuado `recuo` px), suavizado: desenhado em
-    SUPER× e reduzido, a cobertura de cada pixel vira opacidade."""
-    grande = Image.new("L", (l * SUPER, a * SUPER), 0)
-    r = recuo * SUPER
-    ImageDraw.Draw(grande).rounded_rectangle(
-        (r, r, l * SUPER - 1 - r, a * SUPER - 1 - r), radius=max(0, (raio - recuo) * SUPER), fill=255)
-    return np.asarray(grande.resize((l, a), Image.Resampling.BOX), dtype=np.float64) / 255.0
+def mask(w, h, radius, inset=0):
+    """Rounded rectangle w × h (inset by `inset` px), smoothed: drawn at SUPER×
+    and scaled down, each pixel's coverage becomes opacity."""
+    big = Image.new("L", (w * SUPER, h * SUPER), 0)
+    r = inset * SUPER
+    ImageDraw.Draw(big).rounded_rectangle(
+        (r, r, w * SUPER - 1 - r, h * SUPER - 1 - r), radius=max(0, (radius - inset) * SUPER), fill=255)
+    return np.asarray(big.resize((w, h), Image.Resampling.BOX), dtype=np.float64) / 255.0
 
 
-def cartao(args):
+def card(args):
     if len(args) not in (7, 8):
         raise SystemExit(__doc__)
-    x, y, l, a = (int(v) for v in args[2:6])
-    tema = args[6]
-    escala = int(args[7]) if len(args) == 8 else 2
-    if tema not in FIO:
+    x, y, w, h = (int(v) for v in args[2:6])
+    theme = args[6]
+    scale = int(args[7]) if len(args) == 8 else 2
+    if theme not in OUTLINE:
         raise SystemExit(__doc__)
-    foto = carregar(args[0])[y:y + a, x:x + l]
-    if foto.shape[:2] != (a, l):
-        raise SystemExit(f"o recorte sai da foto: {foto.shape[1]}×{foto.shape[0]}")
-    raio = RAIO * escala
-    fora = mascara(l, a, raio)
-    dentro = mascara(l, a, raio, recuo=escala)
-    cor_fio, opacidade = FIO[tema]
-    fio = (fora - dentro)[:, :, None] * opacidade
-    rgb = foto * (1 - fio) + np.array(cor_fio, dtype=np.float64) * fio
-    rgba = np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(fora * 255)]).astype(np.uint8)
+    photo = load(args[0])[y:y + h, x:x + w]
+    if photo.shape[:2] != (h, w):
+        raise SystemExit(f"the crop goes outside the photo: {photo.shape[1]}×{photo.shape[0]}")
+    radius = RADIUS * scale
+    outer = mask(w, h, radius)
+    inner = mask(w, h, radius, inset=scale)
+    outline_color, opacity = OUTLINE[theme]
+    outline = (outer - inner)[:, :, None] * opacity
+    rgb = photo * (1 - outline) + np.array(outline_color, dtype=np.float64) * outline
+    rgba = np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(outer * 255)]).astype(np.uint8)
     Image.fromarray(rgba, "RGBA").save(args[1], optimize=True)
-    print(f"{args[1]}: {l}×{a}, raio {raio}, fio {escala} px")
+    print(f"{args[1]}: {w}×{h}, radius {radius}, outline {scale} px")
     return 0
 
 
-def confere(args):
+def check(args):
     if len(args) != 4:
         raise SystemExit(__doc__)
-    foto, janela = carregar(args[0]), carregar(args[1])
+    photo, window = load(args[0]), load(args[1])
     x, y = int(args[2]), int(args[3])
-    a, l = janela.shape[:2]
-    # A faixa do título: da borda da barra lateral (~36 % da largura) à
-    # direita, do alto até ~40 % da altura; sem a barra lateral, que é
-    # translúcida, e sem a parte de baixo, onde a lista pode rolar.
-    y0, y1, x0, x1 = int(a * 0.05), int(a * 0.4), int(l * 0.36), int(l * 0.97)
-    trecho = foto[y + y0:y + y1, x + x0:x + x1]
-    if trecho.shape != janela[y0:y1, x0:x1].shape:
-        print(f"{args[0]}: a janela ({l}×{a}) não cabe em {x} {y}")
+    h, w = window.shape[:2]
+    # The title strip: from the sidebar's edge (~36 % of the width) to the
+    # right, from the top down to ~40 % of the height; without the sidebar,
+    # which is translucent, and without the bottom, where the list may scroll.
+    y0, y1, x0, x1 = int(h * 0.05), int(h * 0.4), int(w * 0.36), int(w * 0.97)
+    strip = photo[y + y0:y + y1, x + x0:x + x1]
+    if strip.shape != window[y0:y1, x0:x1].shape:
+        print(f"{args[0]}: the window ({w}×{h}) does not fit at {x} {y}")
         return 1
-    dif = float(np.abs(trecho - janela[y0:y1, x0:x1]).mean())
-    print(f"{args[0]}: janela em {x} {y}, diferença média {dif:.2f} níveis no título")
-    return 0 if dif <= 3 else 1
+    diff = float(np.abs(strip - window[y0:y1, x0:x1]).mean())
+    print(f"{args[0]}: window at {x} {y}, mean difference {diff:.2f} levels in the title")
+    return 0 if diff <= 3 else 1
 
 
-def vitrine(args):
+def showcase(args):
     if len(args) < 2:
         raise SystemExit(__doc__)
-    linhas = []
-    for caminho in args[1:]:
-        img = Image.open(caminho).convert("RGBA")
-        lado = []
-        for cor in GITHUB:
-            base = Image.new("RGBA", (img.width + 48, img.height + 48), cor + (255,))
+    rows = []
+    for path in args[1:]:
+        img = Image.open(path).convert("RGBA")
+        side = []
+        for color in GITHUB:
+            base = Image.new("RGBA", (img.width + 48, img.height + 48), color + (255,))
             base.alpha_composite(img, (24, 24))
-            lado.append(base)
-        linha = Image.new("RGBA", (sum(i.width for i in lado), lado[0].height))
-        linha.paste(lado[0], (0, 0))
-        linha.paste(lado[1], (lado[0].width, 0))
-        linhas.append(linha)
-    folha = Image.new("RGBA", (max(l.width for l in linhas), sum(l.height for l in linhas)), (128, 128, 128, 255))
+            side.append(base)
+        row = Image.new("RGBA", (sum(i.width for i in side), side[0].height))
+        row.paste(side[0], (0, 0))
+        row.paste(side[1], (side[0].width, 0))
+        rows.append(row)
+    sheet = Image.new("RGBA", (max(r.width for r in rows), sum(r.height for r in rows)), (128, 128, 128, 255))
     y = 0
-    for linha in linhas:
-        folha.paste(linha, (0, y))
-        y += linha.height
-    folha.convert("RGB").save(args[0])
-    print(f"{args[0]}: {folha.width}×{folha.height}")
+    for row in rows:
+        sheet.paste(row, (0, y))
+        y += row.height
+    sheet.convert("RGB").save(args[0])
+    print(f"{args[0]}: {sheet.width}×{sheet.height}")
     return 0
 
 
@@ -168,19 +169,19 @@ def main():
     if len(sys.argv) < 2:
         print(__doc__)
         return 2
-    comando, args = sys.argv[1], sys.argv[2:]
-    if comando == "fundo":
-        return fundo(args)
-    if comando == "janela":
+    command, args = sys.argv[1], sys.argv[2:]
+    if command == "background":
+        return background(args)
+    if command == "window":
         if len(args) != 7:
             raise SystemExit(__doc__)
-        return fundo(args[:3], tuple(int(v) for v in args[3:]))
-    if comando == "confere":
-        return confere(args)
-    if comando == "cartao":
-        return cartao(args)
-    if comando == "vitrine":
-        return vitrine(args)
+        return background(args[:3], tuple(int(v) for v in args[3:]))
+    if command == "check":
+        return check(args)
+    if command == "card":
+        return card(args)
+    if command == "showcase":
+        return showcase(args)
     print(__doc__)
     return 2
 

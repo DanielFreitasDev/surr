@@ -1,13 +1,16 @@
 /**
- * Sonda de transcrição — envia um WAV ao provider e imprime o resultado.
- * Valida proxy, KWallet, multipart e a leitura da resposta com o serviço real.
+ * Transcription probe — sends a WAV to the provider and prints the result.
+ * Validates the proxy, KWallet, multipart and reading the response against
+ * the real service.
  *
- * Uso: ./surr-probe-transcribe <arquivo.wav> [groq|cepify|local] [vocabulário]
- * O vocabulário vai como `prompt` na Groq e como `hotwords` no servidor
- * próprio, igual ao daemon; serve para medir a grafia com e sem ele.
+ * Usage: ./surr-probe-transcribe <file.wav> [groq|cepify|local] [vocabulary]
+ * The vocabulary goes as `prompt` on Groq and as `hotwords` on the custom
+ * server, like the daemon does; it serves to measure the spelling with and
+ * without it.
  *
- * `local` usa o motor (`surr-engine`) e o modelo do `surrrc` (`Local/model`,
- * `Local/accelerator`), sem abrir a carteira: não há chave a ler.
+ * `local` uses the engine (`surr-engine`) and the model from `surrrc`
+ * (`Local/model`, `Local/accelerator`), without opening the wallet: there is
+ * no key to read.
  */
 #include "CepifyProvider.h"
 #include "EnginePaths.h"
@@ -36,7 +39,7 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationName(QStringLiteral("surr"));
 
     if (argc < 2) {
-        say(QStringLiteral("uso: surr-probe-transcribe <arquivo.wav> [groq|cepify|local] [vocabulário]"));
+        say(QStringLiteral("usage: surr-probe-transcribe <file.wav> [groq|cepify|local] [vocabulary]"));
         return 2;
     }
     const QString wav = QString::fromUtf8(argv[1]);
@@ -47,28 +50,28 @@ int main(int argc, char **argv)
 
     auto *nam = new QNetworkAccessManager(&app);
 
-    // Resultado comum aos três serviços.
+    // Result shared by the three services.
     auto report = [](ITranscriptionProvider *provider) {
         QObject::connect(provider, &ITranscriptionProvider::finished, [](const TranscriptionResult &r) {
             say(QString());
-            say(QStringLiteral("=== TRANSCRIÇÃO OK ==="));
+            say(QStringLiteral("=== TRANSCRIPTION OK ==="));
             say(QStringLiteral("  provider ... %1").arg(r.provider));
-            say(QStringLiteral("  modelo ..... %1").arg(r.model));
-            say(QStringLiteral("  latência ... %1 ms").arg(r.latency.count()));
-            say(QStringLiteral("  áudio ...... %1 bytes").arg(r.audioBytes));
+            say(QStringLiteral("  model ...... %1").arg(r.model));
+            say(QStringLiteral("  latency ..... %1 ms").arg(r.latency.count()));
+            say(QStringLiteral("  audio ...... %1 bytes").arg(r.audioBytes));
             if (!r.notice.isEmpty()) {
-                say(QStringLiteral("  aviso ...... %1").arg(r.notice));
+                say(QStringLiteral("  notice ..... %1").arg(r.notice));
             }
-            say(QStringLiteral("  texto ...... \"%1\"").arg(r.text));
-            say(QStringLiteral("  corrigido .. \"%1\"").arg(TextReplacer(Settings().replacements()).apply(r.text)));
+            say(QStringLiteral("  text ....... \"%1\"").arg(r.text));
+            say(QStringLiteral("  corrected .. \"%1\"").arg(TextReplacer(Settings().replacements()).apply(r.text)));
             qApp->quit();
         });
         QObject::connect(provider, &ITranscriptionProvider::failed, [](const TranscriptionFailure &f) {
             say(QString());
-            say(QStringLiteral("=== FALHOU ==="));
-            say(QStringLiteral("  mensagem ... %1").arg(f.message));
+            say(QStringLiteral("=== FAILED ==="));
+            say(QStringLiteral("  message .... %1").arg(f.message));
             say(QStringLiteral("  http ....... %1").arg(f.httpStatus));
-            say(QStringLiteral("  detalhe .... %1").arg(f.detail));
+            say(QStringLiteral("  detail ..... %1").arg(f.detail));
             qApp->exit(1);
         });
     };
@@ -86,38 +89,38 @@ int main(int argc, char **argv)
         if (!vocabulary.isEmpty()) {
             p->setVocabulary(vocabulary.split(QLatin1Char(','), Qt::SkipEmptyParts));
         }
-        say(QStringLiteral("Provider: %1 — modelo %2 — acelerador %3 — configurado: %4")
+        say(QStringLiteral("Provider: %1 — model %2 — accelerator %3 — configured: %4")
                 .arg(p->displayName(), model, settings.localAccelerator(),
-                     p->isConfigured() ? QStringLiteral("sim") : QStringLiteral("NÃO")));
+                     p->isConfigured() ? QStringLiteral("yes") : QStringLiteral("NO")));
         report(p);
         ITranscriptionProvider::Options opts;
         opts.language = settings.language();
-        say(QStringLiteral("Enviando %1…").arg(wav));
+        say(QStringLiteral("Sending %1…").arg(wav));
         p->transcribe(wav, opts);
-        QTimer::singleShot(300'000, [] { say(QStringLiteral("tempo esgotado")); qApp->exit(3); });
+        QTimer::singleShot(300'000, [] { say(QStringLiteral("timed out")); qApp->exit(3); });
         return app.exec();
     }
 
     auto *secrets = new SecretStore(&app);
 
     QObject::connect(secrets, &SecretStore::readyChanged, [&](bool) {
-        say(QStringLiteral("Carteira: %1")
-                .arg(secrets->isUsingFallback() ? QStringLiteral("indisponível (refúgio local)")
-                                                : QStringLiteral("aberta")));
+        say(QStringLiteral("Wallet: %1")
+                .arg(secrets->isUsingFallback() ? QStringLiteral("unavailable (local fallback)")
+                                                : QStringLiteral("open")));
 
-        // Importa a chave que o aplicativo anterior deixou em texto puro.
+        // Imports the key the previous application left in plain text.
         if (!secrets->has(QLatin1String(SecretStore::kGroqKey))
             && !SecretStore::groqKeyComesFromEnvironment()) {
             const QString legacy = SecretStore::findLegacyGroqKey();
             if (!legacy.isEmpty() && secrets->write(QLatin1String(SecretStore::kGroqKey), legacy)) {
-                say(QStringLiteral("Chave da Groq importada do sussurro para o KWallet."));
+                say(QStringLiteral("Groq key imported from sussurro into KWallet."));
             }
         }
 
         ITranscriptionProvider *provider = nullptr;
         if (which == QLatin1String("cepify")) {
             auto *p = new CepifyProvider(nam, &app);
-            // O endereço não tem padrão no código; vem do mesmo surrrc do app.
+            // The address has no default in the code; it comes from the app's own surrrc.
             p->setBaseUrl(Settings().cepifyBaseUrl());
             p->setHotwords(vocabulary);
             p->setApiKey(secrets->read(QLatin1String(SecretStore::kCepifyKey)));
@@ -128,9 +131,9 @@ int main(int argc, char **argv)
             provider = p;
         }
 
-        say(QStringLiteral("Provider: %1 — configurado: %2")
+        say(QStringLiteral("Provider: %1 — configured: %2")
                 .arg(provider->displayName(),
-                     provider->isConfigured() ? QStringLiteral("sim") : QStringLiteral("NÃO")));
+                     provider->isConfigured() ? QStringLiteral("yes") : QStringLiteral("NO")));
 
         report(provider);
 
@@ -139,11 +142,11 @@ int main(int argc, char **argv)
         if (which == QLatin1String("groq")) {
             opts.prompt = vocabulary;
         }
-        say(QStringLiteral("Enviando %1…").arg(wav));
+        say(QStringLiteral("Sending %1…").arg(wav));
         provider->transcribe(wav, opts);
     });
 
     secrets->open();
-    QTimer::singleShot(120'000, [] { say(QStringLiteral("tempo esgotado")); qApp->exit(3); });
+    QTimer::singleShot(120'000, [] { say(QStringLiteral("timed out")); qApp->exit(3); });
     return app.exec();
 }

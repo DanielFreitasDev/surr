@@ -1,6 +1,6 @@
 #!/bin/bash
-# CPU: segundo Ollama sem GPU (porta 11435), com a configuração do produto (temperatura 0).
-# 12 primeiros casos de cada (latência); a qualidade de cada modelo vem da GPU.
+# CPU: second Ollama without GPU (port 11435), with the product configuration (temperature 0).
+# First 12 cases of each set (latency); each model's quality comes from the GPU runs.
 B=$(cd "$(dirname "$0")" && pwd)
 "$B/ollama-cpu.sh" > /dev/null || exit 1
 U=http://127.0.0.1:11435

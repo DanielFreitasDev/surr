@@ -82,8 +82,8 @@ QString deviceTypeName(transcribe_device_type t)
 
 int physicalCores()
 {
-    // Cada núcleo físico aparece uma vez por lista de irmãos SMT; contar as
-    // listas distintas dá os núcleos físicos sem depender do lscpu.
+    // Each physical core shows up once per SMT sibling list; counting the
+    // distinct lists gives the physical cores without depending on lscpu.
     std::set<std::string> siblings;
     const unsigned logical = std::max(1u, std::thread::hardware_concurrency());
     for (unsigned i = 0; i < logical; ++i) {
@@ -120,8 +120,8 @@ bool Engine::ensureBackends(QString &error)
     }
     transcribe_backend_init_params p;
     transcribe_backend_init_params_init(&p);
-    // Com a CPU escolhida, o Vulkan nem é registrado: registrar um backend de
-    // GPU roda código do driver, e um driver quebrado derruba o processo.
+    // With the CPU chosen, Vulkan is not even registered: registering a GPU
+    // backend runs driver code, and a broken driver takes the process down.
     p.allowed_backends = m_allowGpu ? TRANSCRIBE_BACKEND_MASK_ALL : TRANSCRIBE_BACKEND_MASK_CPU;
     const transcribe_status s = transcribe_init_backends_ex(&p);
     if (s != TRANSCRIBE_OK) {
@@ -193,12 +193,12 @@ bool Engine::ensureVad(QString &error)
     }
     transcribe_model_load_params lp;
     transcribe_model_load_params_init(&lp);
-    // O Silero é minúsculo (1,2 MB) e roda em quadros de 32 ms: na CPU, numa
-    // thread só, ele leva milissegundos. Mandar para a GPU só gastaria VRAM.
+    // Silero is tiny (1.2 MB) and runs on 32 ms frames: on the CPU, on a single
+    // thread, it takes milliseconds. Sending it to the GPU would only waste VRAM.
     lp.backend = TRANSCRIBE_BACKEND_CPU;
     transcribe_status s = transcribe_model_load_file(m_vadPath.c_str(), &lp, &m_vadModel);
     if (s != TRANSCRIBE_OK) {
-        error = QStringLiteral("modelo do VAD: %1").arg(statusText(s));
+        error = QStringLiteral("VAD model: %1").arg(statusText(s));
         m_vadModel = nullptr;
         return false;
     }
@@ -207,7 +207,7 @@ bool Engine::ensureVad(QString &error)
     sp.n_threads = 1;
     s = transcribe_vad_session_init(m_vadModel, &sp, &m_vadSession);
     if (s != TRANSCRIBE_OK) {
-        error = QStringLiteral("sessão do VAD: %1").arg(statusText(s));
+        error = QStringLiteral("VAD session: %1").arg(statusText(s));
         transcribe_model_free(m_vadModel);
         m_vadModel = nullptr;
         m_vadSession = nullptr;
@@ -273,8 +273,9 @@ QJsonObject Engine::vad(const QJsonObject &request)
     reply.insert(QStringLiteral("segments"), segments);
     reply.insert(QStringLiteral("speechMs"), speechMs);
 
-    // Recorte só das pontas, com folga dos dois lados. O silêncio no meio da
-    // fala fica: cortar ali muda o ritmo que o modelo usa para pontuar.
+    // Trim only the ends, with padding on both sides. The silence in the middle
+    // of the speech stays: cutting there changes the rhythm the model uses to
+    // punctuate.
     const QString trimTo = request.value(QStringLiteral("trimTo")).toString();
     if (!trimTo.isEmpty() && firstSample >= 0) {
         const qint64 pad = qint64(request.value(QStringLiteral("paddingMs")).toInt(300)) * 16;
@@ -298,15 +299,15 @@ QJsonObject Engine::load(const QJsonObject &request)
     const QString device = request.value(QStringLiteral("device")).toString();
     const int threads = request.value(QStringLiteral("threads")).toInt(0);
     if (path.isEmpty()) {
-        return fail("bad_request", QStringLiteral("falta o caminho do modelo"));
+        return fail("bad_request", QStringLiteral("the model path is missing"));
     }
     if (!QFileInfo::exists(path)) {
-        return fail("model_not_found", QStringLiteral("arquivo do modelo não existe"));
+        return fail("model_not_found", QStringLiteral("the model file does not exist"));
     }
-    // Já carregado do mesmo jeito: a pré-carga do ditado chama isto a cada
-    // tecla, e recarregar 800 MB a cada vez seria o oposto de pré-carregar.
-    // Um recuo para a CPU não conta como "do mesmo jeito": a GPU é tentada de
-    // novo.
+    // Already loaded the same way: the dictation preload calls this on every
+    // key press, and reloading 800 MB each time would be the opposite of
+    // preloading. A fallback to the CPU does not count as "the same way": the
+    // GPU is tried again.
     if (m_session && path == m_modelPath && accelerator == m_modelAccelerator
         && device == m_modelDevice && threads == m_threads && !m_onFallback) {
         return QJsonObject{{QStringLiteral("ok"), true},
@@ -327,9 +328,9 @@ QJsonObject Engine::doLoad(const QString &path, const QString &accelerator,
         return fail("backend", error);
     }
 
-    // Escolha do dispositivo. `auto` e `gpu` querem a GPU dedicada de maior
-    // memória: nunca a integrada nem o llvmpipe (o Vulkan de CPU), que são mais
-    // lentos que a própria CPU nos modelos deste tamanho.
+    // Device choice. `auto` and `gpu` want the dedicated GPU with the most
+    // memory: never the integrated one nor llvmpipe (the CPU Vulkan), which are
+    // slower than the CPU itself for models of this size.
     transcribe_device_t chosen = nullptr;
     QString fallbackReason;
     const bool wantGpu = !forceCpu && accelerator != QLatin1String("cpu") && m_allowGpu;
@@ -353,14 +354,14 @@ QJsonObject Engine::doLoad(const QString &path, const QString &accelerator,
             }
         }
         if (!chosen) {
-            fallbackReason = QStringLiteral("nenhuma GPU dedicada disponível");
+            fallbackReason = QStringLiteral("no dedicated GPU available");
         }
     }
 
     transcribe_model_load_params lp;
     transcribe_model_load_params_init(&lp);
     if (chosen) {
-        lp.backend = TRANSCRIBE_BACKEND_AUTO; // o dispositivo escolhido decide o backend
+        lp.backend = TRANSCRIBE_BACKEND_AUTO; // the chosen device decides the backend
         lp.device = chosen;
     } else {
         lp.backend = TRANSCRIBE_BACKEND_CPU;
@@ -371,8 +372,8 @@ QJsonObject Engine::doLoad(const QString &path, const QString &accelerator,
     transcribe_status s = transcribe_model_load_file(path.toUtf8().constData(), &lp, &m_model);
     if (s != TRANSCRIBE_OK && chosen && s != TRANSCRIBE_ERR_FILE_NOT_FOUND && s != TRANSCRIBE_ERR_GGUF
         && s != TRANSCRIBE_ERR_UNSUPPORTED_ARCH && s != TRANSCRIBE_ERR_UNSUPPORTED_VARIANT) {
-        // A GPU falhou (memória, driver): esta carga vai para a CPU, com aviso.
-        fallbackReason = QStringLiteral("a GPU falhou ao carregar: %1").arg(statusText(s));
+        // The GPU failed (memory, driver): this load goes to the CPU, with a notice.
+        fallbackReason = QStringLiteral("the GPU failed to load: %1").arg(statusText(s));
         m_model = nullptr;
         lp.backend = TRANSCRIBE_BACKEND_CPU;
         lp.device = nullptr;
@@ -445,7 +446,7 @@ QJsonObject Engine::doLoad(const QString &path, const QString &accelerator,
 QJsonObject Engine::transcribe(const QJsonObject &request)
 {
     if (!m_session) {
-        return fail("not_loaded", QStringLiteral("nenhum modelo carregado"));
+        return fail("not_loaded", QStringLiteral("no model loaded"));
     }
     Pcm16k audio;
     std::string wavError;
@@ -453,7 +454,7 @@ QJsonObject Engine::transcribe(const QJsonObject &request)
         return fail("audio_invalid", QString::fromStdString(wavError));
     }
     if (audio.samples.empty()) {
-        return fail("audio_invalid", QStringLiteral("áudio vazio"));
+        return fail("audio_invalid", QStringLiteral("empty audio"));
     }
 
     const QByteArray language = request.value(QStringLiteral("language")).toString().toUtf8();
@@ -494,9 +495,10 @@ QJsonObject Engine::transcribe(const QJsonObject &request)
     QString fallback;
     if (s != TRANSCRIBE_OK && s != TRANSCRIBE_ERR_ABORTED && s != TRANSCRIBE_ERR_INVALID_ARG
         && s != TRANSCRIBE_ERR_UNSUPPORTED_LANGUAGE && m_backend.compare(QLatin1String("cpu"), Qt::CaseInsensitive) != 0) {
-        // Falha na GPU derruba só ESTA transcrição para a CPU. O modelo da GPU é
-        // trocado pelo da CPU agora, e o próximo `load` tenta a GPU de novo.
-        fallback = QStringLiteral("a GPU falhou ao transcrever: %1").arg(statusText(s));
+        // A GPU failure drops only THIS transcription to the CPU. The GPU model
+        // is swapped for the CPU one now, and the next `load` tries the GPU
+        // again.
+        fallback = QStringLiteral("the GPU failed to transcribe: %1").arg(statusText(s));
         const QString path = m_modelPath, accel = m_modelAccelerator, dev = m_modelDevice;
         const int threads = m_threads;
         const QJsonObject reloaded = doLoad(path, accel, dev, threads, /*forceCpu=*/true);

@@ -1,48 +1,49 @@
 ---
-name: A janela de configurações não tem a moldura do sistema
-description: Qt::FramelessWindowHint; o QML arrasta (startSystemMove), maximiza e redimensiona; o KWin desenha a sombra (KWindowShadow) e o desfoque.
+name: The settings window has no system frame
+description: Qt::FramelessWindowHint; the QML drags (startSystemMove), maximizes and resizes; KWin draws the shadow (KWindowShadow) and the blur.
 type: project
 category: decision
 date: 2026-12-01
 ---
-A janela de Configurações abre sem a barra de título do sistema. A faixa de
-cima é do próprio QML. O que a moldura fazia continua igual: arrastar, o
-encaixe do KWin, maximizar com clique duplo, minimizar, fechar e redimensionar
-pelas bordas.
+The Settings window opens without the system title bar. The top strip belongs
+to the QML itself. What the frame used to do stays the same: dragging, KWin
+snapping, maximizing with a double click, minimizing, closing and resizing from
+the edges.
 
-**Problema/Contexto:** depois do redesenho, o Daniel aprovou o visual, mas
-apontou a barra de título do Breeze, em cinza do tema, como "uma barra meio
-feia" que destoava. Pintar a moldura com as cores do surr deixaria a barra lá.
-Tirar a moldura é o que apps como Spotify e VS Code fazem.
+**Problem/Context:** after the redesign, Daniel approved the look, but pointed
+at the Breeze title bar, in the theme's gray, as "a kind of ugly bar" that
+clashed. Painting the frame with surr's colors would leave the bar there.
+Removing the frame is what apps like Spotify and VS Code do.
 
-**Como foi feito e por quê:**
-- **`Qt::FramelessWindowHint`** no `SettingsWindow`, antes de a janela existir.
-- **Movimento e tamanho são do compositor.** `WindowDragArea` chama
-  `startSystemMove()` e `WindowResizeFrame` chama `startSystemResize(bordas)`.
-  No Wayland só o compositor move janela, e assim o KWin mantém o encaixe nas
-  bordas e o "arrastar ao topo maximiza". O clique simples passa para o que
-  está embaixo; só o arrasto vira movimento.
-- **Botões desenhados com traços (`WindowButton`).** O "fechar" fica vermelho.
-  Eles ficam fora do Tab, como os da moldura; Alt+F4 continua valendo. Fechar é
-  `window.close()`, o mesmo caminho do X antigo, que não aplica nada.
-- **Cantos de 12 px por máscara (`MultiEffect`) sobre a janela inteira, só com
-  GPU.** No software dos instantâneos, um efeito sem GPU sumiria com a janela;
-  ali o canto fica reto.
-- **Sombra pelo `KWindowShadow`.** Sem moldura, o KWin não desenha sombra.
-  Os 8 ladrilhos saem de uma imagem calculada à mão: a opacidade cai com a
-  distância a um retângulo de raio 12. Os cantos entram 12 px por baixo da
-  janela: é o que aparece no canto transparente.
-- **Desfoque com os cantos da esquerda arredondados.** Use união de `QRegion`,
-  não de `QPainterPath`: dois caminhos sobrepostos viram um buraco no
-  preenchimento par-ímpar do polígono.
-- **Maximizada:** canto reto, sem sombra, desfoque retangular e sem bordas de
-  redimensionar.
+**How it was done and why:**
+- **`Qt::FramelessWindowHint`** in `SettingsWindow`, before the window exists.
+- **Moving and sizing belong to the compositor.** `WindowDragArea` calls
+  `startSystemMove()` and `WindowResizeFrame` calls `startSystemResize(edges)`.
+  On Wayland only the compositor moves a window, and this way KWin keeps edge
+  snapping and "drag to the top maximizes". A simple click goes through to what
+  is underneath; only a drag becomes a move.
+- **Buttons drawn with strokes (`WindowButton`).** "Close" turns red. They stay
+  out of the Tab order, like the frame's; Alt+F4 still works. Closing is
+  `window.close()`, the same path as the old X, which applies nothing.
+- **12 px corners by mask (`MultiEffect`) over the whole window, only with a
+  GPU.** In the snapshots' software rendering, an effect without a GPU would
+  make the window disappear; there the corner stays square.
+- **Shadow through `KWindowShadow`.** Without a frame, KWin draws no shadow.
+  The 8 tiles come from a hand-computed image: the opacity falls with the
+  distance to a rectangle of radius 12. The corners go 12 px under the window:
+  that is what shows in the transparent corner.
+- **Blur with the left corners rounded.** Use a union of `QRegion`, not of
+  `QPainterPath`: two overlapping paths become a hole in the polygon's
+  even-odd fill.
+- **Maximized:** square corner, no shadow, rectangular blur and no resize
+  edges.
 
-**Como aplicar:** controle novo no topo da página não pode ficar sob a faixa de
-título: a página começa abaixo dela (`titleStrip`). Mexeu no raio, mude os dois
-lados: `windowRadius` no Settings.qml e `kWindowRadius` no SettingsWindow.cpp.
+**How to apply:** a new control at the top of the page cannot sit under the
+title strip: the page starts below it (`titleStrip`). Changed the radius?
+Change both sides: `windowRadius` in Settings.qml and `kWindowRadius` in
+SettingsWindow.cpp.
 
-**Evidência:** KWin 6.6.7 aninhado em 2026-12-01 registrou `desfoque … ligado`
-e nenhum `sombra da janela indisponível`, ou seja, `create()` aceito. Os
-instantâneos no Xvfb mostram os cantos transparentes e os botões, sem aviso.
-O arrasto real só se confere com mouse, na sessão do Daniel.
+**Evidence:** nested KWin 6.6.7 on 2026-12-01 logged `blur … on` and no
+`window shadow unavailable`, that is, `create()` accepted. The snapshots on
+Xvfb show the transparent corners and the buttons, with no warning. The real
+drag can only be checked with a mouse, in Daniel's session.

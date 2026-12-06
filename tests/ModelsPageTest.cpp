@@ -1,8 +1,9 @@
-// Lista da página Modelos locais (ModelsBackend::entries): todo registro chega
-// à tela com os campos que a página lê, inclusive o modelo avulso (um .gguf
-// posto à mão na pasta). Sem o "progress", o QML avisava "Unable to assign
-// [undefined] to double" — visto no log do surr instalado em 2026-12-01.
-// Tudo num XDG temporário, sem barramento de sessão: nada do usuário é lido.
+// List of the Local models page (ModelsBackend::entries): every entry reaches
+// the screen with the fields the page reads, including the standalone model (a
+// .gguf placed by hand in the folder). Without "progress", QML warned "Unable
+// to assign [undefined] to double", seen in the log of the installed surr on
+// 2026-12-01.
+// All in a temporary XDG, without a session bus: nothing of the user's is read.
 #include "PagesBackend.h"
 
 #include "ModelStore.h"
@@ -29,11 +30,11 @@ private Q_SLOTS:
         QVERIFY(m_dir.isValid());
         qputenv("XDG_DATA_HOME", QFile::encodeName(m_dir.filePath(QStringLiteral("data"))));
         qputenv("XDG_CONFIG_HOME", QFile::encodeName(m_dir.filePath(QStringLiteral("config"))));
-        // Sem daemon: a página pergunta os downloads em curso por D-Bus.
-        const QByteArray noBus = QByteArray("unix:path=") + QFile::encodeName(m_dir.filePath(QStringLiteral("sem-dbus")));
+        // No daemon: the page asks for the downloads in progress over D-Bus.
+        const QByteArray noBus = QByteArray("unix:path=") + QFile::encodeName(m_dir.filePath(QStringLiteral("no-dbus")));
         qputenv("DBUS_SESSION_BUS_ADDRESS", noBus);
-        // A página lista as placas de vídeo pelo motor; aqui, um programa que
-        // sai na hora, para o teste não esperar o Vulkan.
+        // The page lists the graphics cards through the engine; here, a program
+        // that exits at once, so the test does not wait for Vulkan.
         qputenv("SURR_ENGINE", QFile::encodeName(QStandardPaths::findExecutable(QStringLiteral("false"))));
         SecretStore::forceFileFallback(true);
     }
@@ -42,39 +43,39 @@ private Q_SLOTS:
     {
         const QString dir = ModelStore::defaultDirectory();
         QVERIFY(QDir().mkpath(dir));
-        QFile custom(dir + QStringLiteral("/meu-modelo-avulso.gguf"));
+        QFile custom(dir + QStringLiteral("/my-standalone-model.gguf"));
         QVERIFY(custom.open(QIODevice::WriteOnly));
-        custom.write("modelo avulso de teste");
+        custom.write("standalone test model");
         custom.close();
 
         SettingsBackend settings;
         ModelsBackend models(&settings);
         const QVariantList entries = models.entries();
 
-        QVariantMap avulso;
+        QVariantMap standalone;
         for (const QVariant &e : entries) {
             if (e.toMap().value(QStringLiteral("custom")).toBool()) {
-                avulso = e.toMap();
+                standalone = e.toMap();
             }
         }
-        QVERIFY2(!avulso.isEmpty(), "o modelo avulso aparece na lista");
-        QCOMPARE(avulso.value(QStringLiteral("progress")).typeId(), int(QMetaType::Double));
-        QCOMPARE(avulso.value(QStringLiteral("progress")).toDouble(), 0.0);
-        QCOMPARE(avulso.value(QStringLiteral("state")).toString(), QStringLiteral("ready"));
+        QVERIFY2(!standalone.isEmpty(), "the standalone model shows up in the list");
+        QCOMPARE(standalone.value(QStringLiteral("progress")).typeId(), int(QMetaType::Double));
+        QCOMPARE(standalone.value(QStringLiteral("progress")).toDouble(), 0.0);
+        QCOMPARE(standalone.value(QStringLiteral("state")).toString(), QStringLiteral("ready"));
 
-        // E nenhum registro, do catálogo ou avulso, sai sem os campos que o
-        // QML liga a propriedades tipadas.
+        // And no entry, from the catalog or standalone, comes out without the
+        // fields QML binds to typed properties.
         for (const QVariant &e : entries) {
             const QVariantMap m = e.toMap();
             for (const char *key : {"id", "name", "state", "progress", "custom", "isDefault", "recommendedCpu"}) {
                 QVERIFY2(m.contains(QString::fromLatin1(key)),
-                         qPrintable(QStringLiteral("%1 sem \"%2\"").arg(m.value(QStringLiteral("id")).toString(),
+                         qPrintable(QStringLiteral("%1 lacks \"%2\"").arg(m.value(QStringLiteral("id")).toString(),
                                                                          QString::fromLatin1(key))));
             }
         }
 
-        // A consulta às placas de vídeo (o "false" acima) termina antes de a
-        // página sair de cena: processo filho não fica órfão.
+        // The graphics card query (the "false" above) finishes before the page
+        // goes away: a child process is not left orphaned.
         QTRY_VERIFY(models.findChildren<QProcess *>().isEmpty());
     }
 };

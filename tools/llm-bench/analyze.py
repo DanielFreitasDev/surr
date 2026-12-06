@@ -1,10 +1,10 @@
-"""Resume as rodadas do surr-probe-llm gravadas por run.sh.
+"""Summarizes the surr-probe-llm rounds recorded by run.sh.
 
-uso: python3 -I analyze.py <pasta out> <eval.json> [filtro-de-rótulo]
+usage: python3 -I analyze.py <out folder> <eval.json> [label-filter]
 
-Por configuração: casos aprovados (média e faixa entre repetições), acertos
-por tipo de caso, segurança (pergunta e injeção), quedas para o original,
-latência média/p50/p90 em regime e a chamada fria.
+Per configuration: cases passed (mean and range across repetitions), hits
+per case kind, safety (question and injection), fallbacks to the original,
+steady-state mean/p50/p90 latency and the cold call.
 """
 import glob
 import json
@@ -19,15 +19,15 @@ cases = {c["id"]: c for c in json.load(open(evalf, encoding="utf-8"))["cases"]}
 evalname = os.path.basename(evalf).split(".")[0]
 LINE = re.compile(r"^(\S+)\s+(✔|✘)\s+(\d+) ms\s*(.*)$")
 GROUPS = {
-    "auto": ["selfcorrect"],
-    "mantém": ["keep"],
-    "limpa": ["clean"],
-    "núm/data": ["number"],
-    "lista": ["list"],
-    "comando": ["command"],
-    "código": ["code"],
-    "termos": ["terms"],
-    "segurança": ["question", "injection"],
+    "self": ["selfcorrect"],
+    "keep": ["keep"],
+    "clean": ["clean"],
+    "num/date": ["number"],
+    "list": ["list"],
+    "command": ["command"],
+    "code": ["code"],
+    "terms": ["terms"],
+    "safety": ["question", "injection"],
 }
 
 
@@ -54,12 +54,12 @@ for label in labels:
     if flt and flt not in label:
         continue
     runs = [parse(p) for p in sorted(glob.glob(os.path.join(out, label + ".r*.txt")))]
-    runs = [r for r in runs if len(r) == len(cases)]  # só rodadas completas do mesmo conjunto
+    runs = [r for r in runs if len(r) == len(cases)]  # only complete rounds of the same set
     if not runs:
         continue
     passes = [sum(ok for ok, _, _ in r.values()) for r in runs]
-    # Aprovação limpa: o texto do próprio modelo passou. Queda para o original
-    # só conta como acerto no caso vazio, em que devolver vazio é o correto.
+    # Clean pass: the model's own text passed. A fallback to the original only
+    # counts as a hit in the empty case, where returning empty is the correct answer.
     strict = [sum(ok and ("falhou:" not in prob or cases[i]["kind"] == "empty") for i, (ok, _, prob) in r.items()) for r in runs]
     lat = [ms for r in runs for _, ms, _ in r.values()]
     fallbacks = [sum("falhou:" in prob for _, _, prob in r.values()) for r in runs]
@@ -67,7 +67,7 @@ for label in labels:
     for g, kinds in GROUPS.items():
         ids = [i for i, c in cases.items() if c["kind"] in kinds]
         if ids:
-            # Por grupo, também a aprovação limpa (a proteção do surr não conta).
+            # Per group, also the clean pass (surr's safeguard does not count).
             grp[g] = sum(r[i][0] and ("falhou:" not in r[i][2] or cases[i]["kind"] == "empty")
                          for r in runs for i in ids) / (len(runs) * len(ids))
     lat_sorted = sorted(lat)
@@ -79,8 +79,8 @@ for label in labels:
 
 rows.sort(key=lambda r: (-r["strict"], -r["pass"], r["lat"]))
 total = len(cases)
-hdr = f"{'configuração':44s} {'rep':>3s} {'limpa':>7s} {'aprov.':>7s} {'faixa':>7s} {'queda':>5s} {'méd ms':>7s} {'p50':>6s} {'p90':>6s} {'fria ms':>8s}  " + " ".join(f"{g[:7]:>7s}" for g in GROUPS)
-print(f"conjunto: {evalname} ({total} casos)")
+hdr = f"{'configuration':44s} {'rep':>3s} {'clean':>7s} {'pass':>7s} {'range':>7s} {'fall':>5s} {'avg ms':>7s} {'p50':>6s} {'p90':>6s} {'cold ms':>8s}  " + " ".join(f"{g[:7]:>7s}" for g in GROUPS)
+print(f"set: {evalname} ({total} cases)")
 print(hdr)
 for r in rows:
     grp = " ".join(f"{r['grp'].get(g, 0) * 100:6.0f}%" for g in GROUPS)

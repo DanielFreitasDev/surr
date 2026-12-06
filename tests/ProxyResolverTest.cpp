@@ -5,10 +5,10 @@
 using namespace surr;
 
 /**
- * Esta máquina fica atrás de um squid obrigatório, e o autostart do KDE não
- * carrega o `.zshrc`. Se esta classe errar, o aplicativo funciona quando
- * lançado do terminal e falha em silêncio quando lançado pela sessão — que
- * é o modo como ele realmente roda.
+ * This machine sits behind a mandatory squid, and the KDE autostart does not
+ * load `.zshrc`. If this class gets it wrong, the application works when
+ * launched from the terminal and fails silently when launched by the session
+ * — which is how it really runs.
  */
 class ProxyResolverTest : public QObject
 {
@@ -26,7 +26,7 @@ private Q_SLOTS:
     void directWhenNothingConfigured();
 
 private:
-    /// Cópia literal do kioslaverc desta máquina.
+    /// Literal copy of this machine's kioslaverc.
     static QString realConfig()
     {
         return QStringLiteral(
@@ -47,17 +47,17 @@ void ProxyResolverTest::normalizesKdeSpaceFormat_data()
     QTest::addColumn<QString>("raw");
     QTest::addColumn<QString>("expected");
 
-    // O KDE grava o separador como espaço. Nenhum parser de URL aceita isso,
-    // e o endereço vira lixo silencioso se não for normalizado.
-    QTest::newRow("formato do KDE") << QStringLiteral("http://127.0.0.1 3128")
+    // KDE writes the separator as a space. No URL parser accepts that, and
+    // the address silently turns into garbage if it is not normalized.
+    QTest::newRow("KDE format") << QStringLiteral("http://127.0.0.1 3128")
                                     << QStringLiteral("http://127.0.0.1:3128");
-    QTest::newRow("já com dois-pontos") << QStringLiteral("http://127.0.0.1:3128")
+    QTest::newRow("already with a colon") << QStringLiteral("http://127.0.0.1:3128")
                                         << QStringLiteral("http://127.0.0.1:3128");
-    QTest::newRow("nome de host") << QStringLiteral("http://proxy.exemplo 8080")
-                                  << QStringLiteral("http://proxy.exemplo:8080");
-    QTest::newRow("espaços extras") << QStringLiteral("  http://p 3128  ")
+    QTest::newRow("host name") << QStringLiteral("http://proxy.example 8080")
+                                  << QStringLiteral("http://proxy.example:8080");
+    QTest::newRow("extra spaces") << QStringLiteral("  http://p 3128  ")
                                     << QStringLiteral("http://p:3128");
-    QTest::newRow("vazio") << QString() << QString();
+    QTest::newRow("empty") << QString() << QString();
 }
 
 void ProxyResolverTest::normalizesKdeSpaceFormat()
@@ -90,9 +90,9 @@ void ProxyResolverTest::parsesEnvironmentModeAndDirect()
     QVERIFY(!none.manual);
     QVERIFY(!none.useEnvironment);
 
-    // Chaves fora da seção não podem vazar para dentro dela.
+    // Keys outside the section must not leak into it.
     const auto other = ProxyResolver::parseKioslaverc(
-        QStringLiteral("[Outra]\nhttpProxy=http://errado 1\n[Proxy Settings]\nProxyType=1\n"));
+        QStringLiteral("[Other]\nhttpProxy=http://errado 1\n[Proxy Settings]\nProxyType=1\n"));
     QVERIFY(other.httpProxy.isEmpty());
 }
 
@@ -111,8 +111,8 @@ void ProxyResolverTest::environmentWinsOverKdeConfig()
 
 void ProxyResolverTest::fallsBackToKdeConfigWhenEnvEmpty()
 {
-    // Este é o cenário do autostart: nenhuma variável de ambiente, porque a
-    // sessão do KDE não roda o .zshrc.
+    // This is the autostart scenario: no environment variable, because the
+    // KDE session does not run .zshrc.
     const auto config = ProxyResolver::parseKioslaverc(realConfig());
     const auto proxy = ProxyResolver::resolve(
         QUrl(QStringLiteral("https://api.groq.com/openai/v1/audio/transcriptions")), config,
@@ -129,10 +129,10 @@ void ProxyResolverTest::honoursExclusions_data()
     QTest::addColumn<bool>("excluded");
 
     QTest::newRow("localhost") << QStringLiteral("localhost") << true;
-    QTest::newRow("ip local") << QStringLiteral("127.0.0.1") << true;
-    QTest::newRow("sufixo de domínio") << QStringLiteral("intra.detran.ce.gov.br") << true;
-    QTest::newRow("externo") << QStringLiteral("api.groq.com") << false;
-    QTest::newRow("parecido mas não é") << QStringLiteral("detran.ce.gov.br.evil.com") << false;
+    QTest::newRow("local ip") << QStringLiteral("127.0.0.1") << true;
+    QTest::newRow("domain suffix") << QStringLiteral("intra.detran.ce.gov.br") << true;
+    QTest::newRow("external") << QStringLiteral("api.groq.com") << false;
+    QTest::newRow("looks similar but is not") << QStringLiteral("detran.ce.gov.br.evil.com") << false;
 }
 
 void ProxyResolverTest::honoursExclusions()

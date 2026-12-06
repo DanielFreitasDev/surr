@@ -21,10 +21,10 @@ void PortalPathsTest::sanitizesBusName_data()
     QTest::addColumn<QString>("bus");
     QTest::addColumn<QString>("expected");
 
-    // ":1.234" → "1_234": tira o ':' inicial e troca '.' por '_'.
-    QTest::newRow("típico") << QStringLiteral(":1.234") << QStringLiteral("1_234");
-    QTest::newRow("sem dois-pontos") << QStringLiteral("1.234") << QStringLiteral("1_234");
-    QTest::newRow("vários pontos") << QStringLiteral(":1.2.3") << QStringLiteral("1_2_3");
+    // ":1.234" -> "1_234": drops the leading ':' and turns '.' into '_'.
+    QTest::newRow("typical") << QStringLiteral(":1.234") << QStringLiteral("1_234");
+    QTest::newRow("without colon") << QStringLiteral("1.234") << QStringLiteral("1_234");
+    QTest::newRow("several dots") << QStringLiteral(":1.2.3") << QStringLiteral("1_2_3");
 }
 
 void PortalPathsTest::sanitizesBusName()
@@ -36,8 +36,9 @@ void PortalPathsTest::sanitizesBusName()
 
 void PortalPathsTest::buildsRequestPath()
 {
-    // Prever este caminho é o que permite conectar o Response ANTES da
-    // chamada. Errar aqui trava o aplicativo esperando um sinal que já passou.
+    // Predicting this path is what allows connecting to Response BEFORE the
+    // call. Getting it wrong freezes the application waiting for a signal that
+    // has already passed.
     QCOMPARE(PortalPaths::requestPath(QStringLiteral(":1.42"), QStringLiteral("tok1")),
              QStringLiteral("/org/freedesktop/portal/desktop/request/1_42/tok1"));
 }
@@ -51,8 +52,8 @@ void PortalPathsTest::tokensAreValidPathElements()
         QVERIFY2(valid.match(token).hasMatch(), qPrintable(token));
         seen.insert(token);
     }
-    // Tokens repetidos fariam duas chamadas simultâneas escutarem o mesmo
-    // caminho de Request e uma consumiria a resposta da outra.
+    // Repeated tokens would make two simultaneous calls listen on the same
+    // Request path, and one would consume the other's response.
     QCOMPARE(seen.size(), 200);
 }
 

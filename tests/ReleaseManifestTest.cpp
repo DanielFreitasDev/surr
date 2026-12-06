@@ -14,8 +14,8 @@ using namespace surr;
 
 namespace {
 
-// Fora da classe de propósito: string crua dentro de uma classe com Q_OBJECT
-// pode fazer o moc perder a classe (docs/learning/gotcha-moc-loses-class-with-odd-quote.md).
+// Outside the class on purpose: a raw string inside a class with Q_OBJECT
+// can make moc lose the class (docs/learning/gotcha-moc-loses-class-with-odd-quote.md).
 QByteArray validManifest()
 {
     return QByteArrayLiteral(R"({
@@ -31,7 +31,7 @@ QByteArray validManifest()
 })");
 }
 
-/// Roda um programa até o fim; saída padrão em @p out.
+/// Runs a program to completion; standard output goes to @p out.
 int run(const QString &program, const QStringList &args, QByteArray *out = nullptr,
         const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment())
 {
@@ -48,17 +48,17 @@ int run(const QString &program, const QStringList &args, QByteArray *out = nullp
     return p.exitStatus() == QProcess::NormalExit ? p.exitCode() : -1;
 }
 
-/// Um .deb mínimo, só com o controle.
+/// A minimal .deb, with only the control file.
 QString buildDeb(const QString &dir, const QString &package, const QString &version)
 {
-    const QString root = dir + QStringLiteral("/raiz-") + package;
+    const QString root = dir + QStringLiteral("/root-") + package;
     QDir().mkpath(root + QStringLiteral("/DEBIAN"));
     QFile control(root + QStringLiteral("/DEBIAN/control"));
     if (!control.open(QIODevice::WriteOnly)) {
         return {};
     }
-    control.write(QStringLiteral("Package: %1\nVersion: %2\nArchitecture: amd64\nMaintainer: Teste <teste@example.invalid>\n"
-                                 "Description: pacote de teste\n")
+    control.write(QStringLiteral("Package: %1\nVersion: %2\nArchitecture: amd64\nMaintainer: Test <test@example.invalid>\n"
+                                 "Description: test package\n")
                       .arg(package, version)
                       .toUtf8());
     control.close();
@@ -72,10 +72,11 @@ QString buildDeb(const QString &dir, const QString &package, const QString &vers
 } // namespace
 
 /**
- * O formato que a release publica para a atualização. É a fronteira entre o
- * que vem da rede e o que o ajudante root aceita instalar: a comparação de
- * versões segue o dpkg (que é quem instala), o manifesto só passa inteiro, e a
- * assinatura só vale com a chave fixada.
+ * The format the release publishes for the update. It is the boundary
+ * between what comes from the network and what the root helper agrees to
+ * install: version comparison follows dpkg (which is what installs), the
+ * manifest only passes whole, and the signature only counts with the pinned
+ * key.
  */
 class ReleaseManifestTest : public QObject
 {
@@ -105,17 +106,17 @@ void ReleaseManifestTest::comparesLikeDpkg_data()
     QTest::addColumn<int>("sign");
 
     QTest::newRow("patch") << "0.9.0-1" << "0.9.1-1" << -1;
-    QTest::newRow("revisão") << "0.9.0-1" << "0.9.0-2" << -1;
-    QTest::newRow("número, não texto") << "0.10.0-1" << "0.9.0-1" << 1;
-    QTest::newRow("til antes da versão") << "0.9.0~teste1-1" << "0.9.0-1" << -1;
-    QTest::newRow("til entre testes") << "0.9.0~teste1-1" << "0.9.0~teste2-1" << -1;
-    QTest::newRow("til duplo") << "0.9.0~~-1" << "0.9.0~-1" << -1;
-    QTest::newRow("sem revisão = revisão 0") << "0.9.0" << "0.9.0-0" << 0;
-    QTest::newRow("zero à esquerda") << "0.9.0-1" << "0.9.0-01" << 0;
-    QTest::newRow("época vence") << "1:0.1-1" << "0.9.0-1" << 1;
-    QTest::newRow("sinal depois do fim") << "0.9.0+dfsg-1" << "0.9.0-1" << 1;
-    QTest::newRow("letra depois do fim") << "0.9.0a-1" << "0.9.0-1" << 1;
-    QTest::newRow("igual") << "0.9.1-1" << "0.9.1-1" << 0;
+    QTest::newRow("revision") << "0.9.0-1" << "0.9.0-2" << -1;
+    QTest::newRow("number, not text") << "0.10.0-1" << "0.9.0-1" << 1;
+    QTest::newRow("tilde before the version") << "0.9.0~test1-1" << "0.9.0-1" << -1;
+    QTest::newRow("tilde between tests") << "0.9.0~test1-1" << "0.9.0~test2-1" << -1;
+    QTest::newRow("double tilde") << "0.9.0~~-1" << "0.9.0~-1" << -1;
+    QTest::newRow("no revision = revision 0") << "0.9.0" << "0.9.0-0" << 0;
+    QTest::newRow("leading zero") << "0.9.0-1" << "0.9.0-01" << 0;
+    QTest::newRow("epoch wins") << "1:0.1-1" << "0.9.0-1" << 1;
+    QTest::newRow("sign after the end") << "0.9.0+dfsg-1" << "0.9.0-1" << 1;
+    QTest::newRow("letter after the end") << "0.9.0a-1" << "0.9.0-1" << 1;
+    QTest::newRow("equal") << "0.9.1-1" << "0.9.1-1" << 0;
 }
 
 void ReleaseManifestTest::comparesLikeDpkg()
@@ -132,12 +133,12 @@ void ReleaseManifestTest::comparesLikeDpkg()
 void ReleaseManifestTest::agreesWithDpkgOnEveryPair()
 {
     if (QStandardPaths::findExecutable(QStringLiteral("dpkg")).isEmpty()) {
-        QSKIP("sem dpkg nesta máquina");
+        QSKIP("no dpkg on this machine");
     }
-    // Quem instala é o dpkg: a ordem do surr não pode discordar da dele em
-    // nenhum par, nem nos casos estranhos.
+    // dpkg is what installs: surr's ordering cannot disagree with its own on
+    // any pair, not even in the odd cases.
     const QStringList versions{
-        QStringLiteral("0.8.1-1"),       QStringLiteral("0.9.0~teste1-1"), QStringLiteral("0.9.0~teste2-1"),
+        QStringLiteral("0.8.1-1"),       QStringLiteral("0.9.0~test1-1"), QStringLiteral("0.9.0~test2-1"),
         QStringLiteral("0.9.0~-1"),      QStringLiteral("0.9.0-1"),        QStringLiteral("0.9.0-2"),
         QStringLiteral("0.9.0-10"),      QStringLiteral("0.9.0+b1-1"),     QStringLiteral("0.9.0a-1"),
         QStringLiteral("0.9.1-1"),       QStringLiteral("0.10.0-1"),       QStringLiteral("1:0.1.0-1"),
@@ -159,16 +160,16 @@ void ReleaseManifestTest::validVersions_data()
     QTest::addColumn<QString>("version");
     QTest::addColumn<bool>("valid");
 
-    QTest::newRow("comum") << "0.9.0-1" << true;
-    QTest::newRow("época") << "1:0.9.0-1" << true;
-    QTest::newRow("teste") << "0.9.0~teste1-1" << true;
-    QTest::newRow("sem revisão") << "0.9.0" << true;
-    QTest::newRow("vazia") << "" << false;
-    QTest::newRow("letra no começo") << "a1.0-1" << false;
-    QTest::newRow("revisão vazia") << "0.9.0-" << false;
-    QTest::newRow("espaço") << "0.9 0-1" << false;
-    QTest::newRow("ponto e vírgula") << "0.9.0-1;rm" << false;
-    QTest::newRow("sublinhado") << "0.9.0_1" << false;
+    QTest::newRow("common") << "0.9.0-1" << true;
+    QTest::newRow("epoch") << "1:0.9.0-1" << true;
+    QTest::newRow("test") << "0.9.0~test1-1" << true;
+    QTest::newRow("no revision") << "0.9.0" << true;
+    QTest::newRow("empty") << "" << false;
+    QTest::newRow("letter at the start") << "a1.0-1" << false;
+    QTest::newRow("empty revision") << "0.9.0-" << false;
+    QTest::newRow("space") << "0.9 0-1" << false;
+    QTest::newRow("semicolon") << "0.9.0-1;rm" << false;
+    QTest::newRow("underscore") << "0.9.0_1" << false;
 }
 
 void ReleaseManifestTest::validVersions()
@@ -182,7 +183,7 @@ void ReleaseManifestTest::upstreamVersion()
 {
     QCOMPARE(ReleaseFormat::upstreamVersion(QStringLiteral("1:0.9.1-2")), QStringLiteral("0.9.1"));
     QCOMPARE(ReleaseFormat::upstreamVersion(QStringLiteral("0.9.1")), QStringLiteral("0.9.1"));
-    QCOMPARE(ReleaseFormat::upstreamVersion(QStringLiteral("0.9.0~teste1-1")), QStringLiteral("0.9.0~teste1"));
+    QCOMPARE(ReleaseFormat::upstreamVersion(QStringLiteral("0.9.0~test1-1")), QStringLiteral("0.9.0~test1"));
 }
 
 void ReleaseManifestTest::parsesTheManifest()
@@ -198,10 +199,10 @@ void ReleaseManifestTest::parsesTheManifest()
     QCOMPARE(m->bytes, qint64(8123254));
     QVERIFY(error.isEmpty());
 
-    // Campo que esta versão não conhece não derruba o manifesto: é como o
-    // formato cresce sem trocar de número.
+    // A field this version does not know does not bring the manifest down:
+    // it is how the format grows without changing its number.
     QJsonObject o = QJsonDocument::fromJson(validManifest()).object();
-    o.insert(QStringLiteral("novidade"), QStringLiteral("qualquer"));
+    o.insert(QStringLiteral("novelty"), QStringLiteral("anything"));
     QVERIFY(ReleaseManifest::parse(QJsonDocument(o).toJson()).has_value());
 }
 
@@ -210,24 +211,24 @@ void ReleaseManifestTest::refusesBadManifests_data()
     QTest::addColumn<QString>("path");
     QTest::addColumn<QJsonValue>("value");
 
-    QTest::newRow("formato 2") << "format" << QJsonValue(2);
-    QTest::newRow("formato em texto") << "format" << QJsonValue(QStringLiteral("1"));
-    QTest::newRow("sem versão") << "version" << QJsonValue(QJsonValue::Undefined);
-    QTest::newRow("versão com revisão") << "version" << QJsonValue(QStringLiteral("0.9.1-1"));
-    QTest::newRow("versão com barra") << "version" << QJsonValue(QStringLiteral("../0.9.1"));
-    QTest::newRow("sem pacote") << "package" << QJsonValue(QJsonValue::Undefined);
-    QTest::newRow("pacote de outra versão") << "package/version" << QJsonValue(QStringLiteral("0.9.2-1"));
-    QTest::newRow("revisão com letra") << "package/version" << QJsonValue(QStringLiteral("0.9.1-1a"));
-    QTest::newRow("arquivo com caminho") << "package/file" << QJsonValue(QStringLiteral("../surr_0.9.1-1_amd64.deb"));
-    QTest::newRow("arquivo de outro pacote") << "package/file" << QJsonValue(QStringLiteral("outro_0.9.1-1_amd64.deb"));
-    QTest::newRow("arquitetura com barra") << "package/architecture" << QJsonValue(QStringLiteral("amd/64"));
-    QTest::newRow("soma maiúscula") << "package/sha256"
+    QTest::newRow("format 2") << "format" << QJsonValue(2);
+    QTest::newRow("format as text") << "format" << QJsonValue(QStringLiteral("1"));
+    QTest::newRow("no version") << "version" << QJsonValue(QJsonValue::Undefined);
+    QTest::newRow("version with revision") << "version" << QJsonValue(QStringLiteral("0.9.1-1"));
+    QTest::newRow("version with slash") << "version" << QJsonValue(QStringLiteral("../0.9.1"));
+    QTest::newRow("no package") << "package" << QJsonValue(QJsonValue::Undefined);
+    QTest::newRow("package of another version") << "package/version" << QJsonValue(QStringLiteral("0.9.2-1"));
+    QTest::newRow("revision with letter") << "package/version" << QJsonValue(QStringLiteral("0.9.1-1a"));
+    QTest::newRow("file with path") << "package/file" << QJsonValue(QStringLiteral("../surr_0.9.1-1_amd64.deb"));
+    QTest::newRow("file of another package") << "package/file" << QJsonValue(QStringLiteral("other_0.9.1-1_amd64.deb"));
+    QTest::newRow("architecture with slash") << "package/architecture" << QJsonValue(QStringLiteral("amd/64"));
+    QTest::newRow("uppercase checksum") << "package/sha256"
                                     << QJsonValue(QStringLiteral("3BF84E5B80BB4010BA4301353A073AB13BF84E5B80BB4010BA4301353A073AB1"));
-    QTest::newRow("soma curta") << "package/sha256" << QJsonValue(QStringLiteral("3bf84e5b"));
-    QTest::newRow("tamanho zero") << "package/bytes" << QJsonValue(0);
-    QTest::newRow("tamanho quebrado") << "package/bytes" << QJsonValue(10.5);
-    QTest::newRow("tamanho em texto") << "package/bytes" << QJsonValue(QStringLiteral("8123254"));
-    QTest::newRow("tamanho enorme") << "package/bytes" << QJsonValue(1e12);
+    QTest::newRow("short checksum") << "package/sha256" << QJsonValue(QStringLiteral("3bf84e5b"));
+    QTest::newRow("zero size") << "package/bytes" << QJsonValue(0);
+    QTest::newRow("fractional size") << "package/bytes" << QJsonValue(10.5);
+    QTest::newRow("size as text") << "package/bytes" << QJsonValue(QStringLiteral("8123254"));
+    QTest::newRow("huge size") << "package/bytes" << QJsonValue(1e12);
 }
 
 void ReleaseManifestTest::refusesBadManifests()
@@ -255,11 +256,11 @@ void ReleaseManifestTest::refusesBadManifests()
 void ReleaseManifestTest::generatorOutputIsAccepted()
 {
     if (QStandardPaths::findExecutable(QStringLiteral("dpkg-deb")).isEmpty()) {
-        QSKIP("sem dpkg-deb nesta máquina");
+        QSKIP("no dpkg-deb on this machine");
     }
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString deb = buildDeb(dir.path(), QStringLiteral("surr"), QStringLiteral("0.9.0~teste1-1"));
+    const QString deb = buildDeb(dir.path(), QStringLiteral("surr"), QStringLiteral("0.9.0~test1-1"));
     QVERIFY(!deb.isEmpty());
 
     QByteArray json;
@@ -267,9 +268,9 @@ void ReleaseManifestTest::generatorOutputIsAccepted()
     QString error;
     const auto m = ReleaseManifest::parse(json, &error);
     QVERIFY2(m.has_value(), qPrintable(error));
-    QCOMPARE(m->version, QStringLiteral("0.9.0~teste1"));
-    QCOMPARE(m->packageVersion, QStringLiteral("0.9.0~teste1-1"));
-    QCOMPARE(m->packageFile, QStringLiteral("surr_0.9.0~teste1-1_amd64.deb"));
+    QCOMPARE(m->version, QStringLiteral("0.9.0~test1"));
+    QCOMPARE(m->packageVersion, QStringLiteral("0.9.0~test1-1"));
+    QCOMPARE(m->packageFile, QStringLiteral("surr_0.9.0~test1-1_amd64.deb"));
     QCOMPARE(m->sha256, ReleaseFormat::sha256OfFile(deb));
     QCOMPARE(m->bytes, QFileInfo(deb).size());
 }
@@ -277,11 +278,11 @@ void ReleaseManifestTest::generatorOutputIsAccepted()
 void ReleaseManifestTest::generatorRefusesOtherPackages()
 {
     if (QStandardPaths::findExecutable(QStringLiteral("dpkg-deb")).isEmpty()) {
-        QSKIP("sem dpkg-deb nesta máquina");
+        QSKIP("no dpkg-deb on this machine");
     }
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString deb = buildDeb(dir.path(), QStringLiteral("outro"), QStringLiteral("0.9.0-1"));
+    const QString deb = buildDeb(dir.path(), QStringLiteral("other"), QStringLiteral("0.9.0-1"));
     QVERIFY(!deb.isEmpty());
     QCOMPARE(run(QStringLiteral("bash"), {QStringLiteral(SURR_SOURCE_DIR "/tools/update/manifest.sh"), deb}), 1);
 }
@@ -297,24 +298,24 @@ void ReleaseManifestTest::gpgvStatus_data()
     const QByteArray good = "[GNUPG:] NEWSIG\n"
                             "[GNUPG:] GOODSIG 7C8D9E0F1A2B3C4D Surr\n"
                             "[GNUPG:] VALIDSIG " + trusted + " 2026-12-03 1764790000 0 4 0 22 10 00 " + trusted + "\n";
-    QTest::newRow("boa") << 0 << good << true;
-    QTest::newRow("boa, sem a primária") << 0
+    QTest::newRow("good") << 0 << good << true;
+    QTest::newRow("good, without the primary") << 0
                                          << QByteArray("[GNUPG:] GOODSIG X Surr\n[GNUPG:] VALIDSIG " + trusted
                                                        + " 2026-12-03 1764790000 0 4 0 22 10 00\n")
                                          << true;
-    QTest::newRow("chave desconhecida") << 0
+    QTest::newRow("unknown key") << 0
                                         << QByteArray("[GNUPG:] GOODSIG X Outro\n[GNUPG:] VALIDSIG " + other
                                                       + " 2026-12-03 1764790000 0 4 0 22 10 00 " + other + "\n")
                                         << false;
-    QTest::newRow("dados alterados") << 1 << QByteArray("[GNUPG:] NEWSIG\n[GNUPG:] BADSIG 7C8D9E0F1A2B3C4D Surr\n") << false;
-    QTest::newRow("saída 0 com uma ruim") << 0 << QByteArray(good + "[GNUPG:] BADSIG 7C8D Surr\n") << false;
-    QTest::newRow("chave vencida") << 0 << QByteArray(good + "[GNUPG:] EXPKEYSIG 7C8D Surr\n") << false;
-    QTest::newRow("chave revogada") << 0 << QByteArray(good + "[GNUPG:] REVKEYSIG 7C8D Surr\n") << false;
-    QTest::newRow("sem a chave") << 2 << QByteArray("[GNUPG:] ERRSIG 7C8D 22 10 00 1764790000 9 -\n[GNUPG:] NO_PUBKEY 7C8D\n")
+    QTest::newRow("altered data") << 1 << QByteArray("[GNUPG:] NEWSIG\n[GNUPG:] BADSIG 7C8D9E0F1A2B3C4D Surr\n") << false;
+    QTest::newRow("exit 0 with a bad one") << 0 << QByteArray(good + "[GNUPG:] BADSIG 7C8D Surr\n") << false;
+    QTest::newRow("expired key") << 0 << QByteArray(good + "[GNUPG:] EXPKEYSIG 7C8D Surr\n") << false;
+    QTest::newRow("revoked key") << 0 << QByteArray(good + "[GNUPG:] REVKEYSIG 7C8D Surr\n") << false;
+    QTest::newRow("missing key") << 2 << QByteArray("[GNUPG:] ERRSIG 7C8D 22 10 00 1764790000 9 -\n[GNUPG:] NO_PUBKEY 7C8D\n")
                                  << false;
-    QTest::newRow("saída diferente de 0") << 2 << good << false;
-    QTest::newRow("nada") << 0 << QByteArray() << false;
-    QTest::newRow("lixo antes") << 0 << QByteArray("gpgv: Assinatura feita…\n" + good) << true;
+    QTest::newRow("non-zero exit") << 2 << good << false;
+    QTest::newRow("nothing") << 0 << QByteArray() << false;
+    QTest::newRow("garbage before") << 0 << QByteArray("gpgv: Signature made…\n" + good) << true;
 }
 
 void ReleaseManifestTest::gpgvStatus()
@@ -338,9 +339,9 @@ void ReleaseManifestTest::realSignatureRoundTrip()
     const QString gpg = QStandardPaths::findExecutable(QStringLiteral("gpg"));
     const QString gpgv = QStandardPaths::findExecutable(QStringLiteral("gpgv"));
     if (gpg.isEmpty() || gpgv.isEmpty()) {
-        QSKIP("sem gpg ou gpgv nesta máquina");
+        QSKIP("no gpg or gpgv on this machine");
     }
-    // Chave descartável, numa pasta própria: nada do chaveiro do usuário.
+    // Throwaway key, in a folder of its own: nothing from the user's keyring.
     QTemporaryDir home;
     QVERIFY(home.isValid());
     QFile::setPermissions(home.path(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
@@ -348,7 +349,7 @@ void ReleaseManifestTest::realSignatureRoundTrip()
     env.insert(QStringLiteral("GNUPGHOME"), home.path());
     const QStringList batch{QStringLiteral("--batch"), QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"),
                             QStringLiteral("--passphrase"), QString()};
-    QCOMPARE(run(gpg, batch + QStringList{QStringLiteral("--quick-gen-key"), QStringLiteral("Teste do surr <teste@example.invalid>"),
+    QCOMPARE(run(gpg, batch + QStringList{QStringLiteral("--quick-gen-key"), QStringLiteral("surr test <test@example.invalid>"),
                                           QStringLiteral("ed25519"), QStringLiteral("sign"), QStringLiteral("never")},
                  nullptr, env),
              0);
@@ -363,7 +364,7 @@ void ReleaseManifestTest::realSignatureRoundTrip()
     }
     QVERIFY(!ReleaseFormat::normalizeFingerprint(fingerprint).isEmpty());
 
-    const QString keyring = home.filePath(QStringLiteral("chave.gpg"));
+    const QString keyring = home.filePath(QStringLiteral("key.gpg"));
     QCOMPARE(run(gpg, {QStringLiteral("--batch"), QStringLiteral("--output"), keyring, QStringLiteral("--export"), fingerprint},
                  nullptr, env),
              0);
@@ -389,10 +390,10 @@ void ReleaseManifestTest::realSignatureRoundTrip()
     QVERIFY2(good.valid, qPrintable(good.problem));
     QCOMPARE(good.fingerprint, ReleaseFormat::normalizeFingerprint(fingerprint));
 
-    // Outra chave na lista: a assinatura confere, mas não é de quem o surr confia.
+    // Another key in the list: the signature checks out, but it is not from whoever surr trusts.
     QVERIFY(!verify({QStringLiteral("1111111111111111111111111111111111111111")}).valid);
 
-    // Um byte trocado no manifesto derruba a assinatura.
+    // One byte changed in the manifest breaks the signature.
     {
         QFile f(data);
         QVERIFY(f.open(QIODevice::ReadWrite));
