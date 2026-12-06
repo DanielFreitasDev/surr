@@ -31,7 +31,7 @@ set(KF_MIN_VERSION 6.0.0)
 
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS
     Core Gui Widgets Network DBus Qml Quick QuickControls2 Multimedia Sql)
-find_package(Qt6 ${QT_MIN_VERSION} QUIET COMPONENTS Test)
+find_package(Qt6 ${QT_MIN_VERSION} QUIET COMPONENTS Test QuickTest)
 
 find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
     Config CoreAddons I18n Wallet StatusNotifierItem Notifications
@@ -54,6 +54,7 @@ include(cmake/SurrUpdate.cmake)
 
 add_subdirectory(src)
 add_subdirectory(data)
+add_subdirectory(po)
 # Depois do src: usa o surr_config.h gerado lá.
 add_subdirectory(helper)
 

@@ -30,6 +30,7 @@
  * cópia; o arquivo não é alterado): fotografa estados que dependem dela, como
  * a página de Transcrição na modalidade Local ou num servidor personalizado.
  */
+#include "InterfaceLanguage.h"
 #include "OverlayController.h"
 #include "HistoryStore.h"
 #include "SecretStore.h"
@@ -38,6 +39,8 @@
 
 
 #include "surr_config.h"
+
+#include <KLocalizedString>
 #include <QDateTime>
 #include <QJsonObject>
 #include <QJsonDocument>
@@ -139,7 +142,7 @@ int main(int argc, char **argv)
 
     const QStringList args = app.arguments().mid(1);
     if (args.isEmpty()) {
-        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso] [--atalho TECLA] [--tema-capsula auto|claro|escuro] [--tamanho-capsula small|medium|large] [--segurar MS] [--surrrc ARQUIVO]\n");
+        std::fprintf(stderr, "uso: surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas a,b] [--capsula] [--estilos a,b] [--exemplos] [--sem-aviso] [--atalho TECLA] [--tema-capsula auto|claro|escuro] [--tamanho-capsula small|medium|large] [--segurar MS] [--surrrc ARQUIVO] [--language system|en_US|pt_BR|es]\n");
         return 2;
     }
     const QString outDir = args.first();
@@ -154,6 +157,7 @@ int main(int argc, char **argv)
     QString capsuleTheme = QStringLiteral("auto");
     QString capsuleSize = QStringLiteral("medium");
     int hold = 0;
+    QString language = QStringLiteral("system");
     for (int i = 1; i < args.size(); ++i) {
         if ((args[i] == QLatin1String("--tema") || args[i] == QLatin1String("--surrrc")) && i + 1 < args.size()) {
             ++i; // já lido antes do QApplication
@@ -180,8 +184,15 @@ int main(int argc, char **argv)
             capsuleSize = args[++i];
         } else if (args[i] == QLatin1String("--segurar") && i + 1 < args.size()) {
             hold = args[++i].toInt();
+        } else if (args[i] == QLatin1String("--language") && i + 1 < args.size()) {
+            language = args[++i];
         }
     }
+    // The interface language of the shots: system (default), en_US, pt_BR or
+    // es, from the catalogs built next to this binary.
+    KLocalizedString::setApplicationDomain(QByteArrayLiteral("surr"));
+    surr::InterfaceLanguage::registerCatalogs();
+    surr::InterfaceLanguage::apply(language);
 
 
     // Modelos em cada estado da página: o Turbo pronto (link só leitura para

@@ -39,6 +39,7 @@ add_library(surr_core STATIC
     core/UpdateChecker.cpp
     core/UpdateDownloader.cpp
     core/UpdatePolicy.cpp
+    core/InterfaceLanguage.cpp
     core/catalog/catalog.qrc
 
     # Cabeçalhos com Q_OBJECT precisam constar aqui: o AUTOMOC só gera o moc
@@ -72,6 +73,9 @@ target_include_directories(surr_core PUBLIC
 target_link_libraries(surr_core PUBLIC
     Qt6::Core
     Qt6::Network
+    # i18n() for the messages the core hands to the interface. KI18n links
+    # only QtCore, so the core still runs without a graphical session.
+    KF6::I18n
 )
 
 set_target_properties(surr_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -293,6 +297,7 @@ target_link_libraries(surr_ui PUBLIC
     KF6::StatusNotifierItem
     KF6::Notifications
     KF6::I18n
+    KF6::I18nQml
     KF6::CoreAddons
     # Desfoque atrás da barra lateral das Configurações (KWindowEffects).
     KF6::WindowSystem

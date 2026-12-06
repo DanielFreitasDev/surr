@@ -20,6 +20,7 @@
 #include "ProxyResolver.h"
 #include "RemoteDesktopSession.h"
 #include "SecretStore.h"
+#include "InterfaceLanguage.h"
 #include "Settings.h"
 #include "SurrDebug.h"
 #include "TextReplacer.h"
@@ -891,6 +892,9 @@ void ApplicationController::finishCycle(quint64 runId, const QString &result)
 
 void ApplicationController::applyLiveSettings()
 {
+    if (InterfaceLanguage::apply(d->settings->interfaceLanguage())) {
+        d->tray->retranslate();
+    }
     if (d->updates) {
         d->updates->setAutomatic(d->settings->updateCheckAutomatically());
     }

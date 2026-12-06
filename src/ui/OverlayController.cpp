@@ -11,6 +11,8 @@
 #include <QGuiApplication>
 #include <QPalette>
 #include <QQmlContext>
+#include <KLocalizedQmlContext>
+
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickView>
@@ -112,6 +114,9 @@ bool OverlayController::initialize()
                       | Qt::WindowDoesNotAcceptFocus | Qt::WindowTransparentForInput
                       | Qt::Tool);
 
+    // The capsule's texts use KI18n.i18n(), which needs KDE's translation
+    // context in this engine too.
+    KLocalization::setupLocalizedContext(d->view->engine());
     d->view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/surr/qml/Overlay.qml")));
     if (d->view->status() != QQuickView::Ready) {
         qCWarning(SURR_UI) << "não foi possível carregar o QML da cápsula:"

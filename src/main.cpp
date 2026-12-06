@@ -1,6 +1,7 @@
 #include "ApplicationController.h"
 #include "ControlClient.h"
 #include "FileTranscriber.h"
+#include "InterfaceLanguage.h"
 #include "Settings.h"
 #include "SecretStore.h"
 #include "ProxyResolver.h"
@@ -286,6 +287,8 @@ int main(int argc, char **argv)
         QCoreApplication::setApplicationName(QStringLiteral("Surr"));
         QCoreApplication::setApplicationVersion(QStringLiteral(SURR_VERSION_STRING));
         KLocalizedString::setApplicationDomain(QByteArrayLiteral("surr"));
+        surr::InterfaceLanguage::registerCatalogs();
+        surr::InterfaceLanguage::apply(surr::Settings().interfaceLanguage());
         surr::ProxyResolver::applyToApplication();
         QCommandLineParser parser;
         parser.addHelpOption();
@@ -363,6 +366,10 @@ int main(int argc, char **argv)
     QApplication::setQuitOnLastWindowClosed(false);
 
     KLocalizedString::setApplicationDomain(QByteArrayLiteral("surr"));
+    // The interface language comes before the first i18n() call (KAboutData,
+    // the --help texts): both the daemon and the settings window start here.
+    surr::InterfaceLanguage::registerCatalogs();
+    surr::InterfaceLanguage::apply(surr::Settings().interfaceLanguage());
 
     KAboutData about(QStringLiteral(SURR_APP_NAME), i18n("Surr"),
                      QStringLiteral(SURR_VERSION_STRING),

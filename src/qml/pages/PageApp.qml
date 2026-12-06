@@ -2,36 +2,55 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "../components"
 import "../components/Brand.js" as Brand
 
 SurrPage {
     id: page
-    title: "Aplicativo"
-    subtitle: "Partida, depuração e licenças."
+    title: KI18n.i18n("App")
+    subtitle: KI18n.i18n("Language, startup, debugging and licenses.")
 
-    SectionTitle { title: "Geral" }
+    SectionTitle { title: KI18n.i18n("General") }
     Card {
+        SettingRow {
+            iconName: "preferences-desktop-locale-symbolic"
+            tint: page.hue[1]
+            title: KI18n.i18n("Interface language")
+            description: KI18n.i18n("The language of this window, the tray menu, the capsule and the notifications. System follows the language of Plasma. Dictation has its own setting, under Transcription.")
+            // Language names stay in their own language, so anyone can find
+            // theirs whatever the current interface language is.
+            below: Segmented {
+                options: [
+                    { value: "system", label: KI18n.i18n("System") },
+                    { value: "en_US", label: "English" },
+                    { value: "pt_BR", label: "Português (Brasil)" },
+                    { value: "es", label: "Español" }
+                ]
+                value: backend.interfaceLanguage
+                onActivated: (value) => backend.interfaceLanguage = value
+            }
+        }
         SwitchRow {
             iconName: "system-run-symbolic"
             tint: page.hue[1]
-            text: "Iniciar com a sessão"
+            text: KI18n.i18n("Start with the session")
             checked: backend.autostart
             onToggled: backend.autostart = checked
         }
         SwitchRow {
             iconName: "tools-symbolic"
             tint: page.hue[1]
-            text: "Modo de depuração: manter os arquivos de áudio"
-            description: "Sem o histórico, o áudio é apagado logo após a transcrição. Nem o áudio nem o texto vão para os logs."
+            text: KI18n.i18n("Debug mode: keep the audio files")
+            description: KI18n.i18n("Without history, the audio is deleted right after the transcription. Neither the audio nor the text goes to the logs.")
             checked: backend.debugKeepAudio
             onToggled: backend.debugKeepAudio = checked
         }
     }
 
-    // 0.9: quem verifica, baixa e entrega ao supervisor é o daemon; a página
-    // mostra o estado que ele informa e manda os pedidos para ele.
-    SectionTitle { title: "Atualizações" }
+    // 0.9: the daemon checks, downloads and hands over to the supervisor; the
+    // page shows the state the daemon reports and sends it the requests.
+    SectionTitle { title: KI18n.i18n("Updates") }
     Card {
         id: updates
         readonly property var st: backend.updateStatus
@@ -40,11 +59,11 @@ SurrPage {
         readonly property bool busy: ["checking", "preparing", "installing"].indexOf(phase) >= 0
         readonly property string available: daemon && st.available ? st.available : ""
         readonly property bool skipped: available !== "" && st.skipped === available
-        // O daemon já é outra versão: esta janela ainda é a anterior.
+        // The daemon is already another version: this window is still the old one.
         readonly property bool restarted: daemon && st.installed !== backend.version
         readonly property real progress: daemon && st.total > 0 ? st.received / st.total : 0
 
-        // Campo de texto do estado, vazio quando o daemon não mandou.
+        // A text field of the state, empty when the daemon did not send it.
         function text(name) {
             return daemon && st[name] ? String(st[name]) : ""
         }
@@ -53,14 +72,14 @@ SurrPage {
             if (!daemon || !st.checkedAt) {
                 return ""
             }
-            return " Última consulta às " + new Date(st.checkedAt).toLocaleTimeString(Qt.locale(), Locale.ShortFormat) + "."
+            return " " + KI18n.i18n("Last checked at %1.", new Date(st.checkedAt).toLocaleTimeString(Qt.locale(), Locale.ShortFormat))
         }
 
         SwitchRow {
             iconName: "system-software-update-symbolic"
             tint: page.hue[1]
-            text: "Procurar versões novas automaticamente"
-            description: "A cada hora, nas releases do projeto no GitHub. O aviso da mesma versão aparece no máximo duas vezes por dia, e a atualização só começa se você pedir. Desligado, o Surr não faz essa consulta."
+            text: KI18n.i18n("Check for new versions automatically")
+            description: KI18n.i18n("Every hour, in the project's releases on GitHub. The notice for the same version shows up at most twice a day, and the update only starts if you ask for it. When off, Surr never makes this check.")
             checked: backend.v("Updates/checkAutomatically", backend.revision)
             onToggled: backend.setV("Updates/checkAutomatically", checked)
         }
@@ -69,23 +88,25 @@ SurrPage {
             tint: page.hue[1]
             title: {
                 if (!updates.daemon) {
-                    return "Versão " + backend.version
+                    return KI18n.i18n("Version %1", backend.version)
                 }
                 switch (updates.phase) {
-                case "checking": return "Procurando versões novas…"
-                case "up-to-date": return "Você está na versão mais recente"
-                case "available": return "Versão " + updates.available + " disponível" + (updates.skipped ? " (pulada)" : "")
-                case "preparing": return "Baixando a versão " + updates.available + "… " + Math.round(updates.progress * 100) + "%"
-                case "installing": return "Instalando a versão " + updates.available
-                case "failed": return updates.available !== "" ? "Versão " + updates.available + " disponível" : "A consulta não deu certo"
+                case "checking": return KI18n.i18n("Checking for new versions…")
+                case "up-to-date": return KI18n.i18n("You are on the latest version")
+                case "available": return updates.skipped ? KI18n.i18n("Version %1 available (skipped)", updates.available) : KI18n.i18n("Version %1 available", updates.available)
+                case "preparing": return KI18n.i18n("Downloading version %1… %2%", updates.available, Math.round(updates.progress * 100))
+                case "installing": return KI18n.i18n("Installing version %1", updates.available)
+                case "failed": return updates.available !== "" ? KI18n.i18n("Version %1 available", updates.available) : KI18n.i18n("The check did not work")
                 }
-                return "Versão " + backend.version
+                return KI18n.i18n("Version %1", backend.version)
             }
             description: {
                 if (!updates.daemon) {
-                    return "O Surr não está rodando: abra-o pelo menu para procurar versões novas."
+                    return KI18n.i18n("Surr is not running: open it from the menu to check for new versions.")
                 }
-                const installed = "Instalada: " + updates.text("installed") + (updates.st.packaged ? " (pacote " + updates.text("package") + ")." : ".")
+                const installed = updates.st.packaged
+                    ? KI18n.i18n("Installed: %1 (package %2).", updates.text("installed"), updates.text("package"))
+                    : KI18n.i18n("Installed: %1.", updates.text("installed"))
                 switch (updates.phase) {
                 case "up-to-date":
                     return installed + updates.checkedAtText()
@@ -95,12 +116,12 @@ SurrPage {
                         return installed + updates.checkedAtText()
                     }
                     return updates.st.canInstall
-                        ? installed + " A atualização baixa a versão nova e a atual (para voltar se algo falhar), pede a senha de administrador e reinicia o Surr."
+                        ? installed + " " + KI18n.i18n("The update downloads the new version and the current one (to go back if something fails), asks for the administrator password and restarts Surr.")
                         : installed + " " + updates.text("reason")
                 case "preparing":
-                    return "Também vem a versão atual, para voltar a ela se algo falhar. O download continua com a janela fechada."
+                    return KI18n.i18n("The current version comes too, to go back to it if something fails. The download goes on with the window closed.")
                 case "installing":
-                    return "Confirme com a senha de administrador. O Surr reinicia sozinho e avisa quando terminar; se algo falhar, ele volta para a versão " + updates.text("installed") + "."
+                    return KI18n.i18n("Confirm with the administrator password. Surr restarts on its own and tells you when it is done; if something fails, it goes back to version %1.", updates.text("installed"))
                 }
                 return installed
             }
@@ -108,14 +129,14 @@ SurrPage {
                 visible: updates.daemon
                 text: {
                     switch (updates.phase) {
-                    case "checking": return "Procurando"
-                    case "up-to-date": return "Em dia"
-                    case "available": return updates.skipped ? "Pulada" : "Nova versão"
-                    case "preparing": return "Baixando"
-                    case "installing": return "Instalando"
-                    case "failed": return "Falhou"
+                    case "checking": return KI18n.i18n("Checking")
+                    case "up-to-date": return KI18n.i18n("Up to date")
+                    case "available": return updates.skipped ? KI18n.i18n("Skipped") : KI18n.i18n("New version")
+                    case "preparing": return KI18n.i18n("Downloading")
+                    case "installing": return KI18n.i18n("Installing")
+                    case "failed": return KI18n.i18n("Failed")
                     }
-                    return "Não consultado"
+                    return KI18n.i18n("Not checked")
                 }
                 tone: updates.busy ? "accent"
                     : updates.phase === "failed" ? "danger"
@@ -133,7 +154,7 @@ SurrPage {
                 Banner {
                     visible: updates.restarted
                     tone: "success"
-                    text: "O Surr foi atualizado para a versão " + updates.text("installed") + ". Feche e abra as Configurações para ver esta versão da janela."
+                    text: KI18n.i18n("Surr was updated to version %1. Close and reopen the settings to see this version of the window.", updates.text("installed"))
                 },
                 Banner {
                     visible: updates.phase === "failed" && updates.text("message") !== ""
@@ -146,28 +167,28 @@ SurrPage {
                     visible: updates.daemon
                     ActionButton {
                         visible: updates.available !== "" && updates.st.canInstall && !updates.busy
-                        text: "Atualizar para a " + updates.available
+                        text: KI18n.i18n("Update to %1", updates.available)
                         icon.name: "system-software-update-symbolic"
                         tone: "primary"
                         onClicked: backend.installUpdate()
                     }
                     ActionButton {
                         visible: !updates.busy
-                        text: "Procurar agora"
+                        text: KI18n.i18n("Check now")
                         icon.name: "view-refresh-symbolic"
                         tone: updates.available !== "" && updates.st.canInstall ? "secondary" : "primary"
                         onClicked: backend.checkForUpdates()
                     }
                     ActionButton {
                         visible: updates.available !== ""
-                        text: "Ver novidades"
+                        text: KI18n.i18n("What's new")
                         icon.name: "help-about-symbolic"
                         tone: "secondary"
                         onClicked: Qt.openUrlExternally(updates.text("notesUrl"))
                     }
                     ActionButton {
                         visible: updates.available !== "" && !updates.skipped && !updates.busy
-                        text: "Pular esta versão"
+                        text: KI18n.i18n("Skip this version")
                         icon.name: "dialog-cancel-symbolic"
                         tone: "secondary"
                         onClicked: backend.skipUpdate()
@@ -177,17 +198,17 @@ SurrPage {
         }
     }
 
-    SectionTitle { title: "Sobre" }
+    SectionTitle { title: KI18n.i18n("About") }
     Card {
-        // Cartão de apresentação: a marca, o nome e o lema do banner.
+        // The introduction card: the mark, the name and the motto of the banner.
         Item {
             Layout.fillWidth: true
             implicitHeight: aboutRow.implicitHeight + Kirigami.Units.gridUnit * 2
             clip: true
 
-            // Centros a mais de um raio dos cantos: o recorte do item é reto,
-            // e um brilho encostado no canto apareceria quadrado sobre o
-            // cartão arredondado.
+            // Centers more than one radius away from the corners: the item clips
+            // with straight edges, and a glow touching a corner would look
+            // square on the rounded card.
             Glow {
                 width: Kirigami.Units.gridUnit * 14
                 height: width
@@ -236,13 +257,13 @@ SurrPage {
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
-                        text: "Segure. Fale. Solte."
+                        text: KI18n.i18n("Hold. Speak. Release.")
                         color: Brand.accent(page.dark)
                         font.bold: true
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
-                        text: "Surr " + backend.version + " — ditado por voz push-to-talk para o KDE Plasma. Licença GPL-3.0."
+                        text: KI18n.i18n("Surr %1 — push-to-talk voice dictation for KDE Plasma. GPL-3.0 license.", backend.version)
                         color: Brand.text2(page.dark)
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
@@ -253,8 +274,8 @@ SurrPage {
         SettingRow {
             iconName: "help-about-symbolic"
             tint: page.hue[1]
-            title: "Componentes de terceiros"
-            description: "transcribe.cpp e ggml (MIT); Silero VAD (MIT); modelos Whisper (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); clipes de teste do FLEURS (CC-BY 4.0). Detalhes em docs/TERCEIROS.md."
+            title: KI18n.i18n("Third-party components")
+            description: KI18n.i18n("transcribe.cpp and ggml (MIT); Silero VAD (MIT); Whisper models (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); FLEURS test clips (CC-BY 4.0). Details in docs/TERCEIROS.md.")
         }
     }
 }

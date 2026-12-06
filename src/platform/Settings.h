@@ -88,6 +88,11 @@ public:
     bool debugKeepAudio() const;
     void setDebugKeepAudio(bool keep);
 
+    /// `App/interfaceLanguage`: system (default), en_US, pt_BR or es. See
+    /// InterfaceLanguage.
+    QString interfaceLanguage() const;
+    void setInterfaceLanguage(const QString &code);
+
     /// Autostart XDG (`~/.config/autostart/<app-id>.desktop`).
     bool autostart() const;
     void setAutostart(bool enabled);

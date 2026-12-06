@@ -1,5 +1,7 @@
 #include "SettingsWindow.h"
 
+#include "InterfaceLanguage.h"
+
 #include "AudioRecorder.h"
 #include "CloudProvider.h"
 #include "ProxyResolver.h"
@@ -28,7 +30,7 @@
 #include <QPointer>
 #include <QProcess>
 
-#include <KLocalizedContext>
+#include <KLocalizedQmlContext>
 #include <KWindowEffects>
 #include <KWindowShadow>
 #include <QDir>
@@ -204,6 +206,7 @@ struct SettingsBackend::Private {
         bool terminalPaste = false;
         bool autostart = false;
         bool debugKeepAudio = false;
+        QString interfaceLanguage;
         int minimumHoldMs = 450;
         bool operator==(const Draft &) const = default;
     };
@@ -273,6 +276,7 @@ struct SettingsBackend::Private {
         v.terminalPaste = settings.terminalPasteMode();
         v.autostart = settings.autostart();
         v.debugKeepAudio = settings.debugKeepAudio();
+        v.interfaceLanguage = settings.interfaceLanguage();
         v.minimumHoldMs = settings.minimumHoldMs();
         return v;
     }
@@ -355,6 +359,7 @@ SURR_STR_PROP(cepifyBaseUrl, setCepifyBaseUrl, cepifyBaseUrl)
 SURR_STR_PROP(hotwords, setHotwords, hotwords)
 SURR_STR_PROP(replacements, setReplacements, replacements)
 SURR_STR_PROP(inputDeviceId, setInputDeviceId, inputDeviceId)
+SURR_STR_PROP(interfaceLanguage, setInterfaceLanguage, interfaceLanguage)
 SURR_VAL_PROP(bool, autoPaste, setAutoPaste, autoPaste)
 SURR_VAL_PROP(bool, terminalPaste, setTerminalPaste, terminalPaste)
 SURR_VAL_PROP(bool, autostart, setAutostart, autostart)
@@ -678,6 +683,7 @@ void SettingsBackend::applyDraft()
     SURR_PUSH(terminalPaste, setTerminalPasteMode);
     SURR_PUSH(autostart, setAutostart);
     SURR_PUSH(debugKeepAudio, setDebugKeepAudio);
+    SURR_PUSH(interfaceLanguage, setInterfaceLanguage);
     SURR_PUSH(minimumHoldMs, setMinimumHoldMs);
 #undef SURR_PUSH
     for (auto it = d->genericDraft.cbegin(); it != d->genericDraft.cend(); ++it) {
@@ -693,6 +699,9 @@ void SettingsBackend::applyDraft()
     d->settings.save();
 
     d->stored = d->draft;
+    // The window switches language at once; the daemon follows on
+    // reloadSettings (ApplicationController::applyLiveSettings).
+    InterfaceLanguage::apply(d->stored.interfaceLanguage);
     Q_EMIT dirtyChanged();
     setStatus(QStringLiteral("Configurações aplicadas."));
 }
@@ -789,10 +798,12 @@ SettingsWindow::SettingsWindow(QObject *parent, const QString &initialPage) : QO
     format.setAlphaBufferSize(8);
     m_view->setFormat(format);
     m_view->setColor(Qt::transparent);
-    // Os componentes do Kirigami Addons chamam i18n()/i18ndc() no QML; sem o
-    // contexto de tradução do KDE eles dão ReferenceError (medido pela
-    // ferramenta de instantâneos, no campo de senha).
-    m_view->rootContext()->setContextObject(new KLocalizedContext(m_view->engine()));
+    // The pages call KI18n.i18n() and the Kirigami Addons components call
+    // i18n()/i18ndc(); without KDE's translation context both fail with a
+    // ReferenceError (measured with the snapshot tool, on the password field).
+    // KLocalizedQmlContext also re-evaluates those bindings when the
+    // interface language changes (InterfaceLanguage::apply).
+    KLocalization::setupLocalizedContext(m_view->engine());
     m_view->rootContext()->setContextProperty(QStringLiteral("backend"), m_backend);
     m_view->rootContext()->setContextProperty(QStringLiteral("initialPage"), initialPage);
     auto *nam = new QNetworkAccessManager(this);
