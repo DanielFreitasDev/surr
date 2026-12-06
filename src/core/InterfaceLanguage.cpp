@@ -7,6 +7,8 @@
 #include <QEvent>
 #include <QFileInfo>
 
+#include <clocale>
+
 namespace surr::InterfaceLanguage {
 
 namespace {
@@ -22,7 +24,48 @@ QStringList &current()
     return languages;
 }
 
+/// True when LC_MESSAGES is the C/POSIX locale (also C.UTF-8). GNU gettext
+/// then ignores LANGUAGE and every catalog: KI18n returns the English source
+/// whatever language was chosen. Measured on 2026-12-06: with LC_ALL=C.UTF-8
+/// (what debhelper sets for the test suite) pt_BR came out in English.
+bool messagesLocaleIsC()
+{
+    const char *current = std::setlocale(LC_MESSAGES, nullptr);
+    const QByteArray name = current ? QByteArray(current) : QByteArrayLiteral("C");
+    return name == "C" || name == "POSIX" || name.startsWith("C.") || name.startsWith("POSIX.");
+}
+
+/**
+ * Makes gettext honor the chosen language on a C/POSIX system: switches only
+ * LC_MESSAGES (numbers, dates and sorting keep the system's rules) to any
+ * installed UTF-8 locale; LANGUAGE, which KI18n sets, then picks the catalog.
+ * Without one installed, translations are impossible; canTranslate() says so.
+ */
+void ensureMessagesLocale(const QStringList &languages)
+{
+    if (languages.isEmpty() || !messagesLocaleIsC()) {
+        return;
+    }
+    QList<QByteArray> candidates;
+    for (const QString &code : languages) {
+        candidates << code.toLatin1() + ".UTF-8";
+    }
+    candidates << QByteArrayLiteral("en_US.UTF-8") << QByteArrayLiteral("en_GB.UTF-8")
+               << QByteArrayLiteral("pt_BR.UTF-8") << QByteArrayLiteral("es_ES.UTF-8")
+               << QByteArrayLiteral("de_DE.UTF-8") << QByteArrayLiteral("fr_FR.UTF-8");
+    for (const QByteArray &candidate : std::as_const(candidates)) {
+        if (std::setlocale(LC_MESSAGES, candidate.constData())) {
+            return;
+        }
+    }
+}
+
 } // namespace
+
+bool canTranslate()
+{
+    return !messagesLocaleIsC();
+}
 
 QStringList supportedCodes()
 {
@@ -60,6 +103,7 @@ bool apply(const QString &code)
         return false;
     }
     current() = languages;
+    ensureMessagesLocale(languages);
     if (languages.isEmpty()) {
         KLocalizedString::clearLanguages();
     } else {

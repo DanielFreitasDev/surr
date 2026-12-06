@@ -97,6 +97,9 @@ private Q_SLOTS:
         tray.setProviderName(QStringLiteral("Groq"));
         tray.setUpdateAvailable(QStringLiteral("1.2.3"));
         InterfaceLanguage::apply(QStringLiteral("pt_BR"));
+        if (!InterfaceLanguage::canTranslate()) {
+            QSKIP("C/POSIX locale and no UTF-8 locale installed: gettext cannot translate here");
+        }
         tray.retranslate();
         QVERIFY(find(tray.menu(), QStringLiteral("Sair")));
         QVERIFY(find(tray.menu(), QStringLiteral("Serviço: Groq")));

@@ -47,5 +47,12 @@ void registerCatalogs();
  */
 bool apply(const QString &code);
 
+/**
+ * False when the system's messages locale is C/POSIX and no other UTF-8 locale
+ * is installed: gettext then cannot translate at all, and the interface stays
+ * in English whatever the choice (a bare container, not a desktop).
+ */
+bool canTranslate();
+
 } // namespace InterfaceLanguage
 } // namespace surr
