@@ -49,4 +49,4 @@ software antes de dar o estilo por pronto (`AGENTS.md`, comandos).
 
 **Evidência:** relatos dos quatro agentes que escreveram os estilos e as
 folhas de contato do laboratório, na GPU e por software (2026-12-01). A
-sombra e o piso do tom: `32055f0` e `a67129c` (2026-12-02).
+sombra e o piso do tom: `f31d753` e `3b68ab3` (2026-12-02).

@@ -43,10 +43,10 @@ Breeze (`org.kde.desktop`).
   atrás dela. O vidro dela é quase opaco no claro (0,92): a 0,68, o palco escuro
   da galeria de estilos deixava a barra cinza e manchada (60 níveis de variação
   no fundo; com 0,92, 15). No escuro, 0,72 basta: o que passa por baixo é
-  escuro também (`84ad5be`).
+  escuro também (`7ac8ee2`).
 - **Quebra de linha tipográfica** (`Brand.typeset`) no subtítulo e nas
   descrições: espaço inseparável antes da última palavra e depois de palavra de
-  uma letra, para nenhuma palavra ficar sozinha na última linha (`f06e008`).
+  uma letra, para nenhuma palavra ficar sozinha na última linha (`97cc88e`).
 - **Animações pelas durações do `Kirigami.Units`** (seguem a velocidade do
   Plasma; em "instantâneo" a longa vale 1 ms). O fundo animado só roda com a
   janela em foco e alguém mexendo nela; 40 s parada, assenta.

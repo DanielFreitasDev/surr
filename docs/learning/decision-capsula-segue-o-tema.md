@@ -43,8 +43,8 @@ conversa com a janela; escura sobre um Plasma claro, ela destoava do resto.
   contraste ≥ 4,5:1 no texto e ≥ 3:1 nas formas de estado, nos dois fundos) e
   se prova no laboratório e no `tools/capsulas/tst_contraste.qml`.
 
-**Evidência:** `0e08cb8` (contrato com `dark` e tokens), `56d22b7` (a chave e a
-releitura, teste vermelho sem ela), `2d3e8ce` (a escolha na página), as
-versões claras de `ed0cbed` a `8864b01`; tabela de contraste no
-`docs/design/SISTEMA-VISUAL.md`. As exceções: `51f3507` (pronto) e `a67129c`
+**Evidência:** `50e07b6` (contrato com `dark` e tokens), `3274d23` (a chave e a
+releitura, teste vermelho sem ela), `17e51e0` (a escolha na página), as
+versões claras de `23debbc` a `4ef90de`; tabela de contraste no
+`docs/design/SISTEMA-VISUAL.md`. As exceções: `798cd5a` (pronto) e `3b68ab3`
 (aviso e sinal), com testes vermelhos sem elas.

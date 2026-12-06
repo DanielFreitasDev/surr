@@ -40,5 +40,5 @@ o refino saiu como 0.7.0.
   (`out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX")`), como diz o
   AGENTS.md: a outra sessão pode estar rodando o mesmo juiz.
 
-**Evidência:** `f211aaf` (merge do `main` da 0.6.0), `26a4540` (versão
-0.7.0), `7afe9e5` (imagens do README), PR #17 e release v0.7.0 (2026-12-02).
+**Evidência:** `2eef133` (merge do `main` da 0.6.0), `e5e9b9c` (versão
+0.7.0), `c762e65` (imagens do README), PR #17 e release v0.7.0 (2026-12-02).

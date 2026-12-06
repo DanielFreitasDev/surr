@@ -37,7 +37,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Limites: só `sleep`; `idle` não foi inibido de propósito.
 
 ## F0.3 — Linha de base verde, tag e branch
-- Quando: 2026-11-30 22:57–23:05 · HEAD: `4541d56`
+- Quando: 2026-11-30 22:57–23:05 · HEAD: `43eb8d3`
 - Comando: `./verificar.sh > "$XDG_RUNTIME_DIR/surr-plano/verificar-base.txt" 2>&1; rc=$?`
 - Saída (recorte):
   ```
@@ -49,7 +49,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   pre-plano-0.2
   $ git ls-remote --tags origin
   50b3d2a…  refs/tags/pre-plano-0.2
-  4541d56…  refs/tags/pre-plano-0.2^{}
+  43eb8d3…  refs/tags/pre-plano-0.2^{}
   $ git switch -c plano/0.2
   ```
 
@@ -120,7 +120,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   arquivos; SHA-256 de `DictationStateMachineTest.cpp` e `TextReplacerTest.cpp`.
 
 ## F0.8 — `.gitignore` e commit do plano
-- Quando: 2026-11-30 23:10 · Commits: `56080c1` (plano), `217d585` (.gitignore), `d87bdbe` (contrato), `ccc0494` (reversão)
+- Quando: 2026-11-30 23:10 · Commits: `7b480c5` (plano), `98e09c7` (.gitignore), `92a676e` (contrato), `d3b2dde` (reversão)
 - Comandos:
   ```
   $ git check-ignore -v foo.gguf x.part a.wav h.sqlite3 data/models/silero-vad-v6.2-F32.gguf tests/fixtures/a.wav
@@ -198,10 +198,10 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   -- Qualquer provider de transcrição além da Groq e do servidor Whisper próprio.
   -- Edição, formatação ou pós-processamento do texto transcrito. O surr entrega o
   -  que a API devolveu.
-  -CONGELADO em d645df9 — 2026-08-31. Só mexer com pedido explícito meu ou defeito
+  -CONGELADO em 27d27aa — 2026-08-31. Só mexer com pedido explícito meu ou defeito
   -real de uso.
   +DESCONGELADO em 2026-11-30 por pedido explícito do Daniel (plano 0.2,
-  +`docs/plano/PEDIDO.md`). Congelado antes em d645df9 — 2026-08-31.
+  +`docs/plano/PEDIDO.md`). Congelado antes em 27d27aa — 2026-08-31.
   ```
 
 ## F1.6 — Verificação do CONTEXT §4.5
@@ -227,7 +227,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   link no índice, seção "Como o Daniel quer o trabalho" — conferido na F1.4 (0 quebrados).
 
 ## F3.1 — Submódulo e build isolado com Vulkan
-- Quando: 2026-11-30 23:40 · Commits: `0766cc1`
+- Quando: 2026-11-30 23:40 · Commits: `fa356e8`
 - `git submodule status` → ` af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982 third_party/transcribe.cpp (v0.5.2)`
 - Build do zero só do motor (`cmake -S engine -B <tmp> -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build <tmp>`),
   com testes e exemplos da biblioteca desligados (`TRANSCRIBE_BUILD_TESTS/EXAMPLES=OFF`):
@@ -243,7 +243,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Limites: o tempo do `verificar.sh` inteiro (build do surr + motor) é medido na F11.1.
 
 ## F3.2 — `surr-engine`: protocolo, isolamento, morte com o pai
-- Quando: 2026-11-30 23:55 · Commits: `0766cc1`, `75c7114`
+- Quando: 2026-11-30 23:55 · Commits: `fa356e8`, `5e0c132`
 - Teste do protocolo contra o motor de verdade (`ctest -L engine`):
   ```
   PASS EngineProtocolTest::helloReportsVersionAndCpu / vadFindsSpeechInSpeechClip /
@@ -262,7 +262,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   o texto: `engine/main.cpp`, `libraryLog`.
 
 ## F3.3 — VAD embutido, autoteste
-- Quando: 2026-11-30 23:50 · Commits: `b576526`
+- Quando: 2026-11-30 23:50 · Commits: `3d05a42`
 - SHA-256 do modelo copiado do Handy (`src-tauri/resources/models/`):
   `0d871a800c420fdd5d1b17a3aea4296d1c39608f0ff4a9295eb76457eb1c88e6` = Apêndice A.
   O `data/CMakeLists.txt` confere a soma no configure (`FATAL_ERROR` se diferir) e instala em
@@ -291,7 +291,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - `--accelerator cpu`: `['cpu'] ['cpu']` — o Vulkan nem é registrado (máscara de backends).
 
 ## F3.5 — Fixtures e testes do motor no ctest
-- Quando: 2026-11-30 23:58 · Commit: `75c7114`
+- Quando: 2026-11-30 23:58 · Commit: `5e0c132`
 - `tests/fixtures/audio/`: 3 clipes FLEURS pt-BR (CC-BY 4.0, atribuição em `tests/fixtures/README.md`),
   `silencio-2s.wav` e `ruido-2s.wav` gerados.
 - `QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev -L engine`:
@@ -326,7 +326,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Tabela e decisão: `docs/ACHADOS-DO-AMBIENTE.md` §17 e `docs/learning/decision-motor-local.md`.
 
 ## F3.7 — `EngineClient` no `surr_core`
-- Quando: 2026-12-01 00:40 · Commits: `75c7114`, `7456357`, `f018e7f`
+- Quando: 2026-12-01 00:40 · Commits: `5e0c132`, `3eb16ae`, `bdeeca5`
 - Testes com o motor falso (`tests/FakeEngine.cpp`: lento, travado, crash, lixo, erro):
   ```
   ✔ roundTrip ✔ requestsRunOneAtATimeInOrder ✔ slowReplyHitsDeadlineAndNextRequestRecovers
@@ -346,7 +346,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - `sem-bloqueio`: `grep -rnE 'QEventLoop|waitForFinished' src/` → 0 ocorrências.
 
 ## F4.1 — Catálogo de modelos
-- Quando: 2026-12-01 00:20 · Commit: `a5dae9a`
+- Quando: 2026-12-01 00:20 · Commit: `96a9596`
 - `src/core/catalog/models.json` (recurso `:/surr/catalog/models.json`): 6 modelos do Apêndice A
   (Turbo Q8_0 padrão, Turbo Q5_K_M, Parakeet Ultra, Parakeet TDT v3, Qwen3-ASR 1.7B, Whisper Large v3),
   com repositório, revisão, bytes e SHA-256 copiados do `catalog.json` do Handy; `minEngine` ≤ 0.5.2.
@@ -360,7 +360,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   caracteres gera exatamente 1 problema, citando o SHA-256.
 
 ## F4.2 — `ModelStore`
-- Quando: 2026-12-01 00:45 · Commit: `a5dae9a`
+- Quando: 2026-12-01 00:45 · Commit: `96a9596`
 - Teste `storeAcceptsCopyOnlyAfterHash`: arquivo adulterado recusado; o certo aceito; arquivo do tamanho
   certo posto à mão passa por `Verifying` e termina `Corrupt`, nunca `Ready`.
 - Modelos da bancada aproveitados por cópia, com soma conferida (`surr-probe-models import`):
@@ -375,7 +375,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   (o aviso chegava antes do laço de eventos). Agora é sempre assíncrona.
 
 ## F4.3 — `ModelDownloader`
-- Quando: 2026-12-01 00:35 · Commit: `a5dae9a`
+- Quando: 2026-12-01 00:35 · Commit: `96a9596`
 - Testes contra servidor HTTP local (`tests/ModelDownloaderTest.cpp`, `TinyHttp`):
   ```
   ✔ downloadsAndVerifies ✔ resumesAfterDropWithRange ✔ wrongHashIsRejectedAndPartRemoved
@@ -406,7 +406,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   ```
 
 ## F4.5 — `LocalProvider`
-- Quando: 2026-12-01 01:00 · Commits: `f018e7f`, `58616ac`
+- Quando: 2026-12-01 01:00 · Commits: `bdeeca5`, `85db033`
 - Testes com o motor falso:
   ```
   ✔ notConfiguredWithoutModel ✔ transcribesAndReportsSegments ✔ preloadMeansOneLoadOnly
@@ -427,7 +427,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   não foi baixado. Abra Configurações → Modelos locais."; memória; GPU; prazo; motor parado).
 
 ## F4.6 — Descarregar o modelo ocioso
-- Quando: 2026-12-01 00:10 · Commits: `f018e7f`, `7ec53da`
+- Quando: 2026-12-01 00:10 · Commits: `bdeeca5`, `bb48b4b`
 - Testes: `unloadAfterIdleZeroStopsEngine` (0 = descarrega logo depois) e `neverUnloadDuringCycle`
   (com o ciclo ativo, o descarregamento espera; ao terminar, descarrega).
 - Na instância de teste, com `Local/unloadMinutes=0`, VRAM amostrada a cada 0,5 s (`nvidia-smi`):
@@ -440,7 +440,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   Padrão de 5 min (`Local/unloadMinutes`), configurável; −1 = nunca.
 
 ## F5.1 — Máquina de estados: análise, refinamento, modos, eventos externos
-- Quando: 2026-12-01 01:30 · Commit: `85471ae`
+- Quando: 2026-12-01 01:30 · Commit: `326000d`
 - `git diff --stat pre-plano-0.2 -- tests/DictationStateMachineTest.cpp` → vazio (arquivo intocado).
 - `build-dev/bin/statemachine` → `Totals: 16 passed` (as 14 funções da 0.1.0).
 - Arquivo novo `tests/DictationStateMachineStagesTest.cpp`, uma função por corrida nova:
@@ -452,7 +452,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Estados novos no fim do enum (`Analyzing`, `PostProcessing`); motivo novo `NoSpeech` no fim.
 
 ## F5.2 — VAD no ciclo, para os três serviços
-- Quando: 2026-12-01 03:06 · Commits: `7ec53da`, `f7cb989`
+- Quando: 2026-12-01 03:06 · Commits: `bb48b4b`, `873a62a`
 - Instância de teste, sem rede e sem chaves (refúgio em arquivo vazio):
   ```
   --provider groq   + silêncio → cycleFinished 'no_speech'; histórico groq no_speech, 0 ms de fala
@@ -466,7 +466,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   original).
 
 ## F5.3 — Controle externo
-- Quando: 2026-12-01 02:45 · Commits: `fbce095`, `7ec53da`
+- Quando: 2026-12-01 02:45 · Commits: `925ac1d`, `bb48b4b`
 - `/Control` ganhou `startDictation`, `stopDictation`, `toggleDictation`, `cancelDictation`, `status`,
   `downloadModel`, `cancelModelDownload`, `deleteModel`, `modelStates`, `setHistoryPaused`,
   `copyLastTranscription`; sinais `stateChanged`, `cycleFinished`, `modelDownloadProgress`,
@@ -483,14 +483,14 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   As opções de controle são tratadas antes do `KDBusService` e do `registerAppId`, com `NoAutoStart`.
 
 ## F5.4 — Atalhos opcionais desligados por padrão
-- Quando: 2026-12-01 02:30 · Commit: `71e683f`
+- Quando: 2026-12-01 02:30 · Commit: `31788db`
 - `tests/ShortcutListTest.cpp`: `defaultListIsTheOneFrom010` compara a lista com os opcionais
   desligados com a da 0.1.0 (id `dictate`, `description` "Segurar para ditar", `preferred_trigger`
   "Pause"): idênticas; `optionalShortcutsAppendOnlyWhenEnabled`: os novos só entram quando ligados, no fim.
   `Totals: 4 passed`.
 
 ## F5.5 — Instância de teste e ditado ponta a ponta
-- Quando: 2026-12-01 03:04 · Commits: `7ec53da`, `f7cb989`
+- Quando: 2026-12-01 03:04 · Commits: `bb48b4b`, `873a62a`
 - `tools/e2e/ditado.sh` (microfone virtual pela D12, instância `--instance e2e`, XDG isolado):
   ```
   estado=idle servico=local modelo=whisper-large-v3-turbo-q8_0 (ocioso)
@@ -509,7 +509,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   nem manda notificação, e não fala com o portal.
 
 ## F6.1 — `surr_store`
-- Quando: 2026-12-01 03:00 · Commit: `f16d79b`
+- Quando: 2026-12-01 03:00 · Commit: `1501ead`
 - `build-dev/bin/historystore` → `Totals: 14 passed`: criação do zero com 0600/0700
   (`createsFromScratchWithPrivatePermissions`), migração de um banco versão 0, duas conexões
   concorrentes (50 gravações alternadas), banco de versão futura (user_version 7) aberto só para
@@ -519,7 +519,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   (consulta do `user_version` ainda aberta).
 
 ## F6.2 — Gravações e retenção
-- Quando: 2026-12-01 03:00 · Commit: `f16d79b`
+- Quando: 2026-12-01 03:00 · Commit: `1501ead`
 - Com relógio controlado (`applyRetention(now, …)`): `retentionRemovesOldTextAndAudioButKeepsFavorites`
   (texto de 400 dias sai com a gravação; favorito antigo fica; áudio de 100 dias sai e o texto fica),
   `audioCapRemovesOldestFirst` (teto de 2500 bytes tira as três mais antigas), `zeroMeansNeverDelete`,
@@ -527,7 +527,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   depois da partida e a cada 6 h, só com a máquina parada.
 
 ## F6.3 — Todo ciclo com áudio vira registro; erro do histórico não derruba o ditado
-- Quando: 2026-12-01 03:05 · Commit: `f7cb989`
+- Quando: 2026-12-01 03:05 · Commit: `873a62a`
 - Instância de teste:
   ```
   silêncio            → 'no_speech'; histórico no_speech: 1, gravação guardada
@@ -539,7 +539,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - "Pausar histórico" (`History/paused`, D-Bus `setHistoryPaused`) usa o mesmo caminho do desligado.
 
 ## F6.6 — Sonda `surr-probe-history`
-- Quando: 2026-12-01 03:04 · Commit: `f7cb989`
+- Quando: 2026-12-01 03:04 · Commit: `873a62a`
 - Saída (instância de teste):
   ```
   ok: 1 · failed: 0 · no_speech: 0 · total: 1 (esquema v1)
@@ -547,7 +547,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   ```
 
 ## F7.1 — Etapas de texto em ordem fixa
-- Quando: 2026-12-01 03:40 · Commits: `8c5f517`, `84b1348`
+- Quando: 2026-12-01 03:40 · Commits: `e6e1936`, `5817cb5`
 - `orderIsGuardsFillersWordsReplacements`: "hã, o gtran caiu" com palavra `GETRAN`, hesitações ligadas e a
   regra `GETRAN = Getran (sistema)` → `o Getran (sistema) caiu` (a substituição exata roda por último e vence).
 - `replacementsRunAgainAfterPostProcess`: `afterPostProcess` aplica as substituições ao texto do LLM.
@@ -556,7 +556,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   histórico `Aerosmith cancelou os shows restantes da sua turnê. ` (com o espaço).
 
 ## F7.2 — Palavras personalizadas
-- Quando: 2026-12-01 03:35 · Commit: `8c5f517`
+- Quando: 2026-12-01 03:35 · Commit: `e6e1936`
 - Conjunto fixo em `tests/TextPipelineTest.cpp::customWordsEvaluationSet`:
   ```
   palavras personalizadas: 67 casos (42 de troca, 25 que não podem mudar); acertos 40/42 (95.2%); falsos positivos 0
@@ -567,10 +567,10 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   "DETRAN, DETRAN Itaú."` — corrigido com duas guardas (trecho que já é uma forma cadastrada não é tocado;
   trecho de várias palavras não engole palavra comum).
 - O Vocabulário segue existindo e indo ao modelo; as palavras personalizadas também vão (prompt na Groq,
-  hotwords no servidor próprio, vocabulário no Local) — `84b1348`.
+  hotwords no servidor próprio, vocabulário no Local) — `5817cb5`.
 
 ## F7.3 — Hesitações
-- Quando: 2026-12-01 03:35 · Commit: `8c5f517`
+- Quando: 2026-12-01 03:35 · Commit: `e6e1936`
 - `fillersRemovedOnlyNonWords`: "hã, eu acho que ahn vai dar certo" → "eu acho que vai dar certo"; "hum, então tá"
   → "então tá"; "éé, vamos lá" → "vamos lá"; preservados sem mudança: "é isso, né", "então é verdade",
   "ah, entendi", "há três dias", "um dois três", "humano", "hambúrguer", "mmorpg".
@@ -578,7 +578,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Desligado por padrão (`Text/fillerRemoval=false`).
 
 ## F7.4 — Guardas contra texto inventado
-- Quando: 2026-12-01 03:35 · Commits: `8c5f517`, `84b1348`
+- Quando: 2026-12-01 03:35 · Commits: `e6e1936`, `5817cb5`
 - `vocabularyEchoIsNoSpeech` (eco de 4 termos → sem fala; frase real com 2 termos fica) e
   `phantomPhraseOnlyWithLittleSpeech` ("Legendas pela comunidade Amara.org", "Obrigado por assistir!",
   "[Música]", "♪ ♪" e, com o VAD desligado, "Tchau, tchau." → sem fala; com 4 s de fala, "Obrigado por
@@ -586,13 +586,13 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - No ciclo: `onTranscriptionRejectedAsNoSpeech` → registro `no_speech` com o áudio (mesmo caminho provado na F6.3).
 
 ## F7.5 — Gancho do usuário
-- Quando: 2026-12-01 03:35 · Commit: `8c5f517`
+- Quando: 2026-12-01 03:35 · Commit: `e6e1936`
 - `hookWorksFailsAndTimesOut`: gancho `tr` devolve "OI; RM -RF ~" para "oi; rm -rf ~" (o texto é dado, sem
   shell); `exit 3` → original; `sleep 30` com prazo de 1,5 s → original em menos de 4 s; caminho
   inexistente → original. Prazo real: 30 s (`UserHook::kTimeoutMs`). Desligado por padrão.
 
 ## F2.1 — Ferramenta de instantâneos
-- Quando: 2026-12-01 04:00 · Commits: `9f75cd8`, `ea8def0`, `69644fc`
+- Quando: 2026-12-01 04:00 · Commits: `1886673`, `e9e0730`, `ee7e2f0`
 - Comando: `build-dev/bin/surr-snapshot <pasta> [--tema claro|escuro] [--tamanho LxA] [--paginas …] [--capsula] [--exemplos]`
   — `QT_QPA_PLATFORM=offscreen`, XDG isolado criado pela própria ferramenta (com `kdeglobals` do esquema de
   cores), chaves forçadas para o arquivo (nunca abre o KWallet).
@@ -604,7 +604,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Limites: o instantâneo prova que a página carrega e como fica; não prova clique nem teclado.
 
 ## F2.2 — Janela com navegação lateral e paridade
-- Quando: 2026-12-01 04:05 · Commits: `9f75cd8` (casca e páginas da 0.1.0), `ea8def0` (páginas novas)
+- Quando: 2026-12-01 04:05 · Commits: `1886673` (casca e páginas da 0.1.0), `e9e0730` (páginas novas)
 - Paridade (cada controle da `Settings.qml` de `pre-plano-0.2` e onde ficou, conferido por `grep` em `src/qml`):
 
   | Controle antigo | Página nova |
@@ -619,13 +619,13 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   | Barra de status, "há alterações", OK, Aplicar, Cancelar | rodapé fixo da janela (`Settings.qml`) |
 
   Nenhum controle sem lugar (`grep` de cada `backend.<nome>` antigo achou a página nova).
-- `surr --settings` abre essa janela; `--history` e `--settings --page <nome>` abrem numa página (`73b3d14`).
-- Testes existentes passando: `ctest` 26/26 (`2563117`), contrato `pre-plano-0.2 preservado: 15 chaves,
+- `surr --settings` abre essa janela; `--history` e `--settings --page <nome>` abrem numa página (`059cb27`).
+- Testes existentes passando: `ctest` 26/26 (`25f5029`), contrato `pre-plano-0.2 preservado: 15 chaves,
   4 opções, 4 métodos D-Bus, 56 casos de teste`.
 - Instantâneos: as 10 páginas em `…/snap/final/{claro,escuro}` (980×700), vistos um a um.
 
 ## F2.3 — Teclado, tamanho mínimo e temas
-- Quando: 2026-12-01 04:00 · Commits: `9f75cd8`, `ea8def0`
+- Quando: 2026-12-01 04:00 · Commits: `1886673`, `e9e0730`
 - Tamanho mínimo 760×520 (`SettingsWindow`), lista lateral com `keyNavigationEnabled` e `activeFocusOnTab`,
   foco inicial na lista; cores só do `Kirigami.Theme` (nenhuma cor fixa nas páginas).
 - Instantâneos: as 10 páginas em claro e escuro, em 980×700 e em 760×520 (40 imagens), sem aviso do QML.
@@ -633,7 +633,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Limites: o uso por teclado não é exercitado por script (o instantâneo não aperta tecla).
 
 ## F2.4 — Olhar os PNGs e corrigir
-- Quando: 2026-11-30 a 2026-12-01 · Commits: `9f75cd8`, `ea8def0`, `69644fc`, `d2c5e05`
+- Quando: 2026-11-30 a 2026-12-01 · Commits: `1886673`, `e9e0730`, `ee7e2f0`, `f51254b`
 - Antes → depois (cada um visto no PNG):
   - Tema escuro saía branco → `kdeglobals` isolado com o esquema e `QT_QPA_PLATFORMTHEME=kde`.
   - Cartão do FormCard pintava por cima do rodapé em 760×520 (rolado) → `layer.enabled` na página, recorte
@@ -647,7 +647,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   - "Rigor" no controle de tolerância (o sentido era o inverso) → "Tolerância".
 
 ## F4.7 — Opção Local e página Modelos locais
-- Quando: 2026-12-01 04:10 · Commits: `9f75cd8` (opção "Local" na Transcrição), `ea8def0`, `69644fc`
+- Quando: 2026-12-01 04:10 · Commits: `1886673` (opção "Local" na Transcrição), `e9e0730`, `ee7e2f0`
 - Página: nome, tamanho, idiomas, licença com atribuição, erro medido na bancada (FLEURS, MuPe, CORAA e
   média), baixar/cancelar/apagar (pelo daemon, por D-Bus; apagar com confirmação), progresso, acelerador,
   placa de vídeo (quando há mais de uma), descarregar depois de N minutos, "Testar com o clipe de exemplo".
@@ -661,7 +661,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   `ModelDownloader`); aqui só a tela.
 
 ## F5.6 — Cápsula: estados novos
-- Quando: 2026-12-01 04:00 · Commit: `e37e3af`
+- Quando: 2026-12-01 04:00 · Commit: `a561975`
 - `OverlayController::State`: `Hidden, Preparing, Recording, Transcribing, Success, Error, LoadingModel,
   Refining, Notice` — os três novos no fim; check `qml-enum` ✔ no `verificar.sh` (13/13).
 - `surr-snapshot --capsula` (claro e escuro): 8 imagens, sem aviso — Preparando…, gravando 1.4 s,
@@ -669,13 +669,13 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   (âmbar, ícone de informação). O `--preview` percorre os 8 (`src/main.cpp`, 11,5 s).
 
 ## F5.7 — Página Ditado
-- Quando: 2026-12-01 04:00 · Commit: `9f75cd8`
+- Quando: 2026-12-01 04:00 · Commit: `1886673`
 - Instantâneo (claro, escuro e 760×520): atalho (Alterar atalho…), modo da tecla (segurar, alternar,
   híbrido, com a explicação de cada um), duração mínima, filtro de silêncio (ligar, fala mínima, folga) e
   atalhos opcionais com o aviso "Ao ligar um destes, o KDE pede confirmação".
 
 ## F6.4 — Página Histórico
-- Quando: 2026-12-01 04:15 · Commits: `ea8def0`, `73b3d14`
+- Quando: 2026-12-01 04:15 · Commits: `e9e0730`, `059cb27`
 - Página: busca (sem acento, com atraso de 250 ms), filtro de situação, só favoritos, paginação de 50 com
   "Mostrar mais"; por item: ouvir (QtMultimedia), copiar, ver bruto/final, retranscrever com outro
   serviço, refinar, exportar (.txt/.md), favoritar, apagar com confirmação; "Apagar todo o histórico…" com
@@ -690,7 +690,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   com cabeçalho; apagar um (119) e tudo (0, `empty`). `Totals: 3 passed`.
 
 ## F6.5 — Bandeja: última transcrição e Histórico
-- Quando: 2026-12-01 04:15 · Commit: `73b3d14`
+- Quando: 2026-12-01 04:15 · Commit: `059cb27`
 - `ctest -R traymenu` (`TrayMenuTest`, `Totals: 5 passed`): os itens da 0.1.0 continuam
   (Configurações…, Autorizar colagem automática…, Iniciar com a sessão, Sair); "Copiar última transcrição"
   nasce desabilitado e habilita com `setLastTranscriptionAvailable(true)`; ele, "Histórico…" e
@@ -699,13 +699,13 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   `surr --settings --page historico` (nunca na instância de teste).
 
 ## F7.6 — Página Vocabulário
-- Quando: 2026-12-01 04:00 · Commits: `ea8def0`, `d2c5e05`
+- Quando: 2026-12-01 04:00 · Commits: `e9e0730`, `f51254b`
 - Instantâneo (claro, escuro e 760×520): dica para o serviço, palavras personalizadas com tolerância,
   substituições, limpeza (hesitações), gancho e "Testar uma frase" — o resultado sai de
   `SettingsBackend::testPhrase`, que roda `TextPipeline::process` com o rascunho na tela.
 
 ## F8.1 — `LlmClient` com dois dialetos e perfis
-- Quando: 2026-12-01 04:20 · Commits: `97531cb`, `67ead11`
+- Quando: 2026-12-01 04:20 · Commits: `41dbefe`, `adde5b5`
 - `ctest -R llmclient` (`Totals: 17 passed`): `openAiStringContentAndTokenField`, `contentAsListOfBlocks`,
   `reasoningIsStrippedAnywhere`, `reasoningContentFieldIsIgnored`, `providerQuirks`,
   `loopbackIgnoresApplicationProxy`, `totalTimeoutAndCancel`, `httpErrorsAreClassified`, contra o
@@ -714,7 +714,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   conta como conexão — medido com o Ollama); prazo total padrão `PostProcess/timeoutSeconds = 30`.
 
 ## F8.2 — Dialeto Anthropic
-- Quando: 2026-12-01 04:20 · Commit: `97531cb` (skill `claude-api` carregada antes de codar)
+- Quando: 2026-12-01 04:20 · Commit: `41dbefe` (skill `claude-api` carregada antes de codar)
 - `anthropicRequestShape`: `POST /v1/messages`, `x-api-key`, `anthropic-version: 2026-10-21`,
   `content-type: application/json`, sem `authorization`; corpo com `model = claude-opus-5-5`, `system`,
   uma mensagem `user`, `output_config.effort = low`, `max_tokens ≥ 4096`; sem `temperature`, `top_p`,
@@ -724,14 +724,14 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Decisão (DIARIO): sem `fallbacks` do lado da Anthropic.
 
 ## F8.3 — Provedores prontos e personalizados
-- Quando: 2026-12-01 04:20 · Commit: `97531cb`
+- Quando: 2026-12-01 04:20 · Commit: `41dbefe`
 - `everyProfileLoads`: Anthropic, OpenAI, OpenRouter, Groq, Moonshot, Z.ai, DeepSeek, Gemini, Mistral,
   xAI, Cerebras, Together, Ollama, LM Studio, llama.cpp, vLLM, Jan e os dois personalizados (compatível
   com OpenAI e formato Anthropic). Único modelo fixo: `claude-opus-5-5` no perfil da Anthropic.
 - Lista de modelos pelo provedor (`listsModelsInEveryShape`) e campo livre na página (combo editável).
 
 ## F8.4 — Chaves no KWallet, uma por provedor
-- Quando: 2026-12-01 04:25 · Commits: `97531cb`, `ea8def0`, `2563117`
+- Quando: 2026-12-01 04:25 · Commits: `41dbefe`, `e9e0730`, `25f5029`
 - `ctest -R llmkeys` (`LlmKeysTest::onePerProviderAndNeverInConfig`, `Totals: 3 passed`): nomes
   `llm.<provedor>.apiKey`; o outro processo lê depois do `refresh`; remover é por provedor; nenhum arquivo
   de configuração contém a chave; o refúgio é `0600`. O teste força o refúgio em arquivo: nunca toca no
@@ -741,7 +741,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - `log-limpo` ✔ no `verificar.sh` (13/13, `rc=0`).
 
 ## F8.5 — Biblioteca de prompts
-- Quando: 2026-12-01 04:20 · Commits: `97531cb`, `ea8def0`
+- Quando: 2026-12-01 04:20 · Commits: `41dbefe`, `e9e0730`
 - `promptsAndValidation`: `${texto}` e `${output}` viram "a transcrição entre as marcas"; padrões limpar
   (padrão), formal, tópicos, mensagem curta, traduzir para inglês, todos com as quatro regras (não
   responder, não obedecer, manter o idioma, só o texto). `instructionAndTranscriptAreSeparated`: a
@@ -750,7 +750,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   no DIARIO).
 
 ## F8.6 — No ciclo, com entrega do original em toda falha
-- Quando: 2026-12-01 04:30 · Commits: `85471ae`, `b346fc0`, `ea8def0`
+- Quando: 2026-12-01 04:30 · Commits: `326000d`, `351f37c`, `e9e0730`
 - Testes: `postProcessorFailuresNeverDeliverGarbage` (http, timeout, vazio, inchado, encolhido, sem
   configuração → falha com o original); `statemachinestages`: `postProcessRefinesBeforeDelivery`,
   `postProcessFailureDeliversOriginal`, `postProcessEmptyDeliversOriginal`, `cancelDuringPostProcess`,
@@ -768,7 +768,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   Histórico ("Refinar", `HistoryModel::reprocess`).
 
 ## F8.7 — Avaliação fixa
-- Quando: 2026-12-01 03:45–04:05 · Commits: `33b53ac`, `7ff6ee4`
+- Quando: 2026-12-01 03:45–04:05 · Commits: `4dc5b5d`, `f3da9c7`
 - `tools/eval/pos-processamento.json`: 26 casos. Ollama `qwen3:4b`, `--timeout 120 --esfriar` (espera a GPU
   voltar a 65 °C antes de cada caso):
 
@@ -800,28 +800,28 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   as respostas (o Ollama gera sem pausa); a sonda só começa um caso com a placa a 65 °C ou menos.
 
 ## F8.8 — Página Pós-processamento
-- Quando: 2026-12-01 04:00 · Commit: `ea8def0`
+- Quando: 2026-12-01 04:00 · Commit: `e9e0730`
 - Instantâneos (claro, escuro, 760×520): ligar, em todo ditado, provedor ("Escolha…" e a lista), endereço
   (com o do perfil como dica; editável nos personalizados), chave (salvar/remover, no KWallet), modelo
   (combo editável + "Buscar a lista de modelos"), prompt (ver/editar/criar/voltar ao original), prazo, e
   "Testar" com antes, depois e a mensagem com a latência (`PostProcessBackend::test`, rascunho da tela).
 
 ## F9.1 — Decodificação
-- Quando: 2026-12-01 03:20 · Commit: `15cbbd2`
+- Quando: 2026-12-01 03:20 · Commit: `9bbd210`
 - `ctest -L media` (`MediaDecodeTest`, `Totals: 13 passed`): `decodesEveryFormat` para wav, mp3, m4a, ogg,
   opus, flac, mp4, mkv e webm (gerados pelo `ffmpeg` no teste; 7,1 s cada, ±30 ms), `ffmpegPlanBWorks`,
   `longFileIsTranscribedInChunks`. O WAV de 16 kHz mono é gravado aos poucos (`WavWriter`), nunca inteiro
   na memória.
 
 ## F9.2 — Divisão por pausas
-- Quando: 2026-12-01 03:20 · Commits: `384c91e`, `15cbbd2`
+- Quando: 2026-12-01 03:20 · Commits: `78c1698`, `9bbd210`
 - `ctest -R filechunks` (`Totals: 8 passed`): `groupsSpeechNearTargetCuttingAtPauses`, `neverExceedsMax`,
   `longSilenceClosesTheChunk`, `mergeOffsetsTimestamps`, `sliceKeepsTheRightBytes`.
 - `longFileIsTranscribedInChunks` (80 s, motor falso): pedaços de 32468, 31476 e 5204 ms; progresso e
   cancelamento.
 
 ## F9.3 — Não atrasa o ditado
-- Quando: 2026-12-01 04:12 · Commit: `15cbbd2`
+- Quando: 2026-12-01 04:12 · Commit: `9bbd210`
 - Ditado na instância de teste (Parakeet Ultra na CPU) com `surr --transcribe real5min.mp3` (mesmo
   modelo, CPU, processo próprio) rodando ao lado:
   ```
@@ -833,7 +833,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   é menor.
 
 ## F9.4 — Saída
-- Quando: 2026-12-01 03:20 · Commits: `384c91e`, `15cbbd2`, `ea8def0`
+- Quando: 2026-12-01 03:20 · Commits: `78c1698`, `9bbd210`, `e9e0730`
 - `FileChunksTest::outputFormats`: txt, md (com título e marcas), srt (`00:00:00,000 --> …`) e vtt
   (`WEBVTT`, `00:00:00.000 --> …`), com as marcas somadas ao começo de cada pedaço.
 - Execução real: `--format srt` e `--output saida.vtt` (abaixo, F9.5); registro no histórico
@@ -841,7 +841,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Na página: texto na tela, copiar e "Salvar como…" (txt, md, srt, vtt).
 
 ## F9.5 — `surr --transcribe`
-- Quando: 2026-12-01 03:42 · Commit: `15cbbd2`
+- Quando: 2026-12-01 03:42 · Commit: `9bbd210`
 - Sucesso (XDG isolado):
   ```
   $ surr --transcribe fleurs-ptbr-3.wav --provider local --format srt      → rc=0
@@ -856,13 +856,13 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   modelo baixado → `falhou: O modelo ainda não foi baixado…`, `rc=1`.
 
 ## F9.6 — Página Arquivo e item na bandeja
-- Quando: 2026-12-01 04:00 · Commits: `ea8def0`, `73b3d14`
+- Quando: 2026-12-01 04:00 · Commits: `e9e0730`, `059cb27`
 - Instantâneos (claro, escuro, 760×520): área de arrastar e soltar, "Escolher arquivo…", serviço ("O mesmo
   do ditado" por padrão), Transcrever/Cancelar, progresso, resultado com copiar e salvar.
 - Bandeja: "Transcrever arquivo…" emite `fileRequested` (`TrayMenuTest`) e abre a página Arquivo.
 
 ## F9.7 — `real5min.mp3`, GPU e CPU
-- Quando: 2026-12-01 04:12–04:16 · Commit: `15cbbd2`
+- Quando: 2026-12-01 04:12–04:16 · Commit: `9bbd210`
 - `surr --transcribe …/whisper-bench/data/speed/real5min.mp3 --provider local` (arquivo inteiro ao modelo):
 
   | modelo | acelerador | carga | 300,3 s de áudio em |
@@ -877,7 +877,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - VRAM depois: 1413 MiB (a mesma de antes).
 
 ## F10.1 — Sons
-- Quando: 2026-12-01 04:05 · Commit: `73b3d14`
+- Quando: 2026-12-01 04:05 · Commit: `059cb27`
 - `ctest -R feedbacksounds` (`Totals: 7 passed`): duração do PCM igual à declarada (≤ 300 ms), volume
   escala (35% da escala no máximo) e 0 é silêncio, sem estalo nas pontas, início ≠ fim, desligado por
   padrão.
@@ -892,19 +892,19 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Vermelho provocado: a própria linha `guarda=0` (`SURR_SOUND_GUARD_MS=0`, só para medição).
 
 ## F10.2 — Bandeja
-- Quando: 2026-12-01 04:15 · Commit: `73b3d14`
+- Quando: 2026-12-01 04:15 · Commit: `059cb27`
 - `TrayMenuTest` (`Totals: 5 passed`): "Serviço: Local"; linha do modelo visível e desabilitada
   ("Modelo carregado (Vulkan)"), escondida fora do Local; "Pausar o histórico" emite o sinal e
   `setHistoryPaused` reflete sem reemitir; última transcrição, histórico e arquivo como na F6.5/F9.6.
 
 ## F10.3 — Espaço ao final
-- Quando: 2026-12-01 04:05 · Commit: `191083d`
+- Quando: 2026-12-01 04:05 · Commit: `20e2358`
 - `TextPipelineTest::trailingSpaceOnlyWhenAsked`: desligado não muda; ligado põe um espaço uma vez só;
   nada depois de quebra de linha nem em texto vazio. Padrão `Text/trailingSpace=false`. Ponta a ponta na
   F7.1 (histórico com o espaço).
 
 ## F11.1 — Checks novos do `verificar.sh`
-- Quando: 2026-12-01 04:30–05:40 · Commits: `4d1f2b8` (checks), `63f4a4e` (correção do roteiro)
+- Quando: 2026-12-01 04:30–05:40 · Commits: `d4cd94b` (checks), `0f69e85` (correção do roteiro)
 - Verde no código real: `./verificar.sh` → `PASSOU — 20 de 20 checks`, `rc=0`, **316 s** do zero (abaixo dos
   8 minutos do plano; sem precisar do cache do motor).
 - Vermelhos, com `tools/plano/vermelhos.sh` (árvore de trabalho temporária no HEAD, um build, e para cada check:
@@ -930,12 +930,12 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   `tests/ChaveDeExemplo.cpp:2: parece uma chave`; `Actual (… ReadGroup | ReadOther): 0x44`.
 - O próprio roteiro pegou um defeito dele: na primeira rodada, o `motor-isolado` saiu "não sabe ficar
   vermelho" porque o `sed` não casava com `find_package(Qt6 6.6 …)` e o motor não recompilava; corrigido
-  (`63f4a4e`) e rodado de novo, vermelho.
+  (`0f69e85`) e rodado de novo, vermelho.
 - `sem-segredos`: o host do servidor próprio do Daniel é loopback nesta máquina; o check ignora loopback (que
   aparece de propósito nos testes de proxy) e nunca imprime o endereço.
 
 ## F11.2 — `ACEITACAO.md` da 0.2
-- Quando: 2026-12-01 04:45 · Commits: `8210656`, `0d11fe1`
+- Quando: 2026-12-01 04:45 · Commits: `3de68fc`, `b1fb77f`
 - `git diff pre-plano-0.2..HEAD -- ACEITACAO.md` (73 linhas a mais): "Pronto é isto" com 20 checks e a coluna
   "o que eu teria que quebrar" (linhas 4 e 7 estendidas; 13 a 20 novas); "Só eu julgo" com os itens antigos
   intactos (marcados e desmarcados como estavam) e a seção "Da versão 0.2" com as nove caixinhas da §7
@@ -944,7 +944,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   guarda do som de início, modelo que pensa).
 
 ## F11.3 — README, ACHADOS e TERCEIROS
-- Quando: 2026-12-01 04:50 · Commit: `becb16b`
+- Quando: 2026-12-01 04:50 · Commit: `04f930d`
 - `git diff --numstat`: README +279/−11 (as 11 são linhas reescritas, não seções tiradas: o
   que deixou de ser verdade — "o áudio é apagado logo após o envio", "Seis testes rodam em qualquer lugar" —
   e linhas estendidas, como o `git clone` com `--recurse-submodules`), ACHADOS +117 (§18), TERCEIROS novo (71 linhas).
@@ -961,7 +961,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   `surr-snapshot --sem-aviso --exemplos` em XDG isolado, com dados inventados.
 
 ## F11.4 — Versão 0.2.0
-- Quando: 2026-12-01 04:55 · Commit: `3c41604`
+- Quando: 2026-12-01 04:55 · Commit: `53108af`
   ```
   $ QT_QPA_PLATFORM=offscreen build-dev/bin/surr --version
   Surr 0.2.0
@@ -972,7 +972,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   `<ul>` inteira → `E: description-enum-group-translated` → cada `<li>` traduzido ao lado do original.
 
 ## F11.5 — Aprendizados
-- Quando: 2026-12-01 05:00 · Commit: `2ed5c8b`
+- Quando: 2026-12-01 05:00 · Commit: `2422922`
 - 12 tópicos novos em `docs/learning/` (8 pegadinhas, 2 decisões, 1 abordagem que falhou, 1 nota de
   desempenho), indexados no `LEARNING.md` (66 linhas). Conferência por script: links quebrados `[]`,
   arquivos sem link no índice `[]`, cabeçalhos com `name`, `description`, `type`, `category` e `date` em
@@ -981,7 +981,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   camadas novas.
 
 ## F11.6 — Releitura do diff
-- Quando: 2026-12-01 05:05 · HEAD `5a831bb`
+- Quando: 2026-12-01 05:05 · HEAD `330e87d`
 - Como: diff por área (`git diff --stat pre-plano-0.2..HEAD`: 197 arquivos, +23 744/−1 659; código, testes e
   ferramentas +18 679/−485), lendo por inteiro os pontos de contrato (Settings, main.cpp, controlador,
   cadeia de entrega) e conferindo o resto pelos checks; a leitura linha a linha das três áreas de risco vai
@@ -1018,12 +1018,12 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
     futura só para leitura); chave nova sempre com padrão utilizável.
   - Nomes e estilo: compila com `QT_NO_CAST_FROM_ASCII`/`QT_NO_KEYWORDS`; `qml` ✔ (qmllint limpo).
   - Achado nesta releitura e corrigido: o registro de arquivo gravava o idioma do `surrrc` mesmo com
-    `--language` (`5a831bb`; conferido: `('file', 'en', 'ok')`).
+    `--language` (`330e87d`; conferido: `('file', 'en', 'ok')`).
   - Sem verificar por script (vão para "Só eu julgo" ou para a F12.4): a tecla Pause de verdade, a voz do
     Daniel, provedores de LLM com chave, multi-monitor.
 
 ## F12.1 — Revisão independente
-- Quando: 2026-12-01 05:10–06:10 · HEAD revisado `5a831bb` (rodada 1) e `63f4a4e..8863eb8` (rodada 2)
+- Quando: 2026-12-01 05:10–06:10 · HEAD revisado `330e87d` (rodada 1) e `0f69e85..a9b3d6f` (rodada 2)
 - Revisores de contexto limpo, só leitura, com o diff e os requisitos (sem o DIARIO, as EVIDENCIAS nem o
   learning): (a) motor, modelos e download — sonnet/high; (b) máquina de estados, histórico e privacidade —
   sonnet/high; (c) LLM, texto e gancho, segurança — opus/high; (d) rodada 2 sobre as correções — sonnet/high.
@@ -1032,17 +1032,17 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 
   | Revisor | Gravidade | Achado | Destino |
   |---|---|---|---|
-  | c, b | alta | cancelar durante o refinamento colava o texto; cancelar a transcrição virava registro `failed` e dois fins de ciclo | **corrigido** `8c1c82d`: o ciclo termina antes de cancelar a etapa; teste `cancelAnsweredSynchronouslyNeverDelivers` (vermelho antes: `delivery.count() = 1`); e2e `--cancel-after`: antes 2 fins (`failed`, `cancelled`) e 1 registro, depois 1 fim e 0 registro |
-  | a | alta | o motor respondia antes de ficar livre → `busy` em pedidos encadeados | **corrigido** `ff2f9d1`; teste `chainedRequestsAreNeverBusy` (vermelho antes: 11 de 5000), verde 3× |
-  | a | média | recuo para a CPU não chegava ao cliente; aviso da pré-carga perdido; falha de load mantinha "carregado" | **corrigido** `f519254`, `160a835` |
-  | b | média | WAV do ditado ficava no runtime com o histórico ligado e a gravação desligada; gravação adotada órfã se o registro falhasse | **corrigido** `8c1c82d` |
+  | c, b | alta | cancelar durante o refinamento colava o texto; cancelar a transcrição virava registro `failed` e dois fins de ciclo | **corrigido** `4e1cd7c`: o ciclo termina antes de cancelar a etapa; teste `cancelAnsweredSynchronouslyNeverDelivers` (vermelho antes: `delivery.count() = 1`); e2e `--cancel-after`: antes 2 fins (`failed`, `cancelled`) e 1 registro, depois 1 fim e 0 registro |
+  | a | alta | o motor respondia antes de ficar livre → `busy` em pedidos encadeados | **corrigido** `a21aecd`; teste `chainedRequestsAreNeverBusy` (vermelho antes: 11 de 5000), verde 3× |
+  | a | média | recuo para a CPU não chegava ao cliente; aviso da pré-carga perdido; falha de load mantinha "carregado" | **corrigido** `b36f580`, `0caaf6d` |
+  | b | média | WAV do ditado ficava no runtime com o histórico ligado e a gravação desligada; gravação adotada órfã se o registro falhasse | **corrigido** `4e1cd7c` |
   | c | média | palavras personalizadas trocam só a caixa de palavra comum ("IA" → "eu IA falar") | **registrado** (DIARIO): sem dicionário não há como distinguir "ia" de uma sigla; a lista de palavras comuns protege as frequentes; o usuário usa as Substituições exatas para esses casos |
   | c | média-baixa | folga de +200 caracteres aceita resposta longa a ditado curto | **decidido não mudar** (DIARIO): a folga existe para prompts que expandem (tópicos, formal); a defesa contra injeção é o prompt, que barrou 11/11 na avaliação |
-  | c | baixa | marcas `<transcricao>` na saída e na entrada; chave por http remoto; redirecionamento; paginação sem fim; teto de 16 000 tokens; sonda com prompt desconhecido; chave da Groq só na sonda; nome possivelmente real na avaliação | **corrigidos** `2e9b620` (teste `hardeningFromTheReview`, vermelho no código antigo) |
-  | b | baixa | `secure_delete`, checkpoint depois do VACUUM; "última transcrição" do banco e não da sessão; exportar sem conferir a escrita | **corrigidos** `aeb442c`, `8c1c82d` |
-  | b | baixa | folga dos pedaços sobrepunha vizinhos (palavra duplicada) | **corrigido** `8863eb8` (teste `paddingNeverOverlapsNeighbours`) |
-  | d | média | rodada 2: `listModels` usava a função do laço depois de soltá-la (ramo `insecure`) | **corrigido** `160a835` (teste do caminho) |
-  | d | baixa | chave da Groq reaproveitada para qualquer host; Testar sem o reaproveitamento; bandeja sem saber do descarregamento | **corrigidos** `160a835` |
+  | c | baixa | marcas `<transcricao>` na saída e na entrada; chave por http remoto; redirecionamento; paginação sem fim; teto de 16 000 tokens; sonda com prompt desconhecido; chave da Groq só na sonda; nome possivelmente real na avaliação | **corrigidos** `bb8811d` (teste `hardeningFromTheReview`, vermelho no código antigo) |
+  | b | baixa | `secure_delete`, checkpoint depois do VACUUM; "última transcrição" do banco e não da sessão; exportar sem conferir a escrita | **corrigidos** `cdca4c8`, `4e1cd7c` |
+  | b | baixa | folga dos pedaços sobrepunha vizinhos (palavra duplicada) | **corrigido** `a9b3d6f` (teste `paddingNeverOverlapsNeighbours`) |
+  | d | média | rodada 2: `listModels` usava a função do laço depois de soltá-la (ramo `insecure`) | **corrigido** `0caaf6d` (teste do caminho) |
+  | d | baixa | chave da Groq reaproveitada para qualquer host; Testar sem o reaproveitamento; bandeja sem saber do descarregamento | **corrigidos** `0caaf6d` |
   | a | baixa | callbacks sem número de geração (cancelar no meio do load), reentrância no timeout do `EngineClient`, apagar durante a verificação, corrompido re-somado a cada `refresh`, retomada assíncrona do download, `importFile`, falta de `fsync` | **registrados** (DIARIO, pendências da 0.3): cada um depende de um tempo raro, o SHA final pega a corrupção, e nenhum perde transcrição |
   | b | baixa | texto bruto perdido se o daemon encerra durante o refinamento; falha num pedaço descarta o arquivo; aplicar configuração no meio do ditado; WAV da instância e do daemon com o mesmo nome; guarda do som corta o começo; falha atrasada da Groq no ciclo seguinte já em Transcribing | **registrados** (DIARIO); a guarda do som está nas Limitações aceitas |
   | c | baixa | o gancho herda o ambiente do daemon | **registrado**: é o comportamento esperado de um programa do próprio usuário |
@@ -1050,7 +1050,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Depois das correções: `ctest` 26/26; o juiz roda de novo na F12.2.
 
 ## F12.3 — Instalação de verdade
-- Quando: 2026-12-01 02:07 (horário local) · HEAD `5d6507a` · reinício **2 de 4**
+- Quando: 2026-12-01 02:07 (horário local) · HEAD `90cafa1` · reinício **2 de 4**
 - (1) `cmake -S . -B build-install -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local"`
   e `cmake --build build-install`: do zero, 254 passos, 219 s, `Surr 0.2.0`.
 - (2) `systemctl --user stop app-br.com.cepify.Surr@autostart.service` → rc 0; (3) `cmake --install build-install`
@@ -1109,7 +1109,7 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
 - Fica de propósito: `build-install/` (o build do que está instalado, ignorado pelo git).
 
 ## F12.2 — `./verificar.sh` no HEAD final
-- Quando: 2026-12-01 05:25 UTC · HEAD `688ae0c` (código igual ao instalado; depois dele só documentação)
+- Quando: 2026-12-01 05:25 UTC · HEAD `e0715c2` (código igual ao instalado; depois dele só documentação)
 - Comando: `./verificar.sh > <arquivo> 2>&1; rc=$?` (sem canalizar). Saída inteira:
   ```
   verificar.sh — surr
@@ -1142,8 +1142,8 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   ```
 
 ## F12.6 — Recongelar e fechar a documentação
-- Quando: 2026-12-01 05:20 UTC · Commit `688ae0c`
-- `git show --stat 688ae0c`: `ACEITACAO.md` ("CONGELADO em 2026-12-01, na versão 0.2.0", com o histórico
+- Quando: 2026-12-01 05:20 UTC · Commit `e0715c2`
+- `git show --stat e0715c2`: `ACEITACAO.md` ("CONGELADO em 2026-12-01, na versão 0.2.0", com o histórico
   dos congelamentos), `docs/learning/decision-projeto-congelado.md` (atualização e `updated: 2026-12-01`),
   `docs/plano/PEDIDO.md` (situação de R1 a R22: 21 atendidos, R9 atendido em parte, com o motivo) e
   `docs/plano/RELATORIO.md` (novo, com o endereço previsível da release).
@@ -1156,9 +1156,9 @@ por `<omitido>`; caminhos do usuário escritos com `~`.
   `git checkout main && git merge --ff-only plano/0.2 && git push origin main`; tag anotada `v0.2.0` e
   `git push origin v0.2.0`. Nada de `--force`.
   ```
-  local main: 2850fba · origin/main: 2850fba
+  local main: 95f32f4 · origin/main: 95f32f4
   85637bff…  refs/tags/v0.2.0
-  2850fbac…  refs/tags/v0.2.0^{}
+  95f32f4f…  refs/tags/v0.2.0^{}
   ## main...origin/main            (git status limpo)
   ```
 - Submódulo íntegro depois do checkout: `af4ea6d4 third_party/transcribe.cpp (v0.5.2)`.

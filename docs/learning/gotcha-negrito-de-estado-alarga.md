@@ -22,5 +22,5 @@ sem salto.
 e do botão ficaram como estavam: largura fixa ou fora de fluxo, não mudam a
 posição de ninguém.
 
-**Evidência:** `e58d07e`; teste no `tests/qml/tst_componentes.qml`, provado
+**Evidência:** `ced617f`; teste no `tests/qml/tst_componentes.qml`, provado
 vermelho trocando a reserva pela largura do texto regular.

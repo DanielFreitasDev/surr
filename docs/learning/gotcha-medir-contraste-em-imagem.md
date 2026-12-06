@@ -31,5 +31,5 @@ na GPU e por software: o vidro translúcido sai mais escuro na GPU sobre papel
 escuro (o sinal do aviso no Vidro claro deu 3,08:1 por software e 2,69:1 na
 GPU, sobre o papel preto).
 
-**Evidência:** `ca0e397` (a ferramenta), `0eaf392` (o Terminal corrigido,
-provado vermelho com ela), `a67129c` (o Vidro, achado só na GPU).
+**Evidência:** `4cab75b` (a ferramenta), `723001b` (o Terminal corrigido,
+provado vermelho com ela), `3b68ab3` (o Vidro, achado só na GPU).

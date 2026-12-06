@@ -56,6 +56,6 @@ imagem montada assim reproduziu os dois (`historico` rc 1 pelo aviso,
 Os dois passaram, e a release saiu de primeira (`docs/EMPACOTAMENTO.md`):
 - **Runs:** ensaio no branch 46747040028; release 46749474858.
 - **Pacote reproduzível:** o `.deb` do ensaio e o da release saíram idênticos,
-  com o mesmo digest e duas atestações (branch 57028c0 e tag `v0.4.0` em
-  4a549e9). A árvore do merge é a do branch, e a compilação é determinística:
+  com o mesmo digest e duas atestações (branch da63bf8 e tag `v0.4.0` em
+  3b44496). A árvore do merge é a do branch, e a compilação é determinística:
   o pacote ensaiado é exatamente o publicado.

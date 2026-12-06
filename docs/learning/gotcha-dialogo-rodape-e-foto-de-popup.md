@@ -24,6 +24,6 @@ topo, nos lados, no vão até os botões e embaixo (`bottomPadding: padding` e o
 rodapé com `implicitHeight` de botões + `padding`). Teste ou ferramenta que
 fotografa popup: `tryCompare(popup, "opened", true)` antes da foto.
 
-**Evidência:** `26b190e` (teste `test_botoesDoDialogoComRecuoIgual`, vermelho na
-versão antiga: "recuo de baixo 0, o passo é 22"); `59866d9` (duas fotos
+**Evidência:** `c763d93` (teste `test_botoesDoDialogoComRecuoIgual`, vermelho na
+versão antiga: "recuo de baixo 0, o passo é 22"); `2babc96` (duas fotos
 seguidas passam a 0 pixel de diferença).

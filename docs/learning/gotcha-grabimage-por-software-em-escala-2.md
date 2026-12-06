@@ -41,5 +41,5 @@ foto é a do `grabImage`, como antes.
 imagens iguais onde deveria haver mudança, confira primeiro o tamanho da foto
 contra o esperado em pixels de dispositivo.
 
-**Evidência:** `8e90094`; teste mínimo e folha em `build-design/` da 0.7
+**Evidência:** `96700d2`; teste mínimo e folha em `build-design/` da 0.7
 (fora do git).

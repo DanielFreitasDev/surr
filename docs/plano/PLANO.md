@@ -374,7 +374,7 @@ rodada do Turbo em GGUF pela `transcribe.cpp`.
 | Código novo | sem GUI nem barramento: `src/core/`; histórico: `src/store/`; barramento, áudio, KWallet: `src/platform/`; janela, cápsula, bandeja: `src/ui/` e `src/qml/`; worker do motor: `engine/`; terceiros: `third_party/`; sondas: `tools/`; testes: `tests/` |
 | Data | use a data real da execução (`date -I`), nunca a data deste plano |
 
-**Código do surr (0.1.0, commit `4541d56`)**
+**Código do surr (0.1.0, commit `43eb8d3`)**
 
 - Três bibliotecas com fronteira imposta pelo linker: `surr_core` (só
   `Qt6::Core` e `Qt6::Network`), `surr_platform`, `surr_ui`.
@@ -599,7 +599,7 @@ Só documentação. Commits separados dos de código.
   `PROMPT_DE_VERIFICACAO.md`. Atualizar a entrada "o projeto está CONGELADO".
   **Prova:** script que confere 21 entradas antes e 21 depois, todos os links do
   índice resolvendo e `wc -l LEARNING.md` abaixo de 200.
-- [x] **F1.5 (P0)** `ACEITACAO.md`: a linha "CONGELADO em d645df9" dá lugar a
+- [x] **F1.5 (P0)** `ACEITACAO.md`: a linha "CONGELADO em 27d27aa" dá lugar a
   "DESCONGELADO em 2026-11-30 por pedido explícito do Daniel (plano 0.2)". Em
   "NÃO faz parte", saem "outro provider" e "pós-processamento". O resto do
   contrato é reescrito na F11. **Prova:** `git diff` do arquivo.

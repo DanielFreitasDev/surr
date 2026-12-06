@@ -28,5 +28,5 @@ pequenos o microfone ocupa mais do quadrado (tamanho óptico). Nunca edite o
 os quatro tamanhos. Os ícones da bandeja continuam os do Breeze, monocromáticos,
 como pede o Plasma.
 
-**Evidência:** `5b9f420` (gerador, ícones e checks), `15b0d9f` (a janela manda
+**Evidência:** `3c67f2b` (gerador, ícones e checks), `b49c04b` (a janela manda
 este ícone); provas vermelhas `tools/plano/vermelhos.sh icone instala`.

@@ -25,7 +25,7 @@ de contexto.
 ## Fatos medidos que divergem do plano ou o completam
 
 - O binário instalado em `~/.local/bin/surr` (0.1.0, de 18/10) é **anterior** ao
-  HEAD `4541d56`: não tem o `TextReplacer` (zero ocorrências de `replacements`
+  HEAD `43eb8d3`: não tem o `TextReplacer` (zero ocorrências de `replacements`
   no binário). O backup guarda exatamente o que estava instalado.
 - O serviço em uso pelo Daniel é o **Whisper próprio** (`provider=cepify`), com
   `terminalPaste=true` e um microfone USB escolhido. A F12.4 (iii) usa esse
@@ -64,8 +64,8 @@ de contexto.
 - **Cancelar download apaga o `.part`**; queda de rede o mantém para retomar.
 - **`--accelerator` é argumento de partida do motor**, porque a máscara de backends da transcribe.cpp é
   fixada no primeiro registro. Trocar de acelerador sobe outro processo.
-- **Commit `f018e7f` não compila sozinho** (a sonda usa `Settings::localModel`, que entrou no commit
-  seguinte `58616ac`). Já estava enviado; não reescrevo histórico. Daqui em diante, conferir a ordem.
+- **Commit `bdeeca5` não compila sozinho** (a sonda usa `Settings::localModel`, que entrou no commit
+  seguinte `85db033`). Já estava enviado; não reescrevo histórico. Daqui em diante, conferir a ordem.
 
 - **Sem `fallbacks` do lado da Anthropic:** o modelo é escolha do usuário e, se o LLM recusar ou
   falhar, o surr já cola o texto original e avisa. Um segundo modelo escolhido pelo servidor mudaria o
@@ -93,7 +93,7 @@ de contexto.
 
 ## Pendências
 
-- Commits `e37e3af`, `71e683f`, `fbce095` não compilam testes novos sozinhos (o CMake entrou no commit
+- Commits `a561975`, `31788db`, `925ac1d` não compilam testes novos sozinhos (o CMake entrou no commit
   seguinte); o código de cada um compila. Já enviados; registro e sigo com mais cuidado.
 - Instância de teste: `--instance` força `--no-portal` (decisão conservadora; ver Decisões).
 - **Para a 0.3 (achados de baixa gravidade da revisão, F12.1):** número de geração nos callbacks do

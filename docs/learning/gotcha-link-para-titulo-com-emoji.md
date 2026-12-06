@@ -45,6 +45,6 @@ faz essa conferência, porque ela depende da rede e do GitHub.
 **Evidência:** o HTML que o GitHub devolveu para o README do branch
 `feat/pos-modelo-local` tem os ids `️-como-funciona` e `️-mais-controles`,
 com o U+FE0F na frente (`%EF%B8%8F` codificado). Antes do conserto, só o
-`#-como-funciona` não tinha destino; depois de a7904e1
+`#-como-funciona` não tinha destino; depois de f43452e
 (`docs(readme): conserta o link do sumário para Como funciona`), nenhum dos
 32 destinos internos ficou sem título.
