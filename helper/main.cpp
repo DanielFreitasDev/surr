@@ -4,7 +4,7 @@
 //   surr-update-helper recover        (a unidade de boot; também como root)
 //
 // Instala só o que a chave do projeto assinou, num passo de cada vez, e volta
-// à versão anterior em qualquer falha. Desenho: docs/plano/0.9-ATUALIZACAO.md.
+// à versão anterior em qualquer falha. Desenho: docs/plan/0.9-UPDATE.md.
 
 #include "HelperSystem.h"
 #include "Transaction.h"

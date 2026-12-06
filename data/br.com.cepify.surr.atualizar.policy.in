@@ -6,7 +6,7 @@
   ação (e esta mensagem) para o programa do exec.path; qualquer outro comando
   cai na ação genérica do pkexec. Senha de administrador a cada atualização,
   lembrada por 5 minutos (auth_admin_keep): cobre a volta à versão anterior
-  sem pedir de novo. Desenho: docs/plano/0.9-ATUALIZACAO.md, D8.
+  sem pedir de novo. Desenho: docs/plan/0.9-UPDATE.md, D8.
 -->
 <policyconfig>
   <vendor>Surr</vendor>

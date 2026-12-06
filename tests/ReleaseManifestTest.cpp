@@ -15,7 +15,7 @@ using namespace surr;
 namespace {
 
 // Fora da classe de propósito: string crua dentro de uma classe com Q_OBJECT
-// pode fazer o moc perder a classe (docs/learning/gotcha-moc-perde-a-classe-com-aspa-impar.md).
+// pode fazer o moc perder a classe (docs/learning/gotcha-moc-loses-class-with-odd-quote.md).
 QByteArray validManifest()
 {
     return QByteArrayLiteral(R"({
@@ -263,7 +263,7 @@ void ReleaseManifestTest::generatorOutputIsAccepted()
     QVERIFY(!deb.isEmpty());
 
     QByteArray json;
-    QCOMPARE(run(QStringLiteral("bash"), {QStringLiteral(SURR_SOURCE_DIR "/tools/atualizacao/manifesto.sh"), deb}, &json), 0);
+    QCOMPARE(run(QStringLiteral("bash"), {QStringLiteral(SURR_SOURCE_DIR "/tools/update/manifest.sh"), deb}, &json), 0);
     QString error;
     const auto m = ReleaseManifest::parse(json, &error);
     QVERIFY2(m.has_value(), qPrintable(error));
@@ -283,7 +283,7 @@ void ReleaseManifestTest::generatorRefusesOtherPackages()
     QVERIFY(dir.isValid());
     const QString deb = buildDeb(dir.path(), QStringLiteral("outro"), QStringLiteral("0.9.0-1"));
     QVERIFY(!deb.isEmpty());
-    QCOMPARE(run(QStringLiteral("bash"), {QStringLiteral(SURR_SOURCE_DIR "/tools/atualizacao/manifesto.sh"), deb}), 1);
+    QCOMPARE(run(QStringLiteral("bash"), {QStringLiteral(SURR_SOURCE_DIR "/tools/update/manifest.sh"), deb}), 1);
 }
 
 void ReleaseManifestTest::gpgvStatus_data()

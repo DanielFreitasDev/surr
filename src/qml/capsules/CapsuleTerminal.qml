@@ -55,7 +55,7 @@ CapsuleStyle {
     /// (over the glass composited on a white wallpaper, #161e19), on the LCD it
     /// darkens 4 %. The computation uses the strongest ink the line can have
     /// (white on the CRT, black on the LCD), which no phase reaches. Measured in
-    /// tools/capsulas/tst_contraste.qml: with a smooth crystal, "[ERROR]" and
+    /// tools/capsules/tst_contrast.qml: with a smooth crystal, "[ERROR]" and
     /// "[ OK ]" were at 4.3:1 on the line's rows.
     readonly property color worstScreen: s.dark ? Styles.mix("#161e19", "#ffffff", 0.06)
                                                 : Styles.mix(s.screen, "#000000", 0.04)

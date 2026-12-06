@@ -39,8 +39,8 @@ QString vadModel()
 QString sampleClip()
 {
     return firstExisting({QStandardPaths::locate(QStandardPaths::GenericDataLocation,
-                                                 QStringLiteral("surr/clips/teste-ptbr.wav")),
-                          QStringLiteral(SURR_DATA_SOURCE_DIR "/clips/teste-ptbr.wav")},
+                                                 QStringLiteral("surr/clips/sample-ptbr.wav")),
+                          QStringLiteral(SURR_DATA_SOURCE_DIR "/clips/sample-ptbr.wav")},
                          false);
 }
 

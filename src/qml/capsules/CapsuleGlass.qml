@@ -70,7 +70,7 @@ CapsuleStyle {
     /// theme and 16 % in the dark one) on the worst wallpaper, and the tone at
     /// 3:1 over it: the check mark and the error and notice signs. The notice
     /// amber in the light theme (3.2:1 over the solid body) fell to 2.69:1 over
-    /// the badge on the black wallpaper, on the GPU (tst_contraste.qml); the
+    /// the badge on the black wallpaper, on the GPU (tst_contrast.qml); the
     /// other tones already pass and come out unchanged.
     readonly property color sealWorst: Styles.mix(s.worstBody, s.tone, s.dark ? 0.16 : 0.14)
     readonly property color toneOnSeal: s.atLeast(s.tone, s.sealWorst, 3.0)

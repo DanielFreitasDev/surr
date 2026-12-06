@@ -9,7 +9,7 @@
  * Roda com QT_QPA_PLATFORM=offscreen (posto aqui, se ninguém pôs) e XDG
  * isolados por quem chama; nada do usuário é lido nem gravado. Sai com
  * código diferente de zero se o QML emitir qualquer aviso ou erro: é o check
- * `qml` do verificar.sh.
+ * `qml` do verify.sh.
  *
  * Com --capsula, renderiza a cápsula em cada estado (Hidden fica de fora),
  * em cada estilo do catálogo (ou só nos de --estilos), como o daemon a cria.

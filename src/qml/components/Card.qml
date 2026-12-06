@@ -12,7 +12,7 @@ import "Brand.js" as Brand
  *
  * The shadow (ShadowedRectangle) is drawn outside the item and ignores the
  * scrollable area's clipping — that is why the page keeps `layer.enabled`
- * (gotcha-formcard-pinta-fora-do-recorte.md).
+ * (gotcha-formcard-paints-outside-clip.md).
  */
 Kirigami.ShadowedRectangle {
     id: card

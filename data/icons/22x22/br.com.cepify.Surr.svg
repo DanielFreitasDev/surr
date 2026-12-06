@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" width="22" height="22">
-  <!-- Gerado por tools/design/icone.py (22 px, na grade). A marca do
+  <!-- Gerado por tools/design/icon.py (22 px, na grade). A marca do
        banner e da janela: o quadrado violeta com o microfone branco. -->
   <defs>
     <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">

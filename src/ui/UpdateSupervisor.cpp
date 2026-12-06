@@ -834,7 +834,7 @@ public:
             }
         }
         // The notification goes over D-Bus asynchronously: exiting right away
-        // would discard it (docs/learning/gotcha-dbus-assincrono-morre-na-saida.md).
+        // would discard it (docs/learning/gotcha-async-dbus-dies-on-exit.md).
         QTimer::singleShot(2000, qApp, [exitCode] { QCoreApplication::exit(exitCode); });
     }
 

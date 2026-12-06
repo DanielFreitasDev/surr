@@ -97,7 +97,7 @@ void EngineProtocolTest::vadFindsSpeechInSpeechClip()
 
 void EngineProtocolTest::vadFindsNothingInSilenceAndNoise()
 {
-    for (const char *clip : {"silencio-2s.wav", "ruido-2s.wav"}) {
+    for (const char *clip : {"silence-2s.wav", "noise-2s.wav"}) {
         const QJsonObject r = vadOf(clip);
         QVERIFY2(!r.contains(QStringLiteral("erro")), clip);
         QCOMPARE(r.value(QStringLiteral("segments")).toArray().size(), 0);

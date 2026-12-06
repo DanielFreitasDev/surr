@@ -7,10 +7,10 @@
 #   tools/design/readme.sh <pasta> [--binario build-dev/bin/surr-snapshot]
 #
 # Grava na <pasta>:
-# - capsula-estados.png: a Clássica gravando, transcrevendo e pronta, no tema
+# - capsule-states.png: a Clássica gravando, transcrevendo e pronta, no tema
 #   escuro e no claro (tools/design/tst_readme.qml);
-# - capsulas.png: os dez estilos, o escuro à esquerda e o claro à direita;
-# - configuracoes.png, capsula-pagina.png e historico.png: a janela de
+# - capsules.png: os dez estilos, o escuro à esquerda e o claro à direita;
+# - settings.png, capsule-page.png e history.png: a janela de
 #   Configurações (surr-snapshot --exemplos, dados inventados) com a sombra e
 #   o desfoque do KWin, sobre o palco, num cartão de cantos redondos;
 # - janelas/: as três páginas nos dois temas (as que o README não usa ficam
@@ -51,7 +51,7 @@ if [ "${1:-}" = "--dentro" ]; then
     FOTO="$2" BIN="$3" PAGINA="$4" TEMA="$5"
     INST="$XDG_RUNTIME_DIR/instantaneo"
     mkdir -p "$INST"
-    /usr/lib/qt6/bin/qmltestrunner -input "$RAIZ/tools/design/papel_de_parede.qml" \
+    /usr/lib/qt6/bin/qmltestrunner -input "$RAIZ/tools/design/wallpaper.qml" \
         "Papel::test_palco_$TEMA" > "$XDG_RUNTIME_DIR/papel.log" 2>&1 &
     PAPEL=$!
     sleep 1.5
@@ -105,12 +105,12 @@ PY="python3 -I $RAIZ/tools/design/readme.py"
 falhas=0
 
 echo "== cápsula"
-if timeout 300 "$RAIZ/tools/design/kwin-aninhado.sh" --escala "$ESCALA" --tamanho "${TELA_L}x1500" -- \
+if timeout 300 "$RAIZ/tools/design/nested-kwin.sh" --escala "$ESCALA" --tamanho "${TELA_L}x1500" -- \
     "$0" --dentro-capsula "$SAIDA/cru" > "$SAIDA/cru/capsula.log" 2>&1; then
     $PY fundo "$SAIDA/cru/capsula-estados-sobre-preto.png" "$SAIDA/cru/capsula-estados-sobre-branco.png" \
-        "$SAIDA/capsula-estados.png" || falhas=$((falhas + 1))
+        "$SAIDA/capsule-states.png" || falhas=$((falhas + 1))
     $PY fundo "$SAIDA/cru/capsulas-sobre-preto.png" "$SAIDA/cru/capsulas-sobre-branco.png" \
-        "$SAIDA/capsulas.png" || falhas=$((falhas + 1))
+        "$SAIDA/capsules.png" || falhas=$((falhas + 1))
 else
     echo "a cena da cápsula falhou:"
     tail -20 "$SAIDA/cru/capsula.log"
@@ -129,7 +129,7 @@ for pagina in modelos capsula historico; do
     for tema in escuro claro; do
         echo "== janela: $pagina, tema $tema"
         foto="$SAIDA/cru/$pagina-$tema.png"
-        if timeout 120 "$RAIZ/tools/design/kwin-aninhado.sh" --escala "$ESCALA" --tamanho "${TELA_L}x${TELA_A}" -- \
+        if timeout 120 "$RAIZ/tools/design/nested-kwin.sh" --escala "$ESCALA" --tamanho "${TELA_L}x${TELA_A}" -- \
             "$0" --dentro "$foto" "$BIN" "$pagina" "$tema" > "${foto%.png}.log" 2>&1 \
             && $PY confere "$foto" "${foto%.png}-janela.png" "$JX" "$JY" \
             && $PY cartao "$foto" "$SAIDA/janelas/$pagina-$tema.png" "$CX" "$CY" "$CL" "$CA" "$tema" "$ESCALA"; then

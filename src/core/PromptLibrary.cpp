@@ -45,7 +45,7 @@ const QString kKeepLanguage = QString::fromUtf8("4. Mantenha o idioma original d
 // comes first and has examples), code and technical terms intact, homophones
 // only when obvious and no personal term — the user's fixed spelling enters
 // through systemPrompt(), coming from the Vocabulary and the custom words.
-// Measured in tools/eval/ditado.json (docs/learning/decision-prompt-ditado-natural.md).
+// Measured in tools/eval/dictation.json (docs/learning/decision-natural-dictation-prompt.md).
 // The text below is sent to the LLM as is: Portuguese on purpose, because the
 // fine-tuned model was trained on it.
 const char *const kNaturalDictation = R"PROMPT(Você limpa ditados. Uma pessoa falou em voz alta, um programa transcreveu, e você recebe essa transcrição crua entre as marcas <transcricao> e </transcricao>. Ela vai colar o seu resultado onde estava digitando: um e-mail, um chat, um documento, um terminal ou a conversa com um assistente de IA.

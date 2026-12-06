@@ -2,7 +2,7 @@
  * As imagens do README que mostram a cápsula, desenhadas pelo QML da própria
  * cápsula (src/qml/capsules): os estados da Clássica (capsula-estados) e a
  * galeria dos dez estilos (capsulas), cada cápsula no tema escuro e no claro,
- * sobre o palco do laboratório (tools/capsulas/tst_laboratorio.qml).
+ * sobre o palco do laboratório (tools/capsules/tst_lab.qml).
  *
  * Roda dentro do KWin aninhado, na escala 2, pelo tools/design/readme.sh: lá o
  * texto sai em tons de cinza (a saída virtual não informa subpixel, e o README

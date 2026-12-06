@@ -275,7 +275,7 @@ SurrPage {
             iconName: "help-about-symbolic"
             tint: page.hue[1]
             title: KI18n.i18n("Third-party components")
-            description: KI18n.i18n("transcribe.cpp and ggml (MIT); Silero VAD (MIT); Whisper models (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); FLEURS test clips (CC-BY 4.0). Details in docs/TERCEIROS.md.")
+            description: KI18n.i18n("transcribe.cpp and ggml (MIT); Silero VAD (MIT); Whisper models (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); FLEURS test clips (CC-BY 4.0). Details in docs/THIRD-PARTY.md.")
         }
     }
 }

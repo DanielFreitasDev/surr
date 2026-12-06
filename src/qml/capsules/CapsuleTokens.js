@@ -7,7 +7,7 @@
  * theme); what is only its own (the Aurora's glass, the Terminal's phosphor)
  * stays in its own file, always as a `s.dark ? dark : light` pair.
  *
- * Rules (docs/design/SISTEMA-VISUAL.md, "A cápsula"):
+ * Rules (docs/design/VISUAL-SYSTEM.md, "A cápsula"):
  *  - The light capsule is drawn, never the dark one inverted.
  *  - The body is opaque (or nearly): the text contrast does not depend on the
  *    wallpaper. Text ≥ 4.5:1 over the body; dot, bars and badge ≥ 3:1.

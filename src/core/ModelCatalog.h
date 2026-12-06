@@ -47,7 +47,7 @@ struct ModelEntry {
  * recipe is part of the model: the surr-ditado fine-tune was measured with the
  * Gemma 4 chat format (`renderer`/`parser` gemma4), temperature 0 and a context
  * of 8192, and `ollama pull hf.co/…` delivers another format
- * (docs/plano/0.6-DOWNLOADS.md, D2).
+ * (docs/plan/0.6-DOWNLOADS.md, D2).
  */
 struct PostProcessModelEntry {
     QString id;          ///< stable identifier (`surr-ditado-e2b`)
@@ -85,7 +85,7 @@ QString translateCatalogText(const QString &text);
  *
  * No address comes from outside at run time: the catalog is reviewed in the
  * repository, with a pinned revision and SHA-256. `validate()` is what the
- * `catalogo` check of verificar.sh calls — and what the daemon calls on start.
+ * `catalogo` check of verify.sh calls — and what the daemon calls on start.
  */
 class ModelCatalog
 {
