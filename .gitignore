@@ -16,14 +16,14 @@ compile_commands.json
 /debian/tmp/
 
 # Plano 0.2: nada de modelo, gravação, banco ou temporário no repositório.
-# O único modelo versionado é o do VAD, em data/models/ (ver docs/TERCEIROS.md).
+# O único modelo versionado é o do VAD, em data/models/ (ver docs/THIRD-PARTY.md).
 *.gguf
 !data/models/silero-vad-v6.2-F32.gguf
 *.bin
 *.part
 *.wav
 !tests/fixtures/**/*.wav
-!data/clips/teste-ptbr.wav
+!data/clips/sample-ptbr.wav
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm
@@ -34,9 +34,9 @@ models/
 secrets.json
 __pycache__/
 
-# Bancada do LLM (tools/bancada-llm): as instâncias de teste do Ollama e os
+# Bancada do LLM (tools/llm-bench): as instâncias de teste do Ollama e os
 # binários do llama.cpp ficam ao lado dos scripts, fora do repositório.
-/tools/bancada-llm/*-home/
-/tools/bancada-llm/ollama-0123-models/
-/tools/bancada-llm/llamacpp/
-/tools/bancada-llm/out/*.pid
+/tools/llm-bench/*-home/
+/tools/llm-bench/ollama-0123-models/
+/tools/llm-bench/llamacpp/
+/tools/llm-bench/out/*.pid

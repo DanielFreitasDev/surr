@@ -12,7 +12,7 @@ install(FILES br.com.cepify.Surr.metainfo.xml
 # resolvem pelo nome do app-id. Um desenho por tamanho em que o Plasma o pede
 # (16, 22, 24 e 32), na grade de pixels daquele tamanho, e o escalável (de 48)
 # para os outros: um SVG só, escalado, borra o microfone nos pequenos. Os
-# arquivos saem do tools/design/icone.py.
+# arquivos saem do tools/design/icon.py.
 install(FILES icons/br.com.cepify.Surr.svg
         DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/scalable/apps)
 foreach(_surr_icon_size 16 22 24 32)
@@ -36,12 +36,12 @@ install(FILES models/${SURR_VAD_MODEL_NAME} models/LICENSE.silero-vad
         DESTINATION ${KDE_INSTALL_DATADIR}/surr/models)
 
 # Clipe de fala (FLEURS, CC-BY 4.0) para o botão "Testar" do modo Local.
-install(FILES clips/teste-ptbr.wav DESTINATION ${KDE_INSTALL_DATADIR}/surr/clips)
+install(FILES clips/sample-ptbr.wav DESTINATION ${KDE_INSTALL_DATADIR}/surr/clips)
 
 # Atualização (0.9): a chave pública que confere as releases, a ação do
 # polkit que autoriza o ajudante root e a unidade que desfaz no boot uma
 # atualização interrompida (cmake/SurrUpdate.cmake).
-install(FILES chaves/atualizacoes.gpg DESTINATION ${KDE_INSTALL_DATADIR}/surr/chaves)
+install(FILES keys/updates.gpg DESTINATION ${KDE_INSTALL_DATADIR}/surr/keys)
 configure_file(br.com.cepify.surr.atualizar.policy.in
                ${CMAKE_CURRENT_BINARY_DIR}/${SURR_UPDATE_POLKIT_ACTION}.policy @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${SURR_UPDATE_POLKIT_ACTION}.policy

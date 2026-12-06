@@ -24,7 +24,7 @@ Sem Electron, sem Python, sem `xdotool`, sem root.
 ---
 
 <div align="center">
-<img src="docs/assets/fluxo.svg" alt="Segure Pause → fale → solte → transcreve no Whisper → cola no cursor" width="100%">
+<img src="docs/assets/flow.svg" alt="Segure Pause → fale → solte → transcreve no Whisper → cola no cursor" width="100%">
 </div>
 
 ## ✨ Destaques
@@ -127,7 +127,7 @@ Uma cápsula discreta surge na parte de baixo da tela, sem roubar o foco do
 teclado:
 
 <div align="center">
-<img src="docs/assets/capsula-estados.png" alt="Cápsula Clássica nos estados gravando, transcrevendo e pronto, no tema escuro (em cima) e no claro (embaixo)" width="100%">
+<img src="docs/assets/capsule-states.png" alt="Cápsula Clássica nos estados gravando, transcrevendo e pronto, no tema escuro (em cima) e no claro (embaixo)" width="100%">
 <br>
 <sub><b>Gravando</b> (nível do microfone ao vivo) → <b>Transcrevendo</b> → <b>Pronto</b>, no tema escuro e no claro</sub>
 </div>
@@ -143,7 +143,7 @@ cápsula de verdade passando por todas as fases, com uma voz simulada, e o botã
 **Ver na tela** a põe no lugar real por alguns segundos, antes de aplicar.
 
 <div align="center">
-<img src="docs/assets/capsulas.png" alt="Os dez estilos da cápsula gravando, no tema escuro à esquerda e no claro à direita: Clássica, Aurora, Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal e Espectro" width="720">
+<img src="docs/assets/capsules.png" alt="Os dez estilos da cápsula gravando, no tema escuro à esquerda e no claro à direita: Clássica, Aurora, Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal e Espectro" width="720">
 <br>
 <sub>Os dez estilos, gravando, no tema escuro e no claro. Todos desenhados em QML puro (formas e gradientes), iguais com ou sem placa de vídeo.</sub>
 </div>
@@ -154,11 +154,11 @@ cápsula de verdade passando por todas as fases, com uma voz simulada, e o botã
 <summary><b>🖼️ Ver a janela de configurações</b></summary>
 <br>
 <div align="center">
-<img src="docs/assets/configuracoes.png" alt="Janela de configurações do surr no tema escuro, na página Modelos locais" width="800">
+<img src="docs/assets/settings.png" alt="Janela de configurações do surr no tema escuro, na página Modelos locais" width="800">
 <br><br>
-<img src="docs/assets/capsula-pagina.png" alt="Página Cápsula no tema claro, com a prévia da cápsula sobre um papel de parede e a galeria de estilos" width="800">
+<img src="docs/assets/capsule-page.png" alt="Página Cápsula no tema claro, com a prévia da cápsula sobre um papel de parede e a galeria de estilos" width="800">
 <br><br>
-<img src="docs/assets/historico.png" alt="Página Histórico no tema escuro, com busca, filtros, favoritos e ações por ditado" width="800">
+<img src="docs/assets/history.png" alt="Página Histórico no tema escuro, com busca, filtros, favoritos e ações por ditado" width="800">
 <br>
 <sub>Imagens geradas por <code>tools/design/readme.sh</code>: o <code>surr-snapshot --exemplos</code>, com dados inventados, num KWin aninhado na escala 2, com a sombra e o desfoque do KWin de verdade.</sub>
 </div>
@@ -279,7 +279,7 @@ Ele sobe direto na **bandeja do sistema** (perto do relógio), sem abrir janela.
 </details>
 
 Para gerar o pacote em uma máquina de desenvolvimento, veja o
-[guia de empacotamento](docs/EMPACOTAMENTO.md).
+[guia de empacotamento](docs/PACKAGING.md).
 
 ---
 
@@ -407,7 +407,7 @@ onde parou e é conferido pelo SHA-256 antes de ser usado. Os arquivos ficam em
 CORAA, medida em 30/11/2026 nesta máquina. Os arquivos GGUF são os mesmos que
 o [Handy](https://github.com/cjpais/Handy) usa (quantizações de
 `handy-computer` no Hugging Face). Atribuições completas em
-[`docs/TERCEIROS.md`](docs/TERCEIROS.md).
+[`docs/THIRD-PARTY.md`](docs/THIRD-PARTY.md).
 
 **De onde vêm (novo na 0.6):** de cópias na conta do projeto no Hugging Face,
 com os mesmos arquivos e o mesmo SHA-256 dos originais. Se a origem sair do
@@ -512,11 +512,11 @@ no `~/.local`, ele só avisa: atualize pelo mesmo caminho em que instalou.
 
 **Conferir uma versão à mão.** Cada release traz o `SHA256SUMS` e a assinatura
 dele, `SHA256SUMS.sig`. Com a chave do projeto
-([`data/chaves/atualizacoes.gpg`](data/chaves/atualizacoes.gpg), impressão
+([`data/keys/updates.gpg`](data/keys/updates.gpg), impressão
 digital `5049 8349 6D58 A082 17F4  F005 8CA2 513B B2E4 2AC9`):
 
 ```bash
-gpgv --keyring ./atualizacoes.gpg SHA256SUMS.sig SHA256SUMS
+gpgv --keyring ./updates.gpg SHA256SUMS.sig SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
 ```
 
@@ -599,7 +599,7 @@ maiúsculas e tropeços antes de colar.
 
 Medidos com o surr em 01/12/2026: 21 modelos no Ollama 0.40.19, prompt
 **Ditado natural**, os 53 casos fixos de
-[`tools/eval/ditado.json`](tools/eval/ditado.json), numa RTX 3060 12 GB e num
+[`tools/eval/dictation.json`](tools/eval/dictation.json), numa RTX 3060 12 GB e num
 Ryzen 5 4600G (6 núcleos).
 
 | Modelo | Casos certos | Com placa de vídeo | Só processador | Memória |
@@ -660,10 +660,10 @@ sudo systemctl restart ollama
 ```
 
 Os 21 modelos, a CPU, o llama.cpp e o método:
-[`docs/learning/performance-llm-local-no-pos-processamento.md`](docs/learning/performance-llm-local-no-pos-processamento.md).
+[`docs/learning/performance-local-llm-postprocessing.md`](docs/learning/performance-local-llm-postprocessing.md).
 Os scripts e os dados brutos de cada caso estão em
-[`tools/bancada-llm/`](tools/bancada-llm/README.md). A máquina usada, peça
-por peça, está na [§20 dos achados](docs/ACHADOS-DO-AMBIENTE.md).
+[`tools/llm-bench/`](tools/llm-bench/README.md). A máquina usada, peça
+por peça, está na [§20 dos achados](docs/ENVIRONMENT-FINDINGS.md).
 
 ### 🔬 Um modelo pequeno treinado para o surr
 
@@ -729,7 +729,7 @@ Vale saber:
   tabela acima continuam valendo.
 
 O processo inteiro (dados, treino, teste, números) e como recriar o modelo
-estão em [`tools/ajuste-fino/`](tools/ajuste-fino/README.md).
+estão em [`tools/finetune/`](tools/finetune/README.md).
 
 ---
 
@@ -856,7 +856,7 @@ Como `surr_core` não linka `Qt6::DBus`, um `#include <QDBusMessage>` perdido na
 máquina de estados vira **erro de compilação**.
 
 Medições do ambiente real que justificam cada decisão:
-[`docs/ACHADOS-DO-AMBIENTE.md`](docs/ACHADOS-DO-AMBIENTE.md).
+[`docs/ENVIRONMENT-FINDINGS.md`](docs/ENVIRONMENT-FINDINGS.md).
 
 </details>
 
@@ -980,7 +980,7 @@ surr --preview --capsule-style neon --capsule-size large --capsule-position top
 ./build/bin/surr-probe-models      # catálogo e estado de cada modelo
 ./build/bin/surr-probe-history     # quantos registros e o último (sem o texto)
 ./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --text "teste"
-./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/ditado.json --mostrar
+./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/dictation.json --mostrar
                                    # os 53 casos da medição dos modelos locais
 ./build/bin/surr-engine --devices  # placas de vídeo que o motor enxerga
 
@@ -1014,10 +1014,10 @@ todas as fases em PNG direto do código-fonte:
 
 ```bash
 cd /tmp/lab && QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
-    -input <repo>/tools/capsulas/tst_laboratorio.qml Laboratorio::test_estilo:aurora
+    -input <repo>/tools/capsules/tst_lab.qml Laboratorio::test_estilo:aurora
 ```
 
-Ponta a ponta, sem humano e sem mexer no surr em uso: `tools/e2e/ditado.sh`
+Ponta a ponta, sem humano e sem mexer no surr em uso: `tools/e2e/dictation.sh`
 sobe uma instância de teste isolada, monta um microfone virtual, "fala" um clipe
 e confere o texto do histórico.
 

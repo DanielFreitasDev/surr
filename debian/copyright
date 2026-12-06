@@ -31,7 +31,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 O modelo Silero VAD acompanha a licença em /usr/share/surr/models/LICENSE.silero-vad.
-O clipe teste-ptbr.wav vem do FLEURS (Conneau et al., Google), item
+O clipe sample-ptbr.wav vem do FLEURS (Conneau et al., Google), item
 fleurs_2932522176903992902, convertido para 16 kHz mono pelo projeto.
 Origem: https://huggingface.co/datasets/google/fleurs
 Licença: Creative Commons Atribuição 4.0 Internacional

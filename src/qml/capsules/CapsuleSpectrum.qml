@@ -313,7 +313,7 @@ CapsuleStyle {
         // top to the light body from the tokens at the bottom: each hue is
         // adapted to 3.2:1 on that body, and with 0.97 opacity and the
         // background at #f4f3fc the accent dropped to 2.85:1 on a dark
-        // wallpaper (measured with tools/design/medir.py).
+        // wallpaper (measured with tools/design/measure.py).
         Shape {
             id: pill
             anchors.fill: parent

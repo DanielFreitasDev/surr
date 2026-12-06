@@ -2,7 +2,7 @@
  * surr-probe-llm — o pós-processamento pela mesma via do daemon.
  *
  *   surr-probe-llm --provider <id> [--model <m>] [--prompt clean] [--base <url>] --text "<texto>"
- *   surr-probe-llm --provider <id> [--model <m>] --eval tools/eval/pos-processamento.json [--max N]
+ *   surr-probe-llm --provider <id> [--model <m>] --eval tools/eval/post-processing.json [--max N]
  *   surr-probe-llm --provider <id> --models
  *
  * Em qualquer modo: --prompt-file <arquivo> troca o prompt (de todos os

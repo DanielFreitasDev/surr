@@ -120,7 +120,7 @@ public:
         return readFile(in + QStringLiteral(".sig"));
     }
 
-    /// Um .deb mínimo da versão, o manifesto do manifesto.sh e a assinatura da
+    /// Um .deb mínimo da versão, o manifesto do manifest.sh e a assinatura da
     /// chave confiável.
     Release make(const QString &packageVersion)
     {
@@ -141,7 +141,7 @@ public:
         const QString deb = keys.filePath(QStringLiteral("surr_%1_amd64.deb").arg(packageVersion));
         run(QStringLiteral("dpkg-deb"), {QStringLiteral("--root-owner-group"), QStringLiteral("--build"), root, deb});
         r.deb = readFile(deb);
-        run(QStringLiteral("bash"), {QStringLiteral(SURR_SOURCE_DIR "/tools/atualizacao/manifesto.sh"), deb}, &r.manifest);
+        run(QStringLiteral("bash"), {QStringLiteral(SURR_SOURCE_DIR "/tools/update/manifest.sh"), deb}, &r.manifest);
         r.signature = sign(r.manifest, trusted);
         return r;
     }

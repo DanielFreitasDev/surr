@@ -271,7 +271,7 @@ void UpdateHelperTest::stage()
     const QList<QPair<QString, QString>> pairs{{QStringLiteral("novo"), m_newDeb}, {QStringLiteral("anterior"), m_oldDeb}};
     for (const auto &[prefix, deb] : pairs) {
         QByteArray manifest;
-        QCOMPARE(run(QStringLiteral("bash"), {QStringLiteral(SURR_SOURCE_DIR "/tools/atualizacao/manifesto.sh"), deb}, &manifest), 0);
+        QCOMPARE(run(QStringLiteral("bash"), {QStringLiteral(SURR_SOURCE_DIR "/tools/update/manifest.sh"), deb}, &manifest), 0);
         const QString json = m_source + QLatin1Char('/') + prefix + QStringLiteral(".json");
         QFile out(json);
         QVERIFY(out.open(QIODevice::WriteOnly));

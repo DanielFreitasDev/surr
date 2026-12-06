@@ -90,7 +90,7 @@ QQC2.ScrollView {
     // overflows, the bar appears, the text wraps narrower, the height changes,
     // the bar disappears, and again. The window hung in an endless polish.
     // Measured in the CI container (DejaVu Sans font), on the App page;
-    // tst_componentes.qml proves the width is constant.
+    // tst_components.qml proves the width is constant.
     leftPadding: 0
     rightPadding: 0
     bottomPadding: 0

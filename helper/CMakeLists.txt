@@ -2,7 +2,7 @@
 # unidade de boot, e por isso linka só o Qt6::Core: nada de rede, D-Bus ou
 # interface (check ajudante-isolado). O formato da release é o mesmo arquivo
 # que o surr_core compila (src/core/ReleaseManifest.cpp): os dois lados nunca
-# discordam. Desenho: docs/plano/0.9-ATUALIZACAO.md, D5 a D7.
+# discordam. Desenho: docs/plan/0.9-UPDATE.md, D5 a D7.
 
 add_library(surr_update_helper_core STATIC
     Transaction.cpp

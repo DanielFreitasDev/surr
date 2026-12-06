@@ -1,7 +1,7 @@
 # tools/design — fotografar, medir e comparar a interface
 
-Ferramentas do refino visual (pedido em `docs/design/PEDIDO.md`, plano em
-`docs/design/PLANO.md`, sistema visual em `docs/design/SISTEMA-VISUAL.md`).
+Ferramentas do refino visual (pedido em `docs/design/REQUEST.md`, plano em
+`docs/design/PLAN.md`, sistema visual em `docs/design/VISUAL-SYSTEM.md`).
 Servem para que nenhuma decisão de 1 px ou de contraste seja tomada "a olho":
 o olho decide, a medida confirma.
 
@@ -9,41 +9,41 @@ As imagens de trabalho ficam em `build-design/` (fora do git, coberto pelo
 `build-*/` do `.gitignore`). O retrato `build-design/antes/` é o estado antes
 do refino e **nunca é sobrescrito**.
 
-## retrato.sh — a matriz inteira
+## portrait.sh — a matriz inteira
 
 ```sh
-tools/design/retrato.sh build-design/depois            # tudo
-tools/design/retrato.sh build-design/depois capsula lab  # só algumas partes
-ESCALAS="1" tools/design/retrato.sh build-design/rapido janela
+tools/design/portrait.sh build-design/depois            # tudo
+tools/design/portrait.sh build-design/depois capsula lab  # só algumas partes
+ESCALAS="1" tools/design/portrait.sh build-design/rapido janela
 ```
 
 Partes: `janela` (11 páginas × claro/escuro × 760×520, 980×700 e 1440×960 ×
 software/GPU × escala 1 e 2), `janela-robustez` (escalas 1,25 e 1,5),
 `capsula` (todo estilo × as 8 fases, como o daemon a cria), `lab` (o
-laboratório `tools/capsulas/tst_laboratorio.qml`), `componentes` (o
-laboratório de estados `tools/design/tst_componentes_lab.qml`) e `icones`
-(o ícone do app rasterizado e a folha do `icones.sh`, nas escalas 1 e 2).
+laboratório `tools/capsules/tst_lab.qml`), `componentes` (o
+laboratório de estados `tools/design/tst_components_lab.qml`) e `icones`
+(o ícone do app rasterizado e a folha do `icons.sh`, nas escalas 1 e 2).
 
 - **Software** é o renderizador do Qt Quick sem GPU (`QT_QPA_PLATFORM=offscreen`):
-  o do `verificar.sh` e o do teste do pacote. `MultiEffect` e shaders somem nele
-  sem aviso (`docs/learning/gotcha-instantaneo-sem-gpu.md`).
+  o do `verify.sh` e o do teste do pacote. `MultiEffect` e shaders somem nele
+  sem aviso (`docs/learning/gotcha-snapshot-without-gpu.md`).
 - **GPU** é o Xvfb com OpenGL por software (llvmpipe), o mesmo caminho de RHI
   da sessão real.
 - **Escala** vem de `QT_SCALE_FACTOR`: o PNG sai em pixels de dispositivo
   (980×700 na escala 2 vira 1960×1400; verificado em 2026-12-02). Nos dois
-  laboratórios, a foto passa pelo `captura.js`: por software em escala 2, o
+  laboratórios, a foto passa pelo `capture.js`: por software em escala 2, o
   `grabImage` do QtTest sozinho guardava só o quarto de cima à esquerda
-  (`docs/learning/gotcha-grabimage-por-software-em-escala-2.md`).
+  (`docs/learning/gotcha-grabimage-software-scale-2.md`).
 - Tudo roda isolado: o `surr-snapshot` usa XDG temporário e não fala D-Bus;
   nada toca o `surrrc` nem o daemon em uso.
 
 O relatório fica em `<pasta>/retrato.log`; o script sai 1 se alguma parte
 falhar (inclusive por aviso do QML).
 
-## mesa.py — a mesa de luz
+## desk.py — a mesa de luz
 
 ```sh
-python3 -I tools/design/mesa.py build-design/mesa/index.html \
+python3 -I tools/design/desk.py build-design/mesa/index.html \
     antes=build-design/antes depois=build-design/depois --diff
 python3 -m http.server --bind 127.0.0.1 8765 --directory build-design &
 # abra http://127.0.0.1:8765/mesa/ ; depois, mate o servidor pelo PID
@@ -59,10 +59,10 @@ primeiro e o último retrato vira uma coluna).
 O Playwright recusa `file://`: sirva por HTTP, e o Playwright nunca abre o
 surr em si, só a mesa.
 
-## medir.py — os números
+## measure.py — os números
 
 ```sh
-M() { python3 -I tools/design/medir.py "$@"; }
+M() { python3 -I tools/design/measure.py "$@"; }
 M lupa captura.png 450 220 160 80 -z 8 -o lupa.png   # ampliar sem interpolar
 M pixel captura.png 12 34                            # cor de um pixel
 M contraste '#5c5873' '#ffffff'                      # razão WCAG 2.2
@@ -100,21 +100,21 @@ Lê as funções `d ? escuro : claro` do `Brand.js` (e sai 1 se aparecer uma for
 que não sabe ler) e mede cada par "o que se lê sobre o quê": texto ≥ 4,5:1,
 componente ≥ 3:1 (WCAG 2.2). Cor com alfa é composta sobre a superfície.
 
-## folha.py — folhas de contato
+## sheet.py — folhas de contato
 
 ```sh
-python3 -I tools/design/folha.py folha.png a.png b.png -- c.png d.png \
+python3 -I tools/design/sheet.py folha.png a.png b.png -- c.png d.png \
     --colunas 6 --zoom 2 --recorte auto --titulo "Botão principal"
 ```
 
 Junta capturas lado a lado, com o nome de cada uma. `--recorte auto` corta o
 laboratório de componentes em volta do controle; `--` começa outra linha.
 
-## tst_contraste.qml — o contraste de cada estilo da cápsula
+## tst_contrast.qml — o contraste de cada estilo da cápsula
 
 ```sh
 cd build-design/x && QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
-    -input ../../tools/capsulas/tst_contraste.qml [Contraste::test_estilo:terminal]
+    -input ../../tools/capsules/tst_contrast.qml [Contraste::test_estilo:terminal]
 ```
 
 Cada estilo × tema (claro, escuro) × papel de parede (o escuro e o claro do
@@ -126,27 +126,27 @@ Terminal incluídos). Texto pede 4,5:1; sinal de 1 ou 2 caracteres (✓, i),
 tamanho do texto, as duas cores e a razão); a reprovação salva a cena em PNG.
 ~3 min por renderizador; com GPU, dentro do `xvfb-run` como o laboratório.
 
-## tst_componentes_lab.qml — os estados de cada componente
+## tst_components_lab.qml — os estados de cada componente
 
 ```sh
 cd build-design/x && QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
-    -input ../../tools/design/tst_componentes_lab.qml [Componentes::test_estado:lista]
+    -input ../../tools/design/tst_components_lab.qml [Componentes::test_estado:lista]
 ```
 
 Cada componente de `src/qml/components` sobre um cartão da janela, em cada
 estado que ele tem (repouso, hover, pressionado, foco por teclado, desligado,
 selecionado, aberto), nos dois temas: `<componente>-<estado>-tema-<tema>.png`.
 
-## kwin-aninhado.sh, captura.py e papel_de_parede.qml — o compositor de verdade
+## nested-kwin.sh, capture.py e wallpaper.qml — o compositor de verdade
 
 Sombra e desfoque do KWin, e o texto como o Wayland o desenha, só aparecem
-com um compositor. O `kwin-aninhado.sh` sobe um KWin no framebuffer virtual
+com um compositor. O `nested-kwin.sh` sobe um KWin no framebuffer virtual
 (nada aparece na tela), com D-Bus e XDG próprios, e roda um roteiro lá dentro:
 
 ```sh
-tools/design/kwin-aninhado.sh [--escala 2] [--tamanho 1400x900] -- ./meu-roteiro.sh saida/
+tools/design/nested-kwin.sh [--escala 2] [--tamanho 1400x900] -- ./meu-roteiro.sh saida/
 # dentro do roteiro:
-( /usr/lib/qt6/bin/qmltestrunner -input tools/design/papel_de_parede.qml Papel::test_claro ) &
+( /usr/lib/qt6/bin/qmltestrunner -input tools/design/wallpaper.qml Papel::test_claro ) &
 build-dev/bin/surr --preview --capsule-style aurora &
 sleep 2.4; $KN_CAPTURA saida/aurora.png      # a tela inteira, em PNG
 ```
@@ -154,7 +154,7 @@ sleep 2.4; $KN_CAPTURA saida/aurora.png      # a tela inteira, em PNG
 - A captura usa o `ScreenShot2` do KWin, liberada por
   `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1` no ambiente do **próprio** KWin
   aninhado (o script cuida disso; nunca ponha isso na sessão do usuário).
-- O `papel_de_parede.qml` põe um fundo claro, escuro ou movimentado em tela
+- O `wallpaper.qml` põe um fundo claro, escuro ou movimentado em tela
   cheia por 45 s, para a cápsula ter o que cobrir. Os modos `palco_claro` e
   `palco_escuro` são o palco do laboratório da cápsula em tela cheia, com as
   manchas em gradiente radial (sem o contorno de círculo dos outros): o fundo
@@ -171,14 +171,14 @@ sleep 2.4; $KN_CAPTURA saida/aurora.png      # a tela inteira, em PNG
   (`kdeglobals` com o esquema de cor e `QT_QPA_PLATFORMTHEME=kde`, como faz o
   `surr-snapshot`); sem isso, sai sem ícones e com fontes desencontradas.
 
-## janela-kwin.sh — a janela de Configurações no compositor
+## kwin-window.sh — a janela de Configurações no compositor
 
-Roteiro para o `kwin-aninhado.sh`: abre a janela de um build num tema, sobre um
+Roteiro para o `nested-kwin.sh`: abre a janela de um build num tema, sobre um
 papel de parede, e salva a tela. É a foto que mostra a sombra da janela
 (KWindowShadow) e o desfoque da barra lateral.
 
 ```sh
-tools/design/kwin-aninhado.sh --tamanho 1400x900 -- tools/design/janela-kwin.sh \
+tools/design/nested-kwin.sh --tamanho 1400x900 -- tools/design/kwin-window.sh \
     saida/claro.png claro [--binario build-dev/bin/surr] [--pagina historico] \
     [--papel escuro] [--trocar-tema saida/trocado.png]
 ```
@@ -191,23 +191,23 @@ tools/design/kwin-aninhado.sh --tamanho 1400x900 -- tools/design/janela-kwin.sh 
   capture também o papel sem janela e compare pixel a pixel (queda de L em
   OKLab); a referência de peso é uma janela comum do Breeze no mesmo KWin.
 
-## icone.py — o ícone do aplicativo, na grade de cada tamanho
+## icon.py — o ícone do aplicativo, na grade de cada tamanho
 
 ```sh
-python3 -I tools/design/icone.py data/icons
+python3 -I tools/design/icon.py data/icons
 ```
 
 Gera o ícone do app (a marca: o quadrado violeta com o microfone branco) em
 um SVG por tamanho em que o Plasma o pede, 16, 22, 24 e 32 (`data/icons/<N>x<N>/`),
 e o escalável de 48 (`data/icons/`). Cada tamanho tem as medidas inteiras
 dele, e o gerador recusa borda reta fora do pixel inteiro. O
-`data/icons/` versionado é a saída: o check `icone` do `verificar.sh` gera de
+`data/icons/` versionado é a saída: o check `icone` do `verify.sh` gera de
 novo e compara. Para mudar o desenho, mude a tabela `TAMANHOS` e gere.
 
-## icones.sh e tst_icones.qml — os ícones como o Plasma os mostra
+## icons.sh e tst_icons.qml — os ícones como o Plasma os mostra
 
 ```sh
-tools/design/icones.sh saida/ [--fonte <árvore de outro commit>] [--escala 2]
+tools/design/icons.sh saida/ [--fonte <árvore de outro commit>] [--escala 2]
 ```
 
 Folha com o ícone do app e os quatro da bandeja (pronto, gravando,
@@ -216,7 +216,7 @@ tema (`icones-tema-claro.png`, `icones-tema-escuro.png`). Carrega pelo tema
 de plataforma do KDE, como o menu e o painel: escolhe o arquivo do tamanho e
 pinta as classes `ColorScheme-*`. O `XDG_DATA_HOME` também é temporário,
 senão o ícone instalado na máquina (pacote ou `~/.local`) vence o da árvore.
-O `retrato.sh` (parte `icones`) chama este roteiro.
+O `portrait.sh` (parte `icones`) chama este roteiro.
 
 ## readme.sh, readme.py e tst_readme.qml — as imagens do README
 
@@ -232,13 +232,13 @@ qualquer tela. Duas rodadas dão a mesma cápsula (no máximo 1 nível de
 diferença); na janela, mudam a hora dos registros de exemplo e a onda do
 cartão do atalho.
 
-- `capsula-estados.png` e `capsulas.png` saem do `tst_readme.qml`: o QML da
+- `capsule-states.png` e `capsules.png` saem do `tst_readme.qml`: o QML da
   própria cápsula em cartões com o palco do laboratório, o tema escuro e o
   claro de cada estilo. Cada composição é fotografada sobre preto e sobre
   branco, e o `readme.py fundo` tira dali o fundo transparente exato (recusa
   se as duas fotos diferem além do fundo); por isso as cápsulas ficam paradas
   (`live: false`, o quadro da galeria das Configurações).
-- `configuracoes.png`, `capsula-pagina.png` e `historico.png` são a janela do
+- `settings.png`, `capsule-page.png` e `history.png` são a janela do
   `surr-snapshot --exemplos --sem-aviso --atalho Pause` (dados inventados),
   segurada na tela pelo `--segurar` enquanto o KWin fotografa: com a sombra e
   o desfoque do compositor, sobre o palco. O `readme.py confere` prova que a

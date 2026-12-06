@@ -359,7 +359,7 @@ int main(int argc, char **argv)
     // With the window open, the system palette changed and Kirigami.Theme did
     // not: the window stayed on the old theme until it was reopened.
     // Reproduced in a minimal program and measured in a nested KWin on
-    // 2026-12-02 (docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md).
+    // 2026-12-02 (docs/learning/bug-window-ignored-live-theme-change.md).
     // The lines after KAboutData stay: it rewrites both.
     QCoreApplication::setOrganizationDomain(QStringLiteral("cepify.com.br"));
     QCoreApplication::setApplicationName(QStringLiteral("Surr"));
@@ -548,7 +548,7 @@ int main(int argc, char **argv)
     // database ("QSqlDatabase requires a QCoreApplication") and the capsule
     // window warned "disconnect: Unexpected nullptr". Every exit for the
     // update goes through here (0.9 human test, 2026-12-03;
-    // gotcha-aviso-do-qt-na-saida-da-previa.md).
+    // gotcha-qt-warning-at-preview-exit.md).
     delete controller;
     return exitCode;
 }

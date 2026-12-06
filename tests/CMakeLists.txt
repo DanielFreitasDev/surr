@@ -43,7 +43,7 @@ ecm_add_test(UpdateHelperTest.cpp
     LINK_LIBRARIES surr_update_helper_core Qt6::Test)
 target_compile_definitions(updatehelper PRIVATE SURR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 # A mesma transação com chave e pasta por argumento, para a prova como root em
-# contêiner (tools/atualizacao/e2e-ajudante.sh). Nunca é instalado.
+# contêiner (tools/update/e2e-helper.sh). Nunca é instalado.
 add_executable(surr-update-helper-e2e UpdateHelperE2eMain.cpp)
 target_link_libraries(surr-update-helper-e2e PRIVATE surr_update_helper_core)
 
@@ -87,8 +87,8 @@ set_tests_properties(notifications PROPERTIES
 # (instância isolada, XDG temporário, barramento próprio sem ativação).
 # Sem dbus-run-session ou gdbus, o teste é pulado (77).
 add_test(NAME saida-limpa
-    COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/saida_limpa.sh" "$<TARGET_FILE:surr>"
-            "${CMAKE_CURRENT_SOURCE_DIR}/barramento-isolado.conf")
+    COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/clean_output.sh" "$<TARGET_FILE:surr>"
+            "${CMAKE_CURRENT_SOURCE_DIR}/isolated-bus.conf")
 set_tests_properties(saida-limpa PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 90)
 
 ecm_add_test(TextReplacerTest.cpp

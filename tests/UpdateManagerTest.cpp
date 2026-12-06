@@ -18,7 +18,7 @@
 
 using namespace surr;
 
-// QVERIFY num auxiliar só sai do auxiliar (gotcha-qverify-em-funcao-auxiliar.md).
+// QVERIFY num auxiliar só sai do auxiliar (gotcha-qverify-in-helper-function.md).
 #define SURR_STEP(statement)                                                                                           \
     do {                                                                                                               \
         statement;                                                                                                     \

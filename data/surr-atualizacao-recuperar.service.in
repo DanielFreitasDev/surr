@@ -2,7 +2,7 @@
 # processo morto): volta à versão anterior, que ficou guardada e conferida.
 # Sem o diário da transação, a unidade nem roda. Termina antes dos logins,
 # para o surr da sessão já nascer na versão certa.
-# Desenho: docs/plano/0.9-ATUALIZACAO.md, D7.
+# Desenho: docs/plan/0.9-UPDATE.md, D7.
 [Unit]
 Description=Desfaz uma atualização do Surr interrompida
 Documentation=https://github.com/DanielFreitasDev/surr

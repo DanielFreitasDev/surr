@@ -8,7 +8,7 @@
  * violet square. Each color has a light/dark pair, and the system theme
  * chooses: `dark` comes from isDark(Kirigami.Theme.backgroundColor) in each
  * component. A JS library, and not a QML singleton, because the qmllint in
- * verificar.sh runs over the sources without the build path (an `import surr`
+ * verify.sh runs over the sources without the build path (an `import surr`
  * would not resolve) — and dynamic scoping would break the component outside
  * the window, as in the GrowingTextArea test.
  *
@@ -16,7 +16,7 @@
  * where the pair appears: text ≥ 4.5:1 (the tertiary too), components and
  * field borders ≥ 3:1, text over a fill ≥ 4.5:1. Values derived in OKLCH
  * (same hue, only the lightness adjusted) and stored in hex; the reason for
- * each choice is in docs/design/SISTEMA-VISUAL.md.
+ * each choice is in docs/design/VISUAL-SYSTEM.md.
  */
 
 // ---- Brand ---------------------------------------------------------------
@@ -281,7 +281,7 @@ var handleRingOuter = alpha("#000000", 0.35)
 
 // ---- The capsule preview scene ----------------------------------------------
 /// The wallpaper of the stage and of the gallery thumbnails: the same as the
-/// lab's (tools/capsulas), so the preview and the proof see the same scene.
+/// lab's (tools/capsules), so the preview and the proof see the same scene.
 function wallpaper(light) {
     return light ? { from: "#dfe6f3", to: "#f6efe7", blobA: "#9b8cff", blobB: "#5fe0cf", strength: 0.38 }
                  : { from: "#241b3a", to: "#0f1d33", blobA: "#7c5cff", blobB: "#1fd1c1", strength: 0.42 }

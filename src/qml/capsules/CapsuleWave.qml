@@ -290,7 +290,7 @@ CapsuleStyle {
         // body from the tokens at the bottom: the wave colors are adapted to
         // 3.2:1 on that body, and with 0.97 opacity and the background at
         // #f3f2fc the accent dropped to 2.89:1 on a dark wallpaper (measured
-        // with tools/design/medir.py).
+        // with tools/design/measure.py).
         Shape {
             id: pill
             anchors.fill: parent

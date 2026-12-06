@@ -1,5 +1,5 @@
 // surr-update-helper-e2e — a mesma transação do ajudante root, para a prova de
-// ponta a ponta em contêiner (tools/atualizacao/e2e-ajudante.sh). Só existe no
+// ponta a ponta em contêiner (tools/update/e2e-helper.sh). Só existe no
 // build de teste e nunca é instalado: o ajudante de verdade (helper/main.cpp)
 // tem a chave, a pasta e os caminhos fixos no binário, sem opção para trocar.
 //

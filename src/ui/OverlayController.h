@@ -49,7 +49,7 @@ class OverlayController : public QObject
     Q_OBJECT
 public:
     // A new value always goes at the END: QML receives the state as a raw
-    // integer (see decision-estado-da-capsula-como-inteiro.md). From 0.2:
+    // integer (see decision-capsule-state-as-int.md). From 0.2:
     // LoadingModel (the local model loading), Refining (the LLM refining) and
     // Notice (a neutral notice, without the error color: "No speech detected",
     // "Canceled"). No comment inside the braces: the qml-enum check reads the

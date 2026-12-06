@@ -38,7 +38,7 @@ inline QString notificationEventId(NotificationEvent event)
  * case-sensitive: no event was found, and KDE silently discarded every surr
  * notification since 0.1 ("No event config could be found"; measured on
  * 2026-12-03 on KNotifications 6.24, in the human test of the update,
- * docs/learning/bug-notificacoes-nunca-apareciam.md).
+ * docs/learning/bug-notifications-never-appeared.md).
  */
 inline KNotification *newNotification(NotificationEvent event)
 {

@@ -1,6 +1,6 @@
 # Clipe de teste embutido
 
-`teste-ptbr.wav` é o botão "Testar" do modo Local: 7,1 s de fala lida em
+`sample-ptbr.wav` é o botão "Testar" do modo Local: 7,1 s de fala lida em
 pt-BR ("O gabinete do governador afirmou que 19 dos feridos eram agentes
 policiais."). É o item `fleurs_2932522176903992902` do conjunto FLEURS
 (Conneau et al., Google), licença

@@ -8,9 +8,9 @@ transferência: o ferramental de X11 (`xdotool`, XTest, `ydotool`,
 `/dev/uinput`) **falha em silêncio**, por isso toda entrada e saída passa por
 portais XDG (`GlobalShortcuts`, `RemoteDesktop`, `Clipboard`) e pela libei.
 
-Leituras de apoio: `README.md` (uso, instalação), `docs/ARQUITETURA.md` (o que
-não é óbvio, explicado por inteiro), `docs/ACHADOS-DO-AMBIENTE.md` (medições
-brutas que justificam as decisões) e `docs/design/SISTEMA-VISUAL.md` (cor,
+Leituras de apoio: `README.md` (uso, instalação), `docs/ARCHITECTURE.md` (o que
+não é óbvio, explicado por inteiro), `docs/ENVIRONMENT-FINDINGS.md` (medições
+brutas que justificam as decisões) e `docs/design/VISUAL-SYSTEM.md` (cor,
 sombra, tipo, ritmo e movimento da janela e da cápsula, com valores e porquês).
 
 ## Comandos
@@ -19,24 +19,24 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 
 - Configurar e compilar (desenvolvimento, prefixo temporário — nunca troca o
   binário em uso):
-  `cmake -S . -B build-dev -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$XDG_RUNTIME_DIR/surr-plano/prefixo"`
+  `cmake -S . -B build-dev -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$XDG_RUNTIME_DIR/surr-plan/prefixo"`
   e `cmake --build build-dev`.
 - Testar: `QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure --timeout 120`
   (o teste `settings` linka `Qt6::Gui` e precisa do `offscreen` sem sessão).
 - Gerar o `.deb` no Kubuntu 26.04: `dpkg-buildpackage -b -us -uc` com as
   dependências de `debian/control`. Validação em instalação limpa, origem dos
-  binários e publicação estão em [docs/EMPACOTAMENTO.md](docs/EMPACOTAMENTO.md).
+  binários e publicação estão em [docs/PACKAGING.md](docs/PACKAGING.md).
   Release nova sai como pré-release (`gh release create v<versão> --prerelease …`):
   o workflow a promove a mais nova só depois de anexar o pacote e as
   assinaturas (desde a 0.9.2; check `atualizacao`).
-- Juiz do "pronto": `out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX"); ./verificar.sh > "$out" 2>&1; rc=$?`
+- Juiz do "pronto": `out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX"); ./verify.sh > "$out" 2>&1; rc=$?`
   (arquivo só seu: outra sessão pode rodar o juiz em outro checkout ao mesmo tempo).
   **Nunca canalize** o script: no zsh o `PIPESTATUS` não existe e o veredito some.
   São 25 checks, ~6 min do zero (verificado em 2026-12-03). Nesta máquina o
   `/tmp` é memória: rode com `TMPDIR=~/.cache/surr-verificar-tmp
-  CMAKE_BUILD_PARALLEL_LEVEL=12` (`docs/learning/gotcha-tmp-em-memoria-e-build-paralelo.md`).
+  CMAKE_BUILD_PARALLEL_LEVEL=12` (`docs/learning/gotcha-tmp-in-memory-and-parallel-build.md`).
   Check novo se prova
-  vermelho com `tools/plano/vermelhos.sh` (árvore de trabalho temporária).
+  vermelho com `tools/plan/red_checks.sh` (árvore de trabalho temporária).
 - Instantâneos da janela e da cápsula, sem tela, em XDG isolado e sem D-Bus:
   `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--paginas a,b] [--exemplos] [--capsula] [--tema-capsula claro] [--estilos a,b] [--sem-aviso] [--atalho Pause] [--segurar MS] [--surrrc ARQUIVO]`
   (verificado em 2026-12-01; `--surrrc`, que semeia a configuração isolada com
@@ -46,25 +46,25 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   (verificado em 2026-12-01). `--capsula` percorre todo estilo do catálogo.
 - Laboratório de estilos da cápsula, sem compilar (lê o QML do fonte, salva
   PNG de cada fase na pasta atual, reprova qualquer aviso):
-  `QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tools/capsulas/tst_laboratorio.qml [Laboratorio::test_estilo:<id>]`
+  `QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tools/capsules/tst_lab.qml [Laboratorio::test_estilo:<id>]`
   (verificado em 2026-12-01; GPU com o mesmo `xvfb-run … QT_QPA_PLATFORM=xcb`).
 - Experimentar um estilo na tela, sem mudar o surrrc:
   `surr --preview --capsule-style neon [--capsule-color '#1fd1c1'] [--capsule-size large] [--capsule-position top] [--capsule-theme light]`
   (verificado no Xvfb em 2026-12-01; a pergunta ao KWin precisa do barramento
   da sessão, sem ele a cápsula nunca aparece).
 - Ver a janela com a sombra e o desfoque do KWin sem tocar na sessão: num KWin
-  aninhado, `tools/design/kwin-aninhado.sh [--escala 2] -- <roteiro>`. As
+  aninhado, `tools/design/nested-kwin.sh [--escala 2] -- <roteiro>`. As
   imagens do README saem de `tools/design/readme.sh <pasta>` (os dois temas,
   escala 2, 1 min 18 s; verificado em 2026-12-02): olhe e só então copie para
   `docs/assets/`. Retrato, medida e mesa de luz: `tools/design/README.md`.
 - Ajudante root da atualização (0.9) de ponta a ponta, como root, num Ubuntu
   26.04 descartável com apt e dpkg de verdade (pacotes falsos, chave
   descartável, 16 cenários; precisa do alvo `surr-update-helper-e2e`):
-  `tools/atualizacao/e2e-ajudante.sh [build-dev]` (verificado em 2026-12-03).
+  `tools/update/e2e-helper.sh [build-dev]` (verificado em 2026-12-03).
   Numa rede só com proxy, o contêiner sai pelo `https_proxy`
-  (`docs/learning/gotcha-docker-so-sai-pelo-proxy.md`).
+  (`docs/learning/gotcha-docker-only-reaches-internet-via-proxy.md`).
 - Ditado de ponta a ponta sem humano e sem tocar no surr em uso:
-  `tools/e2e/ditado.sh --bin build-dev/bin/surr --provider local --model parakeet-ultra-q8_0 --accelerator cpu`
+  `tools/e2e/dictation.sh --bin build-dev/bin/surr --provider local --model parakeet-ultra-q8_0 --accelerator cpu`
   (instância isolada, microfone virtual; verificado em 2026-12-01). Na nuvem,
   sem chave nenhuma: `--provider custom --set Transcription.custom/baseUrl=http://127.0.0.1:<porta>
   --set Transcription.custom/model=<id>` contra um servidor falso local
@@ -72,14 +72,14 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   provedor com chave se prova pela linha de comando (item Arquivo, abaixo).
 - Botão "Baixar e instalar no Ollama" de ponta a ponta, sem tela e sem tocar
   no Ollama em uso (Ollama e surr isolados, pedido pelo D-Bus; baixa 3,35 GB
-  do Hugging Face): `tools/e2e/modelo-pos.sh --pasta ~/.cache [--eval]`
+  do Hugging Face): `tools/e2e/post-model.sh --pasta ~/.cache [--eval]`
   (verificado em 2026-12-02). A receita do Hub contra o `Modelfile`, 129 casos:
-  `tools/ajuste-fino/publicacao/confere-ollama.sh [--hf Daniel178452/surr-ditado-e2b]`
+  `tools/finetune/publication/check-ollama.sh [--hf Daniel178452/surr-ditado-e2b]`
   (verificado em 2026-12-02). Teste de receita sempre em Ollama isolado: o
   `ollama rm` de um nome descarrega o modelo em uso do mesmo arquivo.
-- Cópias e páginas no Hugging Face: `tools/espelho-hf/README.md`; a página do
-  modelo do surr: `tools/ajuste-fino/README.md` §8. Antes de publicar, valide
-  no Hub e capture a página (`docs/learning/gotcha-paginas-do-hugging-face.md`).
+- Cópias e páginas no Hugging Face: `tools/hf-mirror/README.md`; a página do
+  modelo do surr: `tools/finetune/README.md` §8. Antes de publicar, valide
+  no Hub e capture a página (`docs/learning/gotcha-hugging-face-pages.md`).
 - Arquivo: `build-dev/bin/surr --transcribe <arquivo> [--output x.srt] [--provider local|<id do catálogo>] [--model <id>]`
   — rode com `XDG_DATA_HOME` temporário, senão o registro vai para o histórico real.
   Usa as chaves do KWallet, inclusive a emprestada do Pós-processamento; é o
@@ -93,7 +93,7 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   atualize com `sudo apt install ./surr_<versão>-1_amd64.deb` e reinicie a
   unidade. Um `cmake --install` em `~/.local` passaria a valer no terminal e
   no menu, mas o autostart seguiria no pacote
-  (`docs/learning/gotcha-migrar-do-local-para-o-pacote.md`). Em 2026-12-03, o
+  (`docs/learning/gotcha-migrating-from-local-to-package.md`). Em 2026-12-03, o
   daemon em uso estava de novo em `~/.local/bin/surr` (0.7.0, `cmake --install`;
   o `.deb` não estava instalado): antes de atualizar, confira com
   `readlink /proc/$(pgrep -x surr | head -1)/exe`.
@@ -110,18 +110,18 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   `surr-probe-paste` **injeta teclas**: só com humano presente.
 - Medir um LLM do pós-processamento pelo caminho do surr (53 casos do Ditado
   natural, o método da tabela do README; verificado em 2026-12-01):
-  `build-dev/bin/surr-probe-llm --provider ollama --model <modelo> --eval tools/eval/ditado.json --mostrar --esfriar --timeout 30`.
+  `build-dev/bin/surr-probe-llm --provider ollama --model <modelo> --eval tools/eval/dictation.json --mostrar --esfriar --timeout 30`.
   A campanha inteira (proxy, rodadas, ditado longo, nuvem), com scripts e
-  dados brutos: `tools/bancada-llm/README.md`; a máquina, na ACHADOS §20.
+  dados brutos: `tools/llm-bench/README.md`; a máquina, na ACHADOS §20.
   Trocou a sugestão? `modelHint` do perfil, README e
-  `docs/learning/performance-llm-local-no-pos-processamento.md` mudam juntos.
+  `docs/learning/performance-local-llm-postprocessing.md` mudam juntos.
 - Ajuste fino do LLM do pós-processamento (Gemma 4 E2B: dados, treino na RTX
-  3060, GGUF para o Ollama, medição): `tools/ajuste-fino/README.md`
+  3060, GGUF para o Ollama, medição): `tools/finetune/README.md`
   (verificado em 2026-12-02). Ambiente, dados e modelos ficam fora do git, em
-  `~/.local/share/surr-ajuste-fino/`; o treino tira o gemma4:12b da placa.
+  `~/.local/share/surr-finetune/`; o treino tira o gemma4:12b da placa.
   Nenhum texto do Claude entra nos dados
-  (`docs/learning/decision-ajuste-fino-sem-dados-do-claude.md`), e o
-  `tools/eval/ditado-teste.json` só se mede no candidato final, uma vez.
+  (`docs/learning/decision-finetune-without-claude-data.md`), e o
+  `tools/eval/dictation-test.json` só se mede no candidato final, uma vez.
 - Nunca use `pgrep -f`/`pkill -f`: casam o próprio shell e o matam. Use
   `pgrep -x surr` e mate por PID. Dois processos `surr` é normal (daemon + janela).
 
@@ -133,7 +133,7 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   tests, build files, docs, commit messages and PR descriptions are written in
   US English. User-facing text is the only planned exception: it becomes
   translatable. Data that is Portuguese by nature stays as is: the pt-BR
-  dictation datasets and measurements in `tools/eval/`, `tools/bancada-llm/`
+  dictation datasets and measurements in `tools/eval/`, `tools/llm-bench/`
   and `tests/fixtures/`.
 - O comentário explica o **porquê**, citando a medição que o motivou. Descobriu
   o motivo de algo: comentário junto do código e tópico em `docs/learning/`.
@@ -174,7 +174,7 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
   `layer`), uma entrada no `Styles.js` e uma linha no `src/CMakeLists.txt`.
   Prove no laboratório, na GPU e por software, nos dois fundos e nos dois temas
   (versão clara e escura desenhadas, medidas por `px()`), e meça o contraste
-  com `tools/capsulas/tst_contraste.qml`.
+  com `tools/capsules/tst_contrast.qml`.
 - **Provedor novo da nuvem:** uma entrada em `src/core/catalog/transcription.json`,
   conferida na documentação oficial do provedor (só campos documentados: um
   campo a mais pode fazer o pedido inteiro voltar recusado), e uma linha no
@@ -188,7 +188,7 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - **Atualização (0.9):** o ajudante root (`helper/`) linka só `Qt6::Core` e,
   do surr, compila só o `ReleaseManifest.cpp` (check `ajudante-isolado`). A
   chave, a impressão digital e o endereço das releases só mudam como manda o
-  `docs/EMPACOTAMENTO.md` (check `atualizacao`); pacote de teste troca isso
+  `docs/PACKAGING.md` (check `atualizacao`); pacote de teste troca isso
   numa cópia do fonte, nunca num commit. Nada roda como root fora de
   contêiner sem humano presente, e a troca do daemon pelo supervisor só muda
   com teste humano presente.
@@ -220,7 +220,7 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - **Fazer melhor que a referência** (o Handy), não só igual.
 - **Anotar tudo** que for durável em `docs/learning/`.
 - **Congelamento:** sem pedido explícito dele ou defeito real de uso, nenhuma
-  sessão abre auditoria ou varredura por conta própria (`ACEITACAO.md`).
+  sessão abre auditoria ou varredura por conta própria (`ACCEPTANCE.md`).
 
 ## Guias
 
