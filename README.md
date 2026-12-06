@@ -786,7 +786,7 @@ llama-server -m surr-ditado-e2b-Q4_0.gguf -c 8192 -np 1 --jinja -ngl 99 --no-web
 ```
 
 The other models surr uses are in the
-[surr collection on Hugging Face](https://huggingface.co/collections/Daniel178452/surr-ditado-por-voz-6b107df04369ea85b286266e).
+[surr collection on Hugging Face](https://huggingface.co/collections/Daniel178452/surr-voice-dictation-6b107df04369ea85b286266e).
 
 Good to know:
 

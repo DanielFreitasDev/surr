@@ -132,7 +132,7 @@ std::optional<ReleaseManifest> ReleaseManifest::parse(const QByteArray &json, QS
 
     ReleaseManifest m;
     m.version = root.value(QLatin1String("version")).toString();
-    // The tilde only appears in test packages (0.9.0~teste1 sorts before 0.9.0).
+    // The tilde only appears in test packages (0.9.0~test1 sorts before 0.9.0).
     static const QRegularExpression appVersion(QStringLiteral("^[0-9]+\\.[0-9]+\\.[0-9]+(?:~[0-9A-Za-z.]+)?$"));
     if (!appVersion.match(m.version).hasMatch()) {
         return fail(QStringLiteral("invalid version in the manifest"));

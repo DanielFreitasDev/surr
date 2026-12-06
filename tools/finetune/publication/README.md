@@ -428,6 +428,6 @@ surr's post-processing ([`NOTICE`](NOTICE)).
 Trained and maintained by the account [Daniel178452](https://huggingface.co/Daniel178452)
 for the [surr](https://github.com/DanielFreitasDev/surr) project (GPL-3.0). The
 speech models surr uses are in the
-[surr collection](https://huggingface.co/collections/Daniel178452/surr-ditado-por-voz-6b107df04369ea85b286266e).
+[surr collection](https://huggingface.co/collections/Daniel178452/surr-voice-dictation-6b107df04369ea85b286266e).
 Questions and problems: [surr issues on GitHub](https://github.com/DanielFreitasDev/surr/issues)
 or the **Community** tab of this page.

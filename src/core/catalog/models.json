@@ -133,8 +133,8 @@
         "fleurs": 3.58,
         "mupe": 15.42,
         "coraa": 21.52,
-        "media": 13.51,
-        "motor": "whisper.cpp"
+        "mean": 13.51,
+        "engine": "whisper.cpp"
       }
     },
     {
@@ -264,8 +264,8 @@
         "fleurs": 3.62,
         "mupe": 15.46,
         "coraa": 21.5,
-        "media": 13.53,
-        "motor": "whisper.cpp (Q5_K)"
+        "mean": 13.53,
+        "engine": "whisper.cpp (Q5_K)"
       }
     },
     {
@@ -320,8 +320,8 @@
         "fleurs": 3.84,
         "mupe": 15.43,
         "coraa": 19.59,
-        "media": 12.95,
-        "motor": "transcribe.cpp"
+        "mean": 12.95,
+        "engine": "transcribe.cpp"
       }
     },
     {
@@ -376,8 +376,8 @@
         "fleurs": 4.15,
         "mupe": 15.78,
         "coraa": 21.0,
-        "media": 13.64,
-        "motor": "transcribe.cpp"
+        "mean": 13.64,
+        "engine": "transcribe.cpp"
       }
     },
     {
@@ -437,8 +437,8 @@
         "fleurs": 4.09,
         "mupe": 17.32,
         "coraa": 19.5,
-        "media": 13.64,
-        "motor": "transcribe.cpp"
+        "mean": 13.64,
+        "engine": "transcribe.cpp"
       }
     },
     {
@@ -568,8 +568,8 @@
         "fleurs": 3.42,
         "mupe": 15.03,
         "coraa": 20.54,
-        "media": 13.0,
-        "motor": "whisper.cpp (sem quantizar)"
+        "mean": 13.0,
+        "engine": "whisper.cpp (unquantized)"
       }
     }
   ],

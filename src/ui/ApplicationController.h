@@ -43,7 +43,7 @@ public:
 
 public Q_SLOTS:
     void openSettings();
-    /// The Settings opened straight on a page (`historico`, `arquivo`).
+    /// The Settings opened straight on a page (`history`, `file`).
     void openSettingsPage(const QString &page);
     void shutdown();
 

@@ -50,7 +50,7 @@ PAGES = pathlib.Path(__file__).resolve().parent / "pages"
 PROJECT = "https://github.com/DanielFreitasDev/surr"
 # The collection that gathers surr's models on the project account (created
 # on 2026-12-02 through the API; the address has a suffix Hugging Face draws).
-COLLECTION = "https://huggingface.co/collections/Daniel178452/surr-ditado-por-voz-6b107df04369ea85b286266e"
+COLLECTION = "https://huggingface.co/collections/Daniel178452/surr-voice-dictation-6b107df04369ea85b286266e"
 
 
 def sha256(path):
