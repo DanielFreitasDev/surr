@@ -81,7 +81,7 @@ written in English (they were pt-BR until 2026-12-06).
 - [A LoRA merged into a QAT model loses the tuning in Q4_0](docs/learning/gotcha-lora-merged-into-qat-model.md) — rounding returns the weights to the grid; `merge_q4_0.py` writes the tuning into the official Q4_0 with stochastic rounding; Ollama 0.40 refuses ADAPTER.
 - [Training data needs the size and balance of real use](docs/learning/gotcha-training-data-balance.md) — an utterance of 36 words against 9 in the cases, signal plus subject versus command; validation does not flag it. Run `balance.py`.
 - [moc loses the class with an odd quote in a raw string](docs/learning/gotcha-moc-loses-class-with-odd-quote.md) — an empty `.moc` with no error, "undefined reference to vtable" in the linker; bodies outside the class.
-- [Model pages on Hugging Face](docs/learning/gotcha-hugging-face-pages.md) — a badge without a link stacks; a SHA-256 in a table overflows; `> [!NOTE]` becomes a callout; `no` becomes `false` in PyYAML; capture the published page.
+- [Model pages on Hugging Face](docs/learning/gotcha-hugging-face-pages.md) — a badge without a link stacks; a SHA-256 in a table overflows; `> [!NOTE]` becomes a callout; `no` becomes `false` in PyYAML; the pt-BR page renders at `blob/main/README.pt-BR.md`, in a wider column; capture the published page.
 - [The license is checked on the original model](docs/learning/gotcha-check-license-on-original-model.md) — Whisper Turbo is MIT; the conversion said apache-2.0 and surr copied it until 0.5.
 - [Qt's editable combo replaces the text with the list item](docs/learning/gotcha-editable-combo-replaces-text.md) — on load and on every list change `editText` becomes the current item; Transcription and Post-processing (0.8.1) use a separate field + list.
 - [In zsh, `path` is PATH](docs/learning/gotcha-zsh-path-variable.md) — `for path in …` wipes PATH and every command becomes "command not found"; use another name.
@@ -110,7 +110,7 @@ written in English (they were pt-BR until 2026-12-06).
 - [The fine-tuned model is chosen by a rule written beforehand](docs/learning/decision-finetuned-model-selection.md) — 1 or 2 cases swing back and forth between points; a rule in the diary before measuring, a blind test once, only on the chosen one.
 - [Transcription has Local and Cloud, and the Cloud is a catalog](docs/learning/decision-cloud-catalog.md) — a provider is an entry in `transcription.json`, two formats in code; a borrowed key only at the official address.
 - [Updating through surr itself is a transaction with a root helper](docs/learning/decision-self-update-transaction.md) — signed manifest, a helper through pkexec that checks again, a supervisor that only confirms with the new one up, automatic rollback and a journal with boot recovery.
-- [The models come from copies in the project's Hugging Face account](docs/learning/decision-model-copies-on-hugging-face.md) — same file and same SHA-256, origin in `origin`; a full page on each, in Portuguese; the surr model is installed by a button.
+- [The models come from copies in the project's Hugging Face account](docs/learning/decision-model-copies-on-hugging-face.md) — same file and same SHA-256, origin in `origin`; a full page on each, in English with a pt-BR version; the surr model is installed by a button.
 - [The interface speaks three languages through KI18n](docs/learning/decision-interface-languages.md) — English source, pt_BR and es catalogs next to the binary, KLocalizedQmlContext switches live, JSON texts translated at use time.
 
 ## Approaches that did NOT work

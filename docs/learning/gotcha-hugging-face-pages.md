@@ -1,9 +1,10 @@
 ---
 name: Model pages on Hugging Face — what the Hub does with Markdown and YAML
-description: a badge without a link stacks (the image becomes a block); a SHA-256 inside a table overflows the column; `> [!NOTE]` becomes a blue callout; an SVG through resolve shows up as an image; `no` (Norwegian) becomes `false` in PyYAML and the validator refuses it; Ollama reads `template`, `params` and `system` from the repository.
+description: a badge without a link stacks (the image becomes a block); a SHA-256 inside a table overflows the column; `> [!NOTE]` becomes a blue callout; an SVG through resolve shows up as an image; `no` (Norwegian) becomes `false` in PyYAML and the validator refuses it; Ollama reads `template`, `params` and `system` from the repository; a second page (`README.pt-BR.md`) renders at `blob/main/…` in a wider column.
 type: project
 category: gotcha
 date: 2026-12-02
+updated: 2026-12-06
 ---
 The Hub draws Markdown and reads YAML in its own way: a page that comes out right
 on GitHub may come out crooked or be refused. Validate on the Hub before
@@ -40,6 +41,16 @@ in the Markdown. What showed up:
    not Jinja), `params` (JSON) and `system` files, when they exist; without
    them, a generic mold. There is no way to request Ollama's `RENDERER` through
    it ([Ollama gotcha](gotcha-ollama-in-postprocessing.md), item 9).
+
+8. **A second language is a second Markdown file.** The Hub shows only
+   `README.md` as the model card; `README.pt-BR.md` opens at
+   `https://huggingface.co/<repo>/blob/main/README.pt-BR.md`, rendered like the
+   card (HTML, centered badges, tables, `> [!NOTE]`), with no YAML needed, but
+   in the file viewer, whose column is ~860 px instead of ~600. A chart drawn
+   880 wide at `width="100%"` comes out with huge lettering there; the
+   Portuguese page of surr-ditado-e2b uses `width="640"` for the content images
+   and keeps the banner at 100%. Relative links (`LICENSE`, `#results`) still
+   work. Checked in the captures of 2026-12-06.
 
 **Why it matters:** none of these defects gives an error on upload, except the
 YAML one; the page just comes out ugly, or the sidebar disappears. And Daniel
