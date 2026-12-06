@@ -1,0 +1,382 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the surr package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: surr\n"
+"Report-Msgid-Bugs-To: https://github.com/DanielFreitasDev/surr/issues\n"
+"POT-Creation-Date: 2026-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/main.cpp:78
+msgid "Começa um ditado, como se a tecla fosse apertada."
+msgstr ""
+
+#: src/main.cpp:79
+msgid "Encerra o ditado em curso, como se a tecla fosse solta."
+msgstr ""
+
+#: src/main.cpp:81
+msgid "Começa um ditado se estiver parado; encerra se estiver gravando."
+msgstr ""
+
+#: src/main.cpp:82
+msgid "Descarta o ditado em curso, em qualquer etapa."
+msgstr ""
+
+#: src/main.cpp:84
+msgid "Imprime uma linha com o estado, o serviço ativo e o modelo carregado."
+msgstr ""
+
+#: src/main.cpp:86
+msgid "Com --start ou --toggle: passa o texto pelo pós-processamento."
+msgstr ""
+
+#: src/main.cpp:87
+msgid "Abre a janela na página Histórico."
+msgstr ""
+
+#: src/main.cpp:89
+msgid "Transcreve um arquivo de áudio ou vídeo, sem abrir janela."
+msgstr ""
+
+#: src/main.cpp:91
+msgid "Com --transcribe: arquivo de saída."
+msgstr ""
+
+#: src/main.cpp:93
+msgid "Com --transcribe: txt, md, srt ou vtt."
+msgstr ""
+
+#: src/main.cpp:96
+msgid "Com --transcribe: local ou um provedor da nuvem (groq, openai, openrouter, deepgram…)."
+msgstr ""
+
+#: src/main.cpp:97
+msgid "Com --transcribe: o modelo, local ou da nuvem."
+msgstr ""
+
+#: src/main.cpp:100
+msgid "Com --transcribe: idioma (ISO-639-1, ex.: pt)."
+msgstr ""
+
+#: src/main.cpp:102
+msgid "Só para teste: outro nome no barramento, chaves em arquivo, sem bandeja."
+msgstr ""
+
+#: src/main.cpp:105
+msgid "Só para teste: não fala com o portal (sem atalho e sem colagem)."
+msgstr ""
+
+#: src/main.cpp:107
+msgid "Com --settings: abre nesta página (historico, arquivo, modelos…)."
+msgstr ""
+
+#: src/main.cpp:112
+msgid "Com --preview: estilo da cápsula (classica, aurora, ilha…)."
+msgstr ""
+
+#: src/main.cpp:115
+msgid "Com --preview: cor da cápsula (#rrggbb ou system)."
+msgstr ""
+
+#: src/main.cpp:118
+msgid "Com --preview: tamanho da cápsula (small, medium ou large)."
+msgstr ""
+
+#: src/main.cpp:121
+msgid "Com --preview: posição da cápsula (bottom ou top)."
+msgstr ""
+
+#: src/main.cpp:124
+msgid "Com --preview: tema da cápsula (auto, light ou dark)."
+msgstr ""
+
+#: src/main.cpp:374
+msgid "Surr"
+msgstr ""
+
+#: src/main.cpp:376
+msgid "Ditado por voz push-to-talk para o KDE Plasma"
+msgstr ""
+
+#: src/main.cpp:395
+msgid "Abre a janela de configurações."
+msgstr ""
+
+#: src/main.cpp:399
+msgid "Mostra a cápsula por alguns segundos, sem gravar nem chamar a API."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:11
+msgid "App"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:12
+msgid "Language, startup, debugging and licenses."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:14
+msgid "General"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:19
+msgid "Interface language"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:20
+msgid "The language of this window, the tray menu, the capsule and the notifications. System follows the language of Plasma. Dictation has its own setting, under Transcription."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:25
+msgid "System"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:37 src/ui/TrayIcon.cpp:123
+msgid "Start with the session"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:44
+msgid "Debug mode: keep the audio files"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:45
+msgid "Without history, the audio is deleted right after the transcription. Neither the audio nor the text goes to the logs."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:53
+msgid "Updates"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:75
+msgid "Last checked at %1."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:81
+msgid "Check for new versions automatically"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:82
+msgid "Every hour, in the project's releases on GitHub. The notice for the same version shows up at most twice a day, and the update only starts if you ask for it. When off, Surr never makes this check."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:91 src/qml/pages/PageApp.qml:101
+msgid "Version %1"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:94
+msgid "Checking for new versions…"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:95
+msgid "You are on the latest version"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:96 src/qml/pages/PageApp.qml:99
+msgid "Version %1 available"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:96
+msgid "Version %1 available (skipped)"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:97
+msgid "Downloading version %1… %2%"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:98
+msgid "Installing version %1"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:99
+msgid "The check did not work"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:105
+msgid "Surr is not running: open it from the menu to check for new versions."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:108
+msgid "Installed: %1 (package %2)."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:109
+msgid "Installed: %1."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:119
+msgid "The update downloads the new version and the current one (to go back if something fails), asks for the administrator password and restarts Surr."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:122
+msgid "The current version comes too, to go back to it if something fails. The download goes on with the window closed."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:124
+msgid "Confirm with the administrator password. Surr restarts on its own and tells you when it is done; if something fails, it goes back to version %1."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:132
+msgid "Checking"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:133
+msgid "Up to date"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:134
+msgid "New version"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:134
+msgid "Skipped"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:135
+msgid "Downloading"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:136
+msgid "Installing"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:137
+msgid "Failed"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:139
+msgid "Not checked"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:157
+msgid "Surr was updated to version %1. Close and reopen the settings to see this version of the window."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:170
+msgid "Update to %1"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:177
+msgid "Check now"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:184 src/ui/TrayIcon.cpp:250
+msgid "What's new"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:191 src/ui/TrayIcon.cpp:252
+msgid "Skip this version"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:201
+msgid "About"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:260
+msgid "Hold. Speak. Release."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:266
+msgid "Surr %1 — push-to-talk voice dictation for KDE Plasma. GPL-3.0 license."
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:277
+msgid "Third-party components"
+msgstr ""
+
+#: src/qml/pages/PageApp.qml:278
+msgid "transcribe.cpp and ggml (MIT); Silero VAD (MIT); Whisper models (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); FLEURS test clips (CC-BY 4.0). Details in docs/TERCEIROS.md."
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:118
+msgid "Copy last transcription"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:119
+msgid "History…"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:120
+msgid "Transcribe file…"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:121
+msgid "Pause history"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:122
+msgid "Settings…"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:124
+msgid "Quit"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:143
+msgid "Ready"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:149
+msgid "Recording…"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:154
+msgid "Transcribing…"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:159
+msgid "Error"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:164
+msgid "Setup required"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:178
+msgid "Service: %1"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:197
+msgid "Reconfigure automatic paste…"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:198
+msgid "Authorize automatic paste…"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:222
+msgid "Shortcut not registered"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:223
+msgid "Hold %1 to dictate"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:232
+msgid "Update to version %1…"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:242
+msgid "Surr %1 available"
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:243
+msgid "You are on version %1. The update only starts if you ask for it."
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:244
+msgid "You are on version %1. Update the same way you installed it."
+msgstr ""
+
+#: src/ui/TrayIcon.cpp:247
+msgid "Update"
+msgstr ""

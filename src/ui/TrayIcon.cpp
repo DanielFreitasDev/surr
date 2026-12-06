@@ -23,9 +23,15 @@ struct TrayIcon::Private {
     QAction *copyLastAction = nullptr;
     QAction *pauseAction = nullptr;
     QAction *updateAction = nullptr;
+    QAction *historyAction = nullptr;
+    QAction *fileAction = nullptr;
+    QAction *settingsAction = nullptr;
+    QAction *quitAction = nullptr;
     QString providerName;
     QString trigger;
     QString detail;
+    QString updateVersion;
+    bool pasteAuthorized = false;
     Status status = Status::Idle;
     QMenu *menu = nullptr;
     QString icon;
@@ -43,7 +49,7 @@ TrayIcon::TrayIcon(QObject *parent, bool visible) : QObject(parent), d(new Priva
 
     auto *menu = new QMenu();
 
-    // Primeira linha: o estado, só informativo.
+    // First line: the state, for information only.
     d->statusAction = menu->addAction(QString());
     d->statusAction->setEnabled(false);
 
@@ -54,63 +60,75 @@ TrayIcon::TrayIcon(QObject *parent, bool visible) : QObject(parent), d(new Priva
     d->modelAction->setEnabled(false);
     d->modelAction->setVisible(false);
 
-    // Só aparece com versão nova disponível (0.9): o aviso some depois de uns
-    // segundos, e o item fica até a pessoa decidir.
+    // Only shown when a new version is available (0.9): the notification goes
+    // away after a few seconds, and the item stays until the user decides.
     d->updateAction = menu->addAction(QIcon::fromTheme(QStringLiteral("system-software-update")), QString());
     d->updateAction->setVisible(false);
     connect(d->updateAction, &QAction::triggered, this, &TrayIcon::updateRequested);
 
     menu->addSeparator();
 
-    d->copyLastAction = menu->addAction(QIcon::fromTheme(QStringLiteral("edit-copy")),
-                                        i18n("Copiar última transcrição"));
+    d->copyLastAction = menu->addAction(QIcon::fromTheme(QStringLiteral("edit-copy")), QString());
     d->copyLastAction->setEnabled(false);
     connect(d->copyLastAction, &QAction::triggered, this, &TrayIcon::copyLastRequested);
 
-    QAction *history = menu->addAction(QIcon::fromTheme(QStringLiteral("view-history")), i18n("Histórico…"));
-    connect(history, &QAction::triggered, this, &TrayIcon::historyRequested);
+    d->historyAction = menu->addAction(QIcon::fromTheme(QStringLiteral("view-history")), QString());
+    connect(d->historyAction, &QAction::triggered, this, &TrayIcon::historyRequested);
 
-    QAction *file = menu->addAction(QIcon::fromTheme(QStringLiteral("document-open")),
-                                    i18n("Transcrever arquivo…"));
-    connect(file, &QAction::triggered, this, &TrayIcon::fileRequested);
+    d->fileAction = menu->addAction(QIcon::fromTheme(QStringLiteral("document-open")), QString());
+    connect(d->fileAction, &QAction::triggered, this, &TrayIcon::fileRequested);
 
-    d->pauseAction = menu->addAction(i18n("Pausar o histórico"));
+    d->pauseAction = menu->addAction(QString());
     d->pauseAction->setCheckable(true);
     connect(d->pauseAction, &QAction::toggled, this, &TrayIcon::historyPauseToggled);
 
     menu->addSeparator();
 
-    QAction *settings = menu->addAction(QIcon::fromTheme(QStringLiteral("configure")),
-                                        i18n("Configurações…"));
-    connect(settings, &QAction::triggered, this, &TrayIcon::settingsRequested);
+    d->settingsAction = menu->addAction(QIcon::fromTheme(QStringLiteral("configure")), QString());
+    connect(d->settingsAction, &QAction::triggered, this, &TrayIcon::settingsRequested);
 
-    d->authorizeAction = menu->addAction(QIcon::fromTheme(QStringLiteral("dialog-password")),
-                                         i18n("Autorizar colagem automática…"));
+    d->authorizeAction = menu->addAction(QIcon::fromTheme(QStringLiteral("dialog-password")), QString());
     connect(d->authorizeAction, &QAction::triggered, this, &TrayIcon::authorizePasteRequested);
 
-    d->autostartAction = menu->addAction(i18n("Iniciar com a sessão"));
+    d->autostartAction = menu->addAction(QString());
     d->autostartAction->setCheckable(true);
     connect(d->autostartAction, &QAction::toggled, this, &TrayIcon::autostartToggled);
 
     menu->addSeparator();
-    QAction *quit = menu->addAction(QIcon::fromTheme(QStringLiteral("application-exit")),
-                                    i18n("Sair"));
-    connect(quit, &QAction::triggered, this, &TrayIcon::quitRequested);
+    d->quitAction = menu->addAction(QIcon::fromTheme(QStringLiteral("application-exit")), QString());
+    connect(d->quitAction, &QAction::triggered, this, &TrayIcon::quitRequested);
 
     d->menu = menu;
     if (d->sni) {
         d->sni->setContextMenu(menu);
-        // Clicar no ícone abre as Configurações; um app de ditado não tem
-        // "janela principal" para restaurar.
+        // Clicking the icon opens the settings; a dictation app has no "main
+        // window" to restore.
         d->sni->setAssociatedWindow(nullptr);
         connect(d->sni, &KStatusNotifierItem::activateRequested, this,
                 [this](bool, const QPoint &) { Q_EMIT settingsRequested(); });
     }
 
-    setStatus(Status::Idle);
+    retranslate();
 }
 
 TrayIcon::~TrayIcon() { delete d; }
+
+void TrayIcon::retranslate()
+{
+    d->copyLastAction->setText(i18n("Copy last transcription"));
+    d->historyAction->setText(i18n("History…"));
+    d->fileAction->setText(i18n("Transcribe file…"));
+    d->pauseAction->setText(i18n("Pause history"));
+    d->settingsAction->setText(i18n("Settings…"));
+    d->autostartAction->setText(i18n("Start with the session"));
+    d->quitAction->setText(i18n("Quit"));
+    setPasteAuthorized(d->pasteAuthorized);
+    setUpdateAvailable(d->updateVersion);
+    if (!d->providerName.isEmpty()) {
+        setProviderName(d->providerName);
+    }
+    setStatus(d->status, d->detail);
+}
 
 void TrayIcon::setStatus(Status status, const QString &detail)
 {
@@ -122,28 +140,28 @@ void TrayIcon::setStatus(Status status, const QString &detail)
     switch (status) {
     case Status::Idle:
         icon = QStringLiteral("audio-input-microphone");
-        d->statusAction->setText(i18n("Pronto"));
+        d->statusAction->setText(i18n("Ready"));
         break;
     case Status::Recording:
-        // Ativo enquanto grava: o ícone fica destacado na bandeja.
+        // Active while recording: the icon stands out in the tray.
         icon = QStringLiteral("media-record");
         sniStatus = KStatusNotifierItem::Active;
-        d->statusAction->setText(i18n("Gravando…"));
+        d->statusAction->setText(i18n("Recording…"));
         break;
     case Status::Working:
         icon = QStringLiteral("view-refresh");
         sniStatus = KStatusNotifierItem::Active;
-        d->statusAction->setText(i18n("Transcrevendo…"));
+        d->statusAction->setText(i18n("Transcribing…"));
         break;
     case Status::Error:
         icon = QStringLiteral("dialog-warning");
         sniStatus = KStatusNotifierItem::NeedsAttention;
-        d->statusAction->setText(detail.isEmpty() ? i18n("Erro") : detail);
+        d->statusAction->setText(detail.isEmpty() ? i18n("Error") : detail);
         break;
     case Status::Unconfigured:
         icon = QStringLiteral("dialog-warning");
         sniStatus = KStatusNotifierItem::NeedsAttention;
-        d->statusAction->setText(i18n("Configuração pendente"));
+        d->statusAction->setText(i18n("Setup required"));
         break;
     }
     d->icon = icon;
@@ -157,7 +175,7 @@ void TrayIcon::setStatus(Status status, const QString &detail)
 void TrayIcon::setProviderName(const QString &name)
 {
     d->providerName = name;
-    d->providerAction->setText(i18n("Serviço: %1", name));
+    d->providerAction->setText(i18n("Service: %1", name));
     rebuildTooltip();
 }
 
@@ -175,8 +193,9 @@ void TrayIcon::setAutostartEnabled(bool enabled)
 
 void TrayIcon::setPasteAuthorized(bool authorized)
 {
-    d->authorizeAction->setText(authorized ? i18n("Reconfigurar colagem automática…")
-                                           : i18n("Autorizar colagem automática…"));
+    d->pasteAuthorized = authorized;
+    d->authorizeAction->setText(authorized ? i18n("Reconfigure automatic paste…")
+                                           : i18n("Authorize automatic paste…"));
 }
 
 void TrayIcon::setModelState(const QString &text)
@@ -197,11 +216,11 @@ QMenu *TrayIcon::menu() const { return d->menu; }
 
 void TrayIcon::rebuildTooltip()
 {
-    // O gatilho real vem do compositor, não está cravado no código: o
-    // usuário pode ter trocado a tecla pelas Configurações do sistema.
+    // The real trigger comes from the compositor, not from the code: the user
+    // may have changed the key in the System Settings.
     const QString hint = d->trigger.isEmpty()
-        ? i18n("Atalho não registrado")
-        : i18n("Segure %1 para ditar", d->trigger);
+        ? i18n("Shortcut not registered")
+        : i18n("Hold %1 to dictate", d->trigger);
     if (d->sni) {
         d->sni->setToolTip(d->icon, QStringLiteral(SURR_DISPLAY_NAME), hint);
     }
@@ -209,35 +228,36 @@ void TrayIcon::rebuildTooltip()
 
 void TrayIcon::setUpdateAvailable(const QString &version)
 {
-    d->updateAction->setText(i18n("Atualizar para a versão %1…", version));
+    d->updateVersion = version;
+    d->updateAction->setText(i18n("Update to version %1…", version));
     d->updateAction->setVisible(!version.isEmpty());
 }
 
 void TrayIcon::notifyUpdateAvailable(const QString &version, const QString &installed, bool canInstall)
 {
     if (!d->sni) {
-        return; // instância de teste: nada na área de trabalho do usuário
+        return; // test instance: nothing on the user's desktop
     }
     auto *notification = newNotification(NotificationEvent::Update);
-    notification->setTitle(i18n("Surr %1 disponível", version));
-    notification->setText(canInstall ? i18n("Você está na versão %1. A atualização só começa se você pedir.", installed)
-                                     : i18n("Você está na versão %1. Atualize pelo mesmo caminho em que instalou.", installed));
+    notification->setTitle(i18n("Surr %1 available", version));
+    notification->setText(canInstall ? i18n("You are on version %1. The update only starts if you ask for it.", installed)
+                                     : i18n("You are on version %1. Update the same way you installed it.", installed));
     notification->setIconName(QStringLiteral("system-software-update"));
     if (canInstall) {
-        KNotificationAction *install = notification->addAction(i18n("Atualizar"));
+        KNotificationAction *install = notification->addAction(i18n("Update"));
         connect(install, &KNotificationAction::activated, this, &TrayIcon::updateRequested);
     }
-    KNotificationAction *notes = notification->addAction(i18n("Ver novidades"));
+    KNotificationAction *notes = notification->addAction(i18n("What's new"));
     connect(notes, &KNotificationAction::activated, this, &TrayIcon::updateNotesRequested);
-    KNotificationAction *skip = notification->addAction(i18n("Pular esta versão"));
+    KNotificationAction *skip = notification->addAction(i18n("Skip this version"));
     connect(skip, &KNotificationAction::activated, this, &TrayIcon::updateSkipRequested);
     notification->sendEvent();
 }
 
 void TrayIcon::notify(const QString &title, const QString &text, bool isError)
 {
-    // Sem ícone na bandeja (instância de teste), também sem notificação: ela
-    // apareceria na área de trabalho do usuário.
+    // No tray icon (test instance), no notification either: it would show up
+    // on the user's desktop.
     if (!d->sni) {
         return;
     }

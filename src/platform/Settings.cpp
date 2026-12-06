@@ -1,6 +1,7 @@
 #include "Settings.h"
 
 #include "SurrDebug.h"
+#include "InterfaceLanguage.h"
 #include "TranscriptionProfiles.h"
 #include "surr_config.h"
 
@@ -161,6 +162,12 @@ void Settings::setOnboardingDone(bool v) { SURR_SET("App", "onboardingDone", v);
 
 bool Settings::debugKeepAudio() const { return SURR_GET("App", "debugKeepAudio", false); }
 void Settings::setDebugKeepAudio(bool v) { SURR_SET("App", "debugKeepAudio", v); }
+
+QString Settings::interfaceLanguage() const
+{
+    return InterfaceLanguage::normalized(SURR_GET("App", "interfaceLanguage", QString::fromUtf16(InterfaceLanguage::System)));
+}
+void Settings::setInterfaceLanguage(const QString &c) { SURR_SET("App", "interfaceLanguage", InterfaceLanguage::normalized(c)); }
 
 
 // --- 0.2 (Apêndice F.1 do plano) ---

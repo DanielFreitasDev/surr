@@ -1,7 +1,10 @@
-// Menu da bandeja (F6.5, F10.2): cada item existe, dispara o sinal certo e
-// reflete o estado. O ícone não é registrado (visible = false): o teste nunca
-// põe nada na bandeja do usuário.
+// The tray menu (F6.5, F10.2): every item exists, fires the right signal and
+// reflects the state. The icon is not registered (visible = false): the test
+// never puts anything in the user's tray.
+#include "InterfaceLanguage.h"
 #include "TrayIcon.h"
+
+#include <KLocalizedString>
 
 #include <QAction>
 #include <QMenu>
@@ -25,11 +28,17 @@ private:
     }
 
 private Q_SLOTS:
+    void initTestCase()
+    {
+        KLocalizedString::setApplicationDomain(QByteArrayLiteral("surr"));
+        InterfaceLanguage::registerCatalogs();
+    }
+
     void oldItemsStay()
     {
         TrayIcon tray(nullptr, false);
         // Os da 0.1.0 continuam lá.
-        for (const char *t : {"Configurações…", "Autorizar colagem automática…", "Iniciar com a sessão", "Sair"}) {
+        for (const char *t : {"Settings…", "Authorize automatic paste…", "Start with the session", "Quit"}) {
             QVERIFY2(find(tray.menu(), QString::fromUtf8(t)), t);
         }
     }
@@ -42,7 +51,7 @@ private Q_SLOTS:
         QSignalSpy file(&tray, &TrayIcon::fileRequested);
         QSignalSpy pause(&tray, &TrayIcon::historyPauseToggled);
 
-        QAction *copyAction = find(tray.menu(), QStringLiteral("Copiar última transcrição"));
+        QAction *copyAction = find(tray.menu(), QStringLiteral("Copy last transcription"));
         QVERIFY(copyAction);
         // Sem transcrição ainda, o item fica apagado.
         QVERIFY(!copyAction->isEnabled());
@@ -51,12 +60,12 @@ private Q_SLOTS:
         copyAction->trigger();
         QCOMPARE(copy.count(), 1);
 
-        find(tray.menu(), QStringLiteral("Histórico…"))->trigger();
+        find(tray.menu(), QStringLiteral("History…"))->trigger();
         QCOMPARE(history.count(), 1);
-        find(tray.menu(), QStringLiteral("Transcrever arquivo…"))->trigger();
+        find(tray.menu(), QStringLiteral("Transcribe file…"))->trigger();
         QCOMPARE(file.count(), 1);
 
-        QAction *pauseAction = find(tray.menu(), QStringLiteral("Pausar o histórico"));
+        QAction *pauseAction = find(tray.menu(), QStringLiteral("Pause history"));
         QVERIFY(pauseAction && pauseAction->isCheckable());
         pauseAction->trigger();
         QCOMPARE(pause.count(), 1);
@@ -71,13 +80,34 @@ private Q_SLOTS:
     {
         TrayIcon tray(nullptr, false);
         tray.setProviderName(QStringLiteral("Local"));
-        QVERIFY(find(tray.menu(), QStringLiteral("Serviço: Local")));
-        tray.setModelState(QStringLiteral("Modelo carregado (Vulkan)"));
-        QAction *model = find(tray.menu(), QStringLiteral("Modelo carregado (Vulkan)"));
+        QVERIFY(find(tray.menu(), QStringLiteral("Service: Local")));
+        tray.setModelState(QStringLiteral("Model loaded (Vulkan)"));
+        QAction *model = find(tray.menu(), QStringLiteral("Model loaded (Vulkan)"));
         QVERIFY(model && model->isVisible() && !model->isEnabled());
-        // Fora do Local, a linha some.
+        // Outside Local mode, the line goes away.
         tray.setModelState(QString());
         QVERIFY(!model->isVisible());
+    }
+
+    // 0.10: switching the interface language rewrites every fixed text, and the
+    // texts that depend on the state keep their values.
+    void retranslatesInPlace()
+    {
+        TrayIcon tray(nullptr, false);
+        tray.setProviderName(QStringLiteral("Groq"));
+        tray.setUpdateAvailable(QStringLiteral("1.2.3"));
+        InterfaceLanguage::apply(QStringLiteral("pt_BR"));
+        tray.retranslate();
+        QVERIFY(find(tray.menu(), QStringLiteral("Sair")));
+        QVERIFY(find(tray.menu(), QStringLiteral("Serviço: Groq")));
+        QVERIFY(find(tray.menu(), QStringLiteral("Atualizar para a versão 1.2.3…")));
+        InterfaceLanguage::apply(QStringLiteral("es"));
+        tray.retranslate();
+        QVERIFY(find(tray.menu(), QStringLiteral("Salir")));
+        QVERIFY(find(tray.menu(), QStringLiteral("Servicio: Groq")));
+        InterfaceLanguage::apply(QStringLiteral("en_US"));
+        tray.retranslate();
+        QVERIFY(find(tray.menu(), QStringLiteral("Quit")));
     }
 };
 

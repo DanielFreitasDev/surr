@@ -37,6 +37,7 @@ class SettingsBackend : public QObject
     Q_PROPERTY(bool terminalPaste READ terminalPaste WRITE setTerminalPaste NOTIFY changed)
     Q_PROPERTY(bool autostart READ autostart WRITE setAutostart NOTIFY changed)
     Q_PROPERTY(bool debugKeepAudio READ debugKeepAudio WRITE setDebugKeepAudio NOTIFY changed)
+    Q_PROPERTY(QString interfaceLanguage READ interfaceLanguage WRITE setInterfaceLanguage NOTIFY changed)
     Q_PROPERTY(int minimumHoldMs READ minimumHoldMs WRITE setMinimumHoldMs NOTIFY changed)
     Q_PROPERTY(bool hasGroqKey READ hasGroqKey NOTIFY secretsChanged)
     Q_PROPERTY(bool hasCepifyKey READ hasCepifyKey NOTIFY secretsChanged)
@@ -88,6 +89,8 @@ public:
     void setAutostart(bool value);
     bool debugKeepAudio() const;
     void setDebugKeepAudio(bool value);
+    QString interfaceLanguage() const;
+    void setInterfaceLanguage(const QString &value);
     int minimumHoldMs() const;
     void setMinimumHoldMs(int value);
 

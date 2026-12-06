@@ -196,9 +196,16 @@ set_tests_properties(mediadecode PROPERTIES LABELS "media" TIMEOUT 300)
 
 # Bandeja, sons e o modelo da página Histórico (F6.4, F6.5, F10.1, F10.2).
 # Os de interface precisam de QT_QPA_PLATFORM=offscreen sem sessão gráfica.
+# 0.10: the interface language, switched at runtime in C++ and QML.
+ecm_add_test(InterfaceLanguageTest.cpp
+    TEST_NAME interfacelanguage
+    LINK_LIBRARIES surr_core Qt6::Qml Qt6::Test KF6::I18nQml)
+add_dependencies(interfacelanguage surr_translations)
+
 ecm_add_test(TrayMenuTest.cpp
     TEST_NAME traymenu
     LINK_LIBRARIES surr_ui Qt6::Test)
+add_dependencies(traymenu surr_translations)
 ecm_add_test(FeedbackSoundsTest.cpp
     TEST_NAME feedbacksounds
     LINK_LIBRARIES surr_platform Qt6::Test)
@@ -233,14 +240,21 @@ ecm_add_test(CloudSetupTest.cpp
     TEST_NAME cloudsetup
     LINK_LIBRARIES surr_platform Qt6::Test)
 
-# Componentes QML soltos, pelo executor de testes do próprio Qt.
-find_program(SURR_QMLTESTRUNNER qmltestrunner
-    HINTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}" /usr/lib/qt6/bin)
-if(SURR_QMLTESTRUNNER)
-    add_test(NAME qmlcomponents
-        COMMAND "${SURR_QMLTESTRUNNER}" -input "${CMAKE_CURRENT_SOURCE_DIR}/qml")
-    set_tests_properties(qmlcomponents PROPERTIES
-        ENVIRONMENT "QT_QUICK_CONTROLS_STYLE=org.kde.desktop")
-else()
-    message(WARNING "qmltestrunner não encontrado: o teste qmlcomponents fica de fora")
-endif()
+# Standalone QML components, through the project's runner (Qt's qmltestrunner
+# plus KI18n; see tests/qml/QmlTestMain.cpp).
+add_executable(surr-qmltest qml/QmlTestMain.cpp)
+target_link_libraries(surr-qmltest PRIVATE surr_core Qt6::Qml Qt6::QuickTest KF6::I18n KF6::I18nQml)
+set_target_properties(surr-qmltest PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+add_dependencies(surr-qmltest surr_translations)
+add_test(NAME qmlcomponents
+    COMMAND surr-qmltest -input "${CMAKE_CURRENT_SOURCE_DIR}/qml")
+set_tests_properties(qmlcomponents PROPERTIES
+    ENVIRONMENT "QT_QUICK_CONTROLS_STYLE=org.kde.desktop")
+
+# Every test runs in English, whatever the machine's language: the assertions
+# compare English source strings. The tests that check a translation set the
+# language themselves.
+get_property(_surr_tests DIRECTORY PROPERTY TESTS)
+foreach(_surr_test ${_surr_tests})
+    set_property(TEST ${_surr_test} APPEND PROPERTY ENVIRONMENT "LANGUAGE=en_US")
+endforeach()

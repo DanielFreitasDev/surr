@@ -10,10 +10,10 @@ class QMenu;
 namespace surr {
 
 /**
- * Ícone de bandeja.
+ * The tray icon.
  *
- * `KStatusNotifierItem` e não `QSystemTrayIcon`: o SNI é baseado em D-Bus e
- * é o protocolo nativo da bandeja do Plasma no Wayland.
+ * `KStatusNotifierItem`, not `QSystemTrayIcon`: SNI runs over D-Bus and is the
+ * native tray protocol of Plasma on Wayland.
  */
 class TrayIcon : public QObject
 {
@@ -21,9 +21,9 @@ class TrayIcon : public QObject
 public:
     enum class Status { Idle, Recording, Working, Error, Unconfigured };
 
-    /// @p visible falso não registra o ícone na bandeja (instância de teste:
-    /// um segundo ícone apareceria na bandeja do usuário). O menu existe
-    /// igual, para os testes do menu.
+    /// With @p visible false the icon is not registered in the tray (test
+    /// instance: a second icon would show up in the user's tray). The menu
+    /// exists all the same, for the menu tests.
     explicit TrayIcon(QObject *parent = nullptr, bool visible = true);
     ~TrayIcon() override;
 
@@ -32,22 +32,26 @@ public:
     void setTriggerDescription(const QString &trigger);
     void setAutostartEnabled(bool enabled);
     void setPasteAuthorized(bool authorized);
-    /// Linha do modelo local ("carregado na GPU", "ocioso"); vazio esconde.
+    /// The local model line ("loaded on the GPU", "idle"); empty hides it.
     void setModelState(const QString &text);
     void setHistoryPaused(bool paused);
-    /// Habilita "Copiar última transcrição".
+    /// Enables "Copy last transcription".
     void setLastTranscriptionAvailable(bool available);
-    /// "Atualizar para a versão X…" (0.9); vazio esconde o item.
+    /// "Update to version X…" (0.9); empty hides the item.
     void setUpdateAvailable(const QString &version);
 
-    /// O menu, para os testes.
+    /// The menu, for the tests.
     QMenu *menu() const;
 
-    /// Notificação de sistema — usada para erros quando não há overlay.
+    /// Re-reads every text in the current interface language (after
+    /// InterfaceLanguage::apply()).
+    void retranslate();
+
+    /// A system notification, used for errors when there is no overlay.
     void notify(const QString &title, const QString &text, bool isError = false);
-    /// Aviso de versão nova (0.9), com Atualizar (só se @p canInstall), Ver
-    /// novidades e Pular esta versão. Evento próprio no notifyrc: dá para
-    /// silenciar ou ajustar só este aviso nas Configurações do Sistema.
+    /// New-version notice (0.9), with Update (only if @p canInstall), What's
+    /// new and Skip this version. It has its own event in the notifyrc, so the
+    /// System Settings can mute or adjust just this notice.
     void notifyUpdateAvailable(const QString &version, const QString &installed, bool canInstall);
 
 Q_SIGNALS:
