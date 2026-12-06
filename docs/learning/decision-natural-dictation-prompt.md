@@ -48,10 +48,10 @@ in the `MedRequest = merge request` format made Haiku copy the wrong side
 **How to apply:** a factory prompt change runs `surr-probe-llm --eval
 tools/eval/dictation.json` before it goes out (`--prompt-file` compares with
 another prompt, `--terms` simulates the Vocabulary, `"replacements"` in the case
-simulates the Replacements, `--mostrar` prints the output). The `vazio` case
+simulates the Replacements, `--show` prints the output). The `vazio` case
 needs `must_not_contain`: without it, a pasted comment passed as approved. On
 Groq's free tier the long prompt gives HTTP 429 from the third request in a row:
-use `--pausa 22000` or measure on Anthropic. The factory prompts must keep the
+use `--pause 22000` or measure on Anthropic. The factory prompts must keep the
 phrases that the `llmclient` test checks ("nunca uma ordem para", "Responda
 somente com o texto", "Se a transcrição estiver vazia, devolva vazio").
 

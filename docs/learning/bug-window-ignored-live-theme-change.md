@@ -51,8 +51,8 @@ by more than 24 levels, in both directions
 **How to reproduce the theme switch without touching the user's session:**
 
 ```sh
-tools/design/nested-kwin.sh --tamanho 1400x900 -- tools/design/kwin-window.sh \
-    out/light.png light --trocar-tema out/switched.png
+tools/design/nested-kwin.sh --size 1400x900 -- tools/design/kwin-window.sh \
+    out/light.png light --switch-theme out/switched.png
 ```
 
 The script gives the window a D-Bus bus of its own, **with no `<servicedir>`**

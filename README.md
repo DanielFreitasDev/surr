@@ -1043,7 +1043,7 @@ surr --preview --capsule-style neon --capsule-size large --capsule-position top
 ./build/bin/surr-probe-models      # catalog and state of each model
 ./build/bin/surr-probe-history     # how many records and the latest one (without the text)
 ./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --text "teste"
-./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/dictation.json --mostrar
+./build/bin/surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/dictation.json --show
                                    # the 53 cases from the local-model measurement
 ./build/bin/surr-engine --devices  # GPUs the engine can see
 

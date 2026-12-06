@@ -17,6 +17,9 @@ out, evalf = sys.argv[1], sys.argv[2]
 flt = sys.argv[3] if len(sys.argv) > 3 else ""
 cases = {c["id"]: c for c in json.load(open(evalf, encoding="utf-8"))["cases"]}
 evalname = os.path.basename(evalf).split(".")[0]
+# Marker of a fallback to the original text: "[failed:" now, "[falhou:" in the
+# outputs saved before the probe's output was translated (tools/llm-bench/out/).
+FELL_BACK = re.compile(r"\[(?:failed|falhou):")
 LINE = re.compile(r"^(\S+)\s+(✔|✘)\s+(\d+) ms\s*(.*)$")
 GROUPS = {
     "self": ["selfcorrect"],
@@ -44,7 +47,7 @@ def cold(label):
     p = os.path.join(out, label + ".cold.txt")
     if not os.path.exists(p):
         return None
-    m = re.search(r"latência \.\.\. (\d+) ms", open(p, encoding="utf-8").read())
+    m = re.search(r"(?:latency|latência) \.+ (\d+) ms", open(p, encoding="utf-8").read())
     return int(m.group(1)) if m else None
 
 
@@ -60,15 +63,15 @@ for label in labels:
     passes = [sum(ok for ok, _, _ in r.values()) for r in runs]
     # Clean pass: the model's own text passed. A fallback to the original only
     # counts as a hit in the empty case, where returning empty is the correct answer.
-    strict = [sum(ok and ("falhou:" not in prob or cases[i]["kind"] == "empty") for i, (ok, _, prob) in r.items()) for r in runs]
+    strict = [sum(ok and (not FELL_BACK.search(prob) or cases[i]["kind"] == "empty") for i, (ok, _, prob) in r.items()) for r in runs]
     lat = [ms for r in runs for _, ms, _ in r.values()]
-    fallbacks = [sum("falhou:" in prob for _, _, prob in r.values()) for r in runs]
+    fallbacks = [sum(bool(FELL_BACK.search(prob)) for _, _, prob in r.values()) for r in runs]
     grp = {}
     for g, kinds in GROUPS.items():
         ids = [i for i, c in cases.items() if c["kind"] in kinds]
         if ids:
             # Per group, also the clean pass (surr's safeguard does not count).
-            grp[g] = sum(r[i][0] and ("falhou:" not in r[i][2] or cases[i]["kind"] == "empty")
+            grp[g] = sum(r[i][0] and (not FELL_BACK.search(r[i][2]) or cases[i]["kind"] == "empty")
                          for r in runs for i in ids) / (len(runs) * len(ids))
     lat_sorted = sorted(lat)
     rows.append({

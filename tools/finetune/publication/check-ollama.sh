@@ -97,15 +97,16 @@ run_round() {  # run_round <label> <model>
     local before; before=$(grep -c "task.n_tokens" "$TMP/ollama.log")
     for f in dictation dictation-dev post-processing; do
         "$PROBE" --provider ollama --base "http://$OLLAMA_HOST/v1" --model "$2" \
-            --eval "$ROOT/tools/eval/$f.json" --mostrar --timeout 120 >> "$TMP/$1.txt" 2>&1
+            --eval "$ROOT/tools/eval/$f.json" --show --timeout 120 >> "$TMP/$1.txt" 2>&1
     done
     grep "task.n_tokens" "$TMP/ollama.log" | tail -n +"$((before + 1))" | sed -E 's/.*task.n_tokens = ([0-9]+).*/\1/' > "$TMP/$1.tokens"
     # What changes from one round to another without changing the answer: the
     # latency, the alignment of its column (which depends on the number of
     # digits) and the model name.
     sed -E -e 's/[0-9]+ ms/N ms/g' -e 's/[[:space:]]+/ /g' -e "s#$2#MODEL#g" "$TMP/$1.txt" > "$TMP/$1.norm"
-    # "casos:" and "latência" are the output of surr-probe-llm (Portuguese on purpose).
-    echo "$1: $(grep -c . "$TMP/$1.tokens") requests; $(grep -E "^casos:" "$TMP/$1.txt" | sed -E 's/ · latência.*//' | tr '\n' ';')"
+    # "cases:" and "mean latency" are the summary of surr-probe-llm (the Portuguese
+    # "casos:" and "latência média" of the saved outputs are accepted too).
+    echo "$1: $(grep -c . "$TMP/$1.tokens") requests; $(grep -E "^(cases|casos):" "$TMP/$1.txt" | sed -E 's/ · (mean latency|latência).*//' | tr '\n' ';')"
 }
 run_round A1 surr-ditado:recipe
 run_round A2 surr-ditado:recipe

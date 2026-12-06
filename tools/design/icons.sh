@@ -5,12 +5,11 @@
 # Plasma loads them: through the KDE platform theme, which picks the file of
 # the size (hicolor/<N>x<N>) and paints the ColorScheme-* classes.
 #
-#   tools/design/icons.sh <folder> [--fonte DIR] [--escala N]
+#   tools/design/icons.sh <folder> [--source DIR] [--scale N]
 #
-# --fonte: the tree data/icons comes from (default: this repository; the
+# --source: the tree data/icons comes from (default: this repository; the
 # "before" portrait passes the frozen tree). Writes icons-theme-light.png and
-# icons-theme-dark.png to the <folder>. (The option names stay in Portuguese:
-# they are the interface of the design scripts.)
+# icons-theme-dark.png to the <folder>.
 #
 # Everything in a temporary XDG: XDG_DATA_HOME too, otherwise the icon
 # installed on the machine (package or ~/.local) beats the tree's. Nothing of
@@ -18,7 +17,7 @@
 
 set -u -o pipefail
 
-usage() { echo "usage: icons.sh <folder> [--fonte DIR] [--escala N]"; exit 2; }
+usage() { echo "usage: icons.sh <folder> [--source DIR] [--scale N]"; exit 2; }
 [ $# -ge 1 ] || usage
 OUT="$1"
 shift
@@ -27,8 +26,8 @@ SOURCE="$ROOT"
 SCALE=1
 while [ $# -gt 0 ]; do
     case "$1" in
-        --fonte) SOURCE="$2"; shift 2 ;;
-        --escala) SCALE="$2"; shift 2 ;;
+        --source) SOURCE="$2"; shift 2 ;;
+        --scale) SCALE="$2"; shift 2 ;;
         *) usage ;;
     esac
 done
@@ -37,7 +36,7 @@ OUT="$(cd "$OUT" && pwd)"
 TMP="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/icons.XXXXXX")"
 
 # The tree's icons, where the hicolor theme looks for them.
-DATA="$TMP/dados"
+DATA="$TMP/data"
 mkdir -p "$DATA/icons/hicolor/scalable/apps"
 cp "$SOURCE/data/icons/br.com.cepify.Surr.svg" "$DATA/icons/hicolor/scalable/apps/"
 for d in "$SOURCE"/data/icons/*x*/; do

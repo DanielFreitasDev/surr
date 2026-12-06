@@ -4,7 +4,7 @@
 # touching the user's surr (plan 0.2, decision D12 and item F5.5).
 #
 #   tools/e2e/dictation.sh [--bin <surr>] [--clip <wav>] [--provider local|groq|cepify]
-#                       [--model <id>] [--accelerator auto|gpu|cpu] [--daemon-real]
+#                       [--model <id>] [--accelerator auto|gpu|cpu] [--real-daemon]
 #                       [--post-process] [--keep] [--expect <result>]
 #                       [--set Group/key=value]... [--readonly-history]
 #                       [--cancel-after <seconds>]
@@ -21,7 +21,7 @@
 #   5. undoes everything through `trap`: audio modules, default input and
 #      output, processes, temporary directories.
 #
-# With --daemon-real, steps 2 and 5 change: it uses the installed daemon (the
+# With --real-daemon, steps 2 and 5 change: it uses the installed daemon (the
 # user's), and whoever calls takes care of the surrrc (F12.4).
 #
 # It never injects keys: the instance has no paste session.
@@ -49,7 +49,7 @@ while [ $# -gt 0 ]; do
         --provider) PROVIDER="$2"; shift ;;
         --model) MODEL="$2"; shift ;;
         --accelerator) ACCEL="$2"; shift ;;
-        --daemon-real) REAL=1 ;;
+        --real-daemon) REAL=1 ;;
         --post-process) PP="--post-process" ;;
         --keep) KEEP=1 ;;
         --expect) EXPECT="$2"; shift ;;

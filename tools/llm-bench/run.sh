@@ -44,7 +44,7 @@ fi
 } > "$OUT/$label.cold.txt" 2>&1
 
 for i in $(seq 1 "$reps"); do
-  $PROBE --provider "$provider" --base "$base" --model "$model" --eval "$evalf" --mostrar --esfriar --timeout "${TIMEOUT:-30}" ${MAX:+--max $MAX} \
+  $PROBE --provider "$provider" --base "$base" --model "$model" --eval "$evalf" --show --cooldown --timeout "${TIMEOUT:-30}" ${MAX:+--max $MAX} \
     > "$OUT/$label.r$i.txt" 2>&1
 done
-echo "$label pronto"
+echo "$label done"

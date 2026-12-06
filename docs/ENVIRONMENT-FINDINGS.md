@@ -518,7 +518,7 @@ dictation does not wait for the file.
 - After the client gives up (deadline), Ollama keeps generating for a few
   seconds: the GPU stayed at 93–95% use and 85 °C with the probe stopped. That is
   why the evaluation waits for the card to return to 65 °C before each case
-  (`--esfriar`, "cool down").
+  (`--cooldown`).
 - Complete cycle on the test instance, with refinement: 18.1 s in the LLM alone.
 
 **Start sound and microphone** (test instance, sound output on
@@ -555,7 +555,7 @@ published in the release.
 cleanup, size guard):
 
 ```bash
-surr-probe-llm --provider ollama --model <model> --eval tools/eval/dictation.json --mostrar --esfriar --timeout 30
+surr-probe-llm --provider ollama --model <model> --eval tools/eval/dictation.json --show --cooldown --timeout 30
 ```
 
 The prompt is Natural dictation, with ~2,310 tokens. A local proxy in front of the
@@ -791,8 +791,8 @@ after the LLM:  Depois que o chefe aprovar o merge request eu faço o merge na m
 ```
 
 ```bash
-tools/llm-bench/cloud.sh nuvem-haiku-5-5 anthropic claude-haiku-5-5 3 2   # key in SURR_BANCADA_CHAVE
-surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/dictation.json --mostrar --esfriar --timeout 30
+tools/llm-bench/cloud.sh nuvem-haiku-5-5 anthropic claude-haiku-5-5 3 2   # key in SURR_BENCH_KEY
+surr-probe-llm --provider ollama --model gemma4:12b-it-qat --eval tools/eval/dictation.json --show --cooldown --timeout 30
 surr-probe-llm --provider ollama --model gemma4:12b-it-qat --prompt dictation --timeout 300 --text "$(cat tools/llm-bench/long-dictation.txt)"
 ```
 

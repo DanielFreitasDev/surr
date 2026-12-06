@@ -2,8 +2,7 @@
 """Reads the color tokens from Brand.js and measures the WCAG 2.2 contrast of each pair.
 
 usage: python3 -I tools/design/tokens.py [--brand src/qml/components/Brand.js]
-                                        [--tabela] [--falhas]
-(--tabela and --falhas stay in Portuguese: they are the tool's interface.)
+                                        [--table] [--failures]
 
 Brand.js defines each themed color as `function name(d) { return d ? A : B }`,
 where A is the dark one and B the light one, and A/B are "#rrggbb" or
@@ -119,15 +118,15 @@ def resolve(tokens, name, theme, base):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--brand", default=os.path.join(ROOT, "src/qml/components/Brand.js"))
-    p.add_argument("--tabela", action="store_true", help="lists each token, hex and OKLCH")
-    p.add_argument("--falhas", action="store_true", help="shows only what fails")
+    p.add_argument("--table", action="store_true", help="lists each token, hex and OKLCH")
+    p.add_argument("--failures", action="store_true", help="shows only what fails")
     a = p.parse_args()
     tokens, unknown = load(a.brand)
     if unknown:
         print("forms this script cannot read (measure by hand or teach the script):")
         for u in unknown:
             print("  ", u)
-    if a.tabela:
+    if a.table:
         for name, v in tokens.items():
             line = [name.ljust(16)]
             for theme in ("dark", "light"):
@@ -152,7 +151,7 @@ def main():
             fail |= not ok
             cells.append(f"{theme} {r:5.2f}{'' if ok else ' ✘'}")
         bad += fail
-        if fail or not a.falhas:
+        if fail or not a.failures:
             print(f"{front:>13} over {back:<17} ≥{minimum:<4} {'  '.join(cells)}   ({why})")
     print(f"\n{bad} pair(s) below the minimum")
     sys.exit(1 if (bad or unknown) else 0)

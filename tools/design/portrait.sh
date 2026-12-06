@@ -165,7 +165,7 @@ icons() {
     # The way Plasma shows them: through the KDE platform theme, with the file
     # of each size, over the theme's color, with the tray icons beside it.
     for e in 1 2; do
-        "$ROOT/tools/design/icons.sh" "$dir/plasma-x$e" --fonte "$SOURCE" --escala "$e" >> "$LOG" 2>&1
+        "$ROOT/tools/design/icons.sh" "$dir/plasma-x$e" --source "$SOURCE" --scale "$e" >> "$LOG" 2>&1
         record $? "icons in Plasma x$e" "$LOG"
     done
 }

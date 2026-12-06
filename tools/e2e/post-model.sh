@@ -3,8 +3,8 @@
 # post-model.sh — the "Download and install in Ollama" button end to end, with
 # no screen and without touching the user's Ollama or surr (plan 0.6).
 #
-#   tools/e2e/post-model.sh [--bin <surr>] [--id <model>] [--porta <n>]
-#                           [--pasta <dir>] [--eval] [--keep]
+#   tools/e2e/post-model.sh [--bin <surr>] [--id <model>] [--port <n>]
+#                           [--folder <dir>] [--eval] [--keep]
 #
 # What it does:
 #   1. starts a temporary, empty Ollama: its own port, OLLAMA_MODELS in a new
@@ -22,8 +22,6 @@
 #
 # It really downloads the catalog file (3.3 GB, from the published address), and
 # the folder needs twice that space: surr's cache and Ollama.
-# (--porta and --pasta stay in Portuguese: they are the script's interface,
-# quoted in AGENTS.md.)
 set -u
 
 BIN=build-dev/bin/surr
@@ -36,8 +34,8 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --bin) BIN=$2; shift ;;
         --id) ID=$2; shift ;;
-        --porta) PORT=$2; shift ;;
-        --pasta) FOLDER=$2; shift ;;
+        --port) PORT=$2; shift ;;
+        --folder) FOLDER=$2; shift ;;
         --eval) EVAL=1 ;;
         --keep) KEEP=1 ;;
         *) echo "unknown option: $1"; exit 2 ;;

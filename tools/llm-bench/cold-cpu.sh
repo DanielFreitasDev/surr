@@ -11,7 +11,7 @@ curl -s --noproxy '*' $U/api/generate -d "{\"model\":\"$model\",\"keep_alive\":0
   for i in 1 2 3 4; do
     t0=$(date +%s.%N)
     out=$($PROBE --provider ollama --base $U/v1 --model "$model" --prompt dictation --timeout 30 \
-      --text "eu acho que a reunião foi boa mas ainda falta definir o prazo do projeto" 2>&1 | grep -E "^ok|^saída")
+      --text "eu acho que a reunião foi boa mas ainda falta definir o prazo do projeto" 2>&1 | grep -E "^(ok|output|saída)")
     printf "dictation %d: %.1f s  %s\n" $i "$(echo "$(date +%s.%N) - $t0" | bc | tr . ,)" "$(echo $out | tr '\n' ' ')"
     sleep 2
   done

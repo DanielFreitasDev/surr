@@ -99,6 +99,21 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.10.0" date="2026-12-06">
+      <description>
+        <p>The interface in three languages.</p>
+        <p xml:lang="pt_BR">A interface em três idiomas.</p>
+        <p xml:lang="es">La interfaz en tres idiomas.</p>
+        <ul>
+          <li>English, Brazilian Portuguese and Spanish, chosen under Settings, App, Interface language, or following Plasma; the window, the tray, the capsule and the notifications switch without a restart</li>
+          <li xml:lang="pt_BR">Inglês, português do Brasil e espanhol, escolhidos em Configurações, Aplicativo, Idioma da interface, ou seguindo o Plasma; a janela, a bandeja, a cápsula e as notificações trocam sem reiniciar</li>
+          <li xml:lang="es">Inglés, portugués de Brasil y español, elegidos en Configuración, Aplicación, Idioma de la interfaz, o siguiendo a Plasma; la ventana, la bandeja, la cápsula y las notificaciones cambian sin reiniciar</li>
+          <li>A new install dictates in the desktop's language; an existing one keeps Portuguese</li>
+          <li xml:lang="pt_BR">Uma instalação nova dita no idioma da área de trabalho; uma existente continua em português</li>
+          <li xml:lang="es">Una instalación nueva dicta en el idioma del escritorio; una existente sigue en portugués</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.2" date="2026-12-04">
       <description>
         <p>Release publishing fix for the update.</p>

@@ -3,35 +3,33 @@
 
 Each subcommand answers a pixel or color question with a number, so that
 nothing is approved "by eye" when the doubt is about 1 px or about contrast.
-(The subcommand and option names stay in Portuguese: they are the tool's
-interface, quoted in docs/design/PLAN.md.)
 
-  lupa <png> <x> <y> <w> <h> [-z 8] -o <out.png>
+  magnify <png> <x> <y> <w> <h> [-z 8] -o <out.png>
       crops and magnifies without interpolation (nearest neighbor).
   pixel <png> <x> <y>
       the RGBA color of a pixel.
-  contraste <front> <background> [--sobre <color>]
+  contrast <front> <background> [--over <color>]
       WCAG 2.2 ratio between two colors; "#rrggbbaa" or "#aarrggbb" with alpha
-      are composited over the background (and the background over --sobre, if
+      are composited over the background (and the background over --over, if
       it has alpha).
-  croma <png> <x> <y> <w> <h> [--fundo <color>] [--limiar 40]
+  chroma <png> <x> <y> <w> <h> [--background <color>] [--threshold 40]
       text pixels (those that stand out from the background) and how many of
       them have a color of their own: chroma = max − min of the channels; |R−B|
       gives away the subpixel fringe.
-  corrida <png> --linha <y> [--x0 a --x1 b] [--fundo <color>] [--limiar 30]
+  run <png> --row <y> [--x0 a --x1 b] [--background <color>] [--threshold 30]
       widths and steps of the marks along a line (bars on the grid?).
-  coluna <png> --x <x> [--y0 a --y1 b] [--fundo <color>] [--limiar 30]
+  column <png> --x <x> [--y0 a --y1 b] [--background <color>] [--threshold 30]
       the same vertically (stroke height, hairline thickness).
   oklch <color>...
       L, C and H of each color (OKLCH, perceptual space).
-  dooklch <L> <C> <H>
+  from-oklch <L> <C> <H>
       the sRGB hex of an OKLCH point (with the chroma reduced until it fits in
       sRGB).
-  mistura <a> <b> <t>
+  mix <a> <b> <t>
       perceptual mixing (OKLab) of two colors, to compare with the sRGB one.
-  diferenca <a.png> <b.png> [--tolerancia 0]
+  difference <a.png> <b.png> [--tolerance 0]
       how many pixels change and where (the rectangle that contains them).
-  lente <png> -o <out.png> [--cinza]
+  lens <png> -o <out.png> [--gray]
       the capture at 25 % and blurred (what is left is the hierarchy) or in
       gray (what is left is the value).
 
@@ -173,7 +171,7 @@ def cmd_contrast(a):
     front = parse_color(a.front)
     back = parse_color(a.background)
     if back[3] < 255:
-        back = over(back, parse_color(a.sobre or "#ffffff"))
+        back = over(back, parse_color(a.over or "#ffffff"))
     if front[3] < 255:
         front = over(front, back)
     print(f"{hexa(front)} over {hexa(back)}: {contrast(front, back):.2f}:1")
@@ -182,7 +180,7 @@ def cmd_contrast(a):
 def cmd_chroma(a):
     img = load(a.png)
     reg = img[a.y:a.y + a.h, a.x:a.x + a.w]
-    bg = background_of(reg, a.fundo)
+    bg = background_of(reg, a.background)
     rgb = reg[..., :3]
     dist = np.abs(rgb - bg).max(axis=2)
     ink = dist > 24
@@ -192,8 +190,8 @@ def cmd_chroma(a):
     if n == 0:
         print("no text pixels in the region")
         return
-    over_t = int((chroma[ink] > a.limiar).sum())
-    print(f"background {hexa(bg)}; text pixels: {n}; chroma > {a.limiar}: {over_t} "
+    over_t = int((chroma[ink] > a.threshold).sum())
+    print(f"background {hexa(bg)}; text pixels: {n}; chroma > {a.threshold}: {over_t} "
           f"({100 * over_t / n:.0f} %); max chroma {int(chroma[ink].max())}; "
           f"max |R−B| {int(rb[ink].max())}")
 
@@ -219,11 +217,11 @@ def cmd_run(a, vertical=False):
         line = img[a.y0:a.y1, a.x]
         origin = a.y0
     else:
-        line = img[a.linha, a.x0:a.x1]
+        line = img[a.row, a.x0:a.x1]
         origin = a.x0
-    bg = background_of(line[np.newaxis, ...], a.fundo)
+    bg = background_of(line[np.newaxis, ...], a.background)
     dist = np.abs(line[..., :3] - bg).max(axis=1)
-    found = runs(dist, a.limiar)
+    found = runs(dist, a.threshold)
     widths = [w for _, w in found]
     starts = [origin + s for s, _ in found]
     steps = [b - c for c, b in zip(starts, starts[1:])]
@@ -232,7 +230,7 @@ def cmd_run(a, vertical=False):
     print("width:", widths)
     print("step:", steps)
     # Each mark's profile (the edge colors) shows the AA that changes.
-    if a.perfil:
+    if a.profile:
         for s, w in found:
             seg = line[max(0, s - 1):s + w + 1]
             print(origin + s, " ".join(hexa(p) for p in seg))
@@ -245,7 +243,7 @@ def cmd_oklch(a):
         print(f"{hexa(c)}  L {L:.3f}  C {C:.3f}  H {H:.1f}  (WCAG luminance {luminance(c):.3f})")
 
 
-def cmd_dooklch(a):
+def cmd_from_oklch(a):
     h, c = oklch_to_hex(a.L, a.C, a.H)
     note = "" if abs(c - a.C) < 1e-6 else f" (chroma reduced to {c:.3f} to fit in sRGB)"
     print(f"{h}{note}")
@@ -266,7 +264,7 @@ def cmd_difference(a):
     if ia.shape != ib.shape:
         print(f"different sizes: {ia.shape[1]}×{ia.shape[0]} and {ib.shape[1]}×{ib.shape[0]}")
         sys.exit(1)
-    diff = np.abs(ia - ib).max(axis=2) > a.tolerancia
+    diff = np.abs(ia - ib).max(axis=2) > a.tolerance
     n = int(diff.sum())
     if n == 0:
         print("0 pixels different")
@@ -280,7 +278,7 @@ def cmd_difference(a):
 
 def cmd_lens(a):
     img = Image.open(a.png).convert("RGB")
-    if a.cinza:
+    if a.gray:
         img = img.convert("L")
     else:
         img = img.resize((max(1, img.width // 4), max(1, img.height // 4)), Image.LANCZOS)
@@ -293,7 +291,7 @@ def main():
     p.add_argument("--qml", action="store_true", help="an 8-digit color is #aarrggbb (QML)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    s = sub.add_parser("lupa")
+    s = sub.add_parser("magnify")
     for k in ("png",):
         s.add_argument(k)
     for k in ("x", "y", "w", "h"):
@@ -306,68 +304,68 @@ def main():
     s.add_argument("x", type=int)
     s.add_argument("y", type=int)
 
-    s = sub.add_parser("contraste")
+    s = sub.add_parser("contrast")
     s.add_argument("front")
     s.add_argument("background")
-    s.add_argument("--sobre")
+    s.add_argument("--over")
 
-    s = sub.add_parser("croma")
+    s = sub.add_parser("chroma")
     s.add_argument("png")
     for k in ("x", "y", "w", "h"):
         s.add_argument(k, type=int)
-    s.add_argument("--fundo")
-    s.add_argument("--limiar", type=int, default=40)
+    s.add_argument("--background")
+    s.add_argument("--threshold", type=int, default=40)
 
-    s = sub.add_parser("corrida")
+    s = sub.add_parser("run")
     s.add_argument("png")
-    s.add_argument("--linha", type=int, required=True)
+    s.add_argument("--row", type=int, required=True)
     s.add_argument("--x0", type=int, default=0)
     s.add_argument("--x1", type=int, default=None)
-    s.add_argument("--fundo")
-    s.add_argument("--limiar", type=int, default=30)
-    s.add_argument("--perfil", action="store_true")
+    s.add_argument("--background")
+    s.add_argument("--threshold", type=int, default=30)
+    s.add_argument("--profile", action="store_true")
 
-    s = sub.add_parser("coluna")
+    s = sub.add_parser("column")
     s.add_argument("png")
     s.add_argument("--x", type=int, required=True)
     s.add_argument("--y0", type=int, default=0)
     s.add_argument("--y1", type=int, default=None)
-    s.add_argument("--fundo")
-    s.add_argument("--limiar", type=int, default=30)
-    s.add_argument("--perfil", action="store_true")
+    s.add_argument("--background")
+    s.add_argument("--threshold", type=int, default=30)
+    s.add_argument("--profile", action="store_true")
 
     s = sub.add_parser("oklch")
     s.add_argument("colors", nargs="+")
 
-    s = sub.add_parser("dooklch")
+    s = sub.add_parser("from-oklch")
     s.add_argument("L", type=float)
     s.add_argument("C", type=float)
     s.add_argument("H", type=float)
 
-    s = sub.add_parser("mistura")
+    s = sub.add_parser("mix")
     s.add_argument("a")
     s.add_argument("b")
     s.add_argument("t", type=float)
 
-    s = sub.add_parser("diferenca")
+    s = sub.add_parser("difference")
     s.add_argument("a")
     s.add_argument("b")
-    s.add_argument("--tolerancia", type=int, default=0)
+    s.add_argument("--tolerance", type=int, default=0)
     s.add_argument("-o")
 
-    s = sub.add_parser("lente")
+    s = sub.add_parser("lens")
     s.add_argument("png")
     s.add_argument("-o", required=True)
-    s.add_argument("--cinza", action="store_true")
+    s.add_argument("--gray", action="store_true")
 
     a = p.parse_args()
     parse_color.qml = a.qml
     {
-        "lupa": cmd_magnify, "pixel": cmd_pixel, "contraste": cmd_contrast,
-        "croma": cmd_chroma, "corrida": cmd_run,
-        "coluna": lambda x: cmd_run(x, vertical=True),
-        "oklch": cmd_oklch, "dooklch": cmd_dooklch, "mistura": cmd_mix,
-        "diferenca": cmd_difference, "lente": cmd_lens,
+        "magnify": cmd_magnify, "pixel": cmd_pixel, "contrast": cmd_contrast,
+        "chroma": cmd_chroma, "run": cmd_run,
+        "column": lambda x: cmd_run(x, vertical=True),
+        "oklch": cmd_oklch, "from-oklch": cmd_from_oklch, "mix": cmd_mix,
+        "difference": cmd_difference, "lens": cmd_lens,
     }[a.cmd](a)
 
 

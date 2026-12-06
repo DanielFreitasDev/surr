@@ -49,5 +49,5 @@ body = "\n".join(l for l in text.splitlines() if not l.startswith("surr."))
 # The long dictation ends with this sign-off (Portuguese data).
 reached_end = "bom trabalho pra todo mundo" in body[-400:].lower()
 print(f"{float(sys.argv[2]):.1f} s; words: 824 -> {len(body.split())}; reaches the end: {reached_end}; "
-      f"failed: {'falhou' in text}")  # "falhou" is the marker surr-probe-llm prints on a failure
+      f"failed: {'[failed:' in text or '[falhou:' in text}")  # the marker surr-probe-llm prints on a failure (old Portuguese form too)
 PY

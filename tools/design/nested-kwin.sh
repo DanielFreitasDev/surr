@@ -4,10 +4,7 @@
 # user's session: its own D-Bus (dbus-run-session), KWin on the virtual
 # framebuffer (nothing shows on screen) and its own XDG.
 #
-#   tools/design/nested-kwin.sh [--escala 2] [--tamanho 1920x1080] -- <script> [args…]
-#
-# (The option names --escala and --tamanho stay in Portuguese: they are the
-# interface of the design scripts.)
+#   tools/design/nested-kwin.sh [--scale 2] [--size 1920x1080] -- <script> [args…]
 #
 # Inside the script these hold: WAYLAND_DISPLAY (the nested KWin),
 # QT_QPA_PLATFORM=wayland, DBUS_SESSION_BUS_ADDRESS (the nested session's),
@@ -28,8 +25,8 @@
 #   KWin applies its own output configuration at startup, which gives scale 1
 #   to the virtual output (no physical size), and clients got a 2800×1800
 #   screen at scale 1 (Screen.devicePixelRatio 1, measured on 2026-12-02).
-#   With --escala other than 1, the scale is set from inside, through
-#   kscreen-doctor, before the script: the screen keeps the logical --tamanho.
+#   With --scale other than 1, the scale is set from inside, through
+#   kscreen-doctor, before the script: the screen keeps the logical --size.
 
 set -u -o pipefail
 
@@ -38,13 +35,13 @@ SCALE=1
 SIZE=1920x1080
 while [ $# -gt 0 ]; do
     case "$1" in
-        --escala) SCALE="$2"; shift 2 ;;
-        --tamanho) SIZE="$2"; shift 2 ;;
+        --scale) SCALE="$2"; shift 2 ;;
+        --size) SIZE="$2"; shift 2 ;;
         --) shift; break ;;
         *) echo "unknown option: $1"; exit 2 ;;
     esac
 done
-[ $# -ge 1 ] || { echo "usage: nested-kwin.sh [--escala N] [--tamanho WxH] -- <script> [args…]"; exit 2; }
+[ $# -ge 1 ] || { echo "usage: nested-kwin.sh [--scale N] [--size WxH] -- <script> [args…]"; exit 2; }
 
 BASE="/run/user/$(id -u)"
 [ -d "$BASE" ] || BASE="/tmp"

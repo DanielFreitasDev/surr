@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Contact sheet: several captures in a single image, with label and crop.
 
-usage: python3 -I tools/design/sheet.py <out.png> <png>… [--colunas N] [--zoom Z]
-           [--recorte auto|nenhum|x,y,w,h] [--fundo '#202024'] [--titulo "…"]
-(The option names stay in Portuguese: they are the tool's interface.)
+usage: python3 -I tools/design/sheet.py <out.png> <png>… [--columns N] [--zoom Z]
+           [--crop auto|none|x,y,w,h] [--background '#202024'] [--title "…"]
 
-- `--recorte auto` crops each capture around what differs from its background
+- `--crop auto` crops each capture around what differs from its background
   (the color of the top-left corner of the useful region), with 16 px of
   margin: it serves the components lab, where the control sits in the middle of
   a large card. A dialog and an open list come out whole (the name says "open").
@@ -52,7 +51,7 @@ def auto_crop(img, name):
 
 def main():
     args = sys.argv[1:]
-    opts = {"--colunas": "6", "--zoom": "1", "--recorte": "nenhum", "--fundo": "#202024", "--titulo": ""}
+    opts = {"--columns": "6", "--zoom": "1", "--crop": "none", "--background": "#202024", "--title": ""}
     files = []
     i = 0
     while i < len(args):
@@ -67,7 +66,7 @@ def main():
         print(__doc__)
         sys.exit(2)
     out, files = files[0], files[1:]
-    cols = int(opts["--colunas"])
+    cols = int(opts["--columns"])
     zoom = int(opts["--zoom"])
     label_font = font(13)
 
@@ -79,10 +78,10 @@ def main():
             row = []
             continue
         img = Image.open(f).convert("RGBA")
-        crop = opts["--recorte"]
+        crop = opts["--crop"]
         if crop == "auto":
             img = auto_crop(img, os.path.basename(f))
-        elif crop != "nenhum":
+        elif crop != "none":
             x, y, w, h = (int(v) for v in crop.split(","))
             img = img.crop((x, y, x + w, y + h))
         if zoom > 1:
@@ -95,7 +94,7 @@ def main():
         rows.append(row)
 
     gap, lab_h = 10, 20
-    title_h = 28 if opts["--titulo"] else 0
+    title_h = 28 if opts["--title"] else 0
     col_w = [0] * max(len(r) for r in rows)
     for r in rows:
         for j, (_, img) in enumerate(r):
@@ -103,10 +102,10 @@ def main():
     row_h = [max(img.height for _, img in r) + lab_h for r in rows]
     W = sum(col_w) + gap * (len(col_w) + 1)
     H = title_h + sum(row_h) + gap * (len(rows) + 1)
-    sheet = Image.new("RGBA", (W, H), opts["--fundo"])
+    sheet = Image.new("RGBA", (W, H), opts["--background"])
     draw = ImageDraw.Draw(sheet)
     if title_h:
-        draw.text((gap, 6), opts["--titulo"], fill="#e8e8ec", font=font(15))
+        draw.text((gap, 6), opts["--title"], fill="#e8e8ec", font=font(15))
     y = title_h + gap
     for r, rh in zip(rows, row_h):
         x = gap

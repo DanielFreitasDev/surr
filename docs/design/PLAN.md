@@ -58,8 +58,8 @@ the diary (§6) before continuing.**
 | Qt / KWin / Plasma | 6.10.2 / 6.6.7 / 6.6.7 | `qmltestrunner`, `kwin_wayland --version` |
 | Baseline | `verify.sh` 20 of 20, `rc=0` | `$XDG_RUNTIME_DIR/rv-verificar-base.txt` |
 | Scale in the snapshot | `QT_SCALE_FACTOR` is honored: 980×700 → 1960×1400 (2) and 1225×875 (1.25) | `magick identify` |
-| Text in software | grayscale: max chroma 43, 0% of text pixels above 40 | `measure.py croma` |
-| Text on GPU (Xvfb) | subpixel: 45% above 40, max 83 — the same as the real session (README: 43%, max 139) | `measure.py croma` |
+| Text in software | grayscale: max chroma 43, 0% of text pixels above 40 | `measure.py chroma` |
+| Text on GPU (Xvfb) | subpixel: 45% above 40, max 83 — the same as the real session (README: 43%, max 139) | `measure.py chroma` |
 | Shadow in software | Kirigami's `ShadowedRectangle` draws no shadow without a GPU | snapshot sw × gpu |
 | Tinted icon | `Kirigami.Icon` with `color` tints by shader: in software, a colored icon comes out in its original colors | magnifier sw × gpu |
 
@@ -71,7 +71,7 @@ measurement. Column **F** = the phase that resolves it.
 | # | Surface | What is seen | Measurement | F |
 |---|---|---|---|---|
 | A01 | Capsule (all) | On the light theme the capsule stays dark: stage, gallery and screen | `janela/gpu-x1/04-capsula-claro-980x700.png` | 3-4 |
-| A02 | Capsule, sizes S and L | The `Loader` scales 0.85/1.2: everything off the grid | thumbnail bars with step 5,5,6,5… (`measure.py corrida` on the README) | 3-4 |
+| A02 | Capsule, sizes S and L | The `Loader` scales 0.85/1.2: everything off the grid | thumbnail bars with step 5,5,6,5… (`measure.py run` on the README) | 3-4 |
 | A03 | Thumbnails (gallery) | Fractional `transform: Scale` on the thumbnails | bars 3,2,2,2 px; irregular step | 3 |
 | A04 | Capsule stage | Fractional `scale: min(1, …)` when the stage narrows | same as A03 | 3 |
 | A05 | Text of the thumbnail and of sizes S/L | subpixel text **scaled** after being drawn (`transform: Scale`, `Loader.scale`): subpixel is only right at 1:1, scaled it becomes a colored halo and blur | thumbnail "3.2 s" \|R−B\| up to 136 | 3 |
@@ -231,7 +231,7 @@ blocked, with the reason in the diary.
 - **F3.5 (grid), in progress.** The contract gained `unit`,
   `designWidth`/`designHeight`, `scalesItself`, `px()` and `even()`.
   `CapsuleView` does not scale a converted style, and the stage and the thumbnail
-  pass `unit` instead of `scale`. Measured on Classic (`corrida` on the middle
+  pass `unit` instead of `scale`. Measured on Classic (`run` on the middle
   line): at Large, widths 3, 4, 4, 4, 3 and steps 7, 7, 7, 8 become a fixed 4 and
   8; at Small, widths 3, 3, 2, 2 and steps 5, 6, 5 become 3 and 6.
   `test_wholeMeasurements` was proven red by mutation. The `scalesItself` feature
@@ -465,7 +465,7 @@ blocked, with the reason in the diary.
   `icon` check (the 23rd) regenerates and compares with `data/icons/`; `install`
   demands the four sizes. Both proven red (`tools/plan/red_checks.sh icone instala`:
   proofs `icone` and `instala-icones`, `rc=0`).
-- **tool (nested KWin scale).** The `--escala 2` of `nested-kwin.sh` gave scale 2
+- **tool (nested KWin scale).** The `--scale 2` of `nested-kwin.sh` gave scale 2
   to nobody: the `--scale` of `kwin_wayland --virtual` only enlarged the output, and
   KWin put it at scale 1 (a test case inside read `Screen.devicePixelRatio` 1 on a
   2800×1800 screen). No earlier proof depended on it (the diary cites no nested KWin

@@ -4,7 +4,7 @@
 # scale 2 and with both themes, inside the nested KWin (nothing shows on
 # screen, nothing of the session is read or written):
 #
-#   tools/design/readme.sh <folder> [--binario build-dev/bin/surr-snapshot]
+#   tools/design/readme.sh <folder> [--binary build-dev/bin/surr-snapshot]
 #
 # Writes to the <folder>:
 # - capsule-states.png: the Classic recording, transcribing and done, in the
@@ -87,14 +87,14 @@ if [ "${1:-}" = "--inside-capsule" ]; then
 fi
 
 # ---- Outside: builds the images ---------------------------------------------
-usage() { echo "usage: readme.sh <folder> [--binario build-dev/bin/surr-snapshot]"; exit 2; }
+usage() { echo "usage: readme.sh <folder> [--binary build-dev/bin/surr-snapshot]"; exit 2; }
 [ $# -ge 1 ] || usage
 OUT="$1"
 shift
 BIN="$ROOT/build-dev/bin/surr-snapshot"
 while [ $# -gt 0 ]; do
     case "$1" in
-        --binario) BIN="$2"; shift 2 ;;
+        --binary) BIN="$2"; shift 2 ;;
         *) usage ;;
     esac
 done
@@ -109,7 +109,7 @@ PY="python3 -I $ROOT/tools/design/readme.py"
 failures=0
 
 echo "== capsule"
-if timeout 300 "$ROOT/tools/design/nested-kwin.sh" --escala "$SCALE" --tamanho "${SCREEN_W}x1500" -- \
+if timeout 300 "$ROOT/tools/design/nested-kwin.sh" --scale "$SCALE" --size "${SCREEN_W}x1500" -- \
     "$0" --inside-capsule "$OUT/raw" > "$OUT/raw/capsule.log" 2>&1; then
     $PY background "$OUT/raw/capsule-states-on-black.png" "$OUT/raw/capsule-states-on-white.png" \
         "$OUT/capsule-states.png" || failures=$((failures + 1))
@@ -133,7 +133,7 @@ for page in models capsule history; do
     for theme in dark light; do
         echo "== window: $page, theme $theme"
         photo="$OUT/raw/$page-$theme.png"
-        if timeout 120 "$ROOT/tools/design/nested-kwin.sh" --escala "$SCALE" --tamanho "${SCREEN_W}x${SCREEN_H}" -- \
+        if timeout 120 "$ROOT/tools/design/nested-kwin.sh" --scale "$SCALE" --size "${SCREEN_W}x${SCREEN_H}" -- \
             "$0" --inside "$photo" "$BIN" "$page" "$theme" > "${photo%.png}.log" 2>&1 \
             && $PY check "$photo" "${photo%.png}-window.png" "$JX" "$JY" \
             && $PY card "$photo" "$OUT/windows/$page-$theme.png" "$CX" "$CY" "$CW" "$CH" "$theme" "$SCALE"; then

@@ -122,7 +122,7 @@ From the repository root. Verified on 2026-11-30 unless noted.
   (verified on Xvfb on 2026-12-01; the query to KWin needs the session bus,
   without it the capsule never appears).
 - See the window with KWin's shadow and blur without touching the session: in
-  a nested KWin, `tools/design/nested-kwin.sh [--escala 2] -- <script>`. The
+  a nested KWin, `tools/design/nested-kwin.sh [--scale 2] -- <script>`. The
   README images come from `tools/design/readme.sh <folder>` (both themes,
   scale 2, 1 min 18 s; verified on 2026-12-02): look at them and only then copy
   to `docs/assets/`. Portrait, measurement and light table:
@@ -143,7 +143,7 @@ From the repository root. Verified on 2026-11-30 unless noted.
   below).
 - The "Download and install in Ollama" button end to end, no screen and without
   touching the Ollama in use (isolated Ollama and surr, requested over D-Bus;
-  downloads 3.35 GB from Hugging Face): `tools/e2e/post-model.sh --pasta ~/.cache [--eval]`
+  downloads 3.35 GB from Hugging Face): `tools/e2e/post-model.sh --folder ~/.cache [--eval]`
   (verified on 2026-12-02). The Hub recipe against the `Modelfile`, 129 cases:
   `tools/finetune/publication/check-ollama.sh [--hf Daniel178452/surr-ditado-e2b]`
   (verified on 2026-12-02). Always test a recipe on an isolated Ollama: an
@@ -183,7 +183,7 @@ From the repository root. Verified on 2026-11-30 unless noted.
   `surr-probe-paste` **injects keys**: only with a human present.
 - Measure a post-processing LLM through surr's own path (53 Natural dictation
   cases, the method behind the README table; verified on 2026-12-01):
-  `build-dev/bin/surr-probe-llm --provider ollama --model <model> --eval tools/eval/dictation.json --mostrar --esfriar --timeout 30`.
+  `build-dev/bin/surr-probe-llm --provider ollama --model <model> --eval tools/eval/dictation.json --show --cooldown --timeout 30`.
   The whole campaign (proxy, rounds, long dictation, cloud), with scripts and
   raw data: `tools/llm-bench/README.md`; the machine, in ENVIRONMENT-FINDINGS §20.
   Changed the suggestion? The profile's `modelHint`, the README and

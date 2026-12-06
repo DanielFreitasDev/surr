@@ -1,7 +1,7 @@
 #!/bin/bash
 # A cloud model through surr's own path, to compare with the local ones.
 #
-#   read -rs SURR_BANCADA_CHAVE; export SURR_BANCADA_CHAVE   # paste the key without echo or shell history
+#   read -rs SURR_BENCH_KEY; export SURR_BENCH_KEY   # paste the key without echo or shell history
 #   cloud.sh <label> <provider> <model> [rounds] [post-rounds]
 #
 # Example (2026-12-02): cloud.sh nuvem-haiku-5-5 anthropic claude-haiku-5-5 3 2
@@ -21,7 +21,7 @@ B=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$B/../.." && pwd)
 P=$REPO/build-dev/bin/surr-probe-llm
 label=$1 provider=$2 model=$3 reps=${4:-3} reps_post=${5:-2}
-: "${SURR_BANCADA_CHAVE:?set SURR_BANCADA_CHAVE to the provider key}"
+: "${SURR_BENCH_KEY:?set SURR_BENCH_KEY to the provider key}"
 [ -x "$P" ] || { echo "build first: cmake --build build-dev ($P)"; exit 1; }
 
 T=$(mktemp -d)
@@ -31,7 +31,7 @@ python3 -I - "$T/data/surr/secrets.json" "$provider" <<'PY'
 import json, os, sys
 path, provider = sys.argv[1], sys.argv[2]
 fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-os.write(fd, json.dumps({f"llm.{provider}.apiKey": os.environ["SURR_BANCADA_CHAVE"]}).encode())
+os.write(fd, json.dumps({f"llm.{provider}.apiKey": os.environ["SURR_BENCH_KEY"]}).encode())
 os.close(fd)
 PY
 
@@ -43,12 +43,12 @@ probe() {
 cd "$REPO" || exit 1
 mkdir -p "$B/out"
 for i in $(seq 1 "$reps"); do
-  probe --eval tools/eval/dictation.json --mostrar --timeout 30 ${MAX:+--max $MAX} > "$B/out/$label.r$i.txt" 2>&1
-  echo "dictation r$i: $(grep '^casos:' "$B/out/$label.r$i.txt")"
+  probe --eval tools/eval/dictation.json --show --timeout 30 ${MAX:+--max $MAX} > "$B/out/$label.r$i.txt" 2>&1
+  echo "dictation r$i: $(grep -E '^(cases|casos):' "$B/out/$label.r$i.txt")"
 done
 for i in $(seq 1 "$reps_post"); do
-  probe --eval tools/eval/post-processing.json --mostrar --timeout 30 ${MAX:+--max $MAX} > "$B/out/pos-$label.r$i.txt" 2>&1
-  echo "post r$i: $(grep '^casos:' "$B/out/pos-$label.r$i.txt")"
+  probe --eval tools/eval/post-processing.json --show --timeout 30 ${MAX:+--max $MAX} > "$B/out/pos-$label.r$i.txt" 2>&1
+  echo "post r$i: $(grep -E '^(cases|casos):' "$B/out/pos-$label.r$i.txt")"
 done
 # Long dictation: a short request first, as in daily use, then the long one.
 probe --prompt dictation --timeout 600 --text "teste de aquecimento" > /dev/null 2>&1
