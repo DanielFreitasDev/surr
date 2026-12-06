@@ -5,8 +5,8 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Aviso dentro da página (erro de um arquivo, KWallet indisponível): faixa
- * tingida no tom, com ícone e texto. O texto diz o problema; a cor só ajuda.
+ * In-page notice (a file error, KWallet unavailable): a strip tinted in the
+ * tone, with an icon and text. The text states the problem; the color only helps.
  */
 Rectangle {
     id: banner

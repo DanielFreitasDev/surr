@@ -5,8 +5,8 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Rótulo de grupo, em caixa alta e espaçado, acima do cartão. Pequeno de
- * propósito: organiza a página sem competir com o título dela.
+ * Group label, in caps and spaced out, above the card. Small on purpose:
+ * it organizes the page without competing with its title.
  */
 RowLayout {
     id: section

@@ -12,21 +12,21 @@ namespace surr {
 class Settings;
 class SecretStore;
 
-/// Pedido de transcrição de arquivo, como a linha de comando e a janela o
-/// fazem. Campos vazios = o que está no surrrc.
+/// File transcription request, as the command line and the window make it.
+/// Empty fields = what is in the surrrc.
 struct FileRequest {
     QString input;
-    QString provider;   ///< groq, cepify ou local
-    QString model;      ///< modelo local (catálogo ou .gguf avulso)
+    QString provider;   ///< groq, cepify or local
+    QString model;      ///< local model (catalog or standalone .gguf)
     QString language;
 };
 
 /**
- * Monta o serviço certo (Groq, servidor próprio ou local) e o VAD, roda o
- * `FileTranscriptionJob`, aplica as palavras personalizadas e as
- * substituições e grava o registro no histórico (origem `file`, sem guardar
- * uma cópia do áudio: o arquivo original é do usuário). Usado pela janela e
- * por `surr --transcribe`, cada um no seu processo, com motor próprio.
+ * Assembles the right service (Groq, own server or local) and the VAD, runs
+ * the `FileTranscriptionJob`, applies the custom words and the replacements
+ * and writes the record to the history (origin `file`, without keeping a copy
+ * of the audio: the original file belongs to the user). Used by the window
+ * and by `surr --transcribe`, each in its own process, with its own engine.
  */
 class FileTranscriber : public QObject
 {
@@ -39,9 +39,9 @@ public:
     void cancel();
     bool isRunning() const;
 
-    /// Conteúdo do arquivo de saída no formato pedido (txt, md, srt, vtt).
+    /// Contents of the output file in the requested format (txt, md, srt, vtt).
     static QString render(const FileTranscription &result, const QString &format, const QString &title);
-    /// O formato pelo nome do arquivo de saída; "txt" se não reconhecer.
+    /// The format from the output file name; "txt" if not recognized.
     static QString formatFromPath(const QString &path);
 
 Q_SIGNALS:

@@ -5,9 +5,9 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Barra de progresso: o preenchido no gradiente violeta → turquesa e um
- * brilho que corre por dentro dele enquanto o trabalho anda — barra parada
- * parece travada.
+ * Progress bar: the filled part in the violet → turquoise gradient and a
+ * glow that runs inside it while the work advances — a still bar
+ * looks stuck.
  */
 T.ProgressBar {
     id: control

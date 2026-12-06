@@ -23,13 +23,13 @@ AudioRecorder::AudioRecorder(QObject *parent) : QObject(parent), d(new Private)
     d->thread = new QThread;
     d->thread->setObjectName(QStringLiteral("surr-audio"));
 
-    // Sem pai: um QObject com pai não pode ser movido de thread.
+    // No parent: a QObject with a parent cannot be moved to another thread.
     d->engine = new AudioEngine;
     d->engine->moveToThread(d->thread);
     connect(d->thread, &QThread::finished, d->engine, &QObject::deleteLater);
 
-    // Conexões enfileiradas por serem entre threads — é o que mantém o
-    // QAudioSource confinado à thread de áudio.
+    // Queued connections because they cross threads: that is what keeps the
+    // QAudioSource confined to the audio thread.
     connect(d->engine, &AudioEngine::captureStarted, this, &AudioRecorder::captureStarted);
     connect(d->engine, &AudioEngine::captureFailed, this, &AudioRecorder::captureFailed);
     connect(d->engine, &AudioEngine::captureFinished, this, &AudioRecorder::captureFinished);
@@ -41,9 +41,9 @@ AudioRecorder::AudioRecorder(QObject *parent) : QObject(parent), d(new Private)
 AudioRecorder::~AudioRecorder()
 {
     d->thread->quit();
-    // Espera limitada: travar o logout é pior do que perder uma gravação.
+    // Bounded wait: hanging the logout is worse than losing a recording.
     if (!d->thread->wait(2000)) {
-        qCWarning(SURR_AUDIO) << "a thread de áudio não encerrou a tempo";
+        qCWarning(SURR_AUDIO) << "the audio thread did not stop in time";
         d->thread->terminate();
         d->thread->wait(500);
     }
@@ -68,16 +68,17 @@ QList<QPair<QString, QString>> AudioRecorder::availableInputs()
 
 void AudioRecorder::selectAudioBackend()
 {
-    // O backend PipeWire nativo do Qt 6.10 (o padrão) só lista um microfone
-    // depois de ler os formatos dele — e o microfone de um fone Bluetooth em
-    // A2DP é um loopback do WirePlumber sem nada ligado atrás, que nunca
-    // responde. O fone some da lista, e por isso nunca grava a ponto de o
-    // WirePlumber trocar para HFP. Medido com um loopback igual ao do
-    // bluez.lua: o PipeWire anuncia o nó, o backend nativo esconde, o
-    // PulseAudio (servido pelo pipewire-pulse) lista. Os ids (node.name) são
-    // os mesmos nos dois, então o microfone salvo continua valendo.
+    // Qt 6.10's native PipeWire backend (the default) only lists a microphone
+    // after reading its formats, and the microphone of an A2DP Bluetooth
+    // headset is a WirePlumber loopback with nothing connected behind it,
+    // which never answers. The headset disappears from the list, and so it
+    // never records, to the point that WirePlumber switches to HFP. Measured
+    // with a loopback like the one in bluez.lua: PipeWire advertises the node,
+    // the native backend hides it, PulseAudio (served by pipewire-pulse) lists
+    // it. The ids (node.name) are the same in both, so the saved microphone
+    // stays valid.
     //
-    // Quem já definiu a variável no ambiente decide.
+    // Whoever already set the variable in the environment decides.
     if (qEnvironmentVariableIsEmpty("QT_AUDIO_BACKEND")) {
         qputenv("QT_AUDIO_BACKEND", "pulseaudio");
     }
@@ -85,11 +86,11 @@ void AudioRecorder::selectAudioBackend()
 
 void AudioRecorder::start(quint64 runId)
 {
-    // Um arquivo por ciclo, em diretório de runtime privado do usuário.
+    // One file per cycle, in the user's private runtime directory.
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation)
         + QStringLiteral("/surr");
     QDir().mkpath(dir);
-    d->currentPath = QStringLiteral("%1/ditado-%2.wav").arg(dir).arg(runId);
+    d->currentPath = QStringLiteral("%1/dictation-%2.wav").arg(dir).arg(runId);
 
     QMetaObject::invokeMethod(d->engine, "start", Qt::QueuedConnection,
                               Q_ARG(quint64, runId), Q_ARG(QString, d->deviceId),

@@ -3,13 +3,15 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * O fundo do topo da página, no espírito do banner do README: três brilhos
- * difusos nas cores da página e uma grade fina que se apaga para baixo.
+ * The background at the top of the page, in the spirit of the README banner:
+ * three diffuse glows in the page colors and a thin grid that fades out
+ * downward.
  *
- * Os brilhos derivam devagar só com a janela em foco e as animações do Plasma
- * ligadas (`animated`): fundo animado mantém a janela redesenhando a 60 fps,
- * e isso não se paga com ela esquecida atrás das outras. Trocar de página
- * troca as cores com uma transição longa (a cor anima dentro do Glow).
+ * The glows drift slowly only while the window has focus and Plasma
+ * animations are on (`animated`): an animated background keeps the window
+ * redrawing at 60 fps, and that is not worth it with the window forgotten
+ * behind the others. Switching pages changes the colors with a long
+ * transition (the color animates inside Glow).
  */
 Item {
     id: aurora
@@ -49,7 +51,7 @@ Item {
         strength: aurora.strength * 0.45
     }
 
-    // Deriva lenta: dois pontos que passeiam em elipses fora de fase.
+    // Slow drift: two points wandering on out-of-phase ellipses.
     QtObject {
         id: driftA
         property real dx: 0
@@ -83,7 +85,7 @@ Item {
         }
     }
 
-    // A grade de 32 px do banner, quase invisível, sumindo para baixo.
+    // The banner's 32 px grid, almost invisible, fading out downward.
     Canvas {
         id: grid
         anchors.fill: parent

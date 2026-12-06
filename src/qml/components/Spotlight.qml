@@ -4,34 +4,34 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Luz que segue o mouse num cartão, como nos sites: um brilho suave no fundo
- * e a borda que acende perto do ponteiro.
+ * Light that follows the mouse on a card, as on websites: a soft glow in the
+ * background and the border that lights up near the pointer.
  *
- * As duas camadas são desenhadas com a própria forma do cartão (retângulo
- * arredondado), sem recorte. O gradiente radial se apaga sozinho, então o
- * brilho chega até a borda e respeita os cantos. A versão anterior recortava
- * um brilho quadrado num retângulo reto 6 px para dentro da borda; com o mouse
- * perto da borda, o corte aparecia como um quadrado (captura do Daniel em
- * 2026-12-01, cartões da página Transcrição).
+ * Both layers are drawn with the card's own shape (rounded rectangle),
+ * without clipping. The radial gradient fades out by itself, so the glow
+ * reaches the border and respects the corners. The previous version clipped
+ * a square glow to a straight rectangle 6 px inside the border; with the
+ * mouse near the border, the cut showed up as a square (Daniel's screenshot
+ * on 2026-12-01, cards on the Transcription page).
  *
- * Funciona igual no renderizador por software: só gradiente e forma, sem
+ * Works the same on the software renderer: only gradient and shape, no
  * MultiEffect.
  */
 Item {
     id: spot
 
-    /// Raio dos cantos do cartão.
+    /// Radius of the card's corners.
     property real radius: 14
-    /// Largura do anel que acende a borda.
+    /// Width of the ring that lights up the border.
     property real edge: 1.5
     property color tint: Brand.violet
-    /// Opacidade do brilho do fundo, no centro.
+    /// Opacity of the background glow, at the center.
     property real strength: 0.25
-    /// Opacidade da borda acesa, no ponto mais perto do mouse.
+    /// Opacity of the lit border, at the point closest to the mouse.
     property real edgeStrength: 0.7
-    /// Alcance do brilho do fundo (raio, em pixels).
+    /// Reach of the background glow (radius, in pixels).
     property real reach: Kirigami.Units.gridUnit * 4.5
-    /// Posição do mouse, nas coordenadas deste item.
+    /// Mouse position, in this item's coordinates.
     property real pointX: width / 2
     property real pointY: height / 2
     property bool active: false
@@ -67,8 +67,8 @@ Item {
         }
     }
 
-    // A borda acesa: dois retângulos arredondados no mesmo caminho, com a
-    // regra par-ímpar, viram um anel da largura da borda.
+    // The lit border: two rounded rectangles in the same path, with the
+    // even-odd rule, become a ring the width of the border.
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer

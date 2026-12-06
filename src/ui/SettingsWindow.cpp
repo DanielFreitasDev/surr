@@ -31,6 +31,7 @@
 #include <QProcess>
 
 #include <KLocalizedQmlContext>
+#include <KLocalizedString>
 #include <KWindowEffects>
 #include <KWindowShadow>
 #include <QDir>
@@ -53,9 +54,9 @@
 namespace surr {
 
 namespace {
-/// As chaves da 0.2 que a janela edita pelo rascunho genérico. Cada uma com o
-/// getter e o setter tipados do `Settings`: o QML nunca escreve no KConfig
-/// por nome solto, e um nome errado aqui não compila.
+/// The 0.2 keys that the window edits through the generic draft. Each one has
+/// the typed getter and setter of `Settings`: QML never writes to KConfig by a
+/// loose name, and a wrong name here does not compile.
 struct GenericField {
     QString key;
     std::function<QVariant(const Settings &)> get;
@@ -106,24 +107,24 @@ const QList<GenericField> &genericFields()
     {QStringLiteral("Capsule/position"), [](const Settings &s) { return QVariant(s.capsulePosition()); }, [](Settings &s, const QVariant &v) { s.setCapsulePosition(v.toString()); }},
     {QStringLiteral("Capsule/theme"), [](const Settings &s) { return QVariant(s.capsuleTheme()); }, [](Settings &s, const QVariant &v) { s.setCapsuleTheme(v.toString()); }},
     {QStringLiteral("Delivery/pasteDelayMs"), [](const Settings &s) { return QVariant(s.pasteDelayMs()); }, [](Settings &s, const QVariant &v) { s.setPasteDelayMs(v.toInt()); }},
-    // 0.9: a verificação automática de atualização (Aplicativo → Atualizações).
+    // 0.9: the automatic update check (Application → Updates).
     {QStringLiteral("Updates/checkAutomatically"), [](const Settings &s) { return QVariant(s.updateCheckAutomatically()); }, [](Settings &s, const QVariant &v) { s.setUpdateCheckAutomatically(v.toBool()); }}
     };
     return fields;
 }
-// ---- Moldura da janela sem a barra de título do sistema ------------------
+// ---- Window frame without the system title bar ---------------------------
 
-/// Raio dos cantos, o mesmo do `windowRadius` do Settings.qml.
+/// Corner radius, the same as `windowRadius` in Settings.qml.
 constexpr int kWindowRadius = 12;
 
-/// Região arredondada nos cantos pedidos, em pixels lógicos: a forma que o
-/// compositor desfoca atrás da barra lateral não pode passar dos cantos.
+/// Region rounded at the requested corners, in logical pixels: the shape the
+/// compositor blurs behind the sidebar must not go past the corners.
 QRegion roundedRegion(const QRect &rect, int radius, bool left, bool right)
 {
     QPainterPath rounded;
     rounded.addRoundedRect(QRectF(rect), radius, radius);
-    // União de regiões, não de caminhos: dois caminhos sobrepostos virariam um
-    // buraco no preenchimento par-ímpar do polígono.
+    // Union of regions, not of paths: two overlapping paths would become a
+    // hole in the polygon's even-odd fill.
     QRegion region(rounded.toFillPolygon().toPolygon());
     if (!left) {
         region += QRegion(rect.left(), rect.top(), radius, rect.height());
@@ -134,8 +135,8 @@ QRegion roundedRegion(const QRect &rect, int radius, bool left, bool right)
     return region;
 }
 
-/// A sombra como o KWin a espera: os oito ladrilhos do WindowShadow, na cor
-/// do tema. Antes da 0.7 eram uma camada só, preta, com números próprios.
+/// The shadow the way KWin expects it: the eight WindowShadow tiles, in the
+/// theme's color. Before 0.7 it was a single black layer with its own numbers.
 void attachShadowTiles(KWindowShadow *shadow, qreal dpr, bool dark)
 {
     const WindowShadowTiles tiles = windowShadowTiles(kWindowRadius, dpr, dark);
@@ -176,23 +177,23 @@ struct SettingsBackend::Private {
     QStringList outputNames;
     QStringList outputIds;
     QString shortcutText;
-    /// 0.9: o último estado da atualização que o daemon informou.
+    /// 0.9: the last update state the daemon reported.
     QVariantMap updateStatus;
-    /// A prévia da cápsula na tela (`surr --preview`), se estiver rodando.
+    /// The capsule preview on screen (`surr --preview`), if it is running.
     QPointer<QProcess> preview;
 
     /**
-     * Rascunho da tela. O QML escreve aqui; só o Aplicar leva para o
+     * The screen's draft. QML writes here; only Apply carries it over to
      * `Settings`.
      *
-     * `stored` é a cópia do que está gravado no disco. O "sujo" que acende o
-     * botão Aplicar é a comparação entre os dois — nunca uma marca de
-     * "mexeu": esbarrar num controle e desfazer tem de apagar o botão de
-     * novo, senão ele deixa de servir de alarme.
+     * `stored` is the copy of what is saved on disk. The "dirty" state that
+     * lights up the Apply button is the comparison between the two — never a
+     * "was touched" flag: bumping a control and undoing it has to turn the
+     * button off again, otherwise it stops working as an alarm.
      *
-     * As chaves de API não entram aqui de propósito. Elas têm botão próprio
-     * (Salvar/Apagar), vão para o KWallet na hora e não são desfeitas pelo
-     * Cancelar.
+     * The API keys are deliberately not part of it. They have their own
+     * button (Save/Delete), go to KWallet right away and are not undone by
+     * Cancel.
      */
     struct Draft {
         QString provider;
@@ -213,7 +214,7 @@ struct SettingsBackend::Private {
     Draft draft;
     Draft stored;
 
-    /// Rascunho genérico da 0.2 ("Grupo/chave" → valor) e a cópia gravada.
+    /// The 0.2 generic draft ("Group/key" → value) and the saved copy.
     QVariantMap genericDraft;
     QVariantMap genericStored;
     int revision = 0;
@@ -223,7 +224,7 @@ struct SettingsBackend::Private {
         if (const GenericField *f = findField(key)) {
             return f->get(settings);
         }
-        // Grupos por provedor: PostProcess.<id>/baseUrl e /model.
+        // Per-provider groups: PostProcess.<id>/baseUrl and /model.
         const QString group = key.section(QLatin1Char('/'), 0, 0);
         const QString name = key.section(QLatin1Char('/'), 1);
         if (group.startsWith(QLatin1String("PostProcess.")) && name == QLatin1String("baseUrl")) {
@@ -232,9 +233,9 @@ struct SettingsBackend::Private {
         if (group.startsWith(QLatin1String("PostProcess.")) && name == QLatin1String("model")) {
             return settings.postProcessModel(group.mid(12));
         }
-        // 0.8, por provedor da nuvem: Transcription.<id>/model e /baseUrl. A
-        // Groq e o servidor próprio caem nas chaves de sempre (groqModel,
-        // cepifyBaseUrl) dentro do próprio Settings.
+        // 0.8, per cloud provider: Transcription.<id>/model and /baseUrl.
+        // Groq and the own server fall back to the usual keys (groqModel,
+        // cepifyBaseUrl) inside Settings itself.
         if (group.startsWith(QLatin1String("Transcription.")) && name == QLatin1String("model")) {
             return settings.transcriptionModel(group.mid(14));
         }
@@ -298,8 +299,8 @@ SettingsBackend::SettingsBackend(QObject *parent) : QObject(parent), d(new Priva
     connect(&d->secrets, &SecretStore::readyChanged, this, [this](bool) {
         Q_EMIT secretsChanged();
         if (d->secrets.isUsingFallback()) {
-            setStatus(QStringLiteral("O KWallet não está disponível; as chaves ficam num "
-                                     "arquivo local com permissão restrita."));
+            setStatus(i18n("KWallet is not available; the keys are kept in a "
+                           "local file with restricted permissions."));
         }
     });
     d->secrets.open();
@@ -307,8 +308,9 @@ SettingsBackend::SettingsBackend(QObject *parent) : QObject(parent), d(new Priva
     d->stored = d->fromSettings();
     d->draft = d->stored;
 
-    // 0.9: o estado da atualização vem do daemon, que é quem verifica. Quando
-    // ele some e volta (a troca de versão), a janela pede de novo.
+    // 0.9: the update state comes from the daemon, which is the one that
+    // checks. When it disappears and comes back (the version swap), the
+    // window asks again.
     QDBusConnection::sessionBus().connect(QStringLiteral(SURR_APP_ID), QStringLiteral("/Control"),
                                           QStringLiteral("br.com.cepify.Surr.Control"),
                                           QStringLiteral("updateStatusChanged"), this, SLOT(setUpdateStatus(QString)));
@@ -320,18 +322,19 @@ SettingsBackend::SettingsBackend(QObject *parent) : QObject(parent), d(new Priva
 
 SettingsBackend::~SettingsBackend()
 {
-    // Fechar a janela não corta a prévia: ela some sozinha em alguns
-    // segundos. O QProcess sai da árvore de objetos para não morrer junto
-    // (o destrutor dele mataria o filho e esperaria, bloqueando a saída).
+    // Closing the window does not cut the preview: it disappears by itself in
+    // a few seconds. The QProcess leaves the object tree so it does not die
+    // along with it (its destructor would kill the child and wait, blocking
+    // the exit).
     if (d->preview && d->preview->state() != QProcess::NotRunning) {
         d->preview->setParent(nullptr);
     }
     delete d;
 }
 
-// Escrevem no rascunho, nunca no Settings: quem grava é o apply().
-// Duas variantes porque QString entra por referência const e os escalares
-// por valor — a assinatura precisa casar com a do cabeçalho.
+// They write to the draft, never to Settings: apply() is the one that saves.
+// Two variants because QString comes in by const reference and the scalars
+// by value — the signature has to match the one in the header.
 #define SURR_STR_PROP(getter, setter, field)                                  \
     QString SettingsBackend::getter() const { return d->draft.field; }        \
     void SettingsBackend::setter(const QString &value)                        \
@@ -389,8 +392,8 @@ void SettingsBackend::setShortcutText(const QString &text)
 QVariant SettingsBackend::v(const QString &key, int) const
 {
     if (!d->genericDraft.contains(key)) {
-        // Primeira leitura: lê do gravado e guarda nas duas cópias, para o
-        // "sujo" continuar sendo uma comparação.
+        // First read: reads from what is saved and keeps it in both copies, so
+        // "dirty" remains a comparison.
         const QVariant stored = d->readGeneric(key);
         d->genericStored.insert(key, stored);
         d->genericDraft.insert(key, stored);
@@ -400,11 +403,11 @@ QVariant SettingsBackend::v(const QString &key, int) const
 
 void SettingsBackend::setV(const QString &key, const QVariant &value)
 {
-    v(key); // garante a cópia gravada
+    v(key); // makes sure the saved copy exists
     QVariant typed = value;
     const QVariant stored = d->genericStored.value(key);
     if (stored.isValid() && typed.canConvert(stored.metaType())) {
-        typed.convert(stored.metaType()); // QML manda double onde o surrrc tem int
+        typed.convert(stored.metaType()); // QML sends a double where the surrrc has an int
     }
     if (d->genericDraft.value(key) == typed) {
         return;
@@ -428,9 +431,17 @@ QString SettingsBackend::testPhrase(const QString &text) const
     c.customWordsThreshold = v(QStringLiteral("Text/customWordsThreshold")).toDouble();
     c.removeFillers = v(QStringLiteral("Text/fillerRemoval")).toBool();
     c.replacements = d->draft.replacements;
-    c.speechMs = 5000; // frase de teste: fala de verdade, sem guarda de fantasma
+    c.speechMs = 5000; // test phrase: real speech, no phantom guard
     const TextOutcome o = TextPipeline::process(text, c);
-    return o.noSpeech ? QStringLiteral("(descartado como \"sem fala\": %1)").arg(o.reason) : o.text;
+    if (!o.noSpeech) {
+        return o.text;
+    }
+    // TextPipeline reports the reason as a fixed English code (it also goes to
+    // the log); the window shows it in the interface language.
+    const QString reason = o.reason == QLatin1String("vocabulary echo") ? i18n("vocabulary echo")
+        : o.reason == QLatin1String("phantom phrase")                   ? i18n("phantom phrase")
+                                                                        : o.reason;
+    return i18n("(discarded as \"no speech\": %1)", reason);
 }
 
 bool SettingsBackend::hasGroqKey() const
@@ -459,42 +470,43 @@ void SettingsBackend::secretChanged(const QString &message)
 {
     setStatus(message);
     Q_EMIT secretsChanged();
-    // A chave fica fora do rascunho, então não pega carona no Aplicar — e
-    // quando nada mais mudou o OK nem chega a falar com o daemon
-    // (`isDirty()` é falso). Sem este aviso, salvar só a chave deixa o
-    // daemon com a que ele leu na partida: o "Testar conexão" diz OK, porque
-    // testa aqui com a chave nova, e o ditado acusa "chave não configurada".
+    // The key stays out of the draft, so it does not ride along with Apply —
+    // and when nothing else changed, OK does not even talk to the daemon
+    // (`isDirty()` is false). Without this notice, saving only the key leaves
+    // the daemon with the one it read at startup: "Test connection" says OK,
+    // because it tests here with the new key, and dictation complains "key
+    // not configured".
     //
-    // Aqui a janela continua aberta, então disparar e esquecer basta: o
-    // event loop escoa a mensagem sozinho. É o OK que precisa esperar o
-    // watcher, porque sai em seguida.
+    // Here the window stays open, so fire-and-forget is enough: the event
+    // loop drains the message by itself. It is OK that has to wait for the
+    // watcher, because it exits right after.
     notifyDaemon();
 }
 
 void SettingsBackend::setGroqKey(const QString &key)
 {
     secretChanged(d->secrets.write(QLatin1String(SecretStore::kGroqKey), key.trimmed())
-                      ? QStringLiteral("Chave da Groq salva no KWallet.")
-                      : QStringLiteral("Não foi possível salvar a chave."));
+                      ? i18n("Groq key saved to KWallet.")
+                      : i18n("Could not save the key."));
 }
 
 void SettingsBackend::clearGroqKey()
 {
     d->secrets.remove(QLatin1String(SecretStore::kGroqKey));
-    secretChanged(QStringLiteral("Chave da Groq removida."));
+    secretChanged(i18n("Groq key removed."));
 }
 
 void SettingsBackend::setCepifyKey(const QString &key)
 {
     secretChanged(d->secrets.write(QLatin1String(SecretStore::kCepifyKey), key.trimmed())
-                      ? QStringLiteral("Chave do serviço próprio salva no KWallet.")
-                      : QStringLiteral("Não foi possível salvar a chave."));
+                      ? i18n("Own service key saved to KWallet.")
+                      : i18n("Could not save the key."));
 }
 
 void SettingsBackend::clearCepifyKey()
 {
     d->secrets.remove(QLatin1String(SecretStore::kCepifyKey));
-    secretChanged(QStringLiteral("Chave do serviço próprio removida."));
+    secretChanged(i18n("Own service key removed."));
 }
 
 bool SettingsBackend::legacyKeyAvailable() const
@@ -506,54 +518,56 @@ bool SettingsBackend::importLegacyKey()
 {
     const QString legacy = SecretStore::findLegacyGroqKey();
     if (legacy.isEmpty()) {
-        setStatus(QStringLiteral("Nenhuma chave encontrada na configuração antiga."));
+        setStatus(i18n("No key found in the old configuration."));
         return false;
     }
     const bool ok = d->secrets.write(QLatin1String(SecretStore::kGroqKey), legacy);
-    secretChanged(ok ? QStringLiteral("Chave importada do Sussurro para o KWallet. "
-                                      "O arquivo original não foi alterado.")
-                     : QStringLiteral("Não foi possível gravar a chave importada."));
+    secretChanged(ok ? i18n("Key imported from Sussurro to KWallet. "
+                            "The original file was not changed.")
+                     : i18n("Could not save the imported key."));
     return ok;
 }
 
 void SettingsBackend::authorizePaste()
 {
-    // O daemon é quem mantém a sessão do portal; pedir daqui abriria uma
-    // sessão que morreria junto com esta janela.
+    // The daemon is the one that keeps the portal session; asking from here
+    // would open a session that would die along with this window.
     QDBusMessage message = QDBusMessage::createMethodCall(
         QStringLiteral(SURR_APP_ID), QStringLiteral("/Control"),
         QStringLiteral("br.com.cepify.Surr.Control"), QStringLiteral("authorizePaste"));
     const auto reply = QDBusConnection::sessionBus().call(message, QDBus::NoBlock);
     Q_UNUSED(reply)
-    setStatus(QStringLiteral("Pedido enviado — confirme no diálogo do sistema."));
+    setStatus(i18n("Request sent — confirm in the system dialog."));
 }
 
 void SettingsBackend::previewCapsule(const QString &style, const QString &color, const QString &size,
                                      const QString &position, const QString &theme)
 {
-    // Uma prévia por vez: clicar de novo (com outro estilo) troca a da tela.
-    // Encerrada por nós não é erro: sai do aviso antes do kill.
+    // One preview at a time: clicking again (with another style) replaces the
+    // one on screen. Ending it ourselves is not an error: drop the warning
+    // hook before the kill.
     if (d->preview && d->preview->state() != QProcess::NotRunning) {
         disconnect(d->preview, &QProcess::errorOccurred, nullptr, nullptr);
         d->preview->kill();
     }
     auto *process = new QProcess(this);
     connect(process, &QProcess::finished, process, [process](int exitCode, QProcess::ExitStatus status) {
-        // Sair com erro não é errorOccurred do QProcess: sem isto, a prévia
-        // que não abre passaria em silêncio.
+        // Exiting with an error is not a QProcess errorOccurred: without
+        // this, a preview that does not open would go unnoticed.
         if (status == QProcess::NormalExit && exitCode != 0) {
-            qCWarning(SURR_UI) << "a prévia da cápsula saiu com código" << exitCode;
+            qCWarning(SURR_UI) << "the capsule preview exited with code" << exitCode;
         }
         process->deleteLater();
     });
     connect(process, &QProcess::errorOccurred, process, [process](QProcess::ProcessError error) {
-        qCWarning(SURR_UI) << "a prévia da cápsula não abriu:" << error;
+        qCWarning(SURR_UI) << "the capsule preview did not open:" << error;
         if (error == QProcess::FailedToStart) {
             process->deleteLater();
         }
     });
-    // Saída do filho direto na do pai: sem canos, a prévia não morre de
-    // SIGPIPE ao escrever no log depois que a janela fechou.
+    // The child's output goes straight to the parent's: without pipes, the
+    // preview does not die of SIGPIPE when writing to the log after the
+    // window has closed.
     process->setProcessChannelMode(QProcess::ForwardedChannels);
     process->setProgram(QCoreApplication::applicationFilePath());
     process->setArguments({QStringLiteral("--preview"),
@@ -564,7 +578,7 @@ void SettingsBackend::previewCapsule(const QString &style, const QString &color,
                            QStringLiteral("--capsule-theme"), theme});
     process->start();
     d->preview = process;
-    setStatus(QStringLiteral("A cápsula aparece na tela por alguns segundos, sem gravar nada."));
+    setStatus(i18n("The capsule shows on screen for a few seconds, without recording anything."));
 }
 
 void SettingsBackend::configureShortcut()
@@ -573,15 +587,16 @@ void SettingsBackend::configureShortcut()
         QStringLiteral(SURR_APP_ID), QStringLiteral("/Control"),
         QStringLiteral("br.com.cepify.Surr.Control"), QStringLiteral("configureShortcut"));
     QDBusConnection::sessionBus().call(message, QDBus::NoBlock);
-    setStatus(QStringLiteral("Abrindo os atalhos do sistema…"));
+    setStatus(i18n("Opening the system shortcuts…"));
 }
 
 void SettingsBackend::refreshShortcut()
 {
-    // O "Pause" é só a sugestão inicial: o usuário pode ter trocado a tecla nas
-    // Configurações do Plasma, e só o daemon (dono da sessão do portal) sabe a
-    // de agora. Assíncrono, como o resto da janela: sem daemon, a resposta é um
-    // erro e a tecla desenhada simplesmente não aparece — nunca um palpite.
+    // "Pause" is only the initial suggestion: the user may have changed the
+    // key in the Plasma settings, and only the daemon (owner of the portal
+    // session) knows the current one. Asynchronous, like the rest of the
+    // window: without a daemon, the reply is an error and the drawn key simply
+    // does not appear — never a guess.
     QDBusMessage message = QDBusMessage::createMethodCall(
         QStringLiteral(SURR_APP_ID), QStringLiteral("/Control"),
         QStringLiteral("br.com.cepify.Surr.Control"), QStringLiteral("triggerDescription"));
@@ -635,8 +650,8 @@ void SettingsBackend::apply()
         return;
     }
     applyDraft();
-    // A janela continua aberta: o event loop segue girando e escoa a mensagem
-    // sozinho, então aqui não é preciso esperar a resposta.
+    // The window stays open: the event loop keeps spinning and drains the
+    // message by itself, so there is no need to wait for the reply here.
     notifyDaemon();
 }
 
@@ -648,28 +663,28 @@ void SettingsBackend::applyAndClose()
     }
     applyDraft();
 
-    // Aqui o processo termina logo em seguida, e é isso que muda tudo: uma
-    // mensagem D-Bus assíncrona ainda não foi para o socket nesse instante.
-    // Medido — com `apply()` seguido de saída imediata, o arquivo era gravado
-    // e o daemon não recebia nada. Esperar o watcher é o que garante a
-    // entrega, e não é event loop aninhado: é o loop normal continuando a
-    // girar até o sinal chegar.
+    // Here the process ends right after, and that changes everything: an
+    // asynchronous D-Bus message has not yet gone to the socket at that
+    // moment. Measured — with `apply()` followed by an immediate exit, the
+    // file was written and the daemon received nothing. Waiting for the
+    // watcher is what guarantees delivery, and it is not a nested event loop:
+    // it is the normal loop continuing to spin until the signal arrives.
     auto *watcher = new QDBusPendingCallWatcher(notifyDaemon(), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
             [](QDBusPendingCallWatcher *w) {
                 w->deleteLater();
                 QCoreApplication::quit();
             });
-    // Rede de segurança: sem daemon rodando o erro volta rápido, mas se nada
-    // voltar a janela não pode ficar presa aberta.
+    // Safety net: without a running daemon the error comes back fast, but if
+    // nothing comes back the window cannot stay stuck open.
     QTimer::singleShot(2000, qApp, &QCoreApplication::quit);
 }
 
 void SettingsBackend::applyDraft()
 {
-    // Empurra só o que mudou. `setAutostart` escreve (ou apaga) o .desktop do
-    // autostart: reescrever esse arquivo por causa de outra opção da mesma
-    // tela seria efeito colateral gratuito.
+    // Pushes only what changed. `setAutostart` writes (or deletes) the
+    // autostart .desktop: rewriting that file because of another option on the
+    // same screen would be a gratuitous side effect.
 #define SURR_PUSH(field, settingsSetter)                                      \
     if (!(d->draft.field == d->stored.field)) d->settings.settingsSetter(d->draft.field)
     SURR_PUSH(provider, setProvider);
@@ -693,9 +708,9 @@ void SettingsBackend::applyDraft()
     }
     d->genericStored = d->genericDraft;
 
-    // O writeEntry do KConfig só mexe na cópia em memória. Sem este sync nada
-    // chega ao disco — e este processo termina sem destruir o SettingsWindow,
-    // então não existe segunda chance no destrutor.
+    // KConfig's writeEntry only touches the in-memory copy. Without this sync
+    // nothing reaches the disk — and this process ends without destroying the
+    // SettingsWindow, so there is no second chance in the destructor.
     d->settings.save();
 
     d->stored = d->draft;
@@ -703,14 +718,14 @@ void SettingsBackend::applyDraft()
     // reloadSettings (ApplicationController::applyLiveSettings).
     InterfaceLanguage::apply(d->stored.interfaceLanguage);
     Q_EMIT dirtyChanged();
-    setStatus(QStringLiteral("Configurações aplicadas."));
+    setStatus(i18n("Settings applied."));
 }
 
 QDBusPendingCall SettingsBackend::notifyDaemon()
 {
-    // Assíncrono, sem event loop aninhado. Se o daemon não estiver rodando,
-    // a chamada volta em erro e não faz falta: ele lê o arquivo na próxima
-    // partida.
+    // Asynchronous, no nested event loop. If the daemon is not running, the
+    // call comes back with an error and it does not matter: it reads the file
+    // at the next startup.
     QDBusMessage message = QDBusMessage::createMethodCall(
         QStringLiteral(SURR_APP_ID), QStringLiteral("/Control"),
         QStringLiteral("br.com.cepify.Surr.Control"), QStringLiteral("reloadSettings"));
@@ -719,14 +734,14 @@ QDBusPendingCall SettingsBackend::notifyDaemon()
 
 void SettingsBackend::testProvider()
 {
-    // Um WAV mínimo e silencioso serve para provar credencial e rede sem
-    // gravar a voz do usuário nem gastar áudio de verdade.
-    setStatus(QStringLiteral("Testando…"));
+    // A minimal, silent WAV is enough to prove credentials and network
+    // without recording the user's voice or spending real audio.
+    setStatus(i18n("Testing…"));
 
     auto *temp = new QTemporaryFile(this);
-    temp->setFileTemplate(QDir::tempPath() + QStringLiteral("/surr-teste-XXXXXX.wav"));
+    temp->setFileTemplate(QDir::tempPath() + QStringLiteral("/surr-test-XXXXXX.wav"));
     if (!temp->open()) {
-        setStatus(QStringLiteral("Não foi possível criar o arquivo de teste."));
+        setStatus(i18n("Could not create the test file."));
         return;
     }
     const QByteArray silence(16000 * 2, '\0'); // 1 s
@@ -734,8 +749,8 @@ void SettingsBackend::testProvider()
     temp->write(silence);
     temp->flush();
 
-    // Rascunho, não o gravado: o botão testa o que está na tela, senão
-    // trocar o endereço e testar mediria o endereço antigo.
+    // The draft, not what is saved: the button tests what is on screen,
+    // otherwise changing the address and testing would measure the old one.
     QString id = d->draft.provider;
     if (id == QLatin1String("local")) {
         id = v(QStringLiteral("Transcription/cloudProvider")).toString();
@@ -750,18 +765,17 @@ void SettingsBackend::testProvider()
 
     connect(provider, &ITranscriptionProvider::finished, this,
             [this, provider, temp](const TranscriptionResult &r) {
-                setStatus(QStringLiteral("Conexão OK — %1 respondeu em %2 ms.")
-                              .arg(provider->displayName())
-                              .arg(r.latency.count()));
+                setStatus(i18n("Connection OK — %1 responded in %2 ms.", provider->displayName(),
+                               static_cast<qlonglong>(r.latency.count())));
                 provider->deleteLater();
                 temp->deleteLater();
             });
     connect(provider, &ITranscriptionProvider::failed, this,
             [this, provider, temp](const TranscriptionFailure &f) {
-                // Silêncio pode voltar como "nada reconhecido": isso ainda
-                // prova que credencial e rede estão certas.
+                // Silence may come back as "nothing recognized": that still
+                // proves that credentials and network are right.
                 setStatus(f.kind == TranscriptionError::EmptyResult
-                              ? QStringLiteral("Conexão OK (o áudio de teste é silencioso).")
+                              ? i18n("Connection OK (the test audio is silent).")
                               : f.message);
                 provider->deleteLater();
                 temp->deleteLater();
@@ -779,21 +793,21 @@ SettingsWindow::SettingsWindow(QObject *parent, const QString &initialPage) : QO
 {
     m_backend = new SettingsBackend(this);
     m_view = new QQuickView;
-    m_view->setTitle(QStringLiteral("Surr — Configurações"));
+    m_view->setTitle(i18n("Surr — Settings"));
     m_view->setResizeMode(QQuickView::SizeRootObjectToView);
-    // Navegação lateral + formulário: 980×700 abre confortável num monitor
-    // comum, e 760×520 é o mínimo em que nada corta (conferido nos
-    // instantâneos da F2.3).
+    // Side navigation + form: 980×700 opens comfortably on an ordinary
+    // monitor, and 760×520 is the minimum at which nothing gets cut (checked
+    // in the F2.3 snapshots).
     m_view->resize(980, 700);
     m_view->setMinimumSize(QSize(760, 520));
-    // Sem a moldura do sistema: a barra de título do Breeze destoava do
-    // visual. O QML faz as vezes dela (arrastar, clique duplo, botões, bordas
-    // de redimensionar); a sombra é a do KWindowShadow, abaixo.
+    // No system frame: the Breeze title bar clashed with the look. QML takes
+    // its place (drag, double click, buttons, resize edges); the shadow is the
+    // KWindowShadow one, below.
     m_view->setFlags(m_view->flags() | Qt::FramelessWindowHint);
-    // Fundo com transparência: a barra lateral deixa ver o papel de parede
-    // desfocado pelo KWin (ver updateBlur). O formato com alfa precisa vir
-    // antes de a janela existir; o QML pinta todas as áreas, então sem o
-    // efeito nada fica transparente de verdade.
+    // Transparent background: the sidebar lets the wallpaper blurred by KWin
+    // show through (see updateBlur). The format with alpha has to come before
+    // the window exists; QML paints every area, so without the effect nothing
+    // is actually transparent.
     QSurfaceFormat format = m_view->format();
     format.setAlphaBufferSize(8);
     m_view->setFormat(format);
@@ -822,33 +836,33 @@ SettingsWindow::SettingsWindow(QObject *parent, const QString &initialPage) : QO
     m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/surr/qml/Settings.qml")));
 
     if (m_view->status() != QQuickView::Ready) {
-        qCWarning(SURR_UI) << "erro ao carregar as configurações:" << m_view->errors();
+        qCWarning(SURR_UI) << "error loading the settings:" << m_view->errors();
     }
 
-    // O Qt.quit() do QML emite QQmlEngine::quit, e essa ligação com o
-    // QCoreApplication só é automática no QQmlApplicationEngine. Aqui a
-    // janela é uma QQuickView, que usa um QQmlEngine simples: sem esta
-    // conexão, OK e Cancelar não fechariam nada.
+    // QML's Qt.quit() emits QQmlEngine::quit, and that link to
+    // QCoreApplication is only automatic in QQmlApplicationEngine. Here the
+    // window is a QQuickView, which uses a plain QQmlEngine: without this
+    // connection, OK and Cancel would not close anything.
     connect(m_view->engine(), &QQmlEngine::quit, qApp, &QCoreApplication::quit);
 
-    // A região desfocada acompanha a altura da janela, e a disponibilidade do
-    // efeito é relida a cada ativação: o usuário pode ligar ou desligar o
-    // "Desfoque" do KWin com a janela aberta.
+    // The blurred region follows the window height, and the effect's
+    // availability is re-read on each activation: the user may turn KWin's
+    // "Blur" on or off with the window open.
     connect(m_view, &QWindow::heightChanged, this, &SettingsWindow::updateBlur);
     connect(m_view, &QWindow::widthChanged, this, &SettingsWindow::updateBlur);
     connect(m_view, &QWindow::activeChanged, this, &SettingsWindow::updateBlur);
-    // Maximizada, a janela encosta nas bordas da tela: cantos retos, sem
-    // sombra, e o desfoque vira um retângulo.
+    // Maximized, the window touches the screen edges: square corners, no
+    // shadow, and the blur becomes a rectangle.
     connect(m_view, &QWindow::windowStateChanged, this, &SettingsWindow::updateBlur);
     connect(m_view, &QWindow::windowStateChanged, this, &SettingsWindow::updateShadow);
-    // A barra lateral acompanha a fonte do sistema (gridUnit): mudar a fonte
-    // com a janela aberta muda a largura, e a região desfocada vai junto.
+    // The sidebar follows the system font (gridUnit): changing the font with
+    // the window open changes the width, and the blurred region goes along.
     if (QQuickItem *root = m_view->rootObject()) {
         QQmlProperty(root, QStringLiteral("sidebarWidth")).connectNotifySignal(this, SLOT(updateBlur()));
-        // Trocar o tema do Plasma com a janela aberta troca a cor da sombra.
+        // Switching the Plasma theme with the window open changes the shadow color.
         QQmlProperty(root, QStringLiteral("dark")).connectNotifySignal(this, SLOT(updateShadow()));
     }
-    // Levada para uma tela de outra escala, a sombra é refeita na resolução dela.
+    // Moved to a screen with another scale, the shadow is rebuilt at its resolution.
     connect(m_view, &QWindow::screenChanged, this, &SettingsWindow::updateShadow);
 }
 
@@ -871,9 +885,9 @@ void SettingsWindow::updateShadow()
         }
         return;
     }
-    // A cor da sombra segue o tema (o `dark` do Settings.qml, que acompanha a
-    // paleta do sistema ao vivo), e a resolução dos ladrilhos segue a escala
-    // da tela: ladrilho de escala 1 numa tela de escala 2 sai borrado.
+    // The shadow color follows the theme (the `dark` of Settings.qml, which
+    // tracks the system palette live), and the tile resolution follows the
+    // screen scale: a scale 1 tile on a scale 2 screen comes out blurry.
     QQuickItem *root = m_view->rootObject();
     const bool dark = root && root->property("dark").toBool();
     const qreal dpr = m_view->devicePixelRatio();
@@ -884,15 +898,15 @@ void SettingsWindow::updateShadow()
         m_shadow = new KWindowShadow(this);
         m_shadow->setWindow(m_view);
     }
-    // Criada, a sombra não aceita ladrilho novo: desfaz, troca e refaz.
+    // Once created, the shadow does not accept a new tile: undo, swap and redo.
     m_shadow->destroy();
     attachShadowTiles(m_shadow, dpr, dark);
     m_shadowDark = dark;
     m_shadowDpr = dpr;
-    // Sem compositor que desenhe sombras de cliente, a janela só fica sem
-    // sombra; nada além disso muda.
+    // Without a compositor that draws client shadows, the window just has no
+    // shadow; nothing else changes.
     if (!m_shadow->create()) {
-        qCDebug(SURR_UI) << "sombra da janela indisponível neste compositor";
+        qCDebug(SURR_UI) << "window shadow unavailable on this compositor";
     }
 }
 
@@ -902,17 +916,17 @@ void SettingsWindow::updateBlur()
     if (!root || !m_view->isVisible()) {
         return;
     }
-    // O KWin só anuncia o protocolo de desfoque com o efeito ligado; sem ele
-    // (ou no X11 sem compositor), a barra lateral fica opaca, como antes.
+    // KWin only announces the blur protocol with the effect on; without it
+    // (or on X11 without a compositor), the sidebar stays opaque, as before.
     const bool available = KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
     if (root->property("translucentSidebar").toBool() != available) {
-        qCDebug(SURR_UI) << "desfoque atrás da barra lateral:" << (available ? "ligado" : "desligado");
+        qCDebug(SURR_UI) << "blur behind the sidebar:" << (available ? "on" : "off");
     }
     root->setProperty("translucentSidebar", available);
     const int sidebarWidth = root->property("sidebarWidth").toInt();
     const bool plain = m_view->windowStates() & (Qt::WindowMaximized | Qt::WindowFullScreen);
-    // Só a barra lateral, com os cantos da esquerda arredondados como a janela:
-    // desfoque passando do canto apareceria como um quadrado fosco.
+    // Only the sidebar, with the left corners rounded like the window: blur
+    // going past the corner would show up as a frosted square.
     const QRect area(0, 0, sidebarWidth, m_view->height());
     KWindowEffects::enableBlurBehind(m_view, available,
                                      plain ? QRegion(area) : roundedRegion(area, kWindowRadius, true, false));

@@ -1,10 +1,10 @@
 import QtQuick
 
 /*
- * Área que move a janela sem moldura. Arrastar entrega o movimento ao
- * compositor (startSystemMove): no Wayland só ele pode mover janelas, e assim
- * o encaixe nas bordas e o "arrastar ao topo maximiza" do KWin continuam
- * valendo. Clique duplo maximiza ou restaura, como na barra de título.
+ * Area that moves the frameless window. Dragging hands the movement to the
+ * compositor (startSystemMove): on Wayland only it can move windows, and so
+ * KWin's edge snapping and "drag to the top maximizes" keep working. Double
+ * click maximizes or restores, as on the title bar.
  */
 Item {
     id: area

@@ -5,34 +5,35 @@ import "Styles.js" as Styles
 import "CapsuleTokens.js" as Tokens
 
 /*
- * Neon: um letreiro. Pílula preta com um tubo de neon no contorno, barras
- * espelhadas em volta da linha do meio (em cima a luz, embaixo o reflexo mais
- * fraco) e o texto num tom claro da cor, com brilho.
+ * Neon: a marquee sign. A black pill with a neon tube on the outline, mirrored
+ * bars around the middle line (the light on top, the weaker reflection below)
+ * and the text in a light tone of the color, with a glow.
  *
- * O brilho não usa MultiEffect: é uma pilha de traços do mesmo contorno, do
- * mais largo e fraco ao mais fino e forte, com o núcleo quase branco tingido
- * da cor. Assim aparece igual no renderizador por software, e o traço mais
- * largo (30 px, metade para fora do tubo) se apaga 11 px além da pílula,
- * dentro da folga de 24 px. O brilho do texto são cópias dele, com alfa
- * baixo, deslocadas 1 px — nada de `layer`, que borraria no tamanho Grande.
+ * The glow does not use MultiEffect: it is a stack of strokes of the same
+ * outline, from the widest and weakest to the thinnest and strongest, with the
+ * almost white core tinted with the color. This way it looks the same in the
+ * software renderer, and the widest stroke (30 px, half of it outside the tube)
+ * fades out 11 px beyond the pill, within the 24 px slack. The text glow is
+ * copies of it, with low alpha, offset by 1 px; no `layer`, which would blur at
+ * the Large size.
  *
- * Ao aparecer, o letreiro "liga" (cintila e firma); trabalhando, um trecho
- * luminoso corre em volta do tubo; pronto, erro e aviso trocam a cor do tubo
- * com uma cintilação curta. O piscar é a identidade do estilo e fica fora da
- * tabela de movimento (CapsuleTokens.motion); o resto segue a tabela.
+ * On appearing, the sign "turns on" (flickers and settles); working, a luminous
+ * stretch runs around the tube; done, error and notice change the tube color
+ * with a short flicker. The blinking is the identity of the style and stays
+ * outside the motion table (CapsuleTokens.motion); the rest follows the table.
  *
- * Escura: o letreiro de sempre, com a sombra da placa em duas camadas
- * tingidas. Clara: "neon de dia". Luz difusa sobre o branco vira mancha, então
- * o tubo é um traço sólido de alto croma (a cor com saturação de neon, escura
- * só o bastante para ler sobre o corpo claro), com um fio claro dentro, o
- * vidro; o halo vira uma sombra colorida curta que cai para baixo (a luz vem
- * de cima). As barras espelhadas ficam, sólidas, com o reflexo mais leve, e o
- * texto é a cor aprofundada até 5:1. O piscar fica nos dois.
+ * Dark: the usual sign, with the plate shadow in two tinted layers. Light:
+ * "daytime neon". Diffuse light on white turns into a smudge, so the tube is a
+ * solid, high-chroma stroke (the color with neon saturation, dark just enough
+ * to read on the light body), with a light thread inside it, the glass; the
+ * halo becomes a short colored shadow that falls downward (the light comes from
+ * above). The mirrored bars stay, solid, with the lighter reflection, and the
+ * text is the color deepened to 5:1. The blinking stays in both.
  *
- * Grade de pixels: medidas por px(); o tubo claro tem espessura inteira e o
- * eixo dele cai onde o traço cobre linhas inteiras; as barras têm largura
- * inteira, numa faixa de altura par, e ao vivo crescem contínuas (degraus de
- * pixel fariam a voz tremer).
+ * Pixel grid: measurements by px(); the light tube has an integer thickness and
+ * its axis lands where the stroke covers whole lines; the bars have integer
+ * width, in a strip of even height, and live they grow continuously (pixel
+ * steps would make the voice jitter).
  */
 CapsuleStyle {
     id: s
@@ -40,11 +41,11 @@ CapsuleStyle {
     designWidth: 360
     designHeight: 58
 
-    // ---- Paleta -----------------------------------------------------------
-    /// Neon é cor saturada e acesa: o azul de "transcrevendo" (#5a9fd4) e o
-    /// âmbar do aviso são apagados demais para um tubo, e saem vivos daqui.
-    /// Cor quase cinza (o "Branco" das amostras) fica como está: saturar
-    /// inventaria um matiz que o usuário não escolheu.
+    // ---- Palette ----------------------------------------------------------
+    /// Neon is saturated, lit color: the "transcribing" blue (#5a9fd4) and the
+    /// notice amber are too dull for a tube, and come out vivid from here. A
+    /// nearly gray color (the "White" of the swatches) stays as it is:
+    /// saturating it would invent a hue the user did not choose.
     function neonize(col) {
         if (col.hslSaturation < 0.15) {
             return col
@@ -52,11 +53,12 @@ CapsuleStyle {
         return Qt.hsla(col.hslHue, Math.max(col.hslSaturation, 0.9),
                        Math.min(0.62, Math.max(col.hslLightness, 0.55)), 1)
     }
-    /// Neon de dia: a cor (que chega adaptada ao tema) com saturação de neon,
-    /// e de novo adaptada, porque saturar em HSL muda a luminância. Quase
-    /// cinza fica como está, pelo mesmo motivo do neonize; o corte é 0,2 e
-    /// não 0,15 porque o "Branco" chega ao claro como o grafite #3d3a4f
-    /// (saturação 0,155), que saturado viraria um anil que ninguém escolheu.
+    /// Daytime neon: the color (which arrives adapted to the theme) with neon
+    /// saturation, and adapted again, because saturating in HSL changes the
+    /// luminance. A nearly gray color stays as it is, for the same reason as
+    /// neonize; the cutoff is 0.2 and not 0.15 because "White" arrives in the
+    /// light theme as the graphite #3d3a4f (saturation 0.155), which saturated
+    /// would become an indigo that nobody chose.
     function daylight(col) {
         if (col.hslSaturation < 0.2) {
             return Tokens.adapt(col, false)
@@ -66,20 +68,20 @@ CapsuleStyle {
     readonly property bool byTone: s.working || s.success || s.error || s.notice
     readonly property color base: byTone ? s.tone : s.accent
     readonly property color c: s.dark ? neonize(base) : daylight(base)
-    /// O miolo do tubo: quase branco aceso no escuro; no claro, o reflexo do
-    /// vidro, a cor clareada.
+    /// The core of the tube: a lit, almost white in the dark theme; in the
+    /// light theme, the glass reflection, the lightened color.
     readonly property color cCore: Styles.mix(s.c, "#ffffff", s.dark ? 0.8 : 0.5)
-    /// O texto: no escuro, a cor acesa quase branca; no neon de dia, a
-    /// própria cor escurecida (OKLCH) até 5:1 sobre o corpo claro, para ler
-    /// como cor e não como cinza.
+    /// The text: in the dark theme, the lit, almost white color; in daytime
+    /// neon, the color itself darkened (OKLCH) to 5:1 on the light body, to
+    /// read as color and not as gray.
     readonly property color cText: s.dark ? Styles.mix(s.c, "#ffffff", 0.62) : Tokens.legibleOn(s.c, Tokens.body(false), 5, false)
 
-    // ---- Energia do tubo (a cintilação de letreiro) -----------------------
-    /// 0 = tubo apagado (só o vidro), 1 = aceso. A cor troca de uma vez; a
-    /// cintilação por cima esconde o salto, como num letreiro de verdade.
+    // ---- Tube energy (the sign flicker) -----------------------------------
+    /// 0 = tube off (only the glass), 1 = lit. The color switches at once; the
+    /// flicker on top hides the jump, as on a real sign.
     property real power: 1
-    // O piscar de letreiro: a identidade do estilo, fora da tabela de
-    // movimento (CapsuleTokens.js, "Exceções").
+    // The sign blinking: the identity of the style, outside the motion table
+    // (CapsuleTokens.js, "Exceptions").
     SequentialAnimation {
         id: ignite
         PropertyAction { target: s; property: "power"; value: 0.05 }
@@ -115,12 +117,13 @@ CapsuleStyle {
         }
     }
 
-    // ---- Tempo e nível suavizado ------------------------------------------
+    // ---- Time and smoothed level ------------------------------------------
     property real t: 0
-    /// O nível sobe rápido e desce devagar: as barras não piscam entre sílabas.
+    /// The level rises fast and falls slowly: the bars do not flicker between
+    /// syllables.
     property real lv: 0
-    /// Ângulo do arco do símbolo e posição do trecho que corre no tubo,
-    /// integrados quadro a quadro (a velocidade muda com a fase).
+    /// Angle of the symbol arc and position of the stretch running on the tube,
+    /// integrated frame by frame (the speed changes with the phase).
     property real spin: 0
     property real run: 0
     FrameAnimation {
@@ -139,7 +142,7 @@ CapsuleStyle {
     readonly property real shownLevel: s.live ? lv : (s.listening ? s.level : 0)
     readonly property real shownTime: s.live ? t : 1.3
 
-    // ---- Corpo --------------------------------------------------------------
+    // ---- Body ---------------------------------------------------------------
     Item {
         id: body
         anchors.fill: parent
@@ -150,12 +153,13 @@ CapsuleStyle {
             NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
         }
 
-        // Placa: preta no escuro, o corpo claro dos tokens no claro. Sombra
-        // em duas camadas tingidas, como a Clássica: a ambiente vem de uma
-        // placa igual por baixo (a de cima cobre o miolo); só com GPU. A
-        // borda já vem misturada com o corpo (opaca): o ShadowedRectangle
-        // pinta a borda sobre a sombra, e uma borda translúcida deixaria o
-        // papel de parede claro vazar num anel.
+        // Plate: black in the dark theme, the light body from the tokens in the
+        // light theme. Shadow in two tinted layers, like the Classic: the
+        // ambient one comes from an identical plate underneath (the top one
+        // covers the middle); only with a GPU. The border arrives already
+        // blended with the body (opaque): the ShadowedRectangle paints the
+        // border over the shadow, and a translucent border would let the light
+        // wallpaper leak through in a ring.
         Kirigami.ShadowedRectangle {
             anchors.fill: parent
             radius: height / 2
@@ -176,13 +180,14 @@ CapsuleStyle {
             shadow.color: Tokens.shadowColor(s.dark, "contact")
         }
 
-        // ---- O tubo -----------------------------------------------------------
+        // ---- The tube ---------------------------------------------------------
         Item {
             id: tube
-            /// A espessura do tubo claro (traço sólido), em pixels inteiros.
+            /// The thickness of the light tube (solid stroke), in whole pixels.
             readonly property int lineWidth: s.px(2.4)
-            /// O eixo do traço: com espessura ímpar, no meio do pixel, para o
-            /// traço cobrir linhas inteiras nas retas (nítido, não borrado).
+            /// The stroke axis: with an odd thickness, at the middle of the
+            /// pixel, so the stroke covers whole lines on the straight parts
+            /// (sharp, not blurred).
             readonly property real inset: s.px(4) + (!s.dark && lineWidth % 2 ? 0.5 : 0)
             x: inset
             y: inset
@@ -192,8 +197,8 @@ CapsuleStyle {
             readonly property real straight: width - 2 * r
             readonly property real perimeter: 2 * straight + 2 * Math.PI * r
 
-            /// O ponto do contorno a `d` px do começo da reta de cima, no
-            /// sentido horário (para o trecho que corre).
+            /// The point of the outline at `d` px from the start of the top
+            /// straight, clockwise (for the stretch that runs).
             function pointAt(d) {
                 const p = ((d % perimeter) + perimeter) % perimeter
                 const cy = r
@@ -211,8 +216,8 @@ CapsuleStyle {
                 return Qt.point(r + r * Math.cos(a), cy + r * Math.sin(a))
             }
 
-            // O vidro do tubo, sempre visível: com a energia baixa (na
-            // cintilação) o tubo parece apagado, não sumido.
+            // The tube glass, always visible: with low energy (during the
+            // flicker) the tube looks off, not gone.
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
@@ -224,12 +229,13 @@ CapsuleStyle {
                 }
             }
 
-            // A luz: do traço mais largo e fraco ao núcleo. Os alfas foram
-            // escolhidos para a soma cair suave (sem degrau visível) e
-            // zerar na borda do traço mais largo. No claro, duas cópias da
-            // cor, largas e fracas, deslocadas para baixo (a sombra colorida
-            // que o tubo joga na placa), o traço sólido e o fio do vidro, que
-            // fica na metade de cima do traço (é onde a luz de cima bate).
+            // The light: from the widest and weakest stroke to the core. The
+            // alphas were chosen so that the sum falls off smoothly (no visible
+            // step) and reaches zero at the edge of the widest stroke. In the
+            // light theme, two copies of the color, wide and weak, offset
+            // downward (the colored shadow that the tube casts on the plate),
+            // the solid stroke and the glass thread, which sits on the top half
+            // of the stroke (where the light from above hits).
             Repeater {
                 model: s.dark ? [
                     { w: 30, a: 0.035, core: false, dy: 0 },
@@ -253,7 +259,8 @@ CapsuleStyle {
                     opacity: s.power
                     ShapePath {
                         strokeColor: Qt.alpha(glowLayer.modelData.core ? s.cCore : s.c, glowLayer.modelData.a)
-                        // w 0: o traço sólido do claro, na espessura inteira.
+                        // w 0: the solid stroke of the light theme, at the full
+                        // thickness.
                         strokeWidth: glowLayer.modelData.w > 0 ? glowLayer.modelData.w * s.unit : tube.lineWidth
                         fillColor: "transparent"
                         PathRectangle {
@@ -266,18 +273,19 @@ CapsuleStyle {
                 }
             }
 
-            // Trabalhando: um trecho luminoso corre em volta do tubo — a
-            // cabeça quase branca e uma cauda que se apaga. Só a cabeça tem
-            // o miolo branco; na cauda, pontos de 4 em 4 px só com a cor, ou
-            // a cauda leria como contas enfileiradas.
+            // Working: a luminous stretch runs around the tube: the almost
+            // white head and a tail that fades out. Only the head has the white
+            // core; on the tail, dots every 4 px with just the color, or the
+            // tail would read as beads in a row.
             Repeater {
                 model: 16
                 Shape {
                     id: spark
                     required property int index
                     readonly property bool head: index === 0
-                    // No claro, menores: a cabeça é um reflexo branco que
-                    // corre no vidro, e a cauda engrossa o traço na cor.
+                    // In the light theme, smaller: the head is a white
+                    // reflection that runs on the glass, and the tail thickens
+                    // the stroke in the color.
                     readonly property real d: (s.dark ? (head ? 30 : 22 - index * 0.8) : (head ? 16 : 11 - index * 0.4)) * s.unit
                     readonly property point p: tube.pointAt(s.run - index * 4 * s.unit)
                     x: p.x - d / 2
@@ -307,23 +315,23 @@ CapsuleStyle {
             }
         }
 
-        // ---- Símbolo à esquerda ------------------------------------------------
-        // No centro do semicírculo esquerdo do tubo.
+        // ---- Symbol on the left ------------------------------------------------
+        // At the center of the left semicircle of the tube.
         Item {
             id: sign
             x: Math.round(tube.x + tube.r - width / 2)
             y: Math.round((body.height - height) / 2)
             width: s.px(24)
             height: width
-            /// Os símbolos são desenhados na grade de 24 e escalados.
+            /// The symbols are drawn on a 24 grid and scaled.
             readonly property real k: width / 24
             function pt(x, y) {
                 return Qt.point(x * k, y * k)
             }
 
-            // Gravando: um ponto aceso que pulsa com a voz. No claro, um ponto
-            // sólido (o miolo claro sumiria no branco) com a sombra colorida
-            // curta logo abaixo, como o tubo.
+            // Recording: a lit dot that pulses with the voice. In the light
+            // theme, a solid dot (the light core would vanish on the white)
+            // with the short colored shadow right below it, like the tube.
             Shape {
                 id: dotShadow
                 readonly property real d: 16 * s.unit
@@ -377,10 +385,10 @@ CapsuleStyle {
                 }
             }
 
-            // Arco (preparando, trabalhando) e os símbolos do desfecho,
-            // desenhados como tubo também: traço largo fraco, traço da cor e
-            // núcleo claro. No claro, como o tubo de dia: sombra colorida
-            // curta embaixo e o traço sólido.
+            // Arc (preparing, working) and the outcome symbols, drawn as a tube
+            // too: wide weak stroke, color stroke and light core. In the light
+            // theme, like the daytime tube: short colored shadow below and the
+            // solid stroke.
             Repeater {
                 model: s.dark ? [
                     { w: 8, a: 0.16, core: false, dy: 0 },
@@ -442,15 +450,16 @@ CapsuleStyle {
             }
         }
 
-        // ---- Barras espelhadas ---------------------------------------------
-        // Em cima da linha do meio, a luz; embaixo, o reflexo dela, mais
-        // fraco — como neon sobre um balcão escuro. Cada barra é um traço
-        // largo translúcido (o brilho) com um núcleo claro. No claro, o
-        // brilho some (sobre o branco seria mancha): a barra é a cor sólida
-        // e o reflexo, a cor a 32 %.
+        // ---- Mirrored bars -------------------------------------------------
+        // On top of the middle line, the light; below it, its reflection,
+        // weaker, like neon over a dark counter. Each bar is a wide translucent
+        // stroke (the glow) with a light core. In the light theme, the glow
+        // disappears (on the white it would be a smudge): the bar is the solid
+        // color and the reflection, the color at 32 %.
         //
-        // Na grade: a faixa tem altura par e o fio do meio ocupa a linha de
-        // pixels `mid`, com 1 px de folga até a barra de cima e a de baixo.
+        // On the grid: the strip has an even height and the middle thread
+        // occupies the pixel row `mid`, with 1 px of slack up to the top bar
+        // and the bottom bar.
         Item {
             id: bars
             readonly property int count: 28
@@ -466,7 +475,8 @@ CapsuleStyle {
             Behavior on opacity { NumberAnimation { duration: s.motion.fade } }
             visible: opacity > 0
 
-            // A linha do meio: um fio de luz de 1 px que se apaga nas pontas.
+            // The middle line: a 1 px thread of light that fades out at the
+            // ends.
             Rectangle {
                 x: -s.px(6)
                 width: bars.width + s.px(12)
@@ -486,28 +496,30 @@ CapsuleStyle {
                     id: bar
                     required property int index
                     readonly property real u: index / (bars.count - 1)
-                    /// Mais alta no meio, como uma voz; as pontas não zeram, ou
-                    /// as barras curtas leriam como uma fileira de pontos.
+                    /// Taller in the middle, like a voice; the ends do not
+                    /// reach zero, or the short bars would read as a row of
+                    /// dots.
                     readonly property real envelope: 0.3 + 0.7 * Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * u)), 1.3)
-                    // Ondas largas (vizinhas parecidas) e uma fina, para
-                    // textura: lê como voz, não como ruído.
+                    // Wide waves (neighbors alike) and a thin one, for texture:
+                    // it reads as a voice, not as noise.
                     readonly property real speech: {
                         const tt = s.shownTime
                         return 0.55 + 0.26 * Math.sin(tt * 6.4 - index * 0.38)
                                 + 0.15 * Math.sin(tt * 2.9 + index * 0.23)
                                 + 0.06 * Math.sin(tt * 11.7 - index * 0.71)
                     }
-                    /// Meia altura (para cada lado da linha do meio), na escala 1.
+                    /// Half height (to each side of the middle line), at scale
+                    /// 1.
                     readonly property real exact: 2 + s.shownLevel * 17 * envelope * speech
-                    /// Ao vivo, contínua (a voz corre a cada quadro); parada,
-                    /// em pixels inteiros.
+                    /// Live, continuous (the voice runs every frame); still, in
+                    /// whole pixels.
                     readonly property real half: s.live && s.recording ? exact * s.unit : s.px(exact)
                     readonly property real mirror: s.live && s.recording ? 0.8 * exact * s.unit : s.px(0.8 * exact)
                     x: index * bars.slot
                     width: bars.barWidth
                     height: bars.height
 
-                    // Luz (em cima).
+                    // Light (on top).
                     Rectangle {
                         visible: s.dark
                         x: -s.px(2)
@@ -525,7 +537,7 @@ CapsuleStyle {
                         radius: width / 2
                         color: s.dark ? s.cCore : s.c
                     }
-                    // Reflexo (embaixo): a mesma barra, mais fraca e mais curta.
+                    // Reflection (below): the same bar, weaker and shorter.
                     Rectangle {
                         visible: s.dark
                         x: -s.px(2)
@@ -547,19 +559,20 @@ CapsuleStyle {
             }
         }
 
-        // ---- Texto ----------------------------------------------------------
-        // Brilho do texto: cópias com alfa baixo, deslocadas 1 px em volta
-        // (e 1,5 px nas diagonais, mais fracas). Texto de verdade, nítido em
-        // qualquer tamanho; a cópia some junto com a energia do tubo. No
-        // claro, uma cópia só, da cor, 1 px abaixo: a sombra colorida curta
-        // do tubo, agora no texto.
+        // ---- Text -----------------------------------------------------------
+        // Text glow: copies with low alpha, offset by 1 px around (and 1.5 px
+        // on the diagonals, weaker). Real text, sharp at any size; the copy
+        // disappears together with the tube energy. In the light theme, a
+        // single copy, in the color, 1 px below: the short colored shadow of
+        // the tube, now on the text.
         Item {
             id: caption
             x: s.recording ? bars.x + bars.width + s.px(16) : bars.x
             Behavior on x { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
             width: body.width - x - s.px(30)
             height: body.height
-            /// O topo do texto, arredondado: meio pixel borraria as letras.
+            /// The top of the text, rounded: half a pixel would blur the
+            /// letters.
             readonly property int textY: Math.round((height - mainText.height) / 2)
 
             Repeater {
@@ -592,7 +605,7 @@ CapsuleStyle {
                 font.pixelSize: s.px(14)
                 font.weight: Font.DemiBold
                 font.letterSpacing: 0.4 * s.unit
-                // Algarismos de largura igual: o tempo não treme a cada décimo.
+                // Equal-width digits: the time does not jitter every tenth.
                 font.features: { "tnum": 1 }
                 elide: Text.ElideRight
             }

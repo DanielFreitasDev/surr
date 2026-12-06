@@ -9,8 +9,9 @@ namespace surr {
 
 namespace {
 
-/// Palavras comuns do português: sozinhas, nunca são candidatas (F.9, guarda
-/// 6). É o que impede "para" de virar "Pará" ou "como" de virar "Coma".
+/// Common Portuguese words: on their own, they are never candidates (F.9,
+/// guard 6). This is what keeps "para" from becoming "Pará" or "como" from
+/// becoming "Coma".
 const QSet<QString> &commonWords()
 {
     static const QSet<QString> words = [] {
@@ -49,11 +50,11 @@ const QSet<QString> &commonWords()
 
 struct Token {
     int start = 0;
-    int end = 0; ///< exclusivo
+    int end = 0; ///< exclusive
 };
 
-/// Letras, dígitos e os sinais que vivem dentro de uma palavra ("G-Tran",
-/// "d'água"). Hífen e apóstrofo só contam no meio.
+/// Letters, digits and the marks that live inside a word ("G-Tran",
+/// "d'água"). A hyphen and an apostrophe only count in the middle.
 bool isWordChar(QChar c) { return c.isLetterOrNumber(); }
 
 QList<Token> tokenize(const QString &text)
@@ -84,8 +85,8 @@ QList<Token> tokenize(const QString &text)
     return tokens;
 }
 
-/// Só espaço entre duas palavras: o trecho pode atravessar. Qualquer
-/// pontuação quebra (F.9, item 3).
+/// Only whitespace between two words: the span may cross it. Any punctuation
+/// breaks it (F.9, item 3).
 bool onlySpaceBetween(const QString &text, const Token &a, const Token &b)
 {
     for (int i = a.end; i < b.start; ++i) {
@@ -104,7 +105,7 @@ CustomWords::CustomWords(const QString &list, double threshold) : m_threshold(th
     QSet<QString> seen;
     for (QString line : lines) {
         line = line.simplified();
-        // Vírgula também separa: o campo antigo de Vocabulário era por vírgula.
+        // A comma also separates: the old Vocabulary field was comma-separated.
         for (QString form : line.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
             form = form.trimmed();
             const QString key = comparisonKey(form);
@@ -144,7 +145,7 @@ QString CustomWords::comparisonKey(const QString &text)
 
 QString CustomWords::phoneticKey(const QString &text)
 {
-    // O ç sai antes de tirar os acentos, senão vira c e depois k.
+    // The ç goes before the accents are stripped, otherwise it becomes c and then k.
     QString s = text.toLower();
     s.replace(QChar(0x00E7), QLatin1Char('s'));
     s = comparisonKey(s);
@@ -248,8 +249,8 @@ QString CustomWords::apply(const QString &text) const
             if (n == 1 && isCommonWord(span)) {
                 continue;
             }
-            // Trecho de várias palavras nunca engole uma palavra comum: sem
-            // isto, "DETRAN e" virava "DETRAN" (medido no conjunto fixo).
+            // A multi-word span never swallows a common word: without this,
+            // "DETRAN e" became "DETRAN" (measured on the fixed set).
             if (n > 1) {
                 bool hasCommon = false;
                 for (int k = i; k < i + n && !hasCommon; ++k) {
@@ -259,21 +260,21 @@ QString CustomWords::apply(const QString &text) const
                     continue;
                 }
             }
-            // Já é, exatamente, uma das formas cadastradas: não mexe — senão
-            // "GETRAN" podia virar "DETRAN", a uma letra de distância.
+            // It already is, exactly, one of the registered forms: leave it
+            // alone, otherwise "GETRAN" could become "DETRAN", one letter away.
             if (std::any_of(m_entries.cbegin(), m_entries.cend(), [&](const Entry &e) { return e.form == span; })) {
                 continue;
             }
             const QString phon = phoneticKey(span);
             for (const Entry &e : m_entries) {
                 if (span == e.form) {
-                    continue; // já está como cadastrado: não mexe
+                    continue; // already as registered: leave it alone
                 }
                 double s;
                 if (key == e.key) {
-                    s = 0.0; // só caixa ou acento diferentes: "itau" → "Itaú"
+                    s = 0.0; // only case or accents differ: "itau" → "Itaú"
                 } else if (e.key.size() < 4 || key.size() < 4) {
-                    continue; // curta demais para comparar por aproximação
+                    continue; // too short to compare approximately
                 } else {
                     const int longest = int(std::max(key.size(), e.key.size()));
                     if (double(std::abs(int(key.size()) - int(e.key.size()))) / longest > 0.25) {
@@ -293,8 +294,8 @@ QString CustomWords::apply(const QString &text) const
     if (matches.isEmpty()) {
         return text;
     }
-    // Vence a menor pontuação; no empate, o trecho mais longo. Trechos que se
-    // sobrepõem não são trocados duas vezes.
+    // The lowest score wins; on a tie, the longest span. Spans that overlap
+    // are not replaced twice.
     std::sort(matches.begin(), matches.end(), [](const Match &a, const Match &b) {
         if (a.score != b.score) {
             return a.score < b.score;

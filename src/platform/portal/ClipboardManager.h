@@ -7,20 +7,20 @@
 namespace surr {
 
 /**
- * Área de transferência pelo portal, atada à sessão RemoteDesktop.
+ * Clipboard through the portal, tied to the RemoteDesktop session.
  *
- * Por que não usar só `QClipboard`: num cliente Wayland nativo,
- * `wl_data_device.set_selection` exige um serial de input vindo de uma
- * superfície com foco. A cápsula do surr é layer-shell com
- * `KeyboardInteractivityNone` e nunca recebe evento de input, então seu
- * serial é 0 e o compositor descarta a chamada **em silêncio**:
- * `QClipboard::setText()` pareceria funcionar e o Ctrl+V seguinte colaria o
- * conteúdo ANTERIOR. O portal não tem essa exigência.
+ * Why not just use `QClipboard`: on a native Wayland client,
+ * `wl_data_device.set_selection` requires an input serial coming from a
+ * focused surface. surr's capsule is a layer-shell with
+ * `KeyboardInteractivityNone` and never receives an input event, so its
+ * serial is 0 and the compositor drops the call **silently**:
+ * `QClipboard::setText()` would seem to work and the next Ctrl+V would paste
+ * the PREVIOUS content. The portal has no such requirement.
  *
- * O modelo é de posse tardia: declaramos os tipos MIME e o portal pede o
- * conteúdo (`SelectionTransfer`) quando alguém cola. É por isso que o surr
- * precisa continuar rodando depois do ditado — o Klipper, porém, tira um
- * retrato na hora, então o texto sobrevive a um encerramento.
+ * The model is late ownership: we declare the MIME types and the portal asks
+ * for the content (`SelectionTransfer`) when someone pastes. That is why surr
+ * has to keep running after the dictation; Klipper, however, takes a snapshot
+ * right away, so the text survives a shutdown.
  */
 class ClipboardManager : public QObject
 {
@@ -29,19 +29,19 @@ public:
     explicit ClipboardManager(QObject *parent = nullptr);
     ~ClipboardManager() override;
 
-    /// Sessão RemoteDesktop já iniciada e com clipboard concedido.
+    /// RemoteDesktop session already started and with the clipboard granted.
     void setSession(const QString &sessionHandle);
     void clearSession();
     bool isAvailable() const;
 
     /**
-     * Publica @p text. `succeeded()` só é emitido quando o portal confirma
-     * a chamada — é essa confirmação, e não um timer, que estabelece o
-     * "aconteceu antes" em relação ao Ctrl+V.
+     * Publishes @p text. `succeeded()` is only emitted when the portal
+     * confirms the call; it is that confirmation, not a timer, that
+     * establishes the "happened before" relative to Ctrl+V.
      */
     void setText(const QString &text);
 
-    /// Conteúdo atualmente servido por nós.
+    /// Content currently served by us.
     QString currentText() const;
 
 Q_SIGNALS:

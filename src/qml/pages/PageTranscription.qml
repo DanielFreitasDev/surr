@@ -1,25 +1,27 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "../components"
 import "../components/Brand.js" as Brand
 
 /*
- * Transcrição: duas modalidades. Local é o motor do surr, neste computador.
- * Nuvem é um provedor do catálogo (src/core/catalog/transcription.json) ou um
- * servidor seu: escolhe-se o provedor, a chave e o modelo. Provedor e modelo
- * seguem o rascunho (Aplicar/OK); a chave vai para o KWallet na hora, como
- * sempre. Sem chave própria, vale a do Pós-processamento do mesmo provedor
- * (chave emprestada), e salvar outra aqui separa as duas.
+ * Transcription: two modes. Local is surr's own engine, on this computer.
+ * Cloud is a provider from the catalog (src/core/catalog/transcription.json)
+ * or a server of yours: you pick the provider, the key and the model. Provider
+ * and model follow the draft (Apply/OK); the key goes to KWallet right away, as
+ * always. Without a key of its own, the Post-processing key for the same
+ * provider applies (borrowed key), and saving another one here separates the
+ * two.
  */
 SurrPage {
     id: page
-    title: "Transcrição"
-    subtitle: "Para onde vai o áudio: um provedor na nuvem, um servidor seu ou um modelo rodando neste computador."
+    title: KI18n.i18n("Transcription")
+    subtitle: KI18n.i18n("Where the audio goes: a cloud provider, a server of yours or a model running on this computer.")
 
     readonly property bool isLocal: backend.provider === "local"
-    // O provedor da nuvem na tela: o ativo, ou o último usado enquanto o
-    // Local está escolhido (voltar para a Nuvem devolve ele).
+    // The cloud provider on screen: the active one, or the last one used while
+    // Local is selected (going back to Cloud brings it back).
     readonly property string cloudId: isLocal ? backend.v("Transcription/cloudProvider", backend.revision)
                                               : backend.provider
     readonly property var profile: {
@@ -33,8 +35,8 @@ SurrPage {
     readonly property string baseUrl: profile && profile.custom
                                       ? backend.v("Transcription." + providerId + "/baseUrl", backend.revision) : ""
     readonly property string modelValue: profile ? backend.v("Transcription." + providerId + "/model", backend.revision) : ""
-    // A lista que o provedor devolveu vale só para ele: trocar de provedor
-    // volta às sugestões do catálogo.
+    // The list a provider returned is valid only for it: switching provider
+    // goes back to the catalog's suggestions.
     property string modelsFor: ""
     readonly property var modelChoices: {
         if (modelsFor === providerId && stt.models.length > 0) return stt.models
@@ -47,8 +49,8 @@ SurrPage {
 
     onProviderIdChanged: modelsFor = ""
 
-    // As duas modalidades lado a lado: o que cada uma significa fica à vista.
-    SectionTitle { title: "Modalidade" }
+    // The two modes side by side: what each one means stays in sight.
+    SectionTitle { title: KI18n.i18n("Mode") }
     GridLayout {
         Layout.fillWidth: true
         columns: width > Kirigami.Units.gridUnit * 20 ? 2 : 1
@@ -57,8 +59,8 @@ SurrPage {
 
         Repeater {
             model: [
-                { id: "cloud", label: "Nuvem", detail: "Um provedor na internet ou um servidor seu. Você escolhe o provedor, a chave e o modelo.", icon: "weather-overcast-symbolic", hue: 0 },
-                { id: "local", label: "Local", detail: "Neste computador, sem internet. O áudio não sai daqui.", icon: "computer-laptop-symbolic", hue: 1 }
+                { id: "cloud", label: KI18n.i18nc("@option transcription mode", "Cloud"), detail: KI18n.i18n("A provider on the internet or a server of yours. You choose the provider, the key and the model."), icon: "weather-overcast-symbolic", hue: 0 },
+                { id: "local", label: KI18n.i18nc("@option transcription mode", "Local"), detail: KI18n.i18n("On this computer, no internet. The audio never leaves here."), icon: "computer-laptop-symbolic", hue: 1 }
             ]
             delegate: ChoiceCard {
                 required property var modelData
@@ -68,15 +70,15 @@ SurrPage {
                 iconName: modelData.icon
                 hue: Brand.hue(modelData.hue)
                 selected: modelData.id === "local" ? page.isLocal : !page.isLocal
-                // providerId, não cloudId: um id fora do catálogo aparece como
-                // a Groq na tela, e é a Groq que tem de ser gravada.
+                // providerId, not cloudId: an id outside the catalog shows up as
+                // Groq on screen, and Groq is what has to be saved.
                 onClicked: backend.provider = modelData.id === "local" ? "local" : page.providerId
             }
         }
     }
 
     SectionTitle {
-        title: "Provedor"
+        title: KI18n.i18n("Provider")
         visible: !page.isLocal
     }
     Card {
@@ -100,7 +102,7 @@ SurrPage {
                         backend.provider = currentValue
                         backend.setV("Transcription/cloudProvider", currentValue)
                     }
-                    Accessible.name: "Provedor"
+                    Accessible.name: KI18n.i18n("Provider")
                 },
                 HelpText {
                     text: page.profile ? stt.privacyFor(page.providerId, page.baseUrl) : ""
@@ -113,38 +115,38 @@ SurrPage {
         }
         SettingRow {
             visible: page.profile !== null && page.profile.custom
-            title: "Endereço do servidor"
+            title: KI18n.i18n("Server address")
             description: page.providerId === "custom"
-                         ? "A base do servidor, com ou sem /v1: speaches em http://localhost:8000, Ollama em http://localhost:11434, por exemplo."
+                         ? KI18n.i18n("The server base, with or without /v1: speaches at http://localhost:8000, Ollama at http://localhost:11434, for example.")
                          : ""
             below: Field {
                 text: page.baseUrl
                 placeholderText: page.providerId === "cepify" ? "https://whisper.exemplo.com.br" : "http://localhost:8000"
                 inputMethodHints: Qt.ImhUrlCharactersOnly
                 onTextEdited: backend.setV("Transcription." + page.providerId + "/baseUrl", text)
-                Accessible.name: "Endereço do servidor"
+                Accessible.name: KI18n.i18n("Server address")
             }
         }
         SettingRow {
             visible: page.profile !== null
-            title: "Modelo"
+            title: KI18n.i18n("Model")
             description: {
                 var note = page.profile ? stt.modelNote(page.providerId, modelField.text) : ""
                 if (note !== "") return note
-                if (page.providerId === "custom") return "O nome do modelo que o servidor espera."
-                return "Digite o nome ou escolha da lista."
+                if (page.providerId === "custom") return KI18n.i18n("The name of the model the server expects.")
+                return KI18n.i18n("Type the name or pick from the list.")
             }
-            // Campo de texto e lista separados, de propósito: o combo
-            // editável do Qt troca o texto pelo item atual da lista quando ela
-            // muda (ao abrir e ao chegar a lista do provedor), e o modelo
-            // escolhido sumiria. Aqui a lista só preenche o campo.
+            // A text field and a list kept apart on purpose: Qt's editable combo
+            // replaces the text with the list's current item when the list
+            // changes (on opening and when the provider's list arrives), and the
+            // chosen model would vanish. Here the list only fills in the field.
             below: [
                 Field {
                     id: modelField
                     text: page.modelValue
-                    placeholderText: page.providerId === "custom" ? "o nome que o servidor espera" : ""
+                    placeholderText: page.providerId === "custom" ? KI18n.i18n("the name the server expects") : ""
                     onTextEdited: backend.setV("Transcription." + page.providerId + "/model", text)
-                    Accessible.name: "Modelo"
+                    Accessible.name: KI18n.i18n("Model")
                 },
                 Flow {
                     Layout.fillWidth: true
@@ -154,13 +156,13 @@ SurrPage {
                         visible: page.modelChoices.length > 0
                         width: Math.max(implicitWidth, Kirigami.Units.gridUnit * 12)
                         model: page.modelChoices
-                        displayText: "Escolher da lista"
+                        displayText: KI18n.i18n("Pick from the list")
                         onActivated: backend.setV("Transcription." + page.providerId + "/model", currentText)
-                        Accessible.name: "Escolher o modelo da lista"
+                        Accessible.name: KI18n.i18n("Pick the model from the list")
                     }
                     ActionButton {
                         visible: page.profile !== null && page.profile.listsModels
-                        text: "Buscar a lista de modelos"
+                        text: KI18n.i18n("Fetch the model list")
                         icon.name: "view-refresh-symbolic"
                         tone: "ghost"
                         onClicked: {
@@ -183,7 +185,7 @@ SurrPage {
     }
 
     SectionTitle {
-        title: "Chave de API"
+        title: KI18n.i18n("API key")
         visible: !page.isLocal
     }
     Card {
@@ -191,22 +193,23 @@ SurrPage {
         SettingRow {
             iconName: backend.walletAvailable ? "security-high-symbolic" : "data-warning"
             tint: backend.walletAvailable ? Brand.success(page.dark) : Brand.warning(page.dark)
-            title: backend.walletAvailable ? "As chaves ficam no KWallet" : "KWallet indisponível"
+            title: backend.walletAvailable ? KI18n.i18n("Keys are kept in KWallet") : KI18n.i18n("KWallet unavailable")
             description: backend.walletAvailable
-                         ? "Nunca em arquivo de configuração." + (page.providerId === "groq"
-                             ? " A variável de ambiente GROQ_API_KEY, se definida, tem prioridade sobre a carteira." : "")
-                         : "As chaves ficam num arquivo local com permissão restrita (0600)."
+                         ? (page.providerId === "groq"
+                             ? KI18n.i18n("Never in a configuration file. The GROQ_API_KEY environment variable, if set, takes priority over the wallet.")
+                             : KI18n.i18n("Never in a configuration file."))
+                         : KI18n.i18n("Keys are kept in a local file with restricted permissions (0600).")
         }
         SettingRow {
-            title: page.profile && !page.profile.needsKey ? "Chave (opcional)" : "Chave de API"
+            title: page.profile && !page.profile.needsKey ? KI18n.i18n("Key (optional)") : KI18n.i18n("API key")
             description: {
                 switch (page.keySource) {
-                case "own": return "Salva no KWallet para a Transcrição."
-                case "env": return "Vem da variável de ambiente GROQ_API_KEY."
-                case "borrowed": return "Vem do Pós-processamento, do mesmo provedor. Para usar outra só aqui, salve-a neste campo."
+                case "own": return KI18n.i18n("Saved in KWallet for Transcription.")
+                case "env": return KI18n.i18n("Comes from the GROQ_API_KEY environment variable.")
+                case "borrowed": return KI18n.i18n("Comes from Post-processing, for the same provider. To use a different one only here, save it in this field.")
                 }
-                if (page.profile && !page.profile.needsKey) return "Só se o servidor pedir."
-                return "Cole a chave da sua conta no provedor."
+                if (page.profile && !page.profile.needsKey) return KI18n.i18n("Only if the server asks for it.")
+                return KI18n.i18n("Paste the key from your account with the provider.")
             }
             below: [
                 PasswordField {
@@ -214,51 +217,51 @@ SurrPage {
                     enabled: page.keySource !== "env"
                     placeholderText: {
                         switch (page.keySource) {
-                        case "own": return "•••••••• (salva no KWallet)"
-                        case "env": return "definida pela variável de ambiente"
-                        case "borrowed": return "•••••••• (a do Pós-processamento)"
+                        case "own": return KI18n.i18n("•••••••• (saved in KWallet)")
+                        case "env": return KI18n.i18n("set by the environment variable")
+                        case "borrowed": return KI18n.i18n("•••••••• (the one from Post-processing)")
                         }
-                        return page.profile && page.profile.keyHint ? page.profile.keyHint : "cole a chave aqui"
+                        return page.profile && page.profile.keyHint ? page.profile.keyHint : KI18n.i18n("paste the key here")
                     }
                     Connections {
                         target: page
                         function onProviderIdChanged() { keyField.text = "" }
                     }
-                    Accessible.name: "Chave de API"
+                    Accessible.name: KI18n.i18n("API key")
                 },
                 Flow {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
                     ActionButton {
                         visible: keyField.text !== ""
-                        text: "Salvar a chave"
+                        text: KI18n.i18n("Save key")
                         icon.name: "document-save-symbolic"
                         tone: "primary"
                         onClicked: { stt.saveKey(page.providerId, keyField.text); keyField.text = "" }
                     }
                     ActionButton {
                         visible: keyField.text === "" && page.keySource === "own"
-                        text: "Remover a chave"
+                        text: KI18n.i18n("Remove key")
                         icon.name: "edit-delete-symbolic"
                         tone: "danger"
                         onClicked: stt.clearKey(page.providerId)
                     }
                     ActionButton {
                         visible: page.providerId === "groq" && page.keySource === "" && backend.legacyKeyAvailable()
-                        text: "Importar a chave do Sussurro"
+                        text: KI18n.i18n("Import the key from Sussurro")
                         icon.name: "document-import-symbolic"
                         tone: "ghost"
                         onClicked: backend.importLegacyKey()
                     }
                     ActionButton {
                         visible: page.profile !== null && page.profile.keyUrl !== ""
-                        text: "Onde criar a chave"
+                        text: KI18n.i18n("Where to create the key")
                         icon.name: "internet-services-symbolic"
                         tone: "ghost"
                         onClicked: Qt.openUrlExternally(page.profile.keyUrl)
                     }
                     ActionButton {
-                        text: "Testar conexão"
+                        text: KI18n.i18n("Test connection")
                         icon.name: "network-connect-symbolic"
                         tone: "secondary"
                         onClicked: backend.testProvider()
@@ -268,19 +271,19 @@ SurrPage {
         }
     }
 
-    SectionTitle { title: "Idioma" }
+    SectionTitle { title: KI18n.i18n("Language") }
     Card {
         SettingRow {
-            title: "Idioma da fala"
-            // Vazio = detecção automática: o parâmetro é omitido. A API
-            // espera ISO-639-1, então "pt", nunca "pt-BR".
-            description: "Automático descobre sozinho; fixar o idioma evita trocas em frases curtas."
+            title: KI18n.i18n("Speech language")
+            // Empty = automatic detection: the parameter is omitted. The API
+            // expects ISO-639-1, so "pt", never "pt-BR".
+            description: KI18n.i18n("Automatic detects it by itself; fixing the language avoids mix-ups in short phrases.")
             below: Segmented {
                 options: [
-                    { value: "", label: "Automático" },
-                    { value: "pt", label: "Português" },
-                    { value: "en", label: "Inglês" },
-                    { value: "es", label: "Espanhol" }
+                    { value: "", label: KI18n.i18nc("@option speech language", "Automatic") },
+                    { value: "pt", label: KI18n.i18nc("@option speech language", "Portuguese") },
+                    { value: "en", label: KI18n.i18nc("@option speech language", "English") },
+                    { value: "es", label: KI18n.i18nc("@option speech language", "Spanish") }
                 ]
                 value: backend.language
                 onActivated: (value) => backend.language = value
@@ -289,8 +292,8 @@ SurrPage {
         ActionRow {
             visible: page.isLocal
             iconName: "drive-harddisk-symbolic"
-            text: "Escolher e baixar modelos…"
-            description: "O modelo local é escolhido na página Modelos locais."
+            text: KI18n.i18n("Choose and download models…")
+            description: KI18n.i18n("The local model is chosen on the Local models page.")
             onClicked: root.currentPage = 1
         }
     }

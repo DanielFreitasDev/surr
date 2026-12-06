@@ -10,17 +10,18 @@ class QNetworkAccessManager;
 namespace surr {
 
 /**
- * Prepara a pasta que o ajudante root lê: `novo.json`, `novo.json.sig` e
- * `novo.deb` da versão nova; `anterior.json`, `anterior.json.sig` e
- * `anterior.deb` da versão instalada, que é a da volta.
+ * Prepares the folder the root helper reads: `novo.json`, `novo.json.sig` and
+ * `novo.deb` of the new version; `anterior.json`, `anterior.json.sig` and
+ * `anterior.deb` of the installed version, which is the one to roll back to.
  *
- * Sem o pacote anterior conferido não há volta garantida, e a atualização não
- * começa: é a primeira coisa que se busca, antes dos megabytes da nova. Os
- * `.deb` vêm pelo `ModelDownloader` (https, hosts, SHA-256 e tamanho do
- * manifesto assinado, retomada e espaço em disco).
+ * Without the previous package verified there is no guaranteed rollback, and
+ * the update does not start: it is the first thing fetched, before the
+ * megabytes of the new one. The `.deb` files come through `ModelDownloader`
+ * (https, hosts, SHA-256 and size from the signed manifest, resume and disk
+ * space).
  *
- * Códigos de falha (estáveis): os do `UpdateChecker`, os do `ModelDownloader`,
- * `rollback_unavailable` e `io`.
+ * Failure codes (stable): those of `UpdateChecker`, those of
+ * `ModelDownloader`, `rollback_unavailable` and `io`.
  */
 class UpdateDownloader : public QObject
 {
@@ -29,9 +30,9 @@ public:
     explicit UpdateDownloader(QNetworkAccessManager *nam, QObject *parent = nullptr);
     ~UpdateDownloader() override;
 
-    /// A mesma fonte da verificação. O downloader tem o próprio
-    /// `UpdateChecker`: uma verificação de hora em hora no meio do download não
-    /// cancela a busca do manifesto da volta.
+    /// The same source as the check. The downloader has its own
+    /// `UpdateChecker`: an hourly check in the middle of the download does not
+    /// cancel the fetch of the rollback manifest.
     void setSource(const UpdateSource &source);
     void prepare(const VerifiedRelease &release, const QString &installedPackageVersion, const QString &directory);
     void cancel();

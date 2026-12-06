@@ -6,25 +6,25 @@
 namespace surr {
 
 /**
- * Sessão RemoteDesktop do portal, somente teclado, com área de transferência.
+ * The portal's RemoteDesktop session, keyboard only, with clipboard.
  *
- * A ordem das chamadas é obrigatória e não é óbvia:
+ * The order of the calls is mandatory and not obvious:
  *
  *   CreateSession
  *   → SelectDevices(types=KEYBOARD, persist_mode=2, restore_token?)
- *   → RequestClipboard          ← precisa vir ANTES do Start
- *   → Start                     ← é aqui que aparece o diálogo
- *   → guardar o NOVO restore_token (é de uso único e roda a cada sessão)
- *   → ConnectToEIS              ← antes de qualquer tráfego de clipboard
+ *   → RequestClipboard          ← must come BEFORE Start
+ *   → Start                     ← this is where the dialog shows up
+ *   → store the NEW restore_token (it is single-use and rotates every session)
+ *   → ConnectToEIS              ← before any clipboard traffic
  *
- * Dois detalhes que custam caro se ignorados:
+ * Two details that cost dearly if ignored:
  *
- * - O backend do KDE recusa `ConnectToEIS` numa sessão já "enabled" pelo
- *   caminho legado `NotifyKeyboard*`. Este código nunca usa `NotifyKeyboard*`,
- *   e chama o EIS antes do clipboard como seguro adicional.
- * - O flag de clipboard entra no `restore_token`. Mudar se pedimos ou não
- *   clipboard invalida todos os tokens guardados e força novo diálogo.
- *   Decisão travada: **sempre pedir clipboard**.
+ * - KDE's backend refuses `ConnectToEIS` on a session already "enabled" by
+ *   the legacy `NotifyKeyboard*` path. This code never uses `NotifyKeyboard*`,
+ *   and calls EIS before the clipboard as an additional safeguard.
+ * - The clipboard flag goes into the `restore_token`. Changing whether we ask
+ *   for the clipboard invalidates all stored tokens and forces a new dialog.
+ *   Locked decision: **always ask for the clipboard**.
  */
 class RemoteDesktopSession : public QObject
 {
@@ -33,16 +33,16 @@ public:
     explicit RemoteDesktopSession(QObject *parent = nullptr);
     ~RemoteDesktopSession() override;
 
-    /// Token de restauração guardado de uma sessão anterior (pode ser vazio).
+    /// Restore token stored from a previous session (may be empty).
     void setRestoreToken(const QString &token);
     QString restoreToken() const;
 
     /**
-     * Abre a sessão.
-     * @param parentWindow  "" para diálogo solto, ou "wayland:<handle>".
-     * @param interactive   false só tenta restaurar; se não houver token
-     *                      válido, falha em vez de abrir diálogo. É o modo
-     *                      usado na partida, para nunca roubar foco sozinho.
+     * Opens the session.
+     * @param parentWindow  "" for a free-standing dialog, or "wayland:<handle>".
+     * @param interactive   false only tries to restore; if there is no valid
+     *                      token, it fails instead of opening a dialog. It is
+     *                      the mode used at startup, to never steal focus by itself.
      */
     void open(const QString &parentWindow = QString(), bool interactive = true);
 
@@ -54,17 +54,17 @@ public:
     QString sessionHandle() const;
 
 Q_SIGNALS:
-    /// Sessão pronta. @p eisFd já é um dup() de posse do chamador.
+    /// Session ready. @p eisFd is already a dup() owned by the caller.
     void ready(int eisFd);
-    /// Falhou ou foi recusada. @p userCancelled distingue recusa de erro.
+    /// Failed or was refused. @p userCancelled tells a refusal from an error.
     void failed(const QString &message, bool userCancelled);
-    /// Um novo token foi emitido e precisa ser persistido.
+    /// A new token was issued and must be persisted.
     void restoreTokenChanged(const QString &token);
-    /// A sessão morreu (portal reiniciou, usuário revogou).
+    /// The session died (portal restarted, user revoked).
     void closed();
 
 private Q_SLOTS:
-    /// A sessão morreu do outro lado: portal reiniciado ou permissão revogada.
+    /// The session died on the other side: portal restarted or permission revoked.
     void onSessionClosed(const QVariantMap &details);
 
 private:

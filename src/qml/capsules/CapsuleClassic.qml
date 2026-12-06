@@ -4,24 +4,26 @@ import org.kde.kirigami as Kirigami
 import "CapsuleTokens.js" as Tokens
 
 /*
- * Clássica: a cápsula de sempre (a única até a 0.3.1) e o padrão. Pílula
- * sólida, ponto que pulsa, 18 barras de nível e pontinhos enquanto trabalha.
+ * Classic: the capsule as it has always been (the only one until 0.3.1) and
+ * the default. Solid pill, a pulsing dot, 18 level bars and little dots while
+ * it works.
  *
- * Escura: as medidas, cores e tempos da cápsula antiga, com a sombra em duas
- * camadas tingidas (contato e ambiente, CapsuleTokens.js) e uma linha de luz
- * no topo, por dentro da borda: é o que diz "isto flutua" no escuro, onde a
- * sombra mal aparece. Clara: a mesma pílula quase branca, borda que a separa
- * de um papel de parede branco mesmo sem sombra (software), texto na cor do
- * texto da janela e a cor escolhida escurecida até ler sobre o branco.
+ * Dark: the measurements, colors and timings of the old capsule, with the
+ * shadow in two tinted layers (contact and ambient, CapsuleTokens.js) and a
+ * highlight line along the top, inside the border: it is what says "this
+ * floats" in the dark, where the shadow barely shows. Light: the same nearly
+ * white pill, a border that separates it from a white wallpaper even without a
+ * shadow (software rendering), text in the window's text color and the chosen
+ * color darkened until it reads on white.
  *
- * Grade de pixels: toda medida passa por px(), e as barras têm altura par
- * numa faixa de altura fixa; assim cada barra fica simétrica em volta da
- * linha do meio em qualquer tamanho (antes, a cápsula ampliada pronta deixava
- * barras de 3, 2, 2, 2 px).
+ * Pixel grid: every measurement goes through px(), and the bars have an even
+ * height in a strip of fixed height; that way each bar is symmetric around
+ * the middle line at any size (before, the finished capsule scaled up left
+ * bars of 3, 2, 2, 2 px).
  *
- * A borda é opaca, já misturada com o corpo: o ShadowedRectangle pinta a
- * borda sobre a sombra, e uma borda translúcida deixaria o papel de parede
- * vazar num anel na borda suavizada.
+ * The border is opaque, already mixed with the body: the ShadowedRectangle
+ * paints the border over the shadow, and a translucent border would let the
+ * wallpaper leak into a ring on the smoothed edge.
  */
 CapsuleStyle {
     id: s
@@ -40,8 +42,8 @@ CapsuleStyle {
             NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
         }
 
-        // Sombra ambiente: larga e suave, desenhada por um corpo igual por
-        // baixo (o de cima cobre o miolo). Só existe com GPU.
+        // Ambient shadow: wide and soft, drawn by an identical body underneath
+        // (the one on top covers the middle). It only exists with a GPU.
         Kirigami.ShadowedRectangle {
             anchors.fill: parent
             radius: height / 2
@@ -50,7 +52,7 @@ CapsuleStyle {
             shadow.yOffset: s.px(Tokens.shadowY(s.dark, "ambient"))
             shadow.color: Tokens.shadowColor(s.dark, "ambient")
         }
-        // Corpo, borda e a sombra de contato (curta, colada).
+        // Body, border and the contact shadow (short, close).
         Kirigami.ShadowedRectangle {
             id: body
             anchors.fill: parent
@@ -62,8 +64,8 @@ CapsuleStyle {
             shadow.yOffset: s.px(Tokens.shadowY(s.dark, "contact"))
             shadow.color: Tokens.shadowColor(s.dark, "contact")
         }
-        // Linha de luz no topo, por dentro da borda (anel de 1 px que se
-        // apaga até a metade da altura). No claro é transparente.
+        // Highlight line along the top, inside the border (a 1 px ring that
+        // fades out by half the height). In the light theme it is transparent.
         Shape {
             anchors.fill: parent
             visible: s.dark
@@ -88,7 +90,7 @@ CapsuleStyle {
             anchors.centerIn: parent
             spacing: s.px(12)
 
-            // Ponto de gravação: pulsa enquanto grava, fica parado no resto.
+            // Recording dot: pulses while recording, stays still otherwise.
             Rectangle {
                 id: dot
                 anchors.verticalCenter: parent.verticalCenter
@@ -103,8 +105,8 @@ CapsuleStyle {
                     NumberAnimation { to: 0.35; duration: 620; easing.type: Easing.InOutSine }
                     NumberAnimation { to: 1.0; duration: 620; easing.type: Easing.InOutSine }
                 }
-                // Ao sair da gravação a animação para onde estiver; devolve
-                // o ponto à opacidade cheia para os estados seguintes.
+                // When recording ends the animation stops wherever it is;
+                // this returns the dot to full opacity for the next states.
                 Connections {
                     target: s
                     function onListeningChanged() {
@@ -114,9 +116,9 @@ CapsuleStyle {
                     }
                 }
 
-                // "Preparando" é visualmente distinto de "gravando": o
-                // dispositivo leva ~140 ms até a primeira amostra, e dizer
-                // "gravando" antes disso faria o usuário falar no vazio.
+                // "Preparing" looks different from "recording": the device takes
+                // ~140 ms to deliver the first sample, and saying "recording"
+                // before that would make the user speak into the void.
                 Rectangle {
                     anchors.centerIn: parent
                     width: s.px(20)
@@ -137,9 +139,9 @@ CapsuleStyle {
                 }
             }
 
-            // Barras de nível, alimentadas pelo áudio real, numa faixa de
-            // altura fixa (a faixa não muda de tamanho a cada nível, então
-            // nada se desloca meio pixel).
+            // Level bars, fed by the real audio, in a strip of fixed height
+            // (the strip does not change size with every level, so nothing
+            // shifts by half a pixel).
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 height: s.even(30)
@@ -151,11 +153,11 @@ CapsuleStyle {
                     Rectangle {
                         id: bar
                         required property int index
-                        // Mais alta no meio: o conjunto parece uma onda.
+                        // Taller in the middle: the set looks like a wave.
                         readonly property real centre: 1.0 - Math.abs(index - 8.5) / 11.0
-                        /// Alvo sorteado a cada passo, enquanto anima (na escala 1).
+                        /// Target drawn at random on every step, while animating (at scale 1).
                         property real noisy: 4
-                        /// Parada (miniatura da galeria): um desenho fixo do nível.
+                        /// Still (a gallery thumbnail): a fixed drawing of the level.
                         readonly property real still: 4 + s.level * 26 * centre * (0.72 + 0.28 * Math.abs(Math.sin(index * 1.7)))
 
                         width: s.px(3)
@@ -169,8 +171,8 @@ CapsuleStyle {
                             NumberAnimation { duration: s.motion.level; easing.type: Easing.OutQuad }
                         }
 
-                        // Cada barra tem seu próprio relógio, deslocado no
-                        // tempo, para o conjunto parecer uma onda e não um bloco.
+                        // Each bar has its own clock, shifted in time, so the
+                        // set looks like a wave and not a block.
                         Timer {
                             interval: 55 + bar.index * 4
                             running: s.listening && s.animating
@@ -185,7 +187,7 @@ CapsuleStyle {
                 }
             }
 
-            // Pontinhos de "transcrevendo".
+            // The little "transcribing" dots.
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: s.px(5)
@@ -211,7 +213,7 @@ CapsuleStyle {
                 }
             }
 
-            // Aviso neutro: "i" num círculo, sem a cor de erro.
+            // Neutral notice: an "i" in a circle, without the error color.
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: s.notice
@@ -230,7 +232,7 @@ CapsuleStyle {
                 }
             }
 
-            // Marca de concluído.
+            // Completed mark.
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: s.success
@@ -246,10 +248,10 @@ CapsuleStyle {
                 color: s.error ? Tokens.inkError(s.dark) : Tokens.ink(s.dark)
                 font.pixelSize: s.px(13)
                 font.family: "Noto Sans"
-                // Algarismos de largura igual: o tempo não treme a cada décimo.
+                // Digits of equal width: the time does not jitter every tenth.
                 font.features: { "tnum": 1 }
-                // Mensagem de erro pode ser longa; elide em vez de esticar a
-                // cápsula pela tela toda.
+                // An error message can be long; elide it instead of stretching the
+                // capsule across the whole screen.
                 elide: Text.ElideRight
                 width: Math.min(implicitWidth, capsule.width - s.px(120))
             }

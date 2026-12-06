@@ -7,27 +7,27 @@ import "../capsules"
 import "../capsules/Styles.js" as Styles
 
 /*
- * Um pedaço de área de trabalho de mentira, com a cápsula de verdade em cima:
- * o mesmo CapsuleView da janela do daemon, com o rascunho da página. O que se
- * vê aqui é o que aparece na tela.
+ * A piece of fake desktop with the real capsule on top: the same CapsuleView
+ * as the daemon window, with the page draft. What you see here is what
+ * appears on screen.
  *
- * O papel de parede é desenhado com a forma do palco (retângulo arredondado):
- * as manchas de cor são gradientes radiais nesse mesmo caminho, sem recorte,
- * então nada vaza pelos cantos — e funciona igual no renderizador por
- * software, onde uma máscara (MultiEffect) apagaria o palco inteiro.
+ * The wallpaper is drawn with the shape of the stage (a rounded rectangle):
+ * the color blobs are radial gradients on that same path, without clipping,
+ * so nothing leaks past the corners, and it works the same in the software
+ * renderer, where a mask (MultiEffect) would erase the whole stage.
  */
 Item {
     id: stage
 
-    property string styleId: "classica"
+    property string styleId: "classic"
     property string colorChoice: ""
     property string sizeId: "medium"
     property string placement: "bottom"
-    /// O tema da cápsula (Capsule/theme) e o da janela, que é o do sistema.
+    /// The capsule theme (Capsule/theme) and the window one, which is the system's.
     property string themeChoice: "auto"
     property bool systemDark: true
     property bool lightWallpaper: false
-    /// O estado da cápsula (o mesmo inteiro que o C++ manda).
+    /// The capsule state (the same integer that C++ sends).
     property int capsuleState: 0
     property real level: 0
     property real seconds: 0
@@ -39,7 +39,7 @@ Item {
     Layout.fillWidth: true
     implicitHeight: Math.round(Kirigami.Units.gridUnit * 12.5)
 
-    // ---- Papel de parede (escuro e claro, com troca suave) -------------------
+    // ---- Wallpaper (dark and light, with a smooth switch) -------------------
     component Wallpaper: Shape {
         id: wall
         property color from
@@ -109,7 +109,7 @@ Item {
         }
     }
 
-    // ---- Um painel de mentira, para a cápsula ter onde se apoiar -------------
+    // ---- A fake panel, so the capsule has something to rest on ---------------
     Shape {
         id: panel
         anchors.left: parent.left
@@ -154,7 +154,7 @@ Item {
         }
     }
 
-    // ---- A cápsula ----------------------------------------------------------
+    // ---- The capsule --------------------------------------------------------
     CapsuleView {
         id: capsule
         styleId: stage.styleId
@@ -170,9 +170,9 @@ Item {
         message: stage.message
         live: stage.live
 
-        // Do tamanho de verdade, a não ser que o palco seja mais estreito
-        // que a janela da cápsula: aí ela é desenhada menor (em pixels
-        // inteiros), nunca ampliada ou reduzida depois de pronta.
+        // At the real size, unless the stage is narrower than the capsule
+        // window: then it is drawn smaller (in whole pixels), never scaled up
+        // or down after it is drawn.
         unit: sizeScale * Math.min(1, (stage.width - Kirigami.Units.largeSpacing) / Math.ceil(Styles.canvas.width * sizeScale))
         width: canvasWidth
         height: canvasHeight

@@ -5,18 +5,18 @@
 namespace surr {
 
 /**
- * Servidor Whisper próprio (endereço informado pelo usuário): o
- * `CloudProvider` com a entrada `cepify` do catálogo.
+ * Own Whisper server (address supplied by the user): the `CloudProvider`
+ * with the `cepify` catalog entry.
  *
- * Dialeto compatível com a OpenAI em `<base>/v1/audio/transcriptions`,
- * autenticação `Bearer`, limite de 100 MB e 60 requisições por minuto.
- * Recebe o Vocabulário como `hotwords`, uma extensão deste servidor.
+ * OpenAI-compatible dialect at `<base>/v1/audio/transcriptions`, `Bearer`
+ * authentication, 100 MB limit and 60 requests per minute. It receives the
+ * Vocabulary as `hotwords`, an extension of this server.
  *
- * Detalhe que a documentação do servidor marca como obrigatório: o
- * `User-Agent` precisa identificar o aplicativo. A proteção anti-bot da
- * Cloudflare na frente do serviço casa qualquer UA começando com `OpenAI/` e
- * devolve 403 antes de a requisição chegar à origem. O `CloudProvider` já
- * envia `surr/<versão>`.
+ * A detail the server documentation marks as mandatory: the `User-Agent`
+ * must identify the application. The Cloudflare anti-bot protection in front
+ * of the service matches any UA starting with `OpenAI/` and returns 403
+ * before the request reaches the origin. `CloudProvider` already sends
+ * `surr/<version>`.
  */
 class CepifyProvider : public CloudProvider
 {
@@ -27,10 +27,10 @@ public:
 
     explicit CepifyProvider(QNetworkAccessManager *nam, QObject *parent = nullptr);
 
-    /// URL de verificação de saúde (`GET <base>/health`).
+    /// Health-check URL (`GET <base>/health`).
     QUrl healthUrl() const;
 
-    /// Normalização exposta para os testes.
+    /// Normalization exposed for tests.
     static QString normalizeBaseUrl(const QString &input);
 
     void setHotwords(const QString &hotwords);

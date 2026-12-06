@@ -16,109 +16,1352 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/main.cpp:78
-msgid "Começa um ditado, como se a tecla fosse apertada."
+#: src/core/CloudProvider.cpp:186
+msgid "The server address is missing."
+msgstr ""
+
+#: src/core/CloudProvider.cpp:189
+msgid "The address for %1 is not valid."
+msgstr ""
+
+#: src/core/CloudProvider.cpp:192
+msgid "The key for %1 is not set."
+msgstr ""
+
+#: src/core/CloudProvider.cpp:195
+msgid "The model for %1 is missing."
+msgstr ""
+
+#: src/core/CloudProvider.cpp:198
+msgid "The address uses http: the key is not sent unencrypted to another computer. Use https."
+msgstr ""
+
+#: src/core/CloudProvider.cpp:297 src/core/LocalProvider.cpp:262
+msgid "A transcription is already in progress."
+msgstr ""
+
+#: src/core/CloudProvider.cpp:310
+msgid "Could not read the recorded audio."
+msgstr ""
+
+#: src/core/CloudProvider.cpp:317
+msgid "The recording (%1 MB) exceeds the service limit of %2 MB."
+msgstr ""
+
+#: src/core/CloudProvider.cpp:487
+msgid "The service returned a response that could not be read."
+msgstr ""
+
+#: src/core/CloudProvider.cpp:512
+msgid "The service responded without the transcribed text."
+msgstr ""
+
+#: src/core/CloudProvider.cpp:521 src/core/DictationStateMachine.cpp:368
+#: src/core/LocalProvider.cpp:341
+msgid "Nothing was recognized in the audio."
+msgstr ""
+
+#: src/core/CloudProvider.cpp:546
+msgid "this provider does not publish a list"
+msgstr ""
+
+#: src/core/CloudProvider.cpp:547
+msgid "the address is missing"
+msgstr ""
+
+#: src/core/CloudProvider.cpp:551 src/core/LlmClient.cpp:571
+msgid "address without https: the key is not sent"
+msgstr ""
+
+#: src/core/CloudProvider.cpp:572
+msgid "the key was refused"
+msgstr ""
+
+#: src/core/DictationStateMachine.cpp:239
+#: src/core/DictationStateMachine.cpp:247
+msgid "Recording too short — hold the key while you speak."
+msgstr ""
+
+#: src/core/DictationStateMachine.cpp:285
+msgid "No audio was captured. Check the microphone."
+msgstr ""
+
+#: src/core/DictationStateMachine.cpp:313
+#: src/core/DictationStateMachine.cpp:335 src/main.cpp:485
+#: src/qml/pages/PageCapsule.qml:77
+msgid "No speech detected"
+msgstr ""
+
+#: src/core/LlmClient.cpp:79
+msgctxt "@item:inlistbox LLM provider"
+msgid "Custom (OpenAI-compatible)"
+msgstr ""
+
+#: src/core/LlmClient.cpp:81
+msgctxt "@item:inlistbox LLM provider"
+msgid "Custom (Anthropic format)"
+msgstr ""
+
+#: src/core/LlmClient.cpp:84
+msgid "Suggestion measured with surr: surr-ditado:e2b, trained on surr's built-in prompts, on the GPU or on the CPU alone (install it with the button below). General models, also measured: gemma4:12b-it-qat with a GPU of 10 GB or more; nemotron-3.5-bolt:e4b with a smaller GPU or the CPU alone (download it with ollama pull)."
+msgstr ""
+
+#: src/core/LlmModelInstaller.cpp:107
+msgid "The download failed: %1."
+msgstr ""
+
+#: src/core/LlmModelInstaller.cpp:152
+msgid "The Ollama address is not usable: %1."
+msgstr ""
+
+#: src/core/LlmModelInstaller.cpp:196
+msgid "Ollama did not answer at %1. Open Ollama (or install it from ollama.com) and try again."
+msgstr ""
+
+#: src/core/LlmModelInstaller.cpp:223
+msgid "Ollama answered in an unexpected way (%1) when checking the file."
+msgstr ""
+
+#: src/core/LlmModelInstaller.cpp:242
+msgid "Could not read the downloaded file."
+msgstr ""
+
+#: src/core/LlmModelInstaller.cpp:265
+msgid "Ollama did not accept the file (%1)."
+msgstr ""
+
+#: src/core/LlmModelInstaller.cpp:305
+msgid "Installed in Ollama as %1."
+msgstr ""
+
+#: src/core/LlmModelInstaller.cpp:314
+msgid "Ollama did not create the model: %1. If Ollama is old, update it and try again: it already has the file, so it is not downloaded again."
+msgstr ""
+
+#: src/core/LlmModelInstaller.cpp:317
+msgid "Ollama %1 did not create the model: %2. If Ollama is old, update it and try again: it already has the file, so it is not downloaded again."
+msgstr ""
+
+#: src/core/LocalProvider.cpp:38 src/platform/Services.cpp:130
+msgid "The model has not been downloaded yet. Open Settings → Local models."
+msgstr ""
+
+#: src/core/LocalProvider.cpp:41
+msgid "The model file is invalid. Delete it and download it again in Settings → Local models."
+msgstr ""
+
+#: src/core/LocalProvider.cpp:44
+msgid "Not enough memory for the local model. Choose a smaller model or use the CPU."
+msgstr ""
+
+#: src/core/LocalProvider.cpp:47
+msgid "The graphics card could not run the model. Try again or choose the CPU."
+msgstr ""
+
+#: src/core/LocalProvider.cpp:50
+msgid "The local model took too long. Try again or use a lighter model."
+msgstr ""
+
+#: src/core/LocalProvider.cpp:53 src/core/ProviderErrors.cpp:82
+msgid "Transcription cancelled."
+msgstr ""
+
+#: src/core/LocalProvider.cpp:56
+msgid "The local engine was not found. Reinstall surr."
+msgstr ""
+
+#: src/core/LocalProvider.cpp:59
+msgid "The recorded audio could not be read."
+msgstr ""
+
+#: src/core/LocalProvider.cpp:62
+msgid "This model does not transcribe the chosen language. Change the language or the model."
+msgstr ""
+
+#: src/core/LocalProvider.cpp:65
+msgid "The local engine stopped responding. Try again."
+msgstr ""
+
+#: src/core/LocalProvider.cpp:129
+msgid "Local (this computer)"
+msgstr ""
+
+#: src/core/LocalProvider.cpp:232
+msgid "The GPU was not available; the model ran on the CPU."
+msgstr ""
+
+#: src/core/LocalProvider.cpp:323 src/core/LocalProvider.cpp:356
+msgid "The GPU failed; this dictation was transcribed on the CPU."
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:108
+msgid "the download request is incomplete"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:111
+msgid "unsafe file name"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:116
+msgid "only HTTPS is accepted"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:119
+msgid "host is not on the allowed list"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:136
+msgid "not enough disk space"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:198
+msgid "could not write the partial file"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:223
+msgid "the server did not respond in time"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:237
+msgid "redirect refused: %1"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:273
+msgid "the server responded with %1"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:285
+msgid "the server sent more bytes than expected"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:291
+msgid "failed to write (disk full?)"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:312
+msgid "the server refused the requested range (416)"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:343
+msgid "the file arrived with %1 of %2 bytes"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:350
+msgid "the SHA-256 does not match the catalog"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:355
+msgid "could not move the file to its final place"
+msgstr ""
+
+#: src/core/ModelDownloader.cpp:413
+msgid "download cancelled"
+msgstr ""
+
+#: src/core/PostProcessor.cpp:21
+msgid "Post-processing has no provider or key: pasted without refining."
+msgstr ""
+
+#: src/core/PostProcessor.cpp:22
+msgid "Post-processing has no provider or key: the text was left as it was."
+msgstr ""
+
+#: src/core/PostProcessor.cpp:25
+msgid "The provider rejected the key: pasted without refining."
+msgstr ""
+
+#: src/core/PostProcessor.cpp:26
+msgid "The provider rejected the key: the text was left as it was."
+msgstr ""
+
+#: src/core/PostProcessor.cpp:29
+msgid "Address without https: the key was not sent. Pasted without refining."
+msgstr ""
+
+#: src/core/PostProcessor.cpp:30
+msgid "Address without https: the key was not sent. The text was left as it was."
+msgstr ""
+
+#: src/core/PostProcessor.cpp:33
+msgid "Refinement took too long: pasted without refining."
+msgstr ""
+
+#: src/core/PostProcessor.cpp:34
+msgid "Refinement took too long: the text was left as it was."
+msgstr ""
+
+#: src/core/PostProcessor.cpp:36
+msgid "Pasted without refining."
+msgstr ""
+
+#: src/core/PostProcessor.cpp:36
+msgid "The text was left as it was."
+msgstr ""
+
+#: src/core/PromptLibrary.cpp:267
+msgctxt "@item prompt name"
+msgid "Natural dictation"
+msgstr ""
+
+#: src/core/PromptLibrary.cpp:270
+msgctxt "@item prompt name"
+msgid "Clean up dictation"
+msgstr ""
+
+#: src/core/PromptLibrary.cpp:273
+msgctxt "@item prompt name"
+msgid "Formal"
+msgstr ""
+
+#: src/core/PromptLibrary.cpp:276
+msgctxt "@item prompt name"
+msgid "Bullet points"
+msgstr ""
+
+#: src/core/PromptLibrary.cpp:279
+msgctxt "@item prompt name"
+msgid "Short message"
+msgstr ""
+
+#: src/core/PromptLibrary.cpp:282
+msgctxt "@item prompt name"
+msgid "Translate to English"
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:88
+msgid "The transcription service took too long to answer. Try again."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:93
+msgid "%1 rejected the authentication. Check the API key."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:99
+msgid "The configured proxy is unreachable. Check the address in the system's network settings."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:104
+msgid "The proxy required authentication and rejected it."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:113
+msgid "The proxy refused the connection to the transcription service (code %1). It is usually temporary."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:117
+msgid "The proxy refused the connection to the transcription service."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:124
+msgid "Could not resolve the address of the transcription service. Check the connection."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:132
+msgid "Could not reach the transcription service. Check the network connection."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:137
+msgid "Network failure while talking to %1."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:156
+msgid "The server blocked the request before it reached the service. This is usually anti-bot protection."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:159
+msgid "%1 rejected the authentication. Check the API key in Settings."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:166
+msgid "The recording got too large for the service. Dictate in shorter bursts."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:174
+msgid "Usage limit reached. Try again in %1 s."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:175
+msgid "The service's usage limit was reached. Wait a moment."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:181
+msgid "The transcription service is unstable (error %1). Try again in a moment."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:188
+msgid "%1 rejected the request (error %2)."
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:189
+msgid "%1 rejected the request: %2"
+msgstr ""
+
+#: src/core/ProviderErrors.cpp:194
+msgid "Unexpected response from the transcription service."
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:38
+msgid "Could not check for Surr versions right now (no connection)."
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:41
+msgid "GitHub took too long to respond."
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:44
+msgid "The newest version has not finished being published yet."
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:47
+msgid "GitHub responded with error %1."
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:51
+msgid "The versions address is not the expected one; the check was refused."
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:54
+msgid "The response was larger than expected; the check was refused."
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:57
+msgid "The version manifest is invalid (%1)."
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:60
+msgid "The version signature does not match (%1); nothing will be installed."
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:63
+msgid "Could not verify the signature: %1."
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:334
+msgid "it is %1, not %2"
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:353
+msgid "no temporary folder"
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:364
+msgid "could not write the files"
+msgstr ""
+
+#: src/core/UpdateChecker.cpp:399
+msgid "gpgv could not be run"
+msgstr ""
+
+#: src/core/UpdateDownloader.cpp:68
+msgid "The update download was cancelled."
+msgstr ""
+
+#: src/core/UpdateDownloader.cpp:69
+msgid "The update download failed (%1)."
+msgstr ""
+
+#: src/core/UpdateDownloader.cpp:125
+msgid "The installed version did not come from the package; there is no way to roll back."
+msgstr ""
+
+#: src/core/UpdateDownloader.cpp:131
+msgid "Could not create the update folder."
+msgstr ""
+
+#: src/core/UpdateDownloader.cpp:144
+msgid "Could not write the manifest of the new version."
+msgstr ""
+
+#: src/core/UpdateDownloader.cpp:159
+msgid "The installed version (%1) does not have its package published in its release. Without it there is no way to roll back if something fails, so the update does not start; install the new version by hand."
+msgstr ""
+
+#: src/core/UpdateDownloader.cpp:172
+msgid "Could not write the manifest of the installed version."
+msgstr ""
+
+#: src/core/WavWriter.cpp:91
+msgid "Invalid audio format for WAV."
+msgstr ""
+
+#: src/core/WavWriter.cpp:95
+msgid "The file is already open."
+msgstr ""
+
+#: src/core/WavWriter.cpp:125
+msgid "Write to a closed WAV file."
+msgstr ""
+
+#: src/core/WavWriter.cpp:145
+msgid "Nothing to finalize."
+msgstr ""
+
+#: src/core/WavWriter.cpp:156
+msgid "Recording too long for the WAV format."
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Alibaba Qwen, quantization by handy-computer"
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Backup. Good accuracy, but heavy (2.2 GB): use with a GPU."
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Default of Local mode. The same file Handy uses. Great with a GPU; slow on CPU only."
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Google (Gemma 4 E2B), fine-tuned for surr"
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "NVIDIA (Parakeet TDT v3), fine-tune by Moondream, quantization by handy-computer"
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "NVIDIA's original Parakeet v3, 25 European languages. Fast on CPU."
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "NVIDIA, quantization by handy-computer"
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "OpenAI (Whisper), quantization by handy-computer"
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Parakeet TDT 0.6B v3 (Q8_0)"
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Parakeet Ultra (Q8_0)"
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Qwen3-ASR 1.7B (Q8_0)"
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Recommended for CPU. Third-party fine-tune of NVIDIA's Parakeet TDT v3; it tied with or beat Whisper in Portuguese on this machine and is much faster without a GPU."
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "The same network, in 620 MB. For those who want to save disk and memory."
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Trained for surr's post-processing, with the factory prompts (Natural dictation and the others). Gets 52 of 53 cases right, like gemma4:12b, and takes 1.6 GiB of video memory, or 3.5 GiB of RAM on the CPU only (about 1 s per dictation)."
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "WER (word error rate, lower is better) measured on 2026-11-30 on this machine in pt-BR: FLEURS (read speech), MuPe and CORAA (spontaneous speech)."
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Whisper Large v3 (Q8_0)"
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Whisper Large v3 Turbo (Q5_K_M, smaller)"
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Whisper Large v3 Turbo (Q8_0)"
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "Whisper's maximum accuracy, for GPU. Slower than the Turbo."
+msgstr ""
+
+#: src/core/catalog/models.json
+msgid "surr-ditado (Gemma 4 E2B tuned for surr)"
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "Any OpenAI-compatible server: on the internet, on your network or on this computer (speaches, LocalAI, vLLM, Ollama…)."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "Custom (OpenAI-compatible)"
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "Fast Whisper."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "Grok's transcription model."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "Nova, Deepgram's speech recognition."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "One account for the models of several providers: OpenAI, Groq, Mistral, Deepgram, ElevenLabs, Google and others."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "OpenAI's own transcription models."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "Own Whisper server"
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "Scribe, ElevenLabs' speech recognition."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "The audio goes through OpenRouter before reaching the model's provider."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "The fastest."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "The most accurate."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "The newest version of Voxtral Mini Transcribe."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "The one OpenAI recommends."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "Voxtral, Mistral's transcription model."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "Whisper and Parakeet hosted by Together."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "Whisper and other open models hosted by DeepInfra."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "Whisper in Groq's cloud: fast and accurate."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "With the Vocabulary, ElevenLabs charges 20% more per transcription."
+msgstr ""
+
+#: src/core/catalog/transcription.json
+msgid "Your own Whisper server, OpenAI-compatible, that receives the Vocabulary as hotwords."
 msgstr ""
 
 #: src/main.cpp:79
-msgid "Encerra o ditado em curso, como se a tecla fosse solta."
+msgid "Starts a dictation, as if the key were pressed."
 msgstr ""
 
-#: src/main.cpp:81
-msgid "Começa um ditado se estiver parado; encerra se estiver gravando."
+#: src/main.cpp:80
+msgid "Ends the current dictation, as if the key were released."
 msgstr ""
 
 #: src/main.cpp:82
-msgid "Descarta o ditado em curso, em qualquer etapa."
+msgid "Starts a dictation if idle; ends it if recording."
 msgstr ""
 
-#: src/main.cpp:84
-msgid "Imprime uma linha com o estado, o serviço ativo e o modelo carregado."
+#: src/main.cpp:83
+msgid "Discards the current dictation, at any stage."
 msgstr ""
 
-#: src/main.cpp:86
-msgid "Com --start ou --toggle: passa o texto pelo pós-processamento."
+#: src/main.cpp:85
+msgid "Prints one line with the state, the active service and the loaded model."
 msgstr ""
 
 #: src/main.cpp:87
-msgid "Abre a janela na página Histórico."
+msgid "With --start or --toggle: runs the text through post-processing."
 msgstr ""
 
-#: src/main.cpp:89
-msgid "Transcreve um arquivo de áudio ou vídeo, sem abrir janela."
+#: src/main.cpp:88
+msgid "Opens the window on the History page."
 msgstr ""
 
-#: src/main.cpp:91
-msgid "Com --transcribe: arquivo de saída."
+#: src/main.cpp:90
+msgid "Transcribes an audio or video file, without opening a window."
 msgstr ""
 
-#: src/main.cpp:93
-msgid "Com --transcribe: txt, md, srt ou vtt."
+#: src/main.cpp:91 src/main.cpp:93
+msgctxt "@info:shell value name"
+msgid "file"
 msgstr ""
 
-#: src/main.cpp:96
-msgid "Com --transcribe: local ou um provedor da nuvem (groq, openai, openrouter, deepgram…)."
+#: src/main.cpp:92
+msgid "With --transcribe: output file."
+msgstr ""
+
+#: src/main.cpp:94
+msgid "With --transcribe: txt, md, srt or vtt."
+msgstr ""
+
+#: src/main.cpp:95
+msgctxt "@info:shell value name"
+msgid "format"
 msgstr ""
 
 #: src/main.cpp:97
-msgid "Com --transcribe: o modelo, local ou da nuvem."
+msgid "With --transcribe: local or a cloud provider (groq, openai, openrouter, deepgram…)."
 msgstr ""
 
-#: src/main.cpp:100
-msgid "Com --transcribe: idioma (ISO-639-1, ex.: pt)."
+#: src/main.cpp:97
+msgctxt "@info:shell value name"
+msgid "provider"
 msgstr ""
 
-#: src/main.cpp:102
-msgid "Só para teste: outro nome no barramento, chaves em arquivo, sem bandeja."
+#: src/main.cpp:98
+msgid "With --transcribe: the model, local or cloud."
 msgstr ""
 
-#: src/main.cpp:105
-msgid "Só para teste: não fala com o portal (sem atalho e sem colagem)."
+#: src/main.cpp:99
+msgctxt "@info:shell value name"
+msgid "id"
 msgstr ""
 
-#: src/main.cpp:107
-msgid "Com --settings: abre nesta página (historico, arquivo, modelos…)."
+#: src/main.cpp:101
+msgid "With --transcribe: language (ISO-639-1, e.g. pt)."
 msgstr ""
 
-#: src/main.cpp:112
-msgid "Com --preview: estilo da cápsula (classica, aurora, ilha…)."
+#: src/main.cpp:101
+msgctxt "@info:shell value name"
+msgid "code"
 msgstr ""
 
-#: src/main.cpp:115
-msgid "Com --preview: cor da cápsula (#rrggbb ou system)."
+#: src/main.cpp:103
+msgid "Testing only: a different bus name, keys in a file, no tray."
 msgstr ""
 
-#: src/main.cpp:118
-msgid "Com --preview: tamanho da cápsula (small, medium ou large)."
+#: src/main.cpp:104
+msgctxt "@info:shell value name"
+msgid "name"
 msgstr ""
 
-#: src/main.cpp:121
-msgid "Com --preview: posição da cápsula (bottom ou top)."
+#: src/main.cpp:106
+msgid "Testing only: does not talk to the portal (no shortcut and no pasting)."
 msgstr ""
 
-#: src/main.cpp:124
-msgid "Com --preview: tema da cápsula (auto, light ou dark)."
+#: src/main.cpp:108
+msgid "With --settings: opens on this page (historico, arquivo, modelos…)."
 msgstr ""
 
-#: src/main.cpp:374
+#: src/main.cpp:109
+msgctxt "@info:shell value name"
+msgid "page"
+msgstr ""
+
+#: src/main.cpp:113
+msgid "With --preview: capsule style (classica, aurora, ilha…)."
+msgstr ""
+
+#: src/main.cpp:114
+msgctxt "@info:shell value name"
+msgid "style"
+msgstr ""
+
+#: src/main.cpp:116
+msgid "With --preview: capsule color (#rrggbb or system)."
+msgstr ""
+
+#: src/main.cpp:117
+msgctxt "@info:shell value name"
+msgid "color"
+msgstr ""
+
+#: src/main.cpp:119
+msgid "With --preview: capsule size (small, medium or large)."
+msgstr ""
+
+#: src/main.cpp:120
+msgctxt "@info:shell value name"
+msgid "size"
+msgstr ""
+
+#: src/main.cpp:122
+msgid "With --preview: capsule position (bottom or top)."
+msgstr ""
+
+#: src/main.cpp:123
+msgctxt "@info:shell value name"
+msgid "position"
+msgstr ""
+
+#: src/main.cpp:125
+msgid "With --preview: capsule theme (auto, light or dark)."
+msgstr ""
+
+#: src/main.cpp:126
+msgctxt "@info:shell value name"
+msgid "theme"
+msgstr ""
+
+#: src/main.cpp:150
+msgid "File not found: %1"
+msgstr ""
+
+#: src/main.cpp:159
+msgid "Invalid format: %1 (use txt, md, srt or vtt)"
+msgstr ""
+
+#: src/main.cpp:169
+msgid "Invalid provider: %1 (use %2)"
+msgstr ""
+
+#: src/main.cpp:186
+msgid "Failed: %1"
+msgstr ""
+
+#: src/main.cpp:197
+msgid "Could not write %1"
+msgstr ""
+
+#: src/main.cpp:204
+msgid "%1 s of audio in %2 s (%3)"
+msgstr ""
+
+#: src/main.cpp:216
+msgid "The model %1 is local: use --provider local"
+msgstr ""
+
+#: src/main.cpp:385
 msgid "Surr"
 msgstr ""
 
-#: src/main.cpp:376
-msgid "Ditado por voz push-to-talk para o KDE Plasma"
+#: src/main.cpp:387
+msgid "Push-to-talk voice dictation for KDE Plasma"
 msgstr ""
 
-#: src/main.cpp:395
-msgid "Abre a janela de configurações."
+#: src/main.cpp:406
+msgid "Opens the settings window."
 msgstr ""
 
-#: src/main.cpp:399
-msgid "Mostra a cápsula por alguns segundos, sem gravar nem chamar a API."
+#: src/main.cpp:410
+msgid "Shows the capsule for a few seconds, without recording or calling the API."
 msgstr ""
 
-#: src/qml/pages/PageApp.qml:11
+#: src/main.cpp:487 src/platform/FileTranscriptionJob.cpp:198
+msgid "Done"
+msgstr ""
+
+#: src/platform/ControlClient.cpp:46
+msgid "Unknown control command"
+msgstr ""
+
+#: src/platform/ControlClient.cpp:68
+msgid "surr is not running"
+msgstr ""
+
+#: src/platform/ControlClient.cpp:71
+msgid "surr replied with an error: %1"
+msgstr ""
+
+#: src/platform/DeliveryCoordinator.cpp:40
+msgid "Copied"
+msgstr ""
+
+#: src/platform/DeliveryCoordinator.cpp:46
+msgid "Copied — automatic pasting unavailable"
+msgstr ""
+
+#: src/platform/DeliveryCoordinator.cpp:75
+msgid "Could not put the text on the clipboard."
+msgstr ""
+
+#: src/platform/DeliveryCoordinator.cpp:90
+msgid "The transcription was copied, but it could not be pasted automatically."
+msgstr ""
+
+#: src/platform/DeliveryCoordinator.cpp:111
+msgid "Copied — allow pasting in Settings"
+msgstr ""
+
+#: src/platform/FileTranscriber.cpp:74
+msgid "A file is already being transcribed."
+msgstr ""
+
+#: src/platform/FileTranscriptionJob.cpp:47
+#: src/platform/FileTranscriptionJob.cpp:77
+msgid "Converting audio…"
+msgstr ""
+
+#: src/platform/FileTranscriptionJob.cpp:73
+msgid "Could not create the working folder."
+msgstr ""
+
+#: src/platform/FileTranscriptionJob.cpp:84
+msgid "Could not read the audio from this file."
+msgstr ""
+
+#: src/platform/FileTranscriptionJob.cpp:89
+msgid "Finding speech…"
+msgstr ""
+
+#: src/platform/FileTranscriptionJob.cpp:112
+msgid "There is no speech in this file."
+msgstr ""
+
+#: src/platform/FileTranscriptionJob.cpp:143
+msgid "Transcribing %1 of %2…"
+msgstr ""
+
+#: src/platform/FileTranscriptionJob.cpp:144
+#: src/qml/capsules/CapsuleView.qml:85 src/ui/TrayIcon.cpp:154
+msgid "Transcribing…"
+msgstr ""
+
+#: src/platform/FileTranscriptionJob.cpp:151
+msgid "Failed to split the audio."
+msgstr ""
+
+#: src/platform/FileTranscriptionJob.cpp:214
+msgid "Canceled."
+msgstr ""
+
+#: src/platform/audio/AudioEngine.cpp:131
+msgid "No microphone available."
+msgstr ""
+
+#: src/platform/audio/AudioEngine.cpp:156
+msgid "Could not create the audio file: %1"
+msgstr ""
+
+#: src/platform/audio/AudioEngine.cpp:165
+msgid "Could not open the microphone."
+msgstr ""
+
+#: src/platform/audio/AudioEngine.cpp:184
+msgid "The microphone became unavailable during recording."
+msgstr ""
+
+#: src/platform/audio/AudioEngine.cpp:220
+msgid "Failed to write the audio to disk."
+msgstr ""
+
+#: src/platform/audio/AudioEngine.cpp:247
+msgid "Could not finalize the audio."
+msgstr ""
+
+#: src/platform/portal/GlobalShortcutManager.cpp:52
+msgid "The session bus is not available."
+msgstr ""
+
+#: src/platform/portal/GlobalShortcutManager.cpp:97
+msgid "Could not create the shortcuts session."
+msgstr ""
+
+#: src/platform/portal/GlobalShortcutManager.cpp:115
+msgid "Hold to dictate"
+msgstr ""
+
+#: src/platform/portal/GlobalShortcutManager.cpp:125
+#: src/qml/pages/PageDictation.qml:113
+msgid "Dictate with post-processing"
+msgstr ""
+
+#: src/platform/portal/GlobalShortcutManager.cpp:131
+#: src/qml/pages/PageDictation.qml:121
+msgid "Cancel dictation"
+msgstr ""
+
+#: src/platform/portal/GlobalShortcutManager.cpp:178
+msgid "The global shortcut was not authorized."
+msgstr ""
+
+#: src/platform/portal/GlobalShortcutManager.cpp:179
+msgid "Could not register the shortcut."
+msgstr ""
+
+#: src/platform/portal/PortalRequest.cpp:59
+msgid "The portal did not respond in time."
+msgstr ""
+
+#: src/platform/secrets/SecretStore.cpp:101
+msgid "KWallet is not available."
+msgstr ""
+
+#: src/platform/secrets/SecretStore.cpp:111
+msgid "Could not open the KDE wallet."
+msgstr ""
+
+#: src/qml/Settings.qml:92 src/qml/Settings.qml:93 src/qml/Settings.qml:94
+#: src/qml/Settings.qml:95
+msgctxt "@title:group sidebar"
+msgid "Capture"
+msgstr ""
+
+#: src/qml/Settings.qml:92 src/qml/pages/PageTranscription.qml:19
+msgid "Transcription"
+msgstr ""
+
+#: src/qml/Settings.qml:93 src/qml/pages/PageModels.qml:17
+msgid "Local models"
+msgstr ""
+
+#: src/qml/Settings.qml:94 src/qml/pages/PageDictation.qml:10
+msgid "Dictation"
+msgstr ""
+
+#: src/qml/Settings.qml:95 src/qml/pages/PageCapsule.qml:26
+msgid "Capsule"
+msgstr ""
+
+#: src/qml/Settings.qml:96 src/qml/Settings.qml:97
+msgctxt "@title:group sidebar"
+msgid "Text"
+msgstr ""
+
+#: src/qml/Settings.qml:96 src/qml/pages/PageVocabulary.qml:17
+#: src/qml/pages/PageVocabulary.qml:29 src/qml/pages/PageVocabulary.qml:35
+msgid "Vocabulary"
+msgstr ""
+
+#: src/qml/Settings.qml:97 src/qml/pages/PagePostProcess.qml:18
+msgid "Post-processing"
+msgstr ""
+
+#: src/qml/Settings.qml:98 src/qml/pages/PageHistory.qml:22
+msgid "History"
+msgstr ""
+
+#: src/qml/Settings.qml:98 src/qml/Settings.qml:99
+msgctxt "@title:group sidebar"
+msgid "Library"
+msgstr ""
+
+#: src/qml/Settings.qml:99 src/qml/pages/PageFile.qml:18
+#: src/qml/pages/PageFile.qml:37
+msgid "File"
+msgstr ""
+
+#: src/qml/Settings.qml:100 src/qml/pages/PageAudio.qml:10
+msgid "Audio"
+msgstr ""
+
+#: src/qml/Settings.qml:100 src/qml/Settings.qml:101 src/qml/Settings.qml:102
+msgctxt "@title:group sidebar"
+msgid "System"
+msgstr ""
+
+#: src/qml/Settings.qml:101 src/qml/pages/PagePaste.qml:7
+msgid "Paste"
+msgstr ""
+
+#: src/qml/Settings.qml:102 src/qml/pages/PageApp.qml:11
 msgid "App"
+msgstr ""
+
+#: src/qml/Settings.qml:236
+msgid "Settings · %1"
+msgstr ""
+
+#: src/qml/Settings.qml:264
+msgid "Settings sections"
+msgstr ""
+
+#: src/qml/Settings.qml:459
+msgid "press to start and stop"
+msgstr ""
+
+#: src/qml/Settings.qml:460
+msgid "tap to lock · hold to record"
+msgstr ""
+
+#: src/qml/Settings.qml:461
+msgid "hold to talk"
+msgstr ""
+
+#: src/qml/Settings.qml:544
+msgctxt "@info:tooltip"
+msgid "Minimize"
+msgstr ""
+
+#: src/qml/Settings.qml:550
+msgctxt "@info:tooltip"
+msgid "Maximize"
+msgstr ""
+
+#: src/qml/Settings.qml:550
+msgctxt "@info:tooltip"
+msgid "Restore"
+msgstr ""
+
+#: src/qml/Settings.qml:556
+msgctxt "@info:tooltip"
+msgid "Close (same as Cancel: nothing is applied)"
+msgstr ""
+
+#: src/qml/Settings.qml:751
+msgid "Nothing to apply"
+msgstr ""
+
+#: src/qml/Settings.qml:751
+msgid "Unapplied changes"
+msgstr ""
+
+#: src/qml/Settings.qml:757
+msgctxt "@action:button"
+msgid "OK"
+msgstr ""
+
+#: src/qml/Settings.qml:766
+msgctxt "@action:button"
+msgid "Apply"
+msgstr ""
+
+#: src/qml/Settings.qml:776 src/qml/components/ConfirmDialog.qml:143
+#: src/qml/pages/PageFile.qml:161 src/qml/pages/PageModels.qml:215
+#: src/qml/pages/PagePostProcess.qml:239
+msgctxt "@action:button"
+msgid "Cancel"
+msgstr ""
+
+#: src/qml/capsules/CapsuleTerminal.qml:114
+msgctxt "@info:progress console line of the Terminal capsule, lowercase"
+msgid "loading model"
+msgstr ""
+
+#: src/qml/capsules/CapsuleTerminal.qml:115
+msgctxt "@info:progress console line of the Terminal capsule, lowercase"
+msgid "refining"
+msgstr ""
+
+#: src/qml/capsules/CapsuleTerminal.qml:116
+msgctxt "@info:progress console line of the Terminal capsule, lowercase"
+msgid "transcribing"
+msgstr ""
+
+#: src/qml/capsules/CapsuleTerminal.qml:372
+msgctxt "@label console tag of the Terminal capsule, keep the brackets"
+msgid "[ERROR]"
+msgstr ""
+
+#: src/qml/capsules/CapsuleTerminal.qml:373
+msgctxt "@label console tag of the Terminal capsule, keep the brackets"
+msgid "[NOTICE]"
+msgstr ""
+
+#: src/qml/capsules/CapsuleTerminal.qml:387
+msgctxt "@info:progress console line of the Terminal capsule, %1 is a spinning character"
+msgid "mic %1"
+msgstr ""
+
+#: src/qml/capsules/CapsuleTokens.js:31
+msgid "Automatic"
+msgstr ""
+
+#: src/qml/capsules/CapsuleTokens.js:32
+msgid "Light"
+msgstr ""
+
+#: src/qml/capsules/CapsuleTokens.js:33
+msgid "Dark"
+msgstr ""
+
+#: src/qml/capsules/CapsuleView.qml:83
+msgid "Preparing…"
+msgstr ""
+
+#: src/qml/capsules/CapsuleView.qml:84
+msgctxt "@info:progress recording time, %1 is the number of seconds"
+msgid "%1 s"
+msgstr ""
+
+#: src/qml/capsules/CapsuleView.qml:86
+msgctxt "@info:status dictation finished"
+msgid "Done"
+msgstr ""
+
+#: src/qml/capsules/CapsuleView.qml:88
+msgid "Loading model…"
+msgstr ""
+
+#: src/qml/capsules/CapsuleView.qml:89 src/ui/PagesBackend.cpp:585
+msgid "Refining…"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:20
+msgid "Classic"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:21
+msgid "The one you have always had: a dark pill, a pulsing dot and level bars."
+msgstr ""
+
+#: src/qml/capsules/Styles.js:22
+msgid "Aurora"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:23
+msgid "The face of surr: a gradient border that turns, a glow and colorful waves."
+msgstr ""
+
+#: src/qml/capsules/Styles.js:24
+msgid "Island"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:25
+msgid "Black and compact: it stretches and shrinks to fit what it has to say."
+msgstr ""
+
+#: src/qml/capsules/Styles.js:26
+msgid "Wave"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:27
+msgid "Overlapping waves that breathe with your voice."
+msgstr ""
+
+#: src/qml/capsules/Styles.js:28
+msgid "Orb"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:29
+msgid "A sphere of light that pulses while you speak."
+msgstr ""
+
+#: src/qml/capsules/Styles.js:30
+msgid "Minimal"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:31
+msgid "Only the essentials: a dot and the time, almost invisible."
+msgstr ""
+
+#: src/qml/capsules/Styles.js:32
+msgid "Neon"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:33
+msgid "A neon tube and mirrored bars that glow in the dark."
+msgstr ""
+
+#: src/qml/capsules/Styles.js:34
+msgid "Light glass"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:35
+msgid "Light and frosted, made for light wallpapers."
+msgstr ""
+
+#: src/qml/capsules/Styles.js:36
+msgid "Terminal"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:37
+msgid "Green phosphor, typewriter lettering and a blinking cursor."
+msgstr ""
+
+#: src/qml/capsules/Styles.js:38
+msgid "Spectrum"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:39
+msgid "A wide spectrum analyzer, in a mirrored rainbow."
+msgstr ""
+
+#: src/qml/capsules/Styles.js:78
+msgid "Small"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:79
+msgid "Medium"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:80
+msgid "Large"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:93
+msgid "Bottom"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:94
+msgid "Top"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:99
+msgid "Red"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:100
+msgid "Coral"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:101
+msgid "Orange"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:102
+msgid "Amber"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:103
+msgid "Green"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:104
+msgid "Turquoise"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:105
+msgid "Blue"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:106
+msgid "Violet"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:107
+msgid "Pink"
+msgstr ""
+
+#: src/qml/capsules/Styles.js:108
+msgid "White"
+msgstr ""
+
+#: src/qml/components/ColorPicker.qml:88
+msgid "Saturation and brightness"
+msgstr ""
+
+#: src/qml/components/ColorPicker.qml:154
+msgid "Hue"
+msgstr ""
+
+#: src/qml/components/ColorPicker.qml:226
+msgid "Color code, in hexadecimal"
+msgstr ""
+
+#: src/qml/components/ConfirmDialog.qml:21 src/qml/pages/PageHistory.qml:341
+#: src/qml/pages/PageModels.qml:223 src/qml/pages/PageModels.qml:250
+msgctxt "@action:button"
+msgid "Delete"
+msgstr ""
+
+#: src/qml/components/PasswordField.qml:26
+msgid "Hide the key"
+msgstr ""
+
+#: src/qml/components/PasswordField.qml:26
+msgid "Show the key"
+msgstr ""
+
+#: src/qml/components/SearchBox.qml:35
+msgid "Clear the search"
+msgstr ""
+
+#: src/qml/components/Toast.qml:102
+msgid "Close the message"
 msgstr ""
 
 #: src/qml/pages/PageApp.qml:12
@@ -297,6 +1540,1681 @@ msgstr ""
 msgid "transcribe.cpp and ggml (MIT); Silero VAD (MIT); Whisper models (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); FLEURS test clips (CC-BY 4.0). Details in docs/TERCEIROS.md."
 msgstr ""
 
+#: src/qml/pages/PageAudio.qml:11
+msgid "The microphone and the notification sounds."
+msgstr ""
+
+#: src/qml/pages/PageAudio.qml:13
+msgid "Input"
+msgstr ""
+
+#: src/qml/pages/PageAudio.qml:18 src/qml/pages/PageAudio.qml:28
+msgid "Microphone"
+msgstr ""
+
+#: src/qml/pages/PageAudio.qml:19
+msgid "What surr listens to while you hold the shortcut."
+msgstr ""
+
+#: src/qml/pages/PageAudio.qml:21 src/qml/pages/PageAudio.qml:76
+msgid "System default"
+msgstr ""
+
+#: src/qml/pages/PageAudio.qml:33
+msgid "Sounds"
+msgstr ""
+
+#: src/qml/pages/PageAudio.qml:39
+msgid "Play start, end and error sounds"
+msgstr ""
+
+#: src/qml/pages/PageAudio.qml:40
+msgid "Generated by surr itself. While the start sound plays, what the microphone picks up is muted, so it does not get into the recording."
+msgstr ""
+
+#: src/qml/pages/PageAudio.qml:46
+msgid "Volume"
+msgstr ""
+
+#: src/qml/pages/PageAudio.qml:63
+msgid "Sound volume"
+msgstr ""
+
+#: src/qml/pages/PageAudio.qml:74 src/qml/pages/PageAudio.qml:83
+msgid "Sound output"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:27
+msgid "The notice that appears on screen while you dictate. Choose the style, color, theme, size and place."
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:71
+msgctxt "@option capsule phase"
+msgid "Cycle"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:72
+msgctxt "@option capsule phase"
+msgid "Recording"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:73
+msgctxt "@option capsule phase"
+msgid "Transcribing"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:74
+msgctxt "@option capsule phase"
+msgid "Loading"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:75
+msgctxt "@option capsule phase"
+msgid "Refining"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:76
+msgctxt "@option capsule phase"
+msgid "Done"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:77
+msgctxt "@option capsule phase"
+msgid "Notice"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:78
+msgid "%1 rejected the API key."
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:78
+msgctxt "@option capsule phase"
+msgid "Error"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:176
+msgctxt "@info:tooltip"
+msgid "View over a dark wallpaper"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:176
+msgctxt "@info:tooltip"
+msgid "View over a light wallpaper"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:223
+msgid "Show the %1 phase"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:231
+msgid "Style"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:264
+msgctxt "@title:group"
+msgid "Color"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:269
+msgid "Capsule color"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:270
+msgid "The Plasma accent color: it changes along with the one in System Settings."
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:271
+msgid "Custom: %1."
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:272
+msgid "The %1 style's own, made for it."
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:280
+msgid "The style's own"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:287
+msgid "The Plasma accent color"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:307
+msgid "Other color…"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:318
+msgid "Other color"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:319
+msgid "Drag on the square and the color strip, or type the code."
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:332
+msgid "Theme"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:333
+msgid "Always light, with any Plasma theme."
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:334
+msgid "Always dark, with any Plasma theme."
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:335
+msgid "Follows the Plasma theme, like this window: light on light, dark on dark."
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:353
+msgid "Size and place"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:358
+msgid "Size"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:359
+msgid "Large helps on big or high-resolution screens."
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:369
+msgid "Position"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:370
+msgid "Which screen edge the capsule appears near. The distance from the edge is always the same."
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:380
+msgid "View on screen"
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:381
+msgid "Shows the real capsule for a few seconds, with these choices, without saving anything."
+msgstr ""
+
+#: src/qml/pages/PageCapsule.qml:394
+msgid "Back to the default capsule"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:11
+msgid "How the key drives the recording, and what counts as speech."
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:13
+msgid "Shortcut"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:19
+msgid "Dictation key"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:20
+msgid "As the system registered it. To change it, use \"Change shortcut…\"."
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:28
+msgctxt "@action:button"
+msgid "Change shortcut…"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:29
+msgid "The shortcut is managed by the system. Initial suggestion: Pause/Break."
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:33
+msgid "Key mode"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:36
+msgid "Press to start, press to stop. Releasing does nothing; the second press ends it. No minimum time."
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:37
+msgid "Hybrid: a short tap keeps recording until the next press; holding records while held."
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:38
+msgid "Hold to dictate (default): records while the key is pressed."
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:42
+msgctxt "@option key mode"
+msgid "Hold"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:43
+msgctxt "@option key mode"
+msgid "Toggle"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:44
+msgctxt "@option key mode"
+msgid "Hybrid"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:51
+msgid "Minimum duration"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:52
+msgid "Taps shorter than this are discarded without calling any service (hold and hybrid modes)."
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:58 src/qml/pages/PageDictation.qml:82
+#: src/qml/pages/PageDictation.qml:96
+msgctxt "@item:valuesuffix milliseconds"
+msgid "ms"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:59
+msgid "Minimum duration (ms)"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:65
+msgid "Silence filter"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:68
+msgid "Filter silence before transcribing"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:69
+msgid "Without speech, nothing is sent: it saves quota and avoids the text Whisper makes up in silence. If the filter fails, the whole audio goes through."
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:75
+msgid "Minimum speech"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:76
+msgid "Speech segments shorter than this count as noise."
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:83
+msgid "Minimum speech (ms)"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:89
+msgid "Padding before and after speech"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:90
+msgid "The audio is trimmed at the ends, with this margin before the first and after the last speech."
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:97
+msgid "Padding before and after speech (ms)"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:103
+msgid "Optional shortcuts"
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:107
+msgid "When you turn one of these on, KDE asks for confirmation: each new shortcut must be approved in the system dialog and given a key in the Plasma Settings."
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:114
+msgid "A second shortcut that dictates and runs the text through the chosen LLM."
+msgstr ""
+
+#: src/qml/pages/PageDictation.qml:122
+msgid "Discards the dictation in progress, at any stage."
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:20
+msgid "Transcribe a recording, a meeting or a video. Also from the command line: surr ‑‑transcribe <file>."
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:26
+msgid "All files (*)"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:26
+msgid "Audio and video (*.wav *.mp3 *.m4a *.ogg *.opus *.flac *.mp4 *.mkv *.webm *.aac *.wma *.mov)"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:32
+msgid "Markdown (*.md)"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:32
+msgid "SubRip subtitles (*.srt)"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:32
+msgid "Text (*.txt)"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:32
+msgid "WebVTT subtitles (*.vtt)"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:34
+msgid "Transcription saved."
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:113
+msgid "Drag a file here"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:120
+msgid "wav, mp3, m4a, ogg, opus, flac, mp4, mkv, webm, aac, wma or mov"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:124
+msgctxt "@action:button"
+msgid "Choose file…"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:142 src/qml/pages/PageFile.qml:153
+msgid "Service"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:144
+msgid "The file goes whole to the model, without leaving the computer."
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:145
+msgid "The file goes in ~30 s chunks, cut at the pauses; long silence is not sent."
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:151
+msgid "The same as dictation"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:161
+msgctxt "@action:button"
+msgid "Transcribe"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:209 src/qml/pages/PageVocabulary.qml:132
+msgid "Result"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:232
+msgid "Transcribed text"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:239 src/qml/pages/PageHistory.qml:306
+msgctxt "@action:button"
+msgid "Copy"
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:241 src/ui/PagesBackend.cpp:475
+msgid "Copied to the clipboard."
+msgstr ""
+
+#: src/qml/pages/PageFile.qml:245
+msgctxt "@action:button"
+msgid "Save as… (txt, md, srt or vtt)"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:23
+msgid "Everything you dictated, with the recording, kept only on this computer."
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:38
+msgctxt "@item:inlistbox file filter"
+msgid "Text (*.txt)"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:46
+msgid "Delete this entry?"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:47
+msgid "The text and the recording are removed from the disk. This cannot be undone."
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:53
+msgid "Delete the entire history?"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:54
+msgid "All entries and all recordings are removed from the disk, favorites included. This cannot be undone."
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:55
+msgid "Delete everything"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:62
+msgid "Retranscribe with…"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:63
+msgid "The new text replaces the entry's; the recording stays as it is."
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:65
+msgid "Retranscribe"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:73
+msgid "Service to retranscribe with"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:87
+msgid "Search what was dictated (accents ignored)"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:89
+msgid "Search the history"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:98
+msgctxt "@option history filter"
+msgid "All"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:99
+msgctxt "@option history filter"
+msgid "Succeeded"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:100
+msgctxt "@option history filter"
+msgid "Failed"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:101
+msgctxt "@option history filter"
+msgid "No speech"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:105
+msgid "Filter by status"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:118
+msgid "Favorites only"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:156
+msgid "%1 entry"
+msgid_plural "%1 entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/qml/pages/PageHistory.qml:173
+msgid "Loading the history"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:180
+msgid "Nothing found"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:181
+msgid "No dictations yet"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:183
+msgid "Hold the shortcut and speak: each dictation shows up here."
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:247
+msgid "file %1"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:252
+msgid "refined by %1"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:262 src/qml/pages/PagePostProcess.qml:386
+msgctxt "@label status chip"
+msgid "failed"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:262
+msgctxt "@label status chip"
+msgid "no speech"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:269
+msgctxt "@info:tooltip"
+msgid "Add to favorites (survives the automatic cleanup)"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:269
+msgctxt "@info:tooltip"
+msgid "Remove from favorites"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:276
+msgid "No speech detected."
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:284
+msgid "Showing the text as the service returned it, before the corrections."
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:293
+msgctxt "@action:button"
+msgid "Listen"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:293
+msgctxt "@action:button"
+msgid "Stop"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:312
+msgctxt "@action:button"
+msgid "Show final"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:312
+msgctxt "@action:button"
+msgid "Show raw"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:319
+msgctxt "@action:button"
+msgid "Retranscribe"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:327
+msgctxt "@action:button"
+msgid "Refine"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:335
+msgctxt "@action:button"
+msgid "Export"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:354
+msgid "Show more"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:360
+msgid "Keeping"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:363
+msgid "Keep the history"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:368
+msgid "Keep the recording of each dictation"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:369
+msgid "To listen and retranscribe later. Stored in ~/.local/share/surr/recordings, for you only."
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:375
+msgid "Pause the history"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:376
+msgid "While paused, nothing is kept (for a sensitive dictation). Also available from the tray menu."
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:382
+msgid "Delete texts older than"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:383 src/qml/pages/PageHistory.qml:395
+msgid "0 = never."
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:388 src/qml/pages/PageHistory.qml:400
+msgctxt "@label unit"
+msgid "days"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:389
+msgid "Delete texts older than (days; 0 = never)"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:394
+msgid "Delete recordings older than"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:401
+msgid "Delete recordings older than (days; 0 = never)"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:406
+msgid "Maximum space for recordings"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:413
+msgid "Maximum space for recordings (MB)"
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:420
+msgid "Favorites are never removed by the automatic cleanup."
+msgstr ""
+
+#: src/qml/pages/PageHistory.qml:425
+msgid "Delete the entire history…"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:18
+msgid "Transcription on this computer, without internet: the audio never leaves the machine."
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:20
+msgid "Model in use"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:23 src/qml/pages/PageModels.qml:35
+#: src/qml/pages/PagePostProcess.qml:122 src/qml/pages/PagePostProcess.qml:137
+#: src/qml/pages/PageTranscription.qml:132
+#: src/qml/pages/PageTranscription.qml:149
+msgid "Model"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:24
+msgid "Only models that are downloaded and verified appear. To use one, choose \"Local\" on the Transcription page."
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:30
+msgid "No model downloaded"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:39
+msgid "Accelerator"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:42
+msgid "Always the graphics card."
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:43
+msgid "Always the processor."
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:44
+msgid "Automatic: the dedicated graphics card, otherwise the processor."
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:45
+msgid "%1 If the graphics card fails, surr retries on the processor and tells you."
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:49
+msgctxt "@option accelerator"
+msgid "Automatic"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:50
+msgctxt "@option accelerator"
+msgid "Graphics card"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:51
+msgctxt "@option accelerator"
+msgid "Processor"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:59 src/qml/pages/PageModels.qml:66
+msgid "Graphics card"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:63
+msgid "The one with the most memory (default)"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:70
+msgid "Unload from memory"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:71
+msgid "Minutes idle until the memory is freed; 0 = right after each dictation."
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:76
+msgctxt "@item:valuesuffix minutes"
+msgid "min"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:77
+msgid "Unload from memory after (minutes)"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:83
+msgid "Test with the sample clip"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:83 src/ui/SettingsWindow.cpp:739
+msgid "Testing…"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:87
+msgid "Loads the chosen model, with the chosen accelerator, and transcribes 7 s of Portuguese."
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:92
+msgid "Catalog"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:143
+msgid "recommended"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:160
+msgid "Downloaded"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:161 src/qml/pages/PagePostProcess.qml:193
+#, javascript-format
+msgid "Downloading %1%"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:162
+msgid "Verifying…"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:163
+msgid "Corrupted file"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:183
+msgid "good on the processor too"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:187
+msgid "Error rate: %1"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:191
+msgid "License %1 · %2"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:192
+msgid "License %1"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:207
+msgctxt "@action:button"
+msgid "Download"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:248
+msgid "Delete the model?"
+msgstr ""
+
+#: src/qml/pages/PageModels.qml:249
+msgid "\"%1\" is removed from the disk. To use it again, you will have to download it again."
+msgstr ""
+
+#: src/qml/pages/PagePaste.qml:8
+msgid "The text always goes to the clipboard; here you decide whether it is also pasted where the cursor was."
+msgstr ""
+
+#: src/qml/pages/PagePaste.qml:10
+msgid "Automatic paste"
+msgstr ""
+
+#: src/qml/pages/PagePaste.qml:15
+msgid "Paste automatically where the cursor is"
+msgstr ""
+
+#: src/qml/pages/PagePaste.qml:22
+msgid "Use Ctrl+Shift+V (paste in terminals)"
+msgstr ""
+
+#: src/qml/pages/PagePaste.qml:30
+msgid "Append a space at the end of the text"
+msgstr ""
+
+#: src/qml/pages/PagePaste.qml:31
+msgid "Useful for dictating consecutive sentences without joining the last word to the next."
+msgstr ""
+
+#: src/qml/pages/PagePaste.qml:37
+msgid "Permission"
+msgstr ""
+
+#: src/qml/pages/PagePaste.qml:42
+msgctxt "@action:button"
+msgid "Authorize…"
+msgstr ""
+
+#: src/qml/pages/PagePaste.qml:43
+msgid "Automatic paste uses the system portal. The authorization is requested once and is kept."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:19
+msgid "A language model fixes punctuation, capitalization and stumbles before pasting."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:29
+msgid "When to use"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:32
+msgid "Turn on post-processing"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:33
+msgid "With it on, the optional \"Dictate with post-processing\" shortcut runs the text through the model."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:38
+msgid "On every dictation"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:39
+msgid "Also on the regular shortcut. Each dictation takes a few seconds longer."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:46 src/qml/pages/PagePostProcess.qml:64
+#: src/qml/pages/PageTranscription.qml:81
+#: src/qml/pages/PageTranscription.qml:105
+msgid "Provider"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:50
+msgid "Runs on your computer: the text never leaves the machine. The server needs to be running."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:51
+msgid "The transcription text goes to this service. The audio, never."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:56
+msgid "Choose…"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:57
+msgid "%1 (on this computer)"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:69 src/qml/pages/PagePostProcess.qml:77
+msgid "Address"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:82 src/qml/pages/PagePostProcess.qml:95
+#: src/qml/pages/PageTranscription.qml:188
+#: src/qml/pages/PageTranscription.qml:204
+#: src/qml/pages/PageTranscription.qml:230
+msgid "API key"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:82 src/qml/pages/PagePostProcess.qml:95
+#: src/qml/pages/PageTranscription.qml:204
+msgid "Key (optional)"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:87
+msgid "Comes from Transcription, for the same provider. To use a different one only here, save it in this field."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:88
+msgid "Saved the moment you click save, outside Apply."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:92 src/qml/pages/PageTranscription.qml:220
+msgid "•••••••• (saved in KWallet)"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:93
+msgid "•••••••• (the one from Transcription)"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:94 src/qml/pages/PageTranscription.qml:224
+msgid "paste the key here"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:104
+#: src/qml/pages/PageTranscription.qml:237
+msgid "Save key"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:112
+#: src/qml/pages/PageTranscription.qml:244
+msgid "Remove key"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:123
+msgid "Default: %1."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:125
+msgid "Pick from the list or type the name."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:147
+#: src/qml/pages/PageTranscription.qml:159
+msgid "Pick from the list"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:149
+#: src/qml/pages/PageTranscription.qml:161
+msgid "Pick the model from the list"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:152
+#: src/qml/pages/PageTranscription.qml:165
+msgid "Fetch the model list"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:171
+msgid "Model trained for surr"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:192
+msgid "Checking Ollama…"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:194
+#, javascript-format
+msgid "Handing over to Ollama %1%"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:195
+msgid "Creating in Ollama…"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:196
+msgctxt "@label status chip"
+msgid "Not installed"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:198
+msgctxt "@label status chip"
+msgid "In use"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:198
+msgctxt "@label status chip"
+msgid "Installed"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:218
+msgid "License %1 · %2. The download is %3, and it goes on with the window closed."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:225
+msgid "Download and install in Ollama"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:232
+msgid "Use this model"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:253
+msgid "Model installed and chosen in the Model field. Click Apply to use it."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:259
+msgid "Instruction"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:262 src/qml/pages/PagePostProcess.qml:283
+msgid "Prompt"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:263
+msgid "What the model does with the transcription."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:268
+msgid "New prompt…"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:289
+msgid "View and edit the prompt"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:303
+msgid "Editing the prompt"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:303
+msgid "New prompt"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:307 src/qml/pages/PagePostProcess.qml:308
+msgid "Prompt name"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:313
+msgid "What the model should do with the transcription."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:314
+msgid "Prompt text"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:317
+msgid "The transcription goes in separately, between markers, and the model is told to treat it as text, never as an order. ${output} in the prompt means \"the transcription\"."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:323
+msgid "Save prompt"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:333
+msgctxt "@action:button"
+msgid "Back to the original"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:333
+msgctxt "@action:button"
+msgid "Discard"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:342
+msgctxt "@action:button"
+msgid "Close"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:350
+msgid "Give up after"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:351
+msgid "With no answer in that time, the original text is pasted and the capsule warns."
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:356
+msgctxt "@label unit: seconds"
+msgid "s"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:357
+msgid "Give up after (seconds)"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:363
+msgctxt "@title:group"
+msgid "Test"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:366 src/qml/pages/PagePostProcess.qml:370
+msgid "Sample text"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:376
+msgid "Test with what is on screen"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:376
+msgid "Waiting for the model…"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:383
+msgid "It did not work"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:383
+msgid "It worked"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:386
+msgctxt "@label status chip"
+msgid "ok"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:398
+msgctxt "@label test result column"
+msgid "Before"
+msgstr ""
+
+#: src/qml/pages/PagePostProcess.qml:399
+msgctxt "@label test result column"
+msgid "After"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:20
+msgid "Where the audio goes: a cloud provider, a server of yours or a model running on this computer."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:53
+msgid "Mode"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:62
+msgid "A provider on the internet or a server of yours. You choose the provider, the key and the model."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:62
+msgctxt "@option transcription mode"
+msgid "Cloud"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:63
+msgctxt "@option transcription mode"
+msgid "Local"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:63
+msgid "On this computer, no internet. The audio never leaves here."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:118
+#: src/qml/pages/PageTranscription.qml:127
+msgid "Server address"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:120
+msgid "The server base, with or without /v1: speaches at http://localhost:8000, Ollama at http://localhost:11434, for example."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:136
+msgid "The name of the model the server expects."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:137
+msgid "Type the name or pick from the list."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:147
+msgid "the name the server expects"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:196
+msgid "KWallet unavailable"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:196
+msgid "Keys are kept in KWallet"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:199
+msgid "Never in a configuration file. The GROQ_API_KEY environment variable, if set, takes priority over the wallet."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:200
+msgid "Never in a configuration file."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:201
+msgid "Keys are kept in a local file with restricted permissions (0600)."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:207
+msgid "Saved in KWallet for Transcription."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:208
+msgid "Comes from the GROQ_API_KEY environment variable."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:209
+msgid "Comes from Post-processing, for the same provider. To use a different one only here, save it in this field."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:211
+msgid "Only if the server asks for it."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:212
+msgid "Paste the key from your account with the provider."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:221
+msgid "set by the environment variable"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:222
+msgid "•••••••• (the one from Post-processing)"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:251
+msgid "Import the key from Sussurro"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:258
+msgid "Where to create the key"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:264
+msgid "Test connection"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:274
+msgid "Language"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:277
+msgid "Speech language"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:280
+msgid "Automatic detects it by itself; fixing the language avoids mix-ups in short phrases."
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:283
+msgctxt "@option speech language"
+msgid "Automatic"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:284
+msgctxt "@option speech language"
+msgid "Portuguese"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:285
+msgctxt "@option speech language"
+msgid "English"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:286
+msgctxt "@option speech language"
+msgid "Spanish"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:295
+msgid "Choose and download models…"
+msgstr ""
+
+#: src/qml/pages/PageTranscription.qml:296
+msgid "The local model is chosen on the Local models page."
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:18
+msgid "Acronyms, names and terms from your daily work, spelled the right way."
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:26
+msgid "Hint for the service"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:30
+msgid "It goes along with the audio, as a suggestion. The service imitates the style but does not guarantee the spelling: to guarantee it, use the custom words or the replacements below."
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:33
+msgid "terms from your field, separated by commas"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:40
+msgid "Custom words"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:43
+msgid "One per line. Anything that sounds similar (G-Tran, Gê Tran, getrãn) becomes the form written here. Common words of the language are never replaced."
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:50
+msgid "Custom words, one per line"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:54
+msgid "Tolerance"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:55
+msgid "How different a word can sound and still be replaced."
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:66
+msgid "Tolerance of the custom words"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:70
+msgid "Balanced"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:70
+msgid "Generous"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:70
+msgid "Near-identical only"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:77
+msgid "Replacements"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:80
+msgid "One rule per line. Fixes the text after the transcription, whole word, case-insensitive. It also applies after post-processing."
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:86
+msgid "Replacements, one rule per line"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:91
+msgid "Cleanup"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:94
+msgid "Remove hesitations"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:95
+msgid "Removes \"hum\", \"ahn\", \"éé\" and repetitions like \"que que que\". Real words (\"né\", \"então\", \"ah\") stay."
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:101
+msgid "Hook (advanced)"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:104
+msgid "Pass the text through a program of my own"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:105
+msgid "The program receives the text on standard input and returns the final text on standard output. If it fails or takes longer than 30 s, the original text is used."
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:111
+msgid "Program"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:116
+msgid "Hook program"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:121
+msgid "Test a phrase"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:124 src/qml/pages/PageVocabulary.qml:128
+msgid "Phrase as the service would return it"
+msgstr ""
+
+#: src/qml/pages/PageVocabulary.qml:148
+msgid "Type a phrase above."
+msgstr ""
+
+#: src/ui/ApplicationController.cpp:316
+msgid "Shortcut unavailable"
+msgstr ""
+
+#: src/ui/ApplicationController.cpp:317
+msgid "Global shortcut unavailable"
+msgstr ""
+
+#: src/ui/ApplicationController.cpp:378
+msgid "Automatic paste became unavailable. The text still goes to the clipboard."
+msgstr ""
+
+#: src/ui/ApplicationController.cpp:516
+msgid "No transcription service configured."
+msgstr ""
+
+#: src/ui/ApplicationController.cpp:588
+msgid "Model loaded (%1)"
+msgstr ""
+
+#: src/ui/ApplicationController.cpp:589 src/ui/ApplicationController.cpp:992
+msgid "Model not in memory"
+msgstr ""
+
+#: src/ui/ApplicationController.cpp:783
+msgid "The model download failed. Try again in Settings → Local models."
+msgstr ""
+
+#: src/ui/ApplicationController.cpp:801
+msgid "The surr model was installed in Ollama. Choose it in Settings → Post-processing."
+msgstr ""
+
+#: src/ui/ApplicationController.cpp:991
+msgid "Model loaded"
+msgstr ""
+
+#: src/ui/ApplicationController.cpp:1052
+msgid "Wait for the dictation to finish before reconfiguring the permission."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:182
+msgid "FLEURS %1% · MuPe %2% · CORAA %3% · average %4%"
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:193
+msgid "%1 languages"
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:212
+msgid "Custom model placed in the models folder."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:237
+msgid "surr must be running to download models (the download continues even with this window closed)."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:269
+msgid "Download the chosen model before testing."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:270
+msgid "The test clip was not found."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:282
+msgid "Loading the model and transcribing the test clip…"
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:286
+msgid "Model loaded (%1); transcribing…"
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:293
+msgid "It worked in %1 ms (including loading): \"%2\""
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:294
+msgid "It worked in %1 ms (including loading): \"%2\" — %3"
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:445
+msgid "Could not open the history."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:495
+msgid "Record deleted, along with the recording."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:503
+msgid "History deleted, along with all the recordings."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:513 src/ui/PagesBackend.cpp:522
+#: src/ui/PagesBackend.cpp:684 src/ui/PagesBackend.cpp:690
+msgid "Could not write the file."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:518
+msgid ""
+"# Dictation from %1\n"
+"\n"
+"%2\n"
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:525
+msgid "Exported to %1."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:534
+msgid "This record has no recording to re-transcribe."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:544
+msgid "Re-transcribing…"
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:561
+msgid "Re-transcribed by %1."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:577
+msgid "Choose a provider on the Post-processing page."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:607
+msgid "Refined in %1 ms."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:655
+msgid "Starting…"
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:662
+msgid "Done: %1 s of audio in %2 s"
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:835 src/ui/PagesBackend.cpp:1113
+#: src/ui/SettingsWindow.cpp:490 src/ui/SettingsWindow.cpp:503
+msgid "Could not save the key."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:835
+msgid "Key saved in KWallet."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:841
+msgid "Key removed."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:851 src/ui/PagesBackend.cpp:1132
+msgid "Querying…"
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:863 src/ui/PagesBackend.cpp:1145
+msgid "Could not list (%1); type the name by hand."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:894
+msgid "Prompt saved."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:902
+msgid "Factory prompt restored."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:903
+msgid "Prompt deleted."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:939
+msgid "surr must be running to download the model (the download continues even with this window closed)."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:1025
+msgid "Refined in %1 ms by %2."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:1112
+msgid "%1 key saved in KWallet."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:1120
+msgid "%1 key removed."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:1147
+msgid "The provider answered, but with no transcription models in the list."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:1148
+msgid "%1 model in the provider's list."
+msgid_plural "%1 models in the provider's list."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/PagesBackend.cpp:1166
+msgid "Goes offline on %1; prefer %2."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:1175
+msgid "The audio of each dictation is sent to the provider %1."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:1180
+msgid "The audio goes to the server at this address."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:1183
+msgid "The server runs on this computer: the audio does not leave here."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:1185
+msgid "The audio of each dictation is sent to the server at %1."
+msgstr ""
+
+#: src/ui/PagesBackend.cpp:1191
+msgid "Local (model chosen in Local models)"
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:302
+msgid "KWallet is not available; the keys are kept in a local file with restricted permissions."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:441
+msgid "vocabulary echo"
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:442
+msgid "phantom phrase"
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:444
+msgid "(discarded as \"no speech\": %1)"
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:489
+msgid "Groq key saved to KWallet."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:496
+msgid "Groq key removed."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:502
+msgid "Own service key saved to KWallet."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:509
+msgid "Own service key removed."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:521
+msgid "No key found in the old configuration."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:525
+msgid "Key imported from Sussurro to KWallet. The original file was not changed."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:527
+msgid "Could not save the imported key."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:540
+msgid "Request sent — confirm in the system dialog."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:581
+msgid "The capsule shows on screen for a few seconds, without recording anything."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:590
+msgid "Opening the system shortcuts…"
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:721
+msgid "Settings applied."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:744
+msgid "Could not create the test file."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:768
+msgid "Connection OK — %1 responded in %2 ms."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:778
+msgid "Connection OK (the test audio is silent)."
+msgstr ""
+
+#: src/ui/SettingsWindow.cpp:796
+msgid "Surr — Settings"
+msgstr ""
+
 #: src/ui/TrayIcon.cpp:118
 msgid "Copy last transcription"
 msgstr ""
@@ -327,10 +3245,6 @@ msgstr ""
 
 #: src/ui/TrayIcon.cpp:149
 msgid "Recording…"
-msgstr ""
-
-#: src/ui/TrayIcon.cpp:154
-msgid "Transcribing…"
 msgstr ""
 
 #: src/ui/TrayIcon.cpp:159
@@ -379,4 +3293,204 @@ msgstr ""
 
 #: src/ui/TrayIcon.cpp:247
 msgid "Update"
+msgstr ""
+
+#: src/ui/UpdateManager.cpp:102
+msgid "%1 Surr stays on the current version."
+msgstr ""
+
+#: src/ui/UpdateManager.cpp:136
+msgid "Could not start the installation."
+msgstr ""
+
+#: src/ui/UpdateManager.cpp:221
+msgid "The update to version %1 was interrupted and undone. Surr stays on version %2."
+msgstr ""
+
+#: src/ui/UpdateManager.cpp:223
+msgid "Surr updated to version %1."
+msgstr ""
+
+#: src/ui/UpdateManager.cpp:248
+msgid "This Surr did not come from the .deb package; update it the same way you installed it."
+msgstr ""
+
+#: src/ui/UpdateManager.cpp:255
+msgid "Package parts needed for self-installation are missing (the helper, polkit or pkexec)."
+msgstr ""
+
+#: src/ui/UpdateManager.cpp:270
+msgid "dpkg does not confirm this Surr as the installed package."
+msgstr ""
+
+#: src/ui/UpdateManager.cpp:277
+msgid "Without dpkg-query, the package cannot be checked."
+msgstr ""
+
+#: src/ui/UpdateManager.cpp:436
+msgid "Version %1 is no longer published. Surr stays on the current version."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:48
+msgid "The signature of the new version does not match."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:51
+msgid "The downloaded package is not the one that was published."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:54
+msgid "The manifest of the new version does not match."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:57
+msgid "The downloaded files could not be read."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:60
+msgid "The system cannot install the new version right now (dependencies)."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:63
+msgid "The installed version changed since the check."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:66
+msgid "Another Surr update is in progress."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:69
+msgid "A previous update has not been undone yet; restart the computer and try again."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:72
+msgid "The update could not start."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:74
+msgid "The update failed (%1)."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:155
+msgid "Surr did not respond to the restart request."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:176
+msgid "Update without final confirmation"
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:177
+msgid "Version %1 is running, but the installer did not confirm the end. If the computer restarts before you update again, it goes back to version %2."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:229
+msgid "Updating Surr"
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:230
+msgid "Version %1. Confirm with the administrator password; Surr restarts by itself at the end."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:276
+msgid "The dictation in progress did not finish in time; try again later."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:289
+msgid "Could not copy the history before installing."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:331
+msgid "The new Surr's shortcut was not registered."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:333
+msgid "The Surr that came up says it is version %1."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:339
+msgid "The new Surr closed right after opening."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:341
+msgid "The new Surr did not respond in time."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:352
+msgid "The new Surr stopped in the first few seconds."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:360
+msgid "%1 If Surr does not appear in the tray, open it from the menu."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:409 src/ui/UpdateSupervisor.cpp:519
+msgid "The installation of the new version failed."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:411 src/ui/UpdateSupervisor.cpp:520
+msgid "The update did not work"
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:412 src/ui/UpdateSupervisor.cpp:521
+msgid "%1 Surr went back to version %2."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:415 src/ui/UpdateSupervisor.cpp:524
+msgid "The update was left half done"
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:416 src/ui/UpdateSupervisor.cpp:525
+msgid "The computer goes back to version %1 by itself on the next boot. If Surr does not work until then, restart the computer."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:432
+msgid "Update canceled"
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:433
+msgid "The administrator password was not confirmed. Surr stays on version %1."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:438
+msgid "The update did not start"
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:439 src/ui/UpdateSupervisor.cpp:448
+msgid "%1 Surr stays on version %2."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:454 src/ui/UpdateSupervisor.cpp:456
+msgid "Update postponed"
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:477
+msgid "The installer stopped before confirming the new version."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:489
+msgid "Surr updated"
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:489
+msgid "You are now on version %1."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:494
+msgid "The confirmation of the new version failed."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:719
+msgid "The installed Surr does not report version %1 (\"%2\")."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:728
+msgid "The new version's engine selftest failed."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:733
+msgid "The new version's engine could not be run."
+msgstr ""
+
+#: src/ui/UpdateSupervisor.cpp:743
+msgid "The installed Surr could not be run."
 msgstr ""

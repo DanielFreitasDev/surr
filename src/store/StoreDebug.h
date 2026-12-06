@@ -2,6 +2,6 @@
 
 #include <QLoggingCategory>
 
-// Categoria própria do surr_store, que não linka o surr_core (só Qt6::Core e
-// Qt6::Sql). Mesma regra de privacidade: nunca o texto do histórico no log.
+// Logging category of surr_store's own, which does not link surr_core (only
+// Qt6::Core and Qt6::Sql). Same privacy rule: never the history text in the log.
 Q_DECLARE_LOGGING_CATEGORY(SURR_STORE)

@@ -13,14 +13,14 @@
 namespace surr {
 
 namespace {
-// Códigos evdev de linux/input-event-codes.h — NÃO são keysyms do X11.
+// evdev codes from linux/input-event-codes.h; they are NOT X11 keysyms.
 constexpr uint32_t KEY_LEFTCTRL = 29;
 constexpr uint32_t KEY_LEFTSHIFT = 42;
 constexpr uint32_t KEY_V = 47;
 
-/// Espaçamento entre as etapas da combinação. Zero seria válido pelo
-/// protocolo (os frames carregam timestamp), mas aplicações reais
-/// — Electron, GTK, terminais — filtram modificadores com debounce.
+/// Spacing between the steps of the combination. Zero would be valid by the
+/// protocol (the frames carry a timestamp), but real applications
+/// (Electron, GTK, terminals) filter modifiers with a debounce.
 constexpr int kStepMs = 12;
 constexpr int kHandshakeTimeoutMs = 3000;
 } // namespace
@@ -36,7 +36,7 @@ struct EisInjector::Private {
     bool ready = false;
     uint32_t keyV = KEY_V;
 
-    // Estado da combinação em curso.
+    // State of the combination in progress.
     bool chordActive = false;
     bool chordShift = false;
     int step = 0;
@@ -54,9 +54,9 @@ EisInjector::EisInjector(QObject *parent) : QObject(parent), d(new Private)
     d->handshakeTimer->setSingleShot(true);
     connect(d->handshakeTimer, &QTimer::timeout, this, [this] {
         if (!d->ready) {
-            qCWarning(SURR_INJECT) << "o compositor não liberou o teclado virtual a tempo";
+            qCWarning(SURR_INJECT) << "the compositor did not release the virtual keyboard in time";
             Q_EMIT injected(false,
-                            QStringLiteral("O compositor não liberou o teclado virtual."));
+                            QStringLiteral("The compositor did not release the virtual keyboard."));
         }
     });
 }
@@ -80,9 +80,9 @@ bool EisInjector::attach(int eisFd)
     }
     ei_configure_name(d->context, "surr");
 
-    // A libei toma posse do descritor a partir daqui.
+    // libei takes ownership of the descriptor from here on.
     if (ei_setup_backend_fd(d->context, eisFd) != 0) {
-        qCWarning(SURR_INJECT) << "ei_setup_backend_fd recusou o descritor";
+        qCWarning(SURR_INJECT) << "ei_setup_backend_fd refused the descriptor";
         ei_unref(d->context);
         d->context = nullptr;
         return false;
@@ -91,8 +91,8 @@ bool EisInjector::attach(int eisFd)
     d->notifier = new QSocketNotifier(ei_get_fd(d->context), QSocketNotifier::Read, this);
     connect(d->notifier, &QSocketNotifier::activated, this, &EisInjector::onReadable);
 
-    // Os bytes do handshake podem já estar no buffer: sem esta chamada
-    // manual, o notifier pode nunca disparar e a conexão fica pendurada.
+    // The handshake bytes may already be in the buffer: without this manual
+    // call, the notifier may never fire and the connection hangs.
     drainEvents();
     d->handshakeTimer->start(kHandshakeTimeoutMs);
     return true;
@@ -104,11 +104,11 @@ void EisInjector::detach()
     d->handshakeTimer->stop();
     d->chordActive = false;
 
-    // O notifier tem de parar antes do contexto: o fd que ele vigia é
-    // fechado por ei_unref(). E `detach()` pode ser chamado de dentro do
-    // próprio slot do notifier (no EI_EVENT_DISCONNECT), então ele é
-    // desarmado e destruído depois — destruir um QObject durante a emissão
-    // do seu próprio sinal é use-after-free.
+    // The notifier has to stop before the context: the fd it watches is
+    // closed by ei_unref(). And `detach()` can be called from inside the
+    // notifier's own slot (on EI_EVENT_DISCONNECT), so it is disarmed and
+    // destroyed later: destroying a QObject during the emission of its own
+    // signal is a use-after-free.
     if (d->notifier) {
         d->notifier->setEnabled(false);
         disconnect(d->notifier, nullptr, this, nullptr);
@@ -142,16 +142,16 @@ void EisInjector::drainEvents()
         return;
     }
 
-    ei_dispatch(d->context); // socket → fila interna
+    ei_dispatch(d->context); // socket → internal queue
 
-    // Esvaziar a FILA, não o socket. O QSocketNotifier avisa sobre o
-    // descritor; a fila da libei é outra coisa, e parar de ler quando o fd
-    // deixa de estar legível deixa eventos presos — a classe de bug que o
-    // app anterior levou dias para achar com select() no python-xlib.
+    // Drain the QUEUE, not the socket. QSocketNotifier reports on the
+    // descriptor; libei's queue is another thing, and stopping reading when
+    // the fd stops being readable leaves events stuck: the class of bug the
+    // previous app took days to find with select() in python-xlib.
     while (ei_event *event = ei_get_event(d->context)) {
         switch (ei_event_get_type(event)) {
         case EI_EVENT_CONNECT:
-            qCDebug(SURR_INJECT) << "EIS conectado";
+            qCDebug(SURR_INJECT) << "EIS connected";
             break;
 
         case EI_EVENT_SEAT_ADDED: {
@@ -177,15 +177,15 @@ void EisInjector::drainEvents()
                 d->handshakeTimer->stop();
                 if (!d->ready) {
                     d->ready = true;
-                    qCInfo(SURR_INJECT) << "teclado virtual pronto";
+                    qCInfo(SURR_INJECT) << "virtual keyboard ready";
                     Q_EMIT readyChanged(true);
                 }
             }
             break;
 
         case EI_EVENT_DEVICE_PAUSED:
-            // Pausado não é removido: o dispositivo volta. Mantê-lo evita
-            // refazer todo o handshake a cada troca de foco.
+            // Paused is not removed: the device comes back. Keeping it avoids
+            // redoing the whole handshake on every focus change.
             if (d->device && ei_event_get_device(event) == d->device && d->ready) {
                 d->ready = false;
                 Q_EMIT readyChanged(false);
@@ -204,7 +204,7 @@ void EisInjector::drainEvents()
             break;
 
         case EI_EVENT_DISCONNECT:
-            qCWarning(SURR_INJECT) << "EIS desconectou";
+            qCWarning(SURR_INJECT) << "EIS disconnected";
             ei_event_unref(event);
             detach();
             Q_EMIT disconnected();
@@ -224,9 +224,9 @@ void EisInjector::resolveKeycodes()
         return;
     }
 
-    // Cravar 47 quebraria layouts como Dvorak: a tecla de colar iria parar
-    // em outro lugar, sem erro visível. O compositor entrega o keymap XKB,
-    // então dá para descobrir o código real.
+    // Hard-coding 47 would break layouts like Dvorak: the paste key would end
+    // up elsewhere, with no visible error. The compositor delivers the XKB
+    // keymap, so the real code can be found.
     ei_keymap *keymap = ei_device_keyboard_get_keymap(d->device);
     if (!keymap || ei_keymap_get_type(keymap) != EI_KEYMAP_TYPE_XKB) {
         return;
@@ -254,7 +254,7 @@ void EisInjector::resolveKeycodes()
                 const xkb_keysym_t *syms = nullptr;
                 if (xkb_keymap_key_get_syms_by_level(km, kc, 0, 0, &syms) == 1
                     && syms[0] == XKB_KEY_v) {
-                    d->keyV = kc - 8; // keycode XKB = evdev + 8
+                    d->keyV = kc - 8; // XKB keycode = evdev + 8
                     break;
                 }
             }
@@ -263,7 +263,7 @@ void EisInjector::resolveKeycodes()
         xkb_context_unref(ctx);
     }
     munmap(mapped, size);
-    qCDebug(SURR_INJECT) << "keycode evdev de 'v' resolvido:" << d->keyV;
+    qCDebug(SURR_INJECT) << "evdev keycode of 'v' resolved:" << d->keyV;
 }
 
 void EisInjector::sendPaste() { beginChord(false); }
@@ -272,10 +272,10 @@ void EisInjector::sendTerminalPaste() { beginChord(true); }
 void EisInjector::beginChord(bool withShift)
 {
     if (d->chordActive) {
-        return; // uma combinação por vez
+        return; // one combination at a time
     }
     if (!d->device || !d->ready) {
-        Q_EMIT injected(false, QStringLiteral("O teclado virtual não está disponível."));
+        Q_EMIT injected(false, QStringLiteral("The virtual keyboard is not available."));
         return;
     }
 
@@ -292,8 +292,8 @@ void EisInjector::onStep()
         return;
     }
 
-    // Sequência: Ctrl↓ [Shift↓] V↓ V↑ [Shift↑] Ctrl↑
-    // Cada etapa é um frame próprio, espaçada no tempo.
+    // Sequence: Ctrl↓ [Shift↓] V↓ V↑ [Shift↑] Ctrl↑
+    // Each step is a frame of its own, spaced in time.
     const bool shift = d->chordShift;
     const int last = shift ? 5 : 3;
 
@@ -328,8 +328,8 @@ void EisInjector::onStep()
     }
 
     ++d->step;
-    // QTimer, nunca sleep: dormir na thread principal travaria o D-Bus,
-    // o medidor de nível e a máquina de estados.
+    // QTimer, never sleep: sleeping on the main thread would freeze D-Bus,
+    // the level meter and the state machine.
     d->stepTimer->start();
 }
 

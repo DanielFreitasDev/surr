@@ -3,15 +3,15 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * O desenho do interruptor: trilho que acende no gradiente da marca e uma
- * bolinha que desliza com um leve "passar do ponto" e se estica enquanto o
- * dedo segura. Só visual — quem decide é o T.Switch que o usa.
+ * The switch drawing: a track that lights up in the brand gradient and a
+ * knob that slides with a slight "overshoot" and stretches while the finger
+ * holds it. Visual only — the T.Switch that uses it decides.
  *
- * Desligado, o trilho tem contorno de 1 px a 3:1 (WCAG 1.4.11) e a bolinha um
- * fio da mesma cor: no claro, bolinha branca sobre trilho claro ficava a
- * 1,45:1 e, por software (sem a sombra), sumia. Escolhido entre três
- * desenhos (build-design/f5/interruptor-alternativas.png); a bolinha escura
- * do Material trocava a cara do controle.
+ * When off, the track has a 1 px outline at 3:1 (WCAG 1.4.11) and the knob a
+ * thin line of the same color: in light, a white knob on a light track sat
+ * at 1.45:1 and, in software (without the shadow), vanished. Chosen from
+ * three drawings (build-design/f5/interruptor-alternativas.png); the dark
+ * Material knob changed the control's look.
  */
 Item {
     id: track
@@ -28,8 +28,8 @@ Item {
         radius: height / 2
         color: Brand.trackOff(track.dark)
         border.width: 1
-        // Ligado, o gradiente cobre o trilho; o contorno some junto, senão
-        // a borda suavizada dele faria um aro escuro em volta do gradiente.
+        // When on, the gradient covers the track; the outline goes away with it,
+        // otherwise its smoothed border would make a dark rim around the gradient.
         border.color: track.checked ? Qt.alpha(Brand.fieldBorder(track.dark), 0) : Brand.fieldBorder(track.dark)
         Behavior on border.color {
             ColorAnimation { duration: Kirigami.Units.longDuration }

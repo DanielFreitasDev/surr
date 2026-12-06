@@ -1,5 +1,7 @@
 #include "DictationStateMachine.h"
 
+#include <KLocalizedString>
+
 #include <QTimer>
 
 #include <limits>
@@ -20,18 +22,19 @@ struct DictationStateMachine::Private {
     int minimumHoldMs = kDefaultMinimumHoldMs;
     int releaseDebounceMs = kDefaultReleaseDebounceMs;
 
-    /// Cronômetro da tecla. A duração mínima é medida aqui, e não no áudio:
-    /// a captura leva ~140 ms até a primeira amostra, e cobrar isso do
-    /// usuário faria 0,55 s de tecla virarem 0,4 s de áudio e serem descartados.
+    /// Key stopwatch. The minimum duration is measured here, not on the audio:
+    /// the capture takes ~140 ms to the first sample, and charging the user for
+    /// that would turn 0.55 s of key press into 0.4 s of audio and get it
+    /// discarded.
     QElapsedTimer holdTimer;
 
-    /// A tecla foi solta antes de o microfone abrir.
+    /// The key was released before the microphone opened.
     bool pendingStop = false;
-    /// A captura confirmou que amostras chegaram.
+    /// The capture confirmed that samples arrived.
     bool captureLive = false;
-    /// Encerrando: não iniciar nada novo.
+    /// Shutting down: do not start anything new.
     bool shuttingDown = false;
-    /// Texto entregue no ciclo corrente, para relatar em `cycleCompleted`.
+    /// Text delivered in the current cycle, to report in `cycleCompleted`.
     QString deliveredText;
 
     // --- 0.2 ---
@@ -40,16 +43,16 @@ struct DictationStateMachine::Private {
     bool analysisEnabled = false;
     int minSpeechMs = kDefaultMinSpeechMs;
     bool postProcessAlways = false;
-    /// O ciclo em curso passa pelo pós-processamento.
+    /// The current cycle goes through post-processing.
     bool postProcess = false;
-    /// O ciclo em curso encerra sem tempo mínimo (linha de comando, modo
-    /// alternar, gravação travada no modo híbrido).
+    /// The current cycle ends without a minimum time (command line, toggle
+    /// mode, recording latched in hybrid mode).
     bool noMinimum = false;
-    /// Modo híbrido: um toque curto travou a gravação até o próximo aperto.
+    /// Hybrid mode: a short tap latched the recording until the next press.
     bool latched = false;
-    /// WAV original do ciclo, para seguir com ele se o VAD falhar.
+    /// Original WAV of the cycle, to carry on with it if the VAD fails.
     QString capturedPath;
-    /// Texto antes do pós-processamento: é o que se entrega se ele falhar.
+    /// Text before post-processing: what gets delivered if it fails.
     QString textBeforePostProcess;
 
     QTimer *releaseTimer = nullptr;
@@ -99,8 +102,8 @@ void DictationStateMachine::setState(State next)
 
 void DictationStateMachine::onShortcutPressed()
 {
-    // Um press que chega dentro da janela de debounce desfaz o release:
-    // foi um repique, não um novo ditado.
+    // A press that arrives within the debounce window undoes the release: it
+    // was a bounce, not a new dictation.
     if (d->releaseTimer->isActive()) {
         d->releaseTimer->stop();
         return;
@@ -110,16 +113,16 @@ void DictationStateMachine::onShortcutPressed()
         return;
     }
 
-    // Alternar, ou gravação travada no híbrido: o segundo aperto encerra.
+    // Toggle, or a recording latched in hybrid mode: the second press ends it.
     if (d->state == State::Recording
         && (d->mode == ShortcutMode::Toggle || (d->mode == ShortcutMode::Hybrid && d->latched))) {
         stopNow();
         return;
     }
 
-    // Fora de Idle o press é ignorado — nunca enfileirado. Enfileirar
-    // permitiria duas transcrições concorrentes, que é exatamente o que
-    // apertar a tecla de novo durante a transcrição não deve provocar.
+    // Outside Idle the press is ignored — never queued. Queuing would allow
+    // two concurrent transcriptions, which is exactly what pressing the key
+    // again during a transcription must not cause.
     if (d->state != State::Idle) {
         return;
     }
@@ -187,16 +190,16 @@ void DictationStateMachine::onPostProcessShortcutReleased() { onShortcutReleased
 void DictationStateMachine::onShortcutReleased()
 {
     if (d->state != State::Recording) {
-        // Release sem gravação correspondente (repique, ou o ciclo já
-        // terminou por outro motivo). Ignorar.
+        // Release without a matching recording (a bounce, or the cycle already
+        // ended for another reason). Ignore it.
         return;
     }
-    // Alternar: soltar não faz nada. Gravação já travada: também não.
+    // Toggle: releasing does nothing. An already latched recording: same.
     if (d->mode == ShortcutMode::Toggle || d->latched || d->noMinimum) {
         return;
     }
-    // Híbrido: soltar antes do toque-limite trava a gravação até o próximo
-    // aperto; soltar depois encerra como no modo segurar (com o mínimo).
+    // Hybrid: releasing before the tap limit latches the recording until the
+    // next press; releasing after ends it as in hold mode (with the minimum).
     if (d->mode == ShortcutMode::Hybrid) {
         const qint64 heldMs = d->holdTimer.isValid() ? d->holdTimer.elapsed() : 0;
         if (heldMs < d->hybridTapMs) {
@@ -218,21 +221,22 @@ void DictationStateMachine::beginStop()
         return;
     }
 
-    // Sem tempo mínimo (linha de comando, alternar, gravação travada): o
-    // usuário pediu o fim de forma explícita.
+    // No minimum time (command line, toggle, latched recording): the user
+    // asked for the end explicitly.
     const qint64 heldMs = d->noMinimum ? std::numeric_limits<qint64>::max()
                                        : (d->holdTimer.isValid() ? d->holdTimer.elapsed() : 0);
 
     if (!d->captureLive) {
-        // A tecla foi solta antes de o dispositivo abrir. Não dá para parar
-        // uma captura que ainda não começou; marca-se a intenção e o
-        // `onCaptureStarted()` a executa assim que houver o que parar.
+        // The key was released before the device opened. A capture that has not
+        // started cannot be stopped; the intent is recorded and
+        // `onCaptureStarted()` carries it out as soon as there is something to
+        // stop.
         d->pendingStop = true;
         if (heldMs < d->minimumHoldMs) {
-            // Curto demais de qualquer forma: aborta sem esperar o áudio.
+            // Too short anyway: abort without waiting for the audio.
             Q_EMIT abortCaptureRequested(d->runId);
             finishAbort(AbortReason::TooShort,
-                        QStringLiteral("Gravação curta demais — segure a tecla enquanto fala."));
+                        i18n("Recording too short — hold the key while you speak."));
         }
         return;
     }
@@ -240,7 +244,7 @@ void DictationStateMachine::beginStop()
     if (heldMs < d->minimumHoldMs) {
         Q_EMIT abortCaptureRequested(d->runId);
         finishAbort(AbortReason::TooShort,
-                    QStringLiteral("Gravação curta demais — segure a tecla enquanto fala."));
+                    i18n("Recording too short — hold the key while you speak."));
         return;
     }
 
@@ -278,7 +282,7 @@ void DictationStateMachine::onCaptureFinalized(const QString &path, double audio
 
     if (path.isEmpty() || audioSeconds <= 0.0) {
         finishAbort(AbortReason::NoAudio,
-                    QStringLiteral("Nenhum áudio foi capturado. Verifique o microfone."));
+                    i18n("No audio was captured. Check the microphone."));
         return;
     }
 
@@ -304,9 +308,9 @@ void DictationStateMachine::onAnalysisFinished(qint64 speechMs, const QString &a
         return;
     }
     if (speechMs < d->minSpeechMs) {
-        // Sem fala, nada é enviado: economiza cota e evita o texto que o
-        // Whisper inventa no silêncio ("Legendas pela comunidade…").
-        finishAbort(AbortReason::NoSpeech, QStringLiteral("Não ouvi fala"));
+        // With no speech nothing is sent: it saves quota and avoids the text
+        // Whisper makes up in silence ("Legendas pela comunidade…").
+        finishAbort(AbortReason::NoSpeech, i18n("No speech detected"));
         return;
     }
     setState(State::Transcribing);
@@ -318,7 +322,7 @@ void DictationStateMachine::onAnalysisFailed()
     if (d->state != State::Analyzing) {
         return;
     }
-    // Falha aberta: o VAD quebrado nunca impede um ditado.
+    // Fail open: a broken VAD never prevents a dictation.
     setState(State::Transcribing);
     Q_EMIT transcriptionRequested(d->runId, d->capturedPath);
 }
@@ -328,7 +332,7 @@ void DictationStateMachine::onTranscriptionRejectedAsNoSpeech()
     if (d->state != State::Transcribing) {
         return;
     }
-    finishAbort(AbortReason::NoSpeech, QStringLiteral("Não ouvi fala"));
+    finishAbort(AbortReason::NoSpeech, i18n("No speech detected"));
 }
 
 void DictationStateMachine::onPostProcessFinished(const QString &text)
@@ -347,7 +351,7 @@ void DictationStateMachine::onPostProcessFailed(const QString &)
     if (d->state != State::PostProcessing) {
         return;
     }
-    // O texto transcrito nunca se perde por causa do refinamento.
+    // The transcribed text is never lost because of the refinement.
     d->deliveredText = d->textBeforePostProcess;
     setState(State::Delivering);
     Q_EMIT deliveryRequested(d->runId, d->textBeforePostProcess);
@@ -361,7 +365,7 @@ void DictationStateMachine::onTranscriptionSucceeded(const QString &text)
 
     if (text.trimmed().isEmpty()) {
         finishAbort(AbortReason::TranscriptionError,
-                    QStringLiteral("Nada foi reconhecido no áudio."));
+                    i18n("Nothing was recognized in the audio."));
         return;
     }
 
@@ -415,8 +419,8 @@ void DictationStateMachine::cancel()
         return;
     }
     if (d->state == State::Delivering) {
-        // A colagem já está em voo e é curta; deixá-la terminar é mais
-        // previsível do que interrompê-la no meio de um Ctrl+V.
+        // The paste is already in flight and is short; letting it finish is
+        // more predictable than interrupting it in the middle of a Ctrl+V.
         return;
     }
     d->releaseTimer->stop();
@@ -435,12 +439,12 @@ void DictationStateMachine::requestShutdown()
 
 void DictationStateMachine::abortStage(AbortReason reason)
 {
-    // O ciclo termina ANTES de a etapa em curso ser cancelada. Quem atende o
-    // pedido pode responder na hora, dentro do próprio sinal (o LlmClient
-    // chama o callback com "cancelled"; o LocalProvider emite failed): se a
-    // máquina ainda estivesse na etapa, essa resposta valeria como falha
-    // comum e levaria à entrega do texto que o usuário acabou de cancelar
-    // (achado da revisão da 0.2; teste cancelAnsweredSynchronouslyNeverDelivers).
+    // The cycle ends BEFORE the stage in progress is cancelled. Whoever serves
+    // the request may answer right away, inside the signal itself (LlmClient
+    // calls the callback with "cancelled"; LocalProvider emits failed): if the
+    // machine were still in the stage, that answer would count as an ordinary
+    // failure and lead to delivering the text the user just cancelled (0.2
+    // review finding; test cancelAnsweredSynchronouslyNeverDelivers).
     const State was = d->state;
     const quint64 id = d->runId;
     finishAbort(reason, QString());

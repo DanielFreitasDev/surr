@@ -4,9 +4,9 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Brilho difuso: um gradiente radial que se apaga até a borda. É o "aurora"
- * do banner sem desfoque de verdade — gradiente custa quase nada e aparece
- * igual no renderizador por software, onde um blur (MultiEffect) sumiria.
+ * Diffuse glow: a radial gradient that fades out to the edge. It is the
+ * banner's "aurora" without a real blur — a gradient costs almost nothing
+ * and looks the same on the software renderer, where a blur (MultiEffect) would vanish.
  */
 Shape {
     id: glow
@@ -14,7 +14,7 @@ Shape {
     property color tint: Brand.violet
     property real strength: 0.4
 
-    // Troca de página: a cor escorre devagar (segue a velocidade do Plasma).
+    // Page switch: the color flows slowly (follows Plasma's speed).
     Behavior on tint {
         ColorAnimation { duration: Kirigami.Units.veryLongDuration * 2; easing.type: Easing.InOutQuad }
     }

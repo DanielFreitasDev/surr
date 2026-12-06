@@ -9,13 +9,13 @@
 namespace surr {
 
 /**
- * Resultado normalizado de uma transcrição.
+ * Normalized result of a transcription.
  *
- * Os dois providers devolvem JSON com formatos diferentes; tudo é reduzido
- * a esta struct para que a UI nunca precise saber qual backend respondeu.
+ * The two providers return JSON in different formats; everything is reduced
+ * to this struct so the UI never needs to know which backend answered.
  */
-/// Trecho com marca de tempo (modelos locais e arquivos; os serviços de nuvem
-/// do surr não pedem marcas no ditado).
+/// Time-stamped segment (local models and files; surr's cloud services do not
+/// ask for timestamps in dictation).
 struct TranscriptionSegment {
     qint64 startMs = 0;
     qint64 endMs = 0;
@@ -23,45 +23,45 @@ struct TranscriptionSegment {
 };
 
 struct TranscriptionResult {
-    QString text;                       ///< Texto final, já aparado.
-    QString provider;                   ///< Identificador do provider ("groq", "cepify").
-    QString model;                      ///< Modelo efetivamente usado.
-    std::chrono::milliseconds latency{0}; ///< Tempo entre o envio e a resposta.
-    qint64 audioBytes = 0;              ///< Tamanho do WAV enviado.
-    QList<TranscriptionSegment> segments; ///< Vazio quando o serviço não dá marcas.
-    /// Aviso para o usuário que não impede a entrega (ex.: "a GPU falhou;
-    /// transcrito na CPU"). Nunca contém o texto ditado.
+    QString text;                       ///< Final text, already trimmed.
+    QString provider;                   ///< Provider identifier ("groq", "cepify").
+    QString model;                      ///< Model actually used.
+    std::chrono::milliseconds latency{0}; ///< Time between sending and the response.
+    qint64 audioBytes = 0;              ///< Size of the WAV sent.
+    QList<TranscriptionSegment> segments; ///< Empty when the service gives no timestamps.
+    /// Warning for the user that does not prevent delivery (e.g. "the GPU
+    /// failed; transcribed on the CPU"). Never contains the dictated text.
     QString notice;
 
     bool isEmpty() const { return text.isEmpty(); }
 };
 
 /**
- * Categorias de falha. A UI escolhe a frase a partir da categoria, e
- * `ProviderErrors` produz a frase padrão em pt-BR.
+ * Failure categories. The UI picks the phrase from the category, and
+ * `ProviderErrors` produces the default phrase.
  */
 enum class TranscriptionError {
     None,
-    NotConfigured,      ///< Sem chave de API.
+    NotConfigured,      ///< No API key.
     Authentication,     ///< 401/403.
     RateLimited,        ///< 429.
     PayloadTooLarge,    ///< 413.
-    BadRequest,         ///< Outros 4xx.
+    BadRequest,         ///< Other 4xx.
     ServerError,        ///< 5xx.
     Timeout,
-    Network,            ///< DNS, recusa de conexão, proxy inalcançável.
-    ProxyRefused,       ///< O proxy respondeu e recusou o túnel.
-    MalformedResponse,  ///< JSON inválido ou sem o campo de texto.
-    EmptyResult,        ///< Transcrição vazia (silêncio).
+    Network,            ///< DNS, connection refused, unreachable proxy.
+    ProxyRefused,       ///< The proxy answered and refused the tunnel.
+    MalformedResponse,  ///< Invalid JSON or missing the text field.
+    EmptyResult,        ///< Empty transcription (silence).
     Cancelled,
 };
 
 struct TranscriptionFailure {
     TranscriptionError kind = TranscriptionError::None;
-    QString message;    ///< Frase acionável, pronta para o usuário.
-    QString detail;     ///< Detalhe técnico — só para log de debug.
+    QString message;    ///< Actionable sentence, ready for the user.
+    QString detail;     ///< Technical detail — for the debug log only.
     int httpStatus = 0;
-    int retryAfterSeconds = 0; ///< Preenchido quando kind == RateLimited.
+    int retryAfterSeconds = 0; ///< Filled in when kind == RateLimited.
 };
 
 } // namespace surr

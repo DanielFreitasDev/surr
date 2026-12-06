@@ -5,19 +5,19 @@
 namespace surr::EnginePaths {
 
 /**
- * Onde está o `surr-engine`. Ordem: `$SURR_ENGINE`; ao lado do executável em
- * uso (é o caso do build de desenvolvimento, `build/bin`); o caminho instalado
- * (libexec). Devolve vazio se nenhum existir.
+ * Where `surr-engine` is. Order: `$SURR_ENGINE`; next to the running
+ * executable (the development build case, `build/bin`); the installed path
+ * (libexec). Returns empty if none exists.
  */
 QString engine();
 
 /**
- * O modelo do VAD. Ordem: `$SURR_VAD_MODEL`; o instalado
- * (`share/surr/models`); o da árvore de fontes (desenvolvimento).
+ * The VAD model. Order: `$SURR_VAD_MODEL`; the installed one
+ * (`share/surr/models`); the one in the source tree (development).
  */
 QString vadModel();
 
-/// Um clipe de fala curto embutido, para o botão "Testar" do modo Local.
+/// A short built-in speech clip, for the "Test" button of Local mode.
 QString sampleClip();
 
 } // namespace surr::EnginePaths

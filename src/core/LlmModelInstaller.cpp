@@ -2,6 +2,8 @@
 
 #include "ModelDownloader.h"
 
+#include <KLocalizedString>
+
 #include <QElapsedTimer>
 #include <QFile>
 #include <QHash>
@@ -15,21 +17,21 @@
 namespace surr {
 
 namespace {
-/// O Ollama local responde ao `/api/version` em milissegundos; 5 s cobrem
-/// um servidor na rede de casa sem deixar a tela esperando à toa.
+/// A local Ollama answers `/api/version` in milliseconds; 5 s covers a
+/// server on the home network without leaving the screen waiting for nothing.
 constexpr int kCheckTimeoutMs = 5'000;
-/// Sem um byte enviado nesse tempo, o envio está travado. Depois do último
-/// byte o Ollama ainda soma o arquivo antes de responder (3,3 GB: segundos).
+/// With no byte sent in this time, the upload is stuck. After the last byte
+/// Ollama still sums the file before answering (3.3 GB: seconds).
 constexpr int kSendStallMs = 120'000;
-/// Criar a partir de um arquivo que o Ollama já tem levou menos de 1 s em
-/// 2026-12-02; o prazo cobre disco lento e um Ollama ocupado.
+/// Creating from a file Ollama already has took less than 1 s on
+/// 2026-12-02; the limit covers a slow disk and a busy Ollama.
 constexpr int kCreateTimeoutMs = 300'000;
-/// A mensagem de erro do Ollama vai para a tela; sem limite, uma resposta
-/// estranha viraria um parágrafo.
+/// Ollama's error message goes to the screen; without a limit, a strange
+/// response would turn into a paragraph.
 constexpr int kMaxReasonChars = 200;
-/// O progresso cruza o D-Bus até a janela. O envio ao Ollama local avisa a
-/// cada pedaço escrito (milhares por segundo); 5 avisos por segundo bastam
-/// para a barra andar.
+/// Progress crosses D-Bus to the window. The upload to a local Ollama
+/// reports every chunk written (thousands per second); 5 reports per second
+/// are enough for the bar to move.
 constexpr int kProgressEveryMs = 200;
 
 QNetworkRequest request(const QUrl &url, int timeoutMs)
@@ -47,19 +49,19 @@ struct LlmModelInstaller::Private {
     ModelDownloader *downloader = nullptr;
     QString cacheDir;
 
-    // O pedido em curso.
+    // The request in progress.
     bool active = false;
     bool cancelling = false;
     PostProcessModelEntry entry;
     QUrl root;
     QUrl fileUrl;
     QString version;
-    /// O arquivo baixado, enquanto ele estiver no cache.
+    /// The downloaded file, while it is in the cache.
     QString downloaded;
     QPointer<QNetworkReply> reply;
     QElapsedTimer progressClock;
 
-    // O último estado de cada modelo, para quem chega depois (a janela).
+    // The last state of each model, for whoever arrives later (the window).
     QHash<QString, QString> states;
     QHash<QString, QString> messages;
 
@@ -102,7 +104,7 @@ LlmModelInstaller::LlmModelInstaller(QNetworkAccessManager *nam, QObject *parent
                     finish(QStringLiteral("idle"), QString());
                     return;
                 }
-                fail(code, QStringLiteral("O download falhou: %1.").arg(message));
+                fail(code, i18n("The download failed: %1.", message));
             });
 }
 
@@ -147,8 +149,7 @@ bool LlmModelInstaller::start(const PostProcessModelEntry &entry, const QString 
     if (!root.isValid() || root.host().isEmpty()
         || (root.scheme() != QLatin1String("http") && root.scheme() != QLatin1String("https"))) {
         Q_EMIT failed(entry.id, QStringLiteral("bad_url"));
-        setState(QStringLiteral("failed"),
-                 QStringLiteral("O endereço do Ollama não serve: %1.").arg(ollamaBaseUrl.trimmed()));
+        setState(QStringLiteral("failed"), i18n("The Ollama address is not usable: %1.", ollamaBaseUrl.trimmed()));
         return false;
     }
     d->active = true;
@@ -157,8 +158,8 @@ bool LlmModelInstaller::start(const PostProcessModelEntry &entry, const QString 
     d->fileUrl = fileUrl.isEmpty() ? entry.url() : fileUrl;
     d->version.clear();
     d->downloaded.clear();
-    // Um arquivo final que sobrou de uma execução interrompida no envio não
-    // tem a soma conferida nesta execução: sai, e o download recomeça.
+    // A final file left over from a run interrupted during the upload has not
+    // had its sum checked in this run: it goes, and the download starts over.
     if (!d->cacheDir.isEmpty()) {
         QFile::remove(d->cacheDir + QLatin1Char('/') + entry.file);
     }
@@ -173,9 +174,9 @@ void LlmModelInstaller::cancel(const QString &id)
     }
     d->cancelling = true;
     if (d->downloader->isActive(id)) {
-        d->downloader->cancel(id); // responde com failed("cancelled")
+        d->downloader->cancel(id); // answers with failed("cancelled")
     } else if (d->reply) {
-        d->reply->abort(); // o finished vê o cancelling
+        d->reply->abort(); // finished sees the cancelling flag
     }
 }
 
@@ -192,9 +193,8 @@ void LlmModelInstaller::checkVersion()
         }
         if (r->error() != QNetworkReply::NoError) {
             fail(QStringLiteral("ollama_unreachable"),
-                 QStringLiteral("O Ollama não respondeu em %1. Abra o Ollama (ou instale-o, em ollama.com) "
-                                "e tente de novo.")
-                     .arg(d->root.toString()));
+                 i18n("Ollama did not answer at %1. Open Ollama (or install it from ollama.com) and try again.",
+                      d->root.toString()));
             return;
         }
         d->version = QJsonDocument::fromJson(r->readAll()).object().value(QStringLiteral("version")).toString();
@@ -220,7 +220,7 @@ void LlmModelInstaller::checkBlob()
         } else {
             const QString why = status > 0 ? QStringLiteral("HTTP %1").arg(status) : r->errorString();
             fail(QStringLiteral("ollama_http"),
-                 QStringLiteral("O Ollama respondeu de um jeito inesperado (%1) ao conferir o arquivo.").arg(why));
+                 i18n("Ollama answered in an unexpected way (%1) when checking the file.", why));
         }
     });
 }
@@ -229,7 +229,7 @@ void LlmModelInstaller::download()
 {
     setState(QStringLiteral("downloading"));
     const DownloadSpec spec{d->entry.id, d->fileUrl, d->cacheDir, d->entry.file, d->entry.bytes, d->entry.sha256};
-    // Se o downloader recusar, ele mesmo emite failed, que encerra o pedido.
+    // If the downloader refuses, it emits failed itself, which ends the request.
     d->downloader->start(spec);
 }
 
@@ -239,7 +239,7 @@ void LlmModelInstaller::send(const QString &path)
     auto *file = new QFile(path);
     if (!file->open(QIODevice::ReadOnly)) {
         delete file;
-        fail(QStringLiteral("io"), QStringLiteral("Não deu para ler o arquivo baixado."));
+        fail(QStringLiteral("io"), i18n("Could not read the downloaded file."));
         return;
     }
     QNetworkRequest req = request(d->blobUrl(), kSendStallMs);
@@ -262,10 +262,10 @@ void LlmModelInstaller::send(const QString &path)
         const int status = httpStatus(r);
         if (status != 200 && status != 201) {
             const QString why = status > 0 ? QStringLiteral("HTTP %1").arg(status) : r->errorString();
-            fail(QStringLiteral("ollama_http"), QStringLiteral("O Ollama não aceitou o arquivo (%1).").arg(why));
+            fail(QStringLiteral("ollama_http"), i18n("Ollama did not accept the file (%1).", why));
             return;
         }
-        // O Ollama guardou a cópia dele, conferida pela soma: a do cache sai.
+        // Ollama kept its own copy, checked by the sum: the cache one goes.
         QFile::remove(d->downloaded);
         d->downloaded.clear();
         create();
@@ -302,19 +302,22 @@ void LlmModelInstaller::create()
         const int status = httpStatus(r);
         const QJsonObject o = QJsonDocument::fromJson(r->readAll()).object();
         if (status == 200 && o.value(QStringLiteral("status")).toString() == QLatin1String("success")) {
-            finish(QStringLiteral("done"), QStringLiteral("Instalado no Ollama como %1.").arg(d->entry.ollamaName));
+            finish(QStringLiteral("done"), i18n("Installed in Ollama as %1.", d->entry.ollamaName));
             return;
         }
         QString why = o.value(QStringLiteral("error")).toString().left(kMaxReasonChars);
         if (why.isEmpty()) {
             why = status > 0 ? QStringLiteral("HTTP %1").arg(status) : r->errorString();
         }
-        const QString who = d->version.isEmpty() ? QStringLiteral("O Ollama")
-                                                 : QStringLiteral("O Ollama %1").arg(d->version);
-        fail(QStringLiteral("ollama_error"),
-             QStringLiteral("%1 não criou o modelo: %2. Se o Ollama for antigo, atualize-o e tente de novo: o "
-                            "arquivo já está com ele, então não se baixa outra vez.")
-                 .arg(who, why));
+        const QString text =
+            d->version.isEmpty()
+                ? i18n("Ollama did not create the model: %1. If Ollama is old, update it and try again: it "
+                       "already has the file, so it is not downloaded again.",
+                       why)
+                : i18n("Ollama %1 did not create the model: %2. If Ollama is old, update it and try again: it "
+                       "already has the file, so it is not downloaded again.",
+                       d->version, why);
+        fail(QStringLiteral("ollama_error"), text);
     });
 }
 

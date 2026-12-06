@@ -8,13 +8,13 @@
 namespace surr {
 
 /**
- * Gancho do usuário (F7.5): um executável recebe o texto na entrada padrão e
- * devolve o texto na saída padrão.
+ * User hook (F7.5): an executable receives the text on standard input and
+ * returns the text on standard output.
  *
- * Sem shell, nunca: o programa roda direto, sem argumentos, então nada do
- * texto vira comando. Prazo de 30 s. Qualquer falha (não existe, não é
- * executável, código diferente de zero, saída vazia, prazo) devolve o texto
- * original — o gancho nunca faz um ditado se perder.
+ * Never a shell: the program runs directly, without arguments, so nothing in
+ * the text becomes a command. 30 s timeout. Any failure (does not exist, is
+ * not executable, non-zero exit code, empty output, timeout) returns the
+ * original text — the hook never makes a dictation get lost.
  */
 class UserHook : public QObject
 {
@@ -29,7 +29,7 @@ public:
     static QString defaultPath();
 
     void setTimeoutMs(int ms);
-    /// @p done recebe o texto final, se o gancho funcionou e o motivo da falha.
+    /// @p done receives the final text, whether the hook worked, and the reason for the failure.
     void run(const QString &program, const QString &text,
              std::function<void(const QString &result, bool ok, const QString &reason)> done);
 

@@ -7,15 +7,15 @@
 
 namespace surr {
 
-/// Os eventos de notificação do surr. Cada um é uma seção [Event/<id>] do
-/// data/surr.notifyrc; evento novo entra lá, aqui e no NotificationsTest.
+/// The surr notification events. Each one is an [Event/<id>] section of
+/// data/surr.notifyrc; a new event goes there, here and in NotificationsTest.
 enum class NotificationEvent {
-    Notice, ///< "notification": aviso.
-    Error, ///< "error": falha.
-    Update, ///< "update": versão nova disponível (0.9).
+    Notice, ///< "notification": notice.
+    Error, ///< "error": failure.
+    Update, ///< "update": new version available (0.9).
 };
 
-/// O id do evento no notifyrc.
+/// The event id in the notifyrc.
 inline QString notificationEventId(NotificationEvent event)
 {
     switch (event) {
@@ -30,15 +30,15 @@ inline QString notificationEventId(NotificationEvent event)
 }
 
 /**
- * Toda notificação do surr nasce aqui, com o componente "surr".
+ * Every surr notification is born here, with the "surr" component.
  *
- * O KNotification procura o evento em knotifications6/<componente>.notifyrc
- * e, sem componente, usa o nome do app: "Surr", que monta o nome do D-Bus
- * (br.com.cepify.Surr). O arquivo instalado é o surr.notifyrc, e o Linux
- * diferencia maiúsculas: nenhum evento era achado, e o KDE descartava toda
- * notificação do surr sem aviso, desde a 0.1 ("No event config could be
- * found"; medido em 2026-12-03 no KNotifications 6.24, na prova humana da
- * atualização, docs/learning/bug-notificacoes-nunca-apareciam.md).
+ * KNotification looks for the event in knotifications6/<component>.notifyrc
+ * and, without a component, uses the app name: "Surr", which makes up the D-Bus
+ * name (br.com.cepify.Surr). The installed file is surr.notifyrc, and Linux is
+ * case-sensitive: no event was found, and KDE silently discarded every surr
+ * notification since 0.1 ("No event config could be found"; measured on
+ * 2026-12-03 on KNotifications 6.24, in the human test of the update,
+ * docs/learning/bug-notificacoes-nunca-apareciam.md).
  */
 inline KNotification *newNotification(NotificationEvent event)
 {

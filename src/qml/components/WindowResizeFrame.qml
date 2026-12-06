@@ -1,10 +1,10 @@
 import QtQuick
 
 /*
- * As bordas que redimensionam a janela sem moldura: uma faixa fina em cada
- * lado e um quadrado em cada canto, com o cursor certo. O redimensionamento é
- * do compositor (startSystemResize), como o movimento. O clique simples passa
- * para o que estiver embaixo: só o arrasto vira redimensionamento.
+ * The edges that resize the frameless window: a thin strip on each side and
+ * a square on each corner, with the right cursor. Resizing belongs to the
+ * compositor (startSystemResize), like moving. A plain click passes through
+ * to whatever is underneath: only the drag becomes a resize.
  */
 Item {
     id: resizeFrame

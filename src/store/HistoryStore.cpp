@@ -35,7 +35,7 @@ const QFileDevice::Permissions kDir0700 = QFileDevice::ReadOwner | QFileDevice::
 
 QString isoUtc(const QDateTime &dt) { return dt.toUTC().toString(Qt::ISODateWithMs); }
 
-/// QString nula vira NULL no SQLite, e as colunas de texto são NOT NULL.
+/// A null QString becomes NULL in SQLite, and the text columns are NOT NULL.
 QString text(const QString &s) { return s.isNull() ? QStringLiteral("") : s; }
 
 HistoryEntry fromQuery(const QSqlQuery &q)
@@ -65,8 +65,8 @@ HistoryEntry fromQuery(const QSqlQuery &q)
     return e;
 }
 
-/// A busca vira uma consulta FTS5 segura: cada palavra entre aspas (nada do
-/// que o usuário digita é sintaxe), com prefixo, todas obrigatórias.
+/// The search becomes a safe FTS5 query: each word in quotes (nothing the user
+/// types is syntax), as a prefix, all of them required.
 QString ftsQuery(const QString &text)
 {
     QStringList parts;
@@ -95,7 +95,7 @@ struct HistoryStore::Private {
     {
         if (!q.exec()) {
             error = q.lastError().text();
-            qCWarning(SURR_STORE) << "consulta ao histórico falhou:" << error;
+            qCWarning(SURR_STORE) << "history query failed:" << error;
             return false;
         }
         return true;
@@ -105,7 +105,7 @@ struct HistoryStore::Private {
         QSqlQuery q(db());
         if (!q.exec(sql)) {
             error = q.lastError().text();
-            qCWarning(SURR_STORE) << "comando no histórico falhou:" << error;
+            qCWarning(SURR_STORE) << "history command failed:" << error;
             return false;
         }
         return true;
@@ -119,7 +119,7 @@ struct HistoryStore::Private {
             }
         }
     }
-    /// Condições e valores do filtro, sempre por parâmetro.
+    /// Conditions and values of the filter, always as parameters.
     QString where(const HistoryFilter &f, QVariantList &values) const
     {
         QStringList conds;
@@ -178,9 +178,9 @@ int HistoryStore::schemaVersionAt(const QString &path)
     if (!QFileInfo(path).isFile()) {
         return -1;
     }
-    // Conexão própria, só para leitura: abrir pelo open() criaria ou migraria.
+    // Own connection, read-only: opening through open() would create or migrate.
     static std::atomic<int> counter{0};
-    const QString name = QStringLiteral("surr-esquema-%1").arg(counter.fetch_add(1));
+    const QString name = QStringLiteral("surr-schema-%1").arg(counter.fetch_add(1));
     int version = -1;
     {
         QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), name);
@@ -208,8 +208,8 @@ bool HistoryStore::open(const QString &directory)
     QFile::setPermissions(recordingsDirectory(), kDir0700);
 
     const QString path = databasePath();
-    // O arquivo nasce 0600 antes de o SQLite tocá-lo: assim ele nunca existe,
-    // nem por um instante, com a permissão padrão (0644).
+    // The file is born 0600 before SQLite touches it: this way it never
+    // exists, not even for an instant, with the default permission (0644).
     if (!QFile::exists(path)) {
         QFile f(path);
         if (f.open(QIODevice::WriteOnly)) {
@@ -225,7 +225,7 @@ bool HistoryStore::open(const QString &directory)
                                   : QStringLiteral("QSQLITE_BUSY_TIMEOUT=5000;QSQLITE_OPEN_READONLY"));
     if (!db.open()) {
         d->error = db.lastError().text();
-        qCWarning(SURR_STORE) << "não foi possível abrir o histórico:" << d->error;
+        qCWarning(SURR_STORE) << "could not open the history:" << d->error;
         return false;
     }
     d->open = true;
@@ -238,15 +238,15 @@ bool HistoryStore::open(const QString &directory)
         return false;
     }
     d->version = v.value(0).toInt();
-    // A consulta aberta segura uma transação implícita; sem fechá-la, o
-    // "PRAGMA journal_mode = WAL" abaixo falha ("cannot change into wal mode
-    // from within a transaction" — medido no teste).
+    // The open query holds an implicit transaction; without closing it, the
+    // "PRAGMA journal_mode = WAL" below fails ("cannot change into wal mode
+    // from within a transaction" — measured in the test).
     v.finish();
 
     if (d->version > kSchemaVersion) {
-        // Banco de uma versão mais nova do surr: ler pode, mexer não. Reabre só
-        // para leitura, para nenhuma escrita desta versão estragar o esquema.
-        qCWarning(SURR_STORE) << "o histórico é da versão" << d->version << "do esquema; esta versão do surr só lê";
+        // Database of a newer surr version: reading is fine, touching is not.
+        // Reopens read-only, so no write from this version damages the schema.
+        qCWarning(SURR_STORE) << "the history uses schema version" << d->version << "; this surr version only reads it";
         db.close();
         db.setConnectOptions(QStringLiteral("QSQLITE_BUSY_TIMEOUT=5000;QSQLITE_OPEN_READONLY"));
         if (!db.open()) {
@@ -261,8 +261,8 @@ bool HistoryStore::open(const QString &directory)
     }
     d->exec(QStringLiteral("PRAGMA journal_mode = WAL"));
     d->exec(QStringLiteral("PRAGMA foreign_keys = ON"));
-    // Texto apagado é sobrescrito com zeros, não fica em página livre do
-    // arquivo (revisão da 0.2: privacidade do "apagar").
+    // Deleted text is overwritten with zeros, not left in a free page of the
+    // file (0.2 review: privacy of "delete").
     d->exec(QStringLiteral("PRAGMA secure_delete = ON"));
     if (d->version < kSchemaVersion && !migrate(d->version)) {
         return false;
@@ -304,8 +304,8 @@ bool HistoryStore::migrate(int from)
                 error          TEXT    NOT NULL DEFAULT ''
             ))"));
         ok = ok && d->exec(QStringLiteral("CREATE INDEX idx_entries_created_at ON entries (created_at)"));
-        // Busca sem acento e sem caixa: "itau" acha "Itaú". O conteúdo mora
-        // na tabela principal; os gatilhos mantêm o índice em dia.
+        // Accent- and case-insensitive search: "itau" finds "Itaú". The content
+        // lives in the main table; the triggers keep the index up to date.
         ok = ok && d->exec(QStringLiteral(
                        "CREATE VIRTUAL TABLE entries_fts USING fts5(raw_text, final_text, content='entries', "
                        "content_rowid='id', tokenize='unicode61 remove_diacritics 2')"));
@@ -329,7 +329,7 @@ bool HistoryStore::migrate(int from)
         d->error = db.lastError().text();
         return false;
     }
-    qCInfo(SURR_STORE) << "histórico migrado da versão" << from << "para" << kSchemaVersion;
+    qCInfo(SURR_STORE) << "history migrated from schema version" << from << "to" << kSchemaVersion;
     d->version = kSchemaVersion;
     return true;
 }
@@ -337,7 +337,7 @@ bool HistoryStore::migrate(int from)
 qint64 HistoryStore::insert(const HistoryEntry &e)
 {
     if (!d->open || d->readOnly) {
-        d->error = QStringLiteral("histórico indisponível para escrita");
+        d->error = QStringLiteral("history unavailable for writing");
         return 0;
     }
     QSqlQuery q(d->db());
@@ -453,8 +453,8 @@ HistoryEntry HistoryStore::lastOk() const
 {
     HistoryFilter f;
     f.status = QStringLiteral("ok");
-    // Só ditado: a transcrição de um arquivo de uma hora não é "a última
-    // transcrição" que o usuário quer colar de novo.
+    // Dictation only: the transcription of a one-hour file is not "the last
+    // transcription" the user wants to paste again.
     f.source = QStringLiteral("dictation");
     const QList<HistoryEntry> l = list(f, 0, 1);
     return l.isEmpty() ? HistoryEntry() : l.first();
@@ -502,11 +502,11 @@ bool HistoryStore::removeAll()
     for (const QString &f : files) {
         QFile::remove(recordingsDirectory() + QLatin1Char('/') + f);
     }
-    // O espaço do banco só volta com VACUUM; sem ele, o texto apagado ainda
-    // estaria nas páginas livres do arquivo.
+    // The database space only comes back with VACUUM; without it, the deleted
+    // text would still be in the free pages of the file.
     d->exec(QStringLiteral("VACUUM"));
-    // O VACUUM passa pelo WAL: sem o checkpoint, as páginas antigas seguiam no
-    // arquivo -wal até o próximo checkpoint automático.
+    // VACUUM goes through the WAL: without the checkpoint, the old pages stayed
+    // in the -wal file until the next automatic checkpoint.
     d->exec(QStringLiteral("PRAGMA wal_checkpoint(TRUNCATE)"));
     return true;
 }
@@ -523,11 +523,11 @@ QString HistoryStore::adoptRecording(const QString &wavPath, const QDateTime &wh
         name = base + QStringLiteral("-%1.wav").arg(i);
     }
     const QString target = recordingPath(name);
-    // rename() falha entre sistemas de arquivos (o WAV do ciclo mora no
-    // runtime, em tmpfs); aí vale cópia e remoção.
+    // rename() fails across file systems (the cycle's WAV lives in the
+    // runtime directory, on tmpfs); then copy and remove apply.
     if (!QFile::rename(wavPath, target)) {
         if (!QFile::copy(wavPath, target)) {
-            d->error = QStringLiteral("não foi possível guardar a gravação");
+            d->error = QStringLiteral("could not store the recording");
             return {};
         }
         QFile::remove(wavPath);
@@ -562,7 +562,7 @@ RetentionReport HistoryStore::applyRetention(const QDateTime &now, int textReten
         ++r.audiosRemoved;
     };
 
-    // 1. Texto vencido (com a gravação junto). Favoritos ficam.
+    // 1. Expired text (with its recording). Favorites stay.
     if (textRetentionDays > 0) {
         const QString limit = isoUtc(now.addDays(-textRetentionDays));
         QSqlQuery s(d->db());
@@ -586,7 +586,7 @@ RetentionReport HistoryStore::applyRetention(const QDateTime &now, int textReten
         }
     }
 
-    // 2. Áudio vencido: o texto fica, a gravação sai.
+    // 2. Expired audio: the text stays, the recording goes.
     if (audioRetentionDays > 0) {
         QSqlQuery s(d->db());
         s.prepare(QStringLiteral(
@@ -603,7 +603,7 @@ RetentionReport HistoryStore::applyRetention(const QDateTime &now, int textReten
         }
     }
 
-    // 3. Teto de espaço: as gravações mais antigas saem primeiro.
+    // 3. Space cap: the oldest recordings go first.
     if (audioMaxBytes > 0) {
         QSqlQuery s(d->db());
         s.prepare(QStringLiteral(
@@ -629,8 +629,8 @@ RetentionReport HistoryStore::applyRetention(const QDateTime &now, int textReten
         }
     }
     if (r.textsRemoved || r.audiosRemoved) {
-        qCInfo(SURR_STORE) << "retenção:" << r.textsRemoved << "registros e" << r.audiosRemoved
-                           << "gravações apagados," << r.audioBytesFreed << "bytes";
+        qCInfo(SURR_STORE) << "retention:" << r.textsRemoved << "records and" << r.audiosRemoved
+                           << "recordings deleted," << r.audioBytesFreed << "bytes";
     }
     return r;
 }

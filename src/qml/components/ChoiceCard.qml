@@ -6,10 +6,10 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Cartão de escolha (o serviço de transcrição): ícone num quadrado com o
- * gradiente da opção, nome e uma frase. O escolhido ganha borda no acento,
- * fundo tingido e o selo de "marcado"; os outros sobem um pouco no hover.
- * Semântica de botão de opção para o leitor de tela.
+ * Choice card (the transcription service): icon in a square with the
+ * option's gradient, name and a sentence. The chosen one gets an accent
+ * border, a tinted background and the "checked" badge; the others rise a
+ * little on hover. Radio button semantics for the screen reader.
  */
 T.AbstractButton {
     id: control
@@ -49,7 +49,7 @@ T.AbstractButton {
                 }
             }
             Item { Layout.fillWidth: true }
-            // Selo: anel vazio ou bolinha cheia com o visto.
+            // Badge: empty ring or filled dot with the check mark.
             Rectangle {
                 Layout.alignment: Qt.AlignTop
                 implicitWidth: Math.round(Kirigami.Units.gridUnit * 1.05)
@@ -57,8 +57,8 @@ T.AbstractButton {
                 radius: width / 2
                 color: control.selected ? Brand.accentFill(control.dark) : "transparent"
                 border.width: control.selected ? 0 : 1.5
-                // Contorno de componente a 3:1 (WCAG 1.4.11), um degrau acima
-                // sob o mouse, como os campos.
+                // Component outline at 3:1 (WCAG 1.4.11), one step up
+                // under the mouse, like the fields.
                 border.color: control.hovered ? Brand.fieldBorderHover(control.dark) : Brand.fieldBorder(control.dark)
                 Kirigami.Icon {
                     anchors.centerIn: parent
@@ -92,7 +92,7 @@ T.AbstractButton {
             wrapMode: Text.Wrap
             textFormat: Text.PlainText
         }
-        // Cartões da mesma fileira têm a mesma altura: o texto fica no topo.
+        // Cards in the same row have the same height: the text stays on top.
         Item { Layout.fillHeight: true }
     }
 
@@ -105,10 +105,10 @@ T.AbstractButton {
                  : control.hovered ? Brand.cardHover(control.dark) : Brand.card(control.dark)
             border.width: control.selected ? 2 : 1
             border.color: control.selected ? Brand.accent(control.dark) : Brand.border(control.dark)
-            // Degrau "card" da escala; sob o mouse, a camada ambiente sobe ao
-            // "floating" (o cartão levanta). Selecionado, a ambiente vira o
-            // brilho do acento: luz emitida em volta, quase sem deslocamento.
-            // (A miniatura de estilo da página Cápsula faz o mesmo.)
+            // "card" step of the scale; under the mouse, the ambient layer
+            // rises to "floating" (the card lifts). Selected, the ambient
+            // becomes the accent glow: light emitted all around, almost no offset.
+            // (The style thumbnail on the Capsule page does the same.)
             shadow.size: Brand.shadowShape("card", "contact")[1]
             shadow.yOffset: Brand.shadowShape("card", "contact")[0]
             shadow.color: Brand.shadowTint("card", "contact", control.dark)
@@ -136,8 +136,8 @@ T.AbstractButton {
                 inset: surface.border.width
             }
         }
-        // Luz que segue o mouse, com a forma do cartão: chega até a borda e
-        // acende a borda perto do ponteiro, sem recorte reto (ver Spotlight).
+        // Light that follows the mouse, with the card's shape: it reaches the
+        // border and lights it up near the pointer, with no straight clipping (see Spotlight).
         Spotlight {
             anchors.fill: parent
             radius: Brand.radiusCard

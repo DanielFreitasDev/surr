@@ -11,10 +11,10 @@
 namespace surr {
 
 namespace {
-/// Tempo que o motor tem para sair sozinho depois de a entrada fechar.
+/// Time the engine has to exit on its own after its input closes.
 constexpr int kStopGraceMs = 3000;
-/// Uma linha maior que isto é lixo (a maior resposta legítima, a de um arquivo
-/// de uma hora com segmentos, fica bem abaixo).
+/// A line longer than this is garbage (the largest legitimate reply, that of a
+/// one-hour file with segments, stays well below it).
 constexpr qsizetype kMaxLineBytes = 32 * 1024 * 1024;
 
 struct Pending {
@@ -36,7 +36,7 @@ struct EngineClient::Private {
     bool hasCurrent = false;
     Pending current;
     QQueue<Pending> queue;
-    /// O fim do processo foi pedido por nós (stop, prazo): não é crash.
+    /// We asked for the process to end (stop, deadline): not a crash.
     bool expectedExit = false;
 };
 
@@ -48,12 +48,13 @@ EngineClient::EngineClient(QObject *parent) : QObject(parent), d(new Private)
         if (!d->hasCurrent) {
             return;
         }
-        qCWarning(SURR_ENGINE) << "o motor não respondeu a"
+        qCWarning(SURR_ENGINE) << "the engine did not answer"
                                << d->current.request.value(QStringLiteral("op")).toString()
-                               << "em" << d->current.timeoutMs << "ms; encerrando o processo";
-        failCurrent(QStringLiteral("timeout"), QStringLiteral("prazo estourado"));
-        // Um motor que não respondeu não serve para o próximo pedido: sai de
-        // cena agora, e o pedido seguinte (se houver) sobe um processo novo.
+                               << "within" << d->current.timeoutMs << "ms; ending the process";
+        failCurrent(QStringLiteral("timeout"), QStringLiteral("deadline exceeded"));
+        // An engine that did not answer is no good for the next request: it
+        // leaves the stage now, and the following request (if any) starts a
+        // new process.
         abandonProcess(/*kill=*/true);
         if (!d->queue.isEmpty()) {
             QTimer::singleShot(0, this, &EngineClient::sendNext);
@@ -63,11 +64,12 @@ EngineClient::EngineClient(QObject *parent) : QObject(parent), d(new Private)
 
 EngineClient::~EngineClient()
 {
-    // Sem esperar o processo: o motor sai sozinho ao ver a entrada fechar, e
-    // morre junto com o pai de qualquer forma (PR_SET_PDEATHSIG).
+    // Without waiting for the process: the engine exits on its own when it
+    // sees its input closed, and dies with its parent anyway (PR_SET_PDEATHSIG).
     if (d->process) {
-        // O QProcess sobrevive ao cliente só o bastante para o processo sair:
-        // apagá-lo com o filho vivo daria aviso e um zumbi até o fim do pai.
+        // The QProcess outlives the client just long enough for the process to
+        // exit: deleting it with the child alive would give a warning and a
+        // zombie until the parent ends.
         QProcess *proc = d->process;
         proc->disconnect(this);
         proc->setParent(nullptr);
@@ -104,7 +106,7 @@ void EngineClient::request(const QJsonObject &request, int timeoutMs, Callback d
 
 void EngineClient::ensureStarted()
 {
-    // Argumentos mudaram (outro acelerador): o processo atual não serve mais.
+    // The arguments changed (another accelerator): the current process is no good anymore.
     if (isRunning() && d->runningArguments != d->arguments && !d->hasCurrent) {
         abandonProcess(/*kill=*/false);
     }
@@ -137,8 +139,8 @@ void EngineClient::ensureStarted()
         if (error != QProcess::FailedToStart || proc != d->process) {
             return;
         }
-        qCWarning(SURR_ENGINE) << "o motor não pôde ser iniciado:" << d->program;
-        failAll(QStringLiteral("not_started"), QStringLiteral("o motor não pôde ser iniciado"));
+        qCWarning(SURR_ENGINE) << "the engine could not be started:" << d->program;
+        failAll(QStringLiteral("not_started"), QStringLiteral("the engine could not be started"));
     });
     connect(proc, &QProcess::finished, this, [this, proc](int exitCode, QProcess::ExitStatus status) {
         if (proc != d->process) {
@@ -147,15 +149,15 @@ void EngineClient::ensureStarted()
         const bool expected = d->expectedExit;
         d->expectedExit = false;
         if (!expected) {
-            qCWarning(SURR_ENGINE) << "o motor terminou sem ser pedido; código" << exitCode
+            qCWarning(SURR_ENGINE) << "the engine ended without being asked to; exit code" << exitCode
                                    << (status == QProcess::CrashExit ? "(crash)" : "");
-            failCurrent(QStringLiteral("crashed"), QStringLiteral("o motor terminou inesperadamente"));
+            failCurrent(QStringLiteral("crashed"), QStringLiteral("the engine ended unexpectedly"));
             Q_EMIT crashed();
         } else {
-            failCurrent(QStringLiteral("stopped"), QStringLiteral("o motor foi encerrado"));
+            failCurrent(QStringLiteral("stopped"), QStringLiteral("the engine was shut down"));
         }
         Q_EMIT finished();
-        // Sobrou fila: o próximo pedido sobe um motor novo.
+        // The queue is not empty: the next request starts a new engine.
         if (!d->queue.isEmpty()) {
             QTimer::singleShot(0, this, &EngineClient::sendNext);
         }
@@ -170,7 +172,7 @@ void EngineClient::sendNext()
         return;
     }
     if (d->program.isEmpty()) {
-        failAll(QStringLiteral("not_started"), QStringLiteral("caminho do motor não definido"));
+        failAll(QStringLiteral("not_started"), QStringLiteral("engine path not set"));
         return;
     }
     ensureStarted();
@@ -192,7 +194,7 @@ void EngineClient::onReadyRead()
     }
     d->buffer.append(d->process->readAllStandardOutput());
     if (d->buffer.size() > kMaxLineBytes && !d->buffer.contains('\n')) {
-        qCWarning(SURR_ENGINE) << "saída do motor sem quebra de linha; descartando" << d->buffer.size()
+        qCWarning(SURR_ENGINE) << "engine output without a line break; discarding" << d->buffer.size()
                                << "bytes";
         d->buffer.clear();
         return;
@@ -204,14 +206,14 @@ void EngineClient::onReadyRead()
         QJsonParseError err;
         const QJsonDocument doc = QJsonDocument::fromJson(line, &err);
         if (!doc.isObject()) {
-            qCWarning(SURR_ENGINE) << "linha do motor não é JSON; ignorada (" << line.size() << "bytes)";
+            qCWarning(SURR_ENGINE) << "engine line is not JSON; ignored (" << line.size() << "bytes)";
             continue;
         }
         const QJsonObject obj = doc.object();
         const qint64 id = obj.value(QStringLiteral("id")).toInteger(-1);
         if (!d->hasCurrent || id != d->current.id) {
-            // Resposta de um `cancel` (que fura a fila) ou de um pedido já
-            // dado por perdido no prazo: não fecha o pedido em voo.
+            // Reply to a `cancel` (which jumps the queue) or to a request already
+            // given up on at the deadline: it does not close the in-flight request.
             continue;
         }
         d->deadline->stop();
@@ -272,13 +274,13 @@ void EngineClient::failAll(const QString &code, const QString &message)
 
 void EngineClient::cancel()
 {
-    // A fila cai primeiro: um pedido enfileirado nunca deve começar depois
-    // de um cancelamento.
+    // The queue drops first: a queued request must never start after a
+    // cancellation.
     while (!d->queue.isEmpty()) {
         Pending p = d->queue.dequeue();
         EngineReply reply;
         reply.code = QStringLiteral("cancelled");
-        reply.message = QStringLiteral("cancelado");
+        reply.message = QStringLiteral("cancelled");
         if (p.done) {
             p.done(reply);
         }
@@ -297,7 +299,7 @@ void EngineClient::stop()
     if (!isRunning()) {
         return;
     }
-    failAll(QStringLiteral("stopped"), QStringLiteral("o motor foi encerrado"));
+    failAll(QStringLiteral("stopped"), QStringLiteral("the engine was shut down"));
     abandonProcess(/*kill=*/false);
 }
 
@@ -307,12 +309,13 @@ void EngineClient::abandonProcess(bool killNow)
     if (!proc) {
         return;
     }
-    // O processo que está saindo deixa de ser "o motor": um pedido que chegue
-    // durante a saída sobe um processo novo, em vez de escrever num canal já
-    // fechado (medido no teste do prazo: sem isto, o pedido seguinte ia para o
-    // processo moribundo e falhava com "stopped").
+    // The process that is leaving stops being "the engine": a request that
+    // arrives during the exit starts a new process, instead of writing to a
+    // channel that is already closed (measured in the deadline test: without
+    // this, the next request went to the dying process and failed with
+    // "stopped").
     proc->disconnect(this);
-    proc->setParent(nullptr); // vive até sair, mesmo que o cliente acabe antes
+    proc->setParent(nullptr); // lives until it exits, even if the client ends first
     d->process = nullptr;
     d->buffer.clear();
     QObject::connect(proc, &QProcess::finished, proc, &QObject::deleteLater);

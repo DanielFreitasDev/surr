@@ -15,9 +15,9 @@ namespace {
 
 bool isDigit(char c) { return c >= '0' && c <= '9'; }
 
-/// A ordem de um caractere no algoritmo do dpkg (`order` em lib/dpkg/version.c):
-/// dígito vale 0, letra vale o código, til vem antes de tudo (até do fim) e os
-/// outros sinais vêm depois das letras.
+/// The order of a character in dpkg's algorithm (`order` in lib/dpkg/version.c):
+/// a digit is 0, a letter is its code, the tilde comes before everything (even
+/// the end) and the other signs come after the letters.
 int order(char c)
 {
     if (isDigit(c)) {
@@ -35,9 +35,9 @@ int order(char c)
     return 0;
 }
 
-/// `verrevcmp` do dpkg: alterna trechos sem dígito (pela ordem acima) e trechos
-/// numéricos (pelo valor, ignorando zeros à esquerda). O QByteArray termina em
-/// '\0', como as strings de C que o original percorre.
+/// dpkg's `verrevcmp`: alternates non-digit stretches (by the order above) and
+/// numeric stretches (by value, ignoring leading zeros). The QByteArray ends in
+/// '\0', like the C strings the original walks.
 int compareFragment(const QByteArray &left, const QByteArray &right)
 {
     const char *a = left.constData();
@@ -85,8 +85,8 @@ struct VersionParts {
     QByteArray revision;
 };
 
-/// Como o `parseversion` do dpkg: a época vai até o primeiro ':', a revisão
-/// começa depois do último '-'.
+/// Like dpkg's `parseversion`: the epoch goes up to the first ':', the revision
+/// starts after the last '-'.
 VersionParts split(const QString &version)
 {
     QByteArray s = version.trimmed().toLatin1();
@@ -117,30 +117,30 @@ std::optional<ReleaseManifest> ReleaseManifest::parse(const QByteArray &json, QS
         return std::nullopt;
     };
     if (json.size() > kMaxBytes) {
-        return fail(QStringLiteral("manifesto grande demais"));
+        return fail(QStringLiteral("manifest too large"));
     }
     QJsonParseError parseError;
     const QJsonDocument doc = QJsonDocument::fromJson(json, &parseError);
     if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
-        return fail(QStringLiteral("o manifesto não é um objeto JSON"));
+        return fail(QStringLiteral("the manifest is not a JSON object"));
     }
     const QJsonObject root = doc.object();
     const QJsonValue format = root.value(QLatin1String("format"));
     if (!format.isDouble() || format.toDouble() != kFormat) {
-        return fail(QStringLiteral("formato de manifesto desconhecido"));
+        return fail(QStringLiteral("unknown manifest format"));
     }
 
     ReleaseManifest m;
     m.version = root.value(QLatin1String("version")).toString();
-    // O til só aparece nos pacotes de teste (0.9.0~teste1 ordena antes da 0.9.0).
+    // The tilde only appears in test packages (0.9.0~teste1 sorts before 0.9.0).
     static const QRegularExpression appVersion(QStringLiteral("^[0-9]+\\.[0-9]+\\.[0-9]+(?:~[0-9A-Za-z.]+)?$"));
     if (!appVersion.match(m.version).hasMatch()) {
-        return fail(QStringLiteral("versão inválida no manifesto"));
+        return fail(QStringLiteral("invalid version in the manifest"));
     }
 
     const QJsonValue packageValue = root.value(QLatin1String("package"));
     if (!packageValue.isObject()) {
-        return fail(QStringLiteral("o manifesto não descreve o pacote"));
+        return fail(QStringLiteral("the manifest does not describe the package"));
     }
     const QJsonObject package = packageValue.toObject();
     m.packageFile = package.value(QLatin1String("file")).toString();
@@ -151,23 +151,23 @@ std::optional<ReleaseManifest> ReleaseManifest::parse(const QByteArray &json, QS
     static const QRegularExpression revision(QStringLiteral("^-[0-9]+$"));
     if (!m.packageVersion.startsWith(m.version)
         || !revision.match(m.packageVersion.mid(m.version.size())).hasMatch()) {
-        return fail(QStringLiteral("a versão do pacote não corresponde à do aplicativo"));
+        return fail(QStringLiteral("the package version does not match the application version"));
     }
     static const QRegularExpression architecture(QStringLiteral("^[a-z0-9]+$"));
     if (!architecture.match(m.architecture).hasMatch()) {
-        return fail(QStringLiteral("arquitetura inválida no manifesto"));
+        return fail(QStringLiteral("invalid architecture in the manifest"));
     }
     if (m.packageFile != QStringLiteral("surr_%1_%2.deb").arg(m.packageVersion, m.architecture)) {
-        return fail(QStringLiteral("o nome do pacote não corresponde à versão"));
+        return fail(QStringLiteral("the package name does not match the version"));
     }
     static const QRegularExpression hex64(QStringLiteral("^[0-9a-f]{64}$"));
     if (!hex64.match(m.sha256).hasMatch()) {
-        return fail(QStringLiteral("SHA-256 inválido no manifesto"));
+        return fail(QStringLiteral("invalid SHA-256 in the manifest"));
     }
     const QJsonValue bytes = package.value(QLatin1String("bytes"));
     const double b = bytes.toDouble(-1);
     if (!bytes.isDouble() || b < 1 || b > double(kMaxPackageBytes) || b != std::floor(b)) {
-        return fail(QStringLiteral("tamanho inválido no manifesto"));
+        return fail(QStringLiteral("invalid size in the manifest"));
     }
     m.bytes = qint64(b);
     if (error) {
@@ -193,8 +193,8 @@ int compareVersions(const QString &a, const QString &b)
 
 bool isValidVersion(const QString &version)
 {
-    // Mais estreito que a política do Debian (sem hífen na versão do autor):
-    // é o que o surr publica e o que o dpkg devolve para ele.
+    // Narrower than Debian's policy (no hyphen in the upstream version): it is
+    // what surr publishes and what dpkg gives back for it.
     static const QRegularExpression re(
         QStringLiteral("^(?:[0-9]+:)?[0-9][A-Za-z0-9.+~]*(?:-[A-Za-z0-9.+~]+)?$"));
     return re.match(version).hasMatch();
@@ -216,7 +216,7 @@ QString normalizeFingerprint(const QString &fingerprint)
     QString f = fingerprint;
     f.remove(QLatin1Char(' '));
     f = f.toUpper();
-    // v4 (40 dígitos) e v5 (64).
+    // v4 (40 digits) and v5 (64).
     static const QRegularExpression re(QStringLiteral("^(?:[0-9A-F]{40}|[0-9A-F]{64})$"));
     return re.match(f).hasMatch() ? f : QString();
 }
@@ -242,8 +242,8 @@ SignatureCheck checkGpgvStatus(int exitCode, const QByteArray &status, const QSt
         }
         const QList<QByteArray> fields = line.mid(9).split(' ');
         const QByteArray &keyword = fields.first();
-        // Qualquer assinatura que não confere, de chave vencida ou revogada, ou
-        // que o gpgv não conseguiu ler derruba o arquivo inteiro.
+        // Any signature that does not check out, from an expired or revoked
+        // key, or that gpgv could not read, brings down the whole file.
         if (keyword == "BADSIG" || keyword == "ERRSIG" || keyword == "EXPSIG" || keyword == "EXPKEYSIG"
             || keyword == "REVKEYSIG" || keyword == "NO_PUBKEY" || keyword == "NODATA"
             || keyword == "BADARMOR") {
@@ -251,8 +251,8 @@ SignatureCheck checkGpgvStatus(int exitCode, const QByteArray &status, const QSt
                 bad = QString::fromLatin1(keyword);
             }
         } else if (keyword == "VALIDSIG" && fields.size() >= 2) {
-            // VALIDSIG <chave que assinou> <data> <instante> <validade> <versão>
-            // <reservado> <algoritmo> <hash> <classe> [<chave primária>]
+            // VALIDSIG <signing key> <date> <timestamp> <expiry> <version>
+            // <reserved> <algorithm> <hash> <class> [<primary key>]
             const QString signer = normalizeFingerprint(QString::fromLatin1(fields.at(1)));
             const QString primary =
                 fields.size() >= 11 ? normalizeFingerprint(QString::fromLatin1(fields.at(10))) : QString();
@@ -267,14 +267,14 @@ SignatureCheck checkGpgvStatus(int exitCode, const QByteArray &status, const QSt
     }
 
     if (exitCode != 0) {
-        result.problem = QStringLiteral("o gpgv recusou a assinatura (saída %1%2)")
+        result.problem = QStringLiteral("gpgv rejected the signature (exit code %1%2)")
                              .arg(exitCode)
                              .arg(bad.isEmpty() ? QString() : QStringLiteral(", ") + bad);
     } else if (!bad.isEmpty()) {
-        result.problem = QStringLiteral("assinatura inválida (%1)").arg(bad);
+        result.problem = QStringLiteral("invalid signature (%1)").arg(bad);
     } else if (trustedSigner.isEmpty()) {
-        result.problem = otherSigner.isEmpty() ? QStringLiteral("nenhuma assinatura válida")
-                                               : QStringLiteral("assinado por uma chave que o surr não reconhece");
+        result.problem = otherSigner.isEmpty() ? QStringLiteral("no valid signature")
+                                               : QStringLiteral("signed by a key surr does not recognize");
         result.fingerprint = otherSigner;
     } else {
         result.valid = true;

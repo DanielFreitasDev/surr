@@ -8,46 +8,52 @@
 
 namespace surr {
 
-/// Uma entrada do catálogo de modelos locais (Apêndice A do plano 0.2).
+/// An entry of the local model catalog (Appendix A of the 0.2 plan).
 struct ModelEntry {
-    QString id;          ///< identificador estável, gravado no surrrc (`Local/model`)
-    QString name;
-    QString description;
+    QString id;          ///< stable identifier, stored in the surrrc (`Local/model`)
+    QString name;        ///< display text: show it through displayName()
+    QString description; ///< display text: show it through displayDescription()
     QString family;      ///< whisper, parakeet, qwen3_asr…
     QString parameters;
-    QString repository;  ///< organização/repositório no Hugging Face
-    QString revision;    ///< commit fixo (40 hex): o arquivo nunca muda por baixo
+    QString repository;  ///< organization/repository on Hugging Face
+    QString revision;    ///< pinned commit (40 hex): the file never changes underneath
     QString file;
     qint64 bytes = 0;
     QString sha256;
     QString license;
     QString licenseUrl;
-    QString attribution;
+    QString attribution; ///< display text: show it through displayAttribution()
     QStringList languages;
     QString minEngine;
     bool isDefault = false;
     bool recommendedCpu = false;
     QJsonObject benchWer;
 
-    /// `https://huggingface.co/<repositório>/resolve/<revisão>/<arquivo>`.
+    /// `https://huggingface.co/<repository>/resolve/<revision>/<file>`.
     QUrl url() const;
+
+    /// The catalog's display texts, translated into the interface language at
+    /// the moment they are handed to the UI (the JSON holds the English source).
+    QString displayName() const;
+    QString displayDescription() const;
+    QString displayAttribution() const;
 };
 
 /**
- * Um modelo de pós-processamento que o surr instala no Ollama (0.6).
+ * A post-processing model that surr installs into Ollama (0.6).
  *
- * O arquivo segue as regras dos modelos de voz (repositório, revisão fixa,
- * tamanho e SHA-256); a receita vai para o `/api/create` do Ollama. A receita
- * é parte do modelo: o ajuste fino do surr-ditado foi medido com o formato de
- * chat do Gemma 4 (`renderer`/`parser` gemma4), temperatura 0 e contexto de
- * 8192, e o `ollama pull hf.co/…` entrega outro formato
+ * The file follows the rules of the speech models (repository, pinned
+ * revision, size and SHA-256); the recipe goes to Ollama's `/api/create`. The
+ * recipe is part of the model: the surr-ditado fine-tune was measured with the
+ * Gemma 4 chat format (`renderer`/`parser` gemma4), temperature 0 and a context
+ * of 8192, and `ollama pull hf.co/…` delivers another format
  * (docs/plano/0.6-DOWNLOADS.md, D2).
  */
 struct PostProcessModelEntry {
-    QString id;          ///< identificador estável (`surr-ditado-e2b`)
-    QString name;
-    QString description;
-    QString ollamaName;  ///< o nome criado no Ollama (`surr-ditado:e2b`)
+    QString id;          ///< stable identifier (`surr-ditado-e2b`)
+    QString name;        ///< display text: show it through displayName()
+    QString description; ///< display text: show it through displayDescription()
+    QString ollamaName;  ///< the name created in Ollama (`surr-ditado:e2b`)
     QString repository;
     QString revision;
     QString file;
@@ -55,27 +61,38 @@ struct PostProcessModelEntry {
     QString sha256;
     QString license;
     QString licenseUrl;
-    QString attribution;
-    QString renderer;       ///< formato de chat do Ollama; vazio = o do arquivo
+    QString attribution; ///< display text: show it through displayAttribution()
+    QString renderer;       ///< Ollama chat format; empty = the file's own
     QString parser;
     QJsonObject parameters; ///< `temperature`, `num_ctx`…
 
     QUrl url() const;
+
+    /// Translated display texts, as in ModelEntry.
+    QString displayName() const;
+    QString displayDescription() const;
+    QString displayAttribution() const;
 };
 
+/// Translates a display text of the JSON catalogs (English source) into the
+/// interface language, at call time, so a live language switch is followed.
+/// Empty stays empty. The call is not visible to the string extractor: the
+/// JSON texts must be fed to the translation catalogs separately.
+QString translateCatalogText(const QString &text);
+
 /**
- * Catálogo de modelos, embutido como recurso do aplicativo.
+ * Model catalog, embedded as a resource of the application.
  *
- * Nenhum endereço vem de fora em tempo de execução: o catálogo é revisado no
- * repositório, com revisão e SHA-256 fixos. `validate()` é o que o check
- * `catalogo` do verificar.sh chama — e o que o daemon chama ao subir.
+ * No address comes from outside at run time: the catalog is reviewed in the
+ * repository, with a pinned revision and SHA-256. `validate()` is what the
+ * `catalogo` check of verificar.sh calls — and what the daemon calls on start.
  */
 class ModelCatalog
 {
 public:
-    /// Lê o catálogo embutido (`:/surr/catalog/models.json`).
+    /// Reads the embedded catalog (`:/surr/catalog/models.json`).
     static ModelCatalog builtin();
-    /// Lê de um arquivo (testes e o check `catalogo`).
+    /// Reads from a file (tests and the `catalogo` check).
     static ModelCatalog fromFile(const QString &path, QString *error = nullptr);
     static ModelCatalog fromJson(const QByteArray &json, QString *error = nullptr);
 
@@ -86,15 +103,17 @@ public:
     const PostProcessModelEntry *findPostProcessModel(const QString &id) const;
     QStringList allowedHosts() const { return m_hosts; }
     QString benchNote() const { return m_benchNote; }
+    /// `benchNote()` translated into the interface language.
+    QString displayBenchNote() const;
 
-    /// Lista de problemas; vazia = catálogo válido.
+    /// List of problems; empty = valid catalog.
     QStringList validate() const;
 
-    /// O host está na lista permitida (ele mesmo ou subdomínio)?
+    /// Is the host in the allowed list (itself or a subdomain)?
     static bool hostAllowed(const QString &host, const QStringList &allowed);
-    /// Nome de arquivo seguro: sem `/`, sem `..`, sem começar com ponto, `.gguf`.
+    /// Safe file name: no `/`, no `..`, not starting with a dot, `.gguf`.
     static bool safeFileName(const QString &name);
-    /// A mesma regra com outra extensão (0.9: o `.deb` da atualização).
+    /// The same rule with another extension (0.9: the update's `.deb`).
     static bool safeFileName(const QString &name, const QString &suffix);
 
 private:

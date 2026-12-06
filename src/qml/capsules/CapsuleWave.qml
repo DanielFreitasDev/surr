@@ -4,38 +4,38 @@ import org.kde.kirigami as Kirigami
 import "CapsuleTokens.js" as Tokens
 
 /*
- * Onda: ondas que respiram com a sua voz, no espírito dos assistentes de voz
- * de hoje. Quatro ondas translúcidas se sobrepõem numa pílula, cada uma com
- * frequência, fase e velocidade próprias, em cores nascidas da cor da cápsula
- * (ela, uma variação dela e as duas vizinhas no círculo de cores). Elas se
- * encontram nas pontas e crescem no meio, onde a voz está.
+ * Wave: waves that breathe with your voice, in the spirit of today's voice
+ * assistants. Four translucent waves overlap in a pill, each with its own
+ * frequency, phase and speed, in colors born from the capsule color (it, a
+ * variation of it and its two neighbors on the color wheel). They meet at the
+ * ends and grow in the middle, where the voice is.
  *
- * Cada onda é uma corrente de "lentes": a curva de cima vai, o espelho dela
- * volta, e o polígono fecha nos cruzamentos com a linha do meio. Com fases
- * diferentes, as lentes de uma onda caem entre as das outras, e o conjunto
- * parece um fio de luz que vibra.
+ * Each wave is a chain of "lenses": the top curve goes, its mirror comes back,
+ * and the polygon closes at the crossings with the middle line. With different
+ * phases, the lenses of one wave fall between those of the others, and the
+ * whole looks like a thread of light that vibrates.
  *
- * Fases: preparando, as ondas quase paradas, respirando; gravando, a
- * amplitude segue o nível suavizado (sobe rápido, desce devagar); trabalhando,
- * ondas baixas e calmas na cor do estado; pronto, erro e aviso, as ondas
- * assentam numa linha na cor do estado e o texto fala.
+ * Phases: preparing, the waves almost still, breathing; recording, the
+ * amplitude follows the smoothed level (rises fast, falls slowly); working,
+ * low, calm waves in the state color; done, error and notice, the waves settle
+ * into a line in the state color and the text speaks.
  *
- * Escura: a pílula azul-noite de sempre, com as ondas acesas por dentro (a
- * crista mais clara, o meio translúcido, como vidro). Clara: pílula branca
- * opaca, e as ondas em tons mais profundos da mesma família: as
- * vizinhas passam pela regra da cápsula clara (CapsuleTokens.adapt: mesmo
- * matiz, luminosidade até 3,2:1 sobre o branco), a variação de trás é a cor
- * escurecida em vez de clareada, e a crista é a própria cor, não uma mais
- * clara. Clarear no branco faria pastel lavado; no claro, o brilho vira cor.
- * Halo e luz interna ficam mais leves: no claro, brilho forte é névoa.
+ * Dark: the usual midnight-blue pill, with the waves lit from within (the crest
+ * lighter, the middle translucent, like glass). Light: opaque white pill, and
+ * the waves in deeper tones of the same family: the neighbors go through the
+ * light capsule rule (CapsuleTokens.adapt: same hue, lightness down to 3.2:1 on
+ * the white), the back variation is the color darkened instead of lightened,
+ * and the crest is the color itself, not a lighter one. Lightening on white
+ * would make a washed-out pastel; in the light theme, the glow becomes color.
+ * Halo and inner light stay lighter: in the light theme, a strong glow is fog.
  *
- * Grade de pixels: toda medida passa por px(). As curvas das ondas são
- * contínuas (elas se mexem a cada quadro, e pontos na grade fariam a curva
- * tremer); a linha assentada e o texto ficam na grade.
+ * Pixel grid: every measurement goes through px(). The wave curves are
+ * continuous (they move every frame, and points on the grid would make the
+ * curve jitter); the settled line and the text stay on the grid.
  *
- * Tudo é forma e gradiente (QtQuick.Shapes): o renderizador por software
- * desenha igual, sem MultiEffect. Um FrameAnimation só move o relógio e o
- * nível; os pontos saem de ligações que dependem dele.
+ * Everything is shape and gradient (QtQuick.Shapes): the software renderer
+ * draws it the same, without MultiEffect. A FrameAnimation only moves the clock
+ * and the level; the points come from bindings that depend on it.
  */
 CapsuleStyle {
     id: s
@@ -43,33 +43,35 @@ CapsuleStyle {
     designWidth: 380
     designHeight: 64
 
-    // ---- Paleta -----------------------------------------------------------
-    // Com a cor "Branco" o matiz vem -1 (cor sem matiz): cai num azul neutro
-    // e a saturação zera, para as vizinhas também saírem brancas (no claro, o
-    // Branco já chega grafite, e as vizinhas saem grafite também).
+    // ---- Palette ----------------------------------------------------------
+    // With the "White" color the hue is -1 (a color without hue): it falls on a
+    // neutral blue and the saturation goes to zero, so the neighbors also come
+    // out white (in the light theme, White already arrives as graphite, and the
+    // neighbors come out graphite too).
     readonly property real hue: s.accent.hslHue < 0 ? 0.62 : s.accent.hslHue
     readonly property real sat: s.accent.hslSaturation < 0.12 ? 0 : Math.max(0.8, s.accent.hslSaturation)
     readonly property real lum: Math.max(0.6, Math.min(0.68, s.accent.hslLightness))
-    // Vizinhas a ±0,11 de volta: perto de 0,07 as quatro se fundiam num
-    // cinza-azulado; aqui a sobreposição ainda lê como uma família só.
-    // A de índice 1 é a variação de trás: mais clara no escuro (luz), mais
-    // profunda no claro (tinta); clarear sobre o branco a apagaria.
+    // Neighbors at ±0.11 of a turn: near 0.07 the four melted into a bluish
+    // gray; here the overlap still reads as a single family.
+    // The one at index 1 is the back variation: lighter in the dark theme
+    // (light), deeper in the light theme (ink); lightening it on the white
+    // would erase it.
     readonly property var baseColors: [
         s.accent,
         s.dark ? Qt.lighter(s.accent, 1.3) : Qt.darker(s.accent, 1.3),
         s.onBody(Qt.hsla((s.hue + 0.11) % 1, s.sat, s.lum, 1)),
         s.onBody(Qt.hsla((s.hue + 0.89) % 1, s.sat, s.lum, 1))
     ]
-    /// Uma cor derivada que precisa ler sobre o corpo: no escuro, a de hoje;
-    /// no claro, a regra da cápsula clara.
+    /// A derived color that needs to read on the body: in the dark theme,
+    /// today's; in the light theme, the light capsule rule.
     function onBody(c) {
         return s.dark ? c : Qt.color(Tokens.adapt(c, false))
     }
-    /// Fora da gravação, as ondas tomam a cor do estado (0 = cores da
-    /// cápsula, 1 = tone).
+    /// Outside recording, the waves take the state color (0 = capsule colors, 1
+    /// = tone).
     property real toneMix: s.listening ? 0 : 1
     Behavior on toneMix { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
-    /// Pronto, erro e aviso: as ondas assentam na linha.
+    /// Done, error and notice: the waves settle on the line.
     readonly property bool settled: s.success || s.error || s.notice
     property real calm: s.settled ? 1 : 0
     Behavior on calm { NumberAnimation { duration: s.motion.morph; easing.type: Easing.OutCubic } }
@@ -77,39 +79,41 @@ CapsuleStyle {
     function blend(a, b, k) {
         return Qt.rgba(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, 1)
     }
-    /// A variação de trás, na cor do estado.
+    /// The back variation, in the state color.
     readonly property color toneAlt: s.dark ? Qt.lighter(s.tone, 1.3) : Qt.darker(s.tone, 1.3)
     function waveColor(i) {
         return s.blend(s.baseColors[i], i === 1 ? s.toneAlt : s.tone, s.toneMix)
     }
     readonly property color glowColor: s.blend(s.accent, s.tone, s.toneMix)
 
-    /// A crista de cada onda: no escuro, a cor clareada e quase opaca (a luz
-    /// pega na borda da lente); no claro, a própria cor, mais opaca.
+    /// The crest of each wave: in the dark theme, the lightened and almost
+    /// opaque color (the light catches the edge of the lens); in the light
+    /// theme, the color itself, more opaque.
     function crest(i) {
         const c = s.waveColor(i)
         const a = s.waves[i].a
         return s.dark ? Qt.alpha(Qt.lighter(c, 1.35), Math.min(1, a + 0.3)) : Qt.alpha(c, Math.min(1, a + 0.38))
     }
-    /// O miolo da lente, translúcido: as sobreposições continuam lendo.
+    /// The core of the lens, translucent: the overlaps keep reading.
     function core(i) {
         return Qt.alpha(s.waveColor(i), s.waves[i].a * (s.dark ? 0.45 : 0.5))
     }
 
-    /// A marca do selo: escura sobre os tons claros do tema escuro (e sobre
-    /// o âmbar do aviso no claro), branca sobre os tons profundos do claro
-    /// (Tokens.onTone).
+    /// The seal mark: dark on the light tones of the dark theme (and on the
+    /// notice amber in the light theme), white on the deep tones of the light
+    /// theme (Tokens.onTone).
     readonly property color markInk: Tokens.onTone(s.dark, s.tone)
 
-    // ---- Tempo, fase e nível suavizado --------------------------------------
+    // ---- Time, phase and smoothed level -------------------------------------
     property real t: 0
-    /// Fase das ondas, integrada quadro a quadro: a velocidade muda com a fase
-    /// e com a voz sem dar salto (uma duração trocada no meio da volta só
-    /// valeria na volta seguinte).
+    /// Phase of the waves, integrated frame by frame: the speed changes with
+    /// the phase and with the voice without a jump (a duration changed in the
+    /// middle of a lap would only take effect on the next lap).
     property real ph: 0
-    /// Nível suavizado: sobe rápido, desce devagar, sem piscar entre sílabas.
+    /// Smoothed level: rises fast, falls slowly, without flickering between
+    /// syllables.
     property real lv: 0
-    /// Amplitude de 0 a 1, que persegue o alvo da fase.
+    /// Amplitude from 0 to 1, which chases the phase target.
     property real amp: 0
 
     function targetAmp(level, time) {
@@ -117,8 +121,8 @@ CapsuleStyle {
             return Math.min(0.95, 0.18 + 0.82 * level)
         }
         if (s.preparing) {
-            // Abaixo de ~0,1 a lente fica com 1 a 2 px e lê como degrau,
-            // não como onda.
+            // Below ~0.1 the lens ends up 1 to 2 px tall and reads as a step,
+            // not as a wave.
             return 0.11 + 0.04 * Math.sin(time * 1.6)
         }
         if (s.working) {
@@ -140,13 +144,14 @@ CapsuleStyle {
             s.ph += dt * speed
         }
     }
-    // Parada (miniatura da galeria): um instante bonito e fixo, calculado do
-    // nível pedido, sem depender do relógio.
+    // Still (gallery thumbnail): a nice, fixed instant, computed from the
+    // requested level, without depending on the clock.
     readonly property real shownT: s.live ? s.t : 2.1
     readonly property real shownPh: s.live ? s.ph : 2.6
     readonly property real shownAmp: s.live ? s.amp : s.targetAmp(s.level, 2.1)
 
-    // Frequência (ciclos na largura), velocidade, fase e peso de cada onda.
+    // Frequency (cycles across the width), speed, phase and weight of each
+    // wave.
     readonly property var waves: [
         { k: 1.55, v: 2.1, p: 0.0, w: 1.0, a: 0.66 },
         { k: 2.9, v: 2.7, p: 5.1, w: 0.6, a: 0.35 },
@@ -155,17 +160,18 @@ CapsuleStyle {
     ]
     readonly property int points: 60
 
-    /// Os pontos de uma onda: a curva de cima e, de volta, o espelho dela.
-    /// Coordenadas contínuas: a curva se mexe a cada quadro.
+    /// The points of a wave: the top curve and, on the way back, its mirror.
+    /// Continuous coordinates: the curve moves every frame.
     function lens(i, w, h, time, phase, amplitude) {
         const wave = s.waves[i]
         const mid = h / 2
-        // Na voz cheia a lente do meio chega perto da borda da pílula (o
-        // envelope quase nunca casa o pico com a crista do seno: medido no
-        // quadro parado, a onda usava só metade da altura com mid − 2).
+        // At full voice the middle lens gets close to the pill edge (the
+        // envelope almost never matches the peak with the sine crest: measured
+        // on the still frame, the wave used only half of the height with mid −
+        // 2).
         const a = (mid + 2 * s.unit) * amplitude * wave.w
-        // O "corpo" da onda passeia devagar: a parte mais alta não fica
-        // sempre no meio, e cada onda passeia num ritmo.
+        // The wave "body" drifts slowly: the highest part is not always in the
+        // middle, and each wave drifts at its own pace.
         const centre = 0.5 + 0.2 * Math.sin(time * (0.33 + 0.11 * i) + i * 1.7)
         const top = []
         const bottom = []
@@ -182,7 +188,7 @@ CapsuleStyle {
         return top.concat(bottom)
     }
 
-    // ---- Corpo --------------------------------------------------------------
+    // ---- Body ---------------------------------------------------------------
     Item {
         id: body
         anchors.fill: parent
@@ -199,7 +205,7 @@ CapsuleStyle {
             NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
         }
 
-        // Erro: um "não" curtinho, de lado.
+        // Error: a short "no", sideways.
         SequentialAnimation {
             id: nope
             NumberAnimation { target: shake; property: "x"; to: -5 * s.unit; duration: 55 }
@@ -216,12 +222,13 @@ CapsuleStyle {
             }
         }
 
-        // Halo: brilho difuso em volta da pílula, que respira com a voz. O
-        // gradiente zera exatamente no círculo de um quadrado, achatado depois
-        // na elipse (num retângulo achatado ele acabaria antes de zerar e a
-        // borda apareceria reta). Passa 18 px em cima e embaixo: some dentro
-        // da folga de 24 px da janela. No claro, metade: luz sobre o branco
-        // vira mancha.
+        // Halo: a diffuse glow around the pill, which breathes with the voice.
+        // The gradient reaches zero exactly at the circle of a square,
+        // flattened afterwards into the ellipse (in a flattened rectangle it
+        // would end before reaching zero and the edge would show as a straight
+        // line). It extends 18 px above and below: it fades out within the 24
+        // px slack of the window. In the light theme, half: light on white
+        // turns into a smudge.
         Shape {
             id: halo
             readonly property real d: s.px(200)
@@ -252,14 +259,15 @@ CapsuleStyle {
             }
         }
 
-        // Sombra em duas camadas, uma luz só, de cima, como a da Clássica e
-        // a da Ilha: a ambiente (larga e leve) e a de contato (curta e
-        // firme), com os valores e a cor de CapsuleTokens. Corpo
-        // transparente: a pílula deixa passar um pouco do que está atrás, e
-        // um corpo opaco por baixo trocaria esse fundo pela cor dele. Antes,
-        // uma faixa com gradiente só vertical e lados retos, que se lia como
-        // uma laje sob a pílula (revisão "olho fresco" da 0.7). Só existe com
-        // GPU; no software, a borda separa a cápsula do papel de parede.
+        // Shadow in two layers, a single light, from above, like the Classic
+        // and the Island ones: the ambient (wide and soft) and the contact
+        // (short and firm), with the values and color from CapsuleTokens.
+        // Transparent body: the pill lets a little of what is behind it
+        // through, and an opaque body underneath would swap that background for
+        // its own color. Before, a strip with a vertical-only gradient and
+        // straight sides, which read as a slab under the pill ("fresh eyes"
+        // review of 0.7). It only exists with a GPU; in software, the border
+        // separates the capsule from the wallpaper.
         Kirigami.ShadowedRectangle {
             anchors.fill: parent
             radius: height / 2
@@ -277,11 +285,12 @@ CapsuleStyle {
             shadow.color: Tokens.shadowColor(s.dark, "contact")
         }
 
-        // Pílula: azul-noite translúcida no escuro, mais clara em cima. No
-        // claro, opaca, do branco em cima ao corpo claro dos tokens embaixo:
-        // as cores das ondas são adaptadas para 3,2:1 sobre esse corpo, e com
-        // 0,97 de opacidade e o fundo em #f3f2fc o acento caía a 2,89:1 sobre
-        // papel de parede escuro (medido com tools/design/medir.py).
+        // Pill: translucent midnight blue in the dark theme, lighter at the
+        // top. In the light theme, opaque, from the white on top to the light
+        // body from the tokens at the bottom: the wave colors are adapted to
+        // 3.2:1 on that body, and with 0.97 opacity and the background at
+        // #f3f2fc the accent dropped to 2.89:1 on a dark wallpaper (measured
+        // with tools/design/medir.py).
         Shape {
             id: pill
             anchors.fill: parent
@@ -300,9 +309,10 @@ CapsuleStyle {
             }
         }
 
-        // Luz interna atrás das ondas: na cor delas, mais forte com a voz.
-        // Fica dentro da pílula (a elipse cabe na altura útil). No claro é um
-        // tingido leve, não névoa: quem dá a cor são as ondas.
+        // Inner light behind the waves: in their color, stronger with the
+        // voice. It stays inside the pill (the ellipse fits in the useful
+        // height). In the light theme it is a light tint, not fog: the waves
+        // provide the color.
         Shape {
             id: inner
             readonly property real d: s.px(100)
@@ -334,10 +344,11 @@ CapsuleStyle {
             }
         }
 
-        // Fio de borda (anel de 1 px físico, regra par-ímpar entre dois
-        // retângulos arredondados). Escuro: luz em cima, que quase some
-        // embaixo. Claro: um fio de tinta que separa a pílula de um papel de
-        // parede branco mesmo sem sombra, na cor das ondas embaixo.
+        // Edge line (ring of 1 physical px, even-odd rule between two rounded
+        // rectangles). Dark: light on top, which almost disappears at the
+        // bottom. Light: an ink thread that separates the pill from a white
+        // wallpaper even without a shadow, in the color of the waves at the
+        // bottom.
         Shape {
             id: rim
             anchors.fill: parent
@@ -359,9 +370,9 @@ CapsuleStyle {
             }
         }
 
-        // ---- As ondas -----------------------------------------------------
-        // A largura delas é o que o texto deixa: com mensagem longa, elas
-        // encolhem e o texto ganha o espaço.
+        // ---- The waves ----------------------------------------------------
+        // Their width is what the text leaves: with a long message, they shrink
+        // and the text gets the space.
         Item {
             id: field
             x: s.px(22)
@@ -374,17 +385,18 @@ CapsuleStyle {
                 id: waveShape
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
-                // Assentando, as ondas apagam enquanto a linha acende.
+                // While settling, the waves fade out as the line lights up.
                 opacity: 1 - 0.85 * s.calm
                 visible: opacity > 0.01
 
-                // Da de trás para a da frente: a variação (índice 1) atrás
-                // (na frente, a mais clara lavava as outras num cinza), a cor
-                // da cápsula por cima. Sem contorno: nas pontas os oito
-                // contornos se empilhavam na linha do meio e viravam um arame
-                // branco até a borda. O volume vem do gradiente vertical: a
-                // lente acende (ou, no claro, ganha tinta) onde é mais alta e
-                // fica translúcida no meio.
+                // From the back one to the front one: the variation (index 1)
+                // at the back (in front, the lightest would wash the others out
+                // into a gray), the capsule color on top. No outline: at the
+                // ends the eight outlines stacked on the middle line and turned
+                // into a white wire up to the edge. The volume comes from the
+                // vertical gradient: the lens lights up (or, in the light
+                // theme, gains ink) where it is tallest and stays translucent
+                // in the middle.
                 ShapePath {
                     strokeColor: "transparent"
                     fillGradient: LinearGradient {
@@ -439,10 +451,11 @@ CapsuleStyle {
                 }
             }
 
-            // A linha do meio: um fio discreto que costura as ondas enquanto
-            // grava; assentando, vira a linha na cor do estado. Parada, tem
-            // altura e posição inteiras (2 px, assentada 3 px, na escala 1);
-            // só a transição entre as duas é contínua.
+            // The middle line: a discreet thread that stitches the waves
+            // together while recording; when settling, it becomes the line in
+            // the state color. Still, it has an integer height and position (2
+            // px, settled 3 px, at scale 1); only the transition between the
+            // two is continuous.
             Shape {
                 id: beam
                 readonly property real exact: (2 + s.calm) * s.unit
@@ -453,8 +466,9 @@ CapsuleStyle {
                 opacity: 0.4 + 0.6 * s.calm
                 ShapePath {
                     strokeColor: "transparent"
-                    // Escuro: luz que clareia no meio. Claro: a própria cor,
-                    // cheia no meio (clarear sobre o branco a apagaria).
+                    // Dark: light that lightens in the middle. Light: the color
+                    // itself, full in the middle (lightening on the white would
+                    // erase it).
                     fillGradient: LinearGradient {
                         x1: 0
                         y1: 0
@@ -469,8 +483,9 @@ CapsuleStyle {
                     PathRectangle { width: beam.width; height: beam.height; radius: beam.height / 2 }
                 }
             }
-            // Bainha de luz em volta da linha assentada (elipse achatada, que
-            // zera no próprio contorno). No claro, mais leve.
+            // Sheath of light around the settled line (a flattened ellipse,
+            // which reaches zero at its own outline). In the light theme,
+            // lighter.
             Shape {
                 id: sheath
                 readonly property real d: s.px(60)
@@ -504,20 +519,20 @@ CapsuleStyle {
             }
         }
 
-        // ---- O texto, à direita -------------------------------------------
+        // ---- The text, on the right ---------------------------------------
         Row {
             id: info
             anchors.right: parent.right
             anchors.rightMargin: s.px(22)
-            // Na grade: centrar pela âncora daria meio pixel com corpo de
-            // altura ímpar (Grande: 77 px).
+            // On the grid: centering by the anchor would give half a pixel with
+            // an odd-height body (Large: 77 px).
             y: Math.round((body.height - height) / 2)
             spacing: s.px(8)
-            /// O que sobra para o texto depois de um mínimo para as ondas.
+            /// What is left for the text after a minimum for the waves.
             readonly property real room: body.width - field.x - s.px(14) - s.px(22) - s.px(s.settled ? 64 : 110) - (glyph.visible ? glyph.width + spacing : 0)
 
-            // Selo do estado: círculo na cor dele com a marca. Forma, não
-            // Rectangle (o renderizador por software o faria octogonal).
+            // State seal: a circle in its color with the mark. A shape, not a
+            // Rectangle (the software renderer would make it octagonal).
             Item {
                 id: glyph
                 anchors.verticalCenter: parent.verticalCenter
@@ -533,8 +548,8 @@ CapsuleStyle {
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         strokeColor: "transparent"
-                        // A luz de cima à esquerda: no claro mais curta, para
-                        // a marca branca continuar lendo.
+                        // The light from the top left: in the light theme
+                        // shorter, so the white mark keeps reading.
                         fillGradient: RadialGradient {
                             centerX: glyph.width / 3
                             centerY: glyph.width * 5 / 18
@@ -565,7 +580,7 @@ CapsuleStyle {
                 color: s.error ? Tokens.inkError(s.dark) : Tokens.ink(s.dark)
                 font.pixelSize: s.px(14)
                 font.weight: Font.DemiBold
-                // Algarismos de largura igual: o tempo não treme a cada décimo.
+                // Equal-width digits: the time does not jitter every tenth.
                 font.features: { "tnum": 1 }
                 elide: Text.ElideRight
             }

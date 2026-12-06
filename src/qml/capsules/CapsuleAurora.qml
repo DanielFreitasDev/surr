@@ -5,23 +5,24 @@ import "Styles.js" as Styles
 import "CapsuleTokens.js" as Tokens
 
 /*
- * Aurora: a cara do surr. Vidro, borda em gradiente que gira devagar, brilho
- * que respira com a voz e 28 barras numa onda que corre, nas cores da marca
- * (coral → orquídea → turquesa).
+ * Aurora: the face of surr. Glass, a gradient border that turns slowly, a glow
+ * that breathes with the voice and 28 bars in a running wave, in the brand
+ * colors (coral → orchid → turquoise).
  *
- * Escura: o vidro escuro de sempre. Clara: vidro branco fosco com o mesmo
- * anel; as cores do anel, da onda e do orbe passam pela regra da cápsula
- * clara (CapsuleTokens.adapt: mesmo matiz, luminosidade até 3,2:1 sobre o
- * branco), senão o turquesa e o coral sumiriam. A aura e a sombra ficam mais
- * leves: no claro, brilho forte vira mancha.
+ * Dark: the usual dark glass. Light: frosted white glass with the same ring;
+ * the colors of the ring, the wave and the orb go through the light capsule's
+ * rule (CapsuleTokens.adapt: same hue, lightness until 3.2:1 over white),
+ * otherwise the turquoise and the coral would vanish. The aura and the shadow
+ * are lighter: in the light theme, a strong glow turns into a stain.
  *
- * Com outra cor escolhida, o gradiente nasce dela (mais clara → ela → vizinha
- * no círculo de cores), para a escolha do usuário mandar no visual inteiro.
+ * With another chosen color, the gradient is born from it (lighter → it →
+ * neighbor on the color wheel), so the user's choice rules the whole look.
  *
- * Tudo é forma e gradiente (QtQuick.Shapes): aparece igual no renderizador
- * por software, sem MultiEffect. Medidas por px(); as barras ao vivo têm
- * altura contínua (a onda corre a cada quadro, e degraus de pixel fariam ela
- * tremer), e paradas (miniatura, janela inativa) ficam na grade.
+ * Everything is a shape and a gradient (QtQuick.Shapes): it looks the same on
+ * the software renderer, with no MultiEffect. Measurements through px(); the
+ * live bars have a continuous height (the wave runs on every frame, and pixel
+ * steps would make it tremble), and when still (thumbnail, inactive window)
+ * they sit on the grid.
  */
 CapsuleStyle {
     id: s
@@ -29,13 +30,13 @@ CapsuleStyle {
     designWidth: 344
     designHeight: 60
 
-    // ---- Paleta -----------------------------------------------------------
-    /// A cor da marca, no tema (a escolha chega já adaptada ao tema).
+    // ---- Palette ----------------------------------------------------------
+    /// The brand color, in the theme (the choice arrives already adapted to the theme).
     readonly property bool brand: Qt.colorEqual(s.accent, Tokens.adapt(Styles.find("aurora").accent, s.dark))
     readonly property color c1: Tokens.adapt(brand ? "#ff7a8a" : Qt.lighter(s.accent, 1.45), s.dark)
     readonly property color c2: s.accent
     readonly property color c3: Tokens.adapt(brand ? "#2fd6c6" : Qt.hsla((s.accent.hslHue + 0.12) % 1, Math.min(1, s.accent.hslSaturation + 0.1), Math.min(0.72, s.accent.hslLightness + 0.06), 1), s.dark)
-    /// Fora da gravação, o anel e o orbe tomam a cor do estado.
+    /// Outside recording, the ring and the orb take the state's color.
     readonly property bool byTone: s.working || s.success || s.error || s.notice
     readonly property color ringA: byTone ? Tokens.adapt(Qt.lighter(s.tone, 1.3), s.dark) : c1
     readonly property color ringB: byTone ? s.tone : c2
@@ -45,13 +46,13 @@ CapsuleStyle {
         return t < 0.5 ? Styles.mix(s.c1, s.c2, t * 2) : Styles.mix(s.c2, s.c3, (t - 0.5) * 2)
     }
 
-    // ---- Tempo e nível suavizado ------------------------------------------
+    // ---- Time and smoothed level -------------------------------------------
     property real t: 0
-    /// O nível sobe rápido e desce devagar: a onda não pisca entre sílabas.
+    /// The level rises fast and falls slowly: the wave does not flicker between syllables.
     property real lv: 0
-    /// Ângulo do gradiente da borda. Gira num relógio só, com a velocidade da
-    /// fase: mudar a duração de uma animação em curso só valeria na volta
-    /// seguinte.
+    /// Angle of the border gradient. It turns on a single clock, with the
+    /// speed of the phase: changing the duration of a running animation would
+    /// only take effect on the next lap.
     property real spin: 35
     FrameAnimation {
         running: s.animating
@@ -64,11 +65,11 @@ CapsuleStyle {
             s.spin = (s.spin + frameTime * speed) % 360
         }
     }
-    // Parada (miniatura): um instante bonito e fixo da onda.
+    // Still (thumbnail): a pretty, fixed instant of the wave.
     readonly property real shownLevel: s.live ? lv : (s.listening ? s.level : 0)
     readonly property real shownTime: s.live ? t : 1.3
 
-    // ---- Corpo --------------------------------------------------------------
+    // ---- Body ---------------------------------------------------------------
     Item {
         id: body
         anchors.fill: parent
@@ -85,7 +86,7 @@ CapsuleStyle {
             NumberAnimation { duration: s.motion.pop; easing.type: Easing.OutBack; easing.overshoot: Tokens.popOvershoot }
         }
 
-        // Erro: um "não" curtinho, de lado.
+        // Error: a quick "no" shake, side to side.
         SequentialAnimation {
             id: nope
             NumberAnimation { target: shake; property: "x"; to: -5 * s.unit; duration: 55 }
@@ -102,10 +103,11 @@ CapsuleStyle {
             }
         }
 
-        // Aura: brilho difuso por baixo, que respira com a voz. O gradiente
-        // é desenhado num círculo (zera exatamente na borda dele) e o círculo
-        // é achatado na elipse: numa forma achatada o gradiente circular
-        // acabaria antes de se apagar, e a borda da forma apareceria reta.
+        // Aura: a diffuse glow underneath, which breathes with the voice. The
+        // gradient is drawn on a circle (it reaches zero exactly at its edge) and
+        // the circle is flattened into the ellipse: on a flattened shape the
+        // circular gradient would end before fading out, and the shape's edge
+        // would show as a straight line.
         Shape {
             id: aura
             readonly property real d: s.px(200)
@@ -136,14 +138,15 @@ CapsuleStyle {
             }
         }
 
-        // Sombra em duas camadas, uma luz só, de cima, como a da Clássica e
-        // a da Ilha: a ambiente (larga e leve) e a de contato (curta e
-        // firme), com os valores e a cor de CapsuleTokens. Corpo
-        // transparente: a pílula deixa passar um pouco do que está atrás, e
-        // um corpo opaco por baixo trocaria esse fundo pela cor dele. Antes,
-        // uma faixa com gradiente só vertical e lados retos, que se lia como
-        // uma laje sob a pílula (revisão "olho fresco" da 0.7). Só existe com
-        // GPU; no software, a borda separa a cápsula do papel de parede.
+        // Shadow in two layers, a single light from above, like the Classic's and
+        // the Island's: the ambient (wide and light) and the contact (short and
+        // firm), with the values and color from CapsuleTokens. Transparent
+        // body: the pill lets a little of what is behind it through, and an
+        // opaque body underneath would replace that background with its own
+        // color. Before, a strip with a vertical-only gradient and straight
+        // sides, which read as a slab under the pill (the 0.7 "fresh eyes"
+        // review). It only exists with a GPU; in software, the border separates
+        // the capsule from the wallpaper.
         Kirigami.ShadowedRectangle {
             anchors.fill: parent
             radius: height / 2
@@ -161,7 +164,7 @@ CapsuleStyle {
             shadow.color: Tokens.shadowColor(s.dark, "contact")
         }
 
-        // O vidro.
+        // The glass.
         Shape {
             id: glass
             anchors.fill: parent
@@ -179,11 +182,11 @@ CapsuleStyle {
                 PathRectangle { width: glass.width; height: glass.height; radius: glass.height / 2 }
             }
         }
-        // Reflexo de cima: o vidro pega luz. A forma é a pílula inteira (um
-        // pouco para dentro) e quem para na metade é o gradiente: um retângulo
-        // de meia altura teria o raio do canto cortado pela metade da altura
-        // (o PathRectangle limita) e vazaria para fora da curva da pílula,
-        // numa cunha clara no canto de cima.
+        // Reflection from above: the glass catches light. The shape is the whole
+        // pill (slightly inset) and what stops at the middle is the gradient: a
+        // half-height rectangle would have its corner radius cut by half the
+        // height (the PathRectangle clamps it) and would leak outside the pill's
+        // curve, in a light wedge at the top corner.
         Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
@@ -207,8 +210,8 @@ CapsuleStyle {
             }
         }
 
-        // Borda em gradiente que gira: o anel é a diferença entre dois
-        // retângulos arredondados (regra par-ímpar).
+        // Gradient border that turns: the ring is the difference between two
+        // rounded rectangles (even-odd rule).
         Shape {
             id: ring
             readonly property real w: 1.6 * s.unit
@@ -237,8 +240,8 @@ CapsuleStyle {
             }
         }
 
-        // ---- Conteúdo -----------------------------------------------------
-        // Orbe à esquerda: o estado em uma bolinha.
+        // ---- Content ------------------------------------------------------
+        // Orb on the left: the state in a little ball.
         Item {
             id: orb
             x: s.px(18)
@@ -270,8 +273,8 @@ CapsuleStyle {
                     PathRectangle { width: halo.d; height: halo.d; radius: halo.d / 2 }
                 }
             }
-            // Núcleo: forma, não Rectangle com gradiente (que o renderizador
-            // por software desenha octogonal nesse tamanho).
+            // Core: a shape, not a Rectangle with a gradient (which the software
+            // renderer draws octagonal at this size).
             Shape {
                 id: core
                 readonly property real d: s.px(14)
@@ -301,15 +304,15 @@ CapsuleStyle {
                     anchors.verticalCenterOffset: -0.5 * s.unit
                     visible: s.success || s.error || s.notice
                     text: s.success ? "✓" : (s.error ? "!" : "i")
-                    // No escuro o tom é claro e o branco não lê (1,8:1 no
-                    // turquesa de pronto): o sinal vai na tinta que lê sobre
-                    // o tom (no claro, branco, menos no âmbar do aviso).
+                    // In the dark theme the tone is light and white does not read
+                    // (1.8:1 on the ready turquoise): the sign takes the ink that reads
+                    // over the tone (in the light theme, white, except on the notice amber).
                     color: Tokens.onTone(s.dark, s.tone)
                     font.pixelSize: s.px(9)
                     font.bold: true
                 }
             }
-            // Preparando: um arco gira em volta do orbe.
+            // Preparing: an arc turns around the orb.
             Shape {
                 id: arc
                 readonly property real d: s.px(24)
@@ -342,9 +345,9 @@ CapsuleStyle {
             }
         }
 
-        // A onda: 28 barras espelhadas em volta da linha do meio, que seguem
-        // a voz. Fora da gravação ela se recolhe e some, e o texto ocupa o
-        // lugar (o orbe e o anel contam o que está acontecendo).
+        // The wave: 28 bars mirrored around the middle line, following the
+        // voice. Outside recording it retracts and disappears, and the text takes
+        // its place (the orb and the ring tell what is happening).
         Row {
             id: wave
             x: s.px(54)
@@ -361,10 +364,10 @@ CapsuleStyle {
                     id: bar
                     required property int index
                     readonly property real u: index / (wave.count - 1)
-                    /// Mais alta no meio, como uma voz.
+                    /// Taller in the middle, like a voice.
                     readonly property real envelope: Math.pow(Math.sin(Math.PI * (0.08 + 0.84 * u)), 1.4)
-                    // Ondas largas (vizinhas parecidas) e uma fina, para
-                    // textura: lê como voz, não como ruído.
+                    // Wide waves (similar neighbors) and a thin one, for
+                    // texture: it reads as a voice, not as noise.
                     readonly property real speech: {
                         const tt = s.shownTime
                         const a = Math.sin(tt * 6.2 - index * 0.34)
@@ -398,7 +401,7 @@ CapsuleStyle {
             color: s.error ? (s.dark ? "#ffb9c4" : Tokens.inkError(false)) : (s.dark ? "#f4f1ff" : Tokens.ink(false))
             font.pixelSize: s.px(13)
             font.weight: Font.DemiBold
-            // Algarismos de largura igual: o tempo não treme a cada décimo.
+            // Digits of equal width: the time does not jitter every tenth.
             font.features: { "tnum": 1 }
             elide: Text.ElideRight
         }

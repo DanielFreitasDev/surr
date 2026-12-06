@@ -3,6 +3,8 @@
 #include "PromptLibrary.h"
 #include "SurrDebug.h"
 
+#include <KLocalizedString>
+
 namespace surr {
 
 PostProcessor::PostProcessor(QNetworkAccessManager *nam, QObject *parent)
@@ -10,21 +12,28 @@ PostProcessor::PostProcessor(QNetworkAccessManager *nam, QObject *parent)
 {
 }
 
-QString PostProcessor::noticeFor(const QString &failure)
+QString PostProcessor::noticeFor(const QString &failure, NoticeContext context)
 {
+    // Two full sentences per failure, never a fragment swapped inside a
+    // translated sentence: each language words them its own way.
+    const bool dictation = context == NoticeContext::Dictation;
     if (failure == QLatin1String("not_configured")) {
-        return QStringLiteral("Pós-processamento sem provedor ou chave: colado sem refinar.");
+        return dictation ? i18n("Post-processing has no provider or key: pasted without refining.")
+                         : i18n("Post-processing has no provider or key: the text was left as it was.");
     }
     if (failure == QLatin1String("auth")) {
-        return QStringLiteral("O provedor recusou a chave: colado sem refinar.");
+        return dictation ? i18n("The provider rejected the key: pasted without refining.")
+                         : i18n("The provider rejected the key: the text was left as it was.");
     }
     if (failure == QLatin1String("insecure")) {
-        return QStringLiteral("Endereço sem https: a chave não foi enviada. Colado sem refinar.");
+        return dictation ? i18n("Address without https: the key was not sent. Pasted without refining.")
+                         : i18n("Address without https: the key was not sent. The text was left as it was.");
     }
     if (failure == QLatin1String("timeout") || failure == QLatin1String("connect_timeout")) {
-        return QStringLiteral("O refinamento demorou demais: colado sem refinar.");
+        return dictation ? i18n("Refinement took too long: pasted without refining.")
+                         : i18n("Refinement took too long: the text was left as it was.");
     }
-    return QStringLiteral("Colado sem refinar.");
+    return dictation ? i18n("Pasted without refining.") : i18n("The text was left as it was.");
 }
 
 void PostProcessor::run(const PostProcessConfig &config, const QString &text,
@@ -54,10 +63,10 @@ void PostProcessor::run(const PostProcessConfig &config, const QString &text,
         if (!r.ok) {
             o.failure = r.code;
         } else if (!PromptLibrary::acceptable(text, r.text, minR, maxR)) {
-            // Resposta que encolheu ou inchou demais costuma ser o LLM
-            // respondendo à fala em vez de corrigi-la.
+            // A response that shrank or grew too much is usually the LLM
+            // answering the speech instead of correcting it.
             o.failure = QStringLiteral("absurd_length");
-            qCWarning(SURR_NET) << "pós-processamento descartado: tamanho" << r.text.size() << "para entrada de"
+            qCWarning(SURR_NET) << "post-processing discarded: length" << r.text.size() << "for input of"
                                 << text.size();
         } else {
             o.ok = true;

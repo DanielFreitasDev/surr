@@ -4,9 +4,9 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Uma tecla desenhada, com a borda de baixo mais escura dando a altura da
- * tecla de verdade — a mesma "Pause" do banner do README. Mostra o atalho que
- * o sistema registrou de fato (vindo do daemon), nunca um palpite.
+ * A drawn key, with the darker bottom edge giving the height of a real
+ * key — the same "Pause" as in the README banner. It shows the shortcut the
+ * system actually registered (coming from the daemon), never a guess.
  */
 Item {
     id: keycap

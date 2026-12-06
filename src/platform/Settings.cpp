@@ -8,6 +8,8 @@
 #include <KConfig>
 #include <KConfigGroup>
 
+#include <QHash>
+#include <QLocale>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -24,8 +26,9 @@ QString autostartFilePath()
 
 QString installedDesktopPath()
 {
-    // Procura o .desktop instalado em vez de gerar um novo: assim o autostart
-    // e o menu descrevem o mesmo aplicativo, e o app_id bate com o do portal.
+    // Looks for the installed .desktop instead of generating a new one: that
+    // way the autostart and the menu describe the same application, and the
+    // app_id matches the portal's.
     const QString name = QStringLiteral(SURR_APP_ID) + QStringLiteral(".desktop");
     return QStandardPaths::locate(QStandardPaths::ApplicationsLocation, name);
 }
@@ -35,7 +38,87 @@ struct Settings::Private {
     KConfig config{QStringLiteral("surrrc")};
 };
 
-Settings::Settings(QObject *parent) : QObject(parent), d(new Private) {}
+namespace {
+
+/// Capsule style ids up to 0.9 (Portuguese), and their English ids since 0.10.
+QString currentStyleId(const QString &id)
+{
+    static const QHash<QString, QString> legacy{
+        {QStringLiteral("classica"), QStringLiteral("classic")}, {QStringLiteral("ilha"), QStringLiteral("island")},
+        {QStringLiteral("onda"), QStringLiteral("wave")},        {QStringLiteral("orbe"), QStringLiteral("orb")},
+        {QStringLiteral("minima"), QStringLiteral("minimal")},   {QStringLiteral("vidro"), QStringLiteral("glass")},
+        {QStringLiteral("espectro"), QStringLiteral("spectrum")},
+    };
+    return legacy.value(id, id);
+}
+
+/// The built-in natural dictation prompt was "ditado" up to 0.9.
+QString currentPromptId(const QString &id)
+{
+    return id == QLatin1String("ditado") ? QStringLiteral("dictation") : id;
+}
+
+/// The speech language a new install starts with: the desktop's, when it is one
+/// of the three the settings page offers, otherwise automatic detection.
+QString defaultSpeechLanguage()
+{
+    switch (QLocale::system().language()) {
+    case QLocale::Portuguese: return QStringLiteral("pt");
+    case QLocale::English: return QStringLiteral("en");
+    case QLocale::Spanish: return QStringLiteral("es");
+    default: return QString();
+    }
+}
+
+/**
+ * 0.10 moved the stored ids to English and made the speech language follow the
+ * desktop on new installs. Runs once per surrrc, marked by App/configVersion:
+ * - an existing install keeps dictating in Portuguese: "pt" was the implicit
+ *   default, so it is written down before the default changes;
+ * - Capsule/style and PostProcess/prompt move to the English ids;
+ * - a user's edit of the natural dictation prompt moves from [Prompt.ditado]
+ *   to [Prompt.dictation].
+ * Idempotent, so the daemon and the window may both run it.
+ */
+void migrateTo010(KConfig &config)
+{
+    KConfigGroup app(&config, QStringLiteral("App"));
+    if (app.readEntry(QStringLiteral("configVersion"), 0) >= 10) {
+        return;
+    }
+    const bool existingInstall = !config.groupList().isEmpty();
+    if (existingInstall) {
+        KConfigGroup stt(&config, QStringLiteral("Transcription"));
+        if (!stt.hasKey(QStringLiteral("language"))) {
+            stt.writeEntry(QStringLiteral("language"), QStringLiteral("pt"));
+        }
+        KConfigGroup capsule(&config, QStringLiteral("Capsule"));
+        if (capsule.hasKey(QStringLiteral("style"))) {
+            capsule.writeEntry(QStringLiteral("style"), currentStyleId(capsule.readEntry(QStringLiteral("style"))));
+        }
+        KConfigGroup post(&config, QStringLiteral("PostProcess"));
+        if (post.hasKey(QStringLiteral("prompt"))) {
+            post.writeEntry(QStringLiteral("prompt"), currentPromptId(post.readEntry(QStringLiteral("prompt"))));
+        }
+        if (config.hasGroup(QStringLiteral("Prompt.ditado"))) {
+            KConfigGroup oldPrompt(&config, QStringLiteral("Prompt.ditado"));
+            KConfigGroup newPrompt(&config, QStringLiteral("Prompt.dictation"));
+            if (!newPrompt.exists()) {
+                oldPrompt.copyTo(&newPrompt);
+            }
+            config.deleteGroup(QStringLiteral("Prompt.ditado"));
+        }
+    }
+    app.writeEntry(QStringLiteral("configVersion"), 10);
+    config.sync();
+}
+
+} // namespace
+
+Settings::Settings(QObject *parent) : QObject(parent), d(new Private)
+{
+    migrateTo010(d->config);
+}
 Settings::~Settings() { delete d; }
 
 #define SURR_GET(group, key, def) \
@@ -50,11 +133,12 @@ Settings::~Settings() { delete d; }
 QString Settings::provider() const { return SURR_GET("Transcription", "provider", QStringLiteral("groq")); }
 void Settings::setProvider(const QString &id)
 {
-    // Trocar a Nuvem pelo Local guarda o provedor da nuvem que estava em uso.
-    // Sem isto, quem vinha da 0.7 sem `cloudProvider` gravado (o padrão sai do
-    // próprio `provider`) perdia o servidor próprio ao passar pelo Local: a
-    // janela lê o mesmo valor que já está no disco, não vê mudança e não grava
-    // nada, e na volta caía na Groq (achado da revisão da 0.8).
+    // Switching from Cloud to Local stores the cloud provider that was in use.
+    // Without this, anyone coming from 0.7 with no `cloudProvider` stored (the
+    // default comes from `provider` itself) lost the own server when passing
+    // through Local: the window reads the same value that is already on disk,
+    // sees no change and writes nothing, and on the way back it fell to Groq
+    // (finding from the 0.8 review).
     const QString previous = provider();
     SURR_SET("Transcription", "provider", id);
     if (id != QLatin1String("local")) {
@@ -70,7 +154,7 @@ QString Settings::groqModel() const
 }
 void Settings::setGroqModel(const QString &m) { SURR_SET("Transcription", "groqModel", m); }
 
-QString Settings::language() const { return SURR_GET("Transcription", "language", QStringLiteral("pt")); }
+QString Settings::language() const { return SURR_GET("Transcription", "language", defaultSpeechLanguage()); }
 void Settings::setLanguage(const QString &c) { SURR_SET("Transcription", "language", c); }
 
 QString Settings::cepifyBaseUrl() const
@@ -81,8 +165,9 @@ void Settings::setCepifyBaseUrl(const QString &u) { SURR_SET("Transcription", "c
 
 QString Settings::cloudProvider() const
 {
-    // Sem a chave gravada (quem veio da 0.7), o provedor ativo já é a resposta:
-    // trocar para Local e voltar devolve o servidor próprio a quem usava ele.
+    // Without the stored key (anyone coming from 0.7), the active provider is
+    // already the answer: switching to Local and back returns the own server
+    // to whoever used it.
     const QString active = provider();
     if (active != QLatin1String("local")) {
         return active;
@@ -96,8 +181,9 @@ QString Settings::transcriptionModel(const QString &provider) const
     if (provider == QLatin1String("groq")) {
         return groqModel();
     }
-    // Sem escolha gravada, o padrão do catálogo: a tela mostra o modelo que
-    // vai de fato, e só olhar a página não acende o Aplicar.
+    // With no stored choice, the catalog default: the screen shows the model
+    // that will actually be used, and merely looking at the page does not
+    // light up Apply.
     return KConfigGroup(&d->config, QStringLiteral("Transcription.") + provider)
         .readEntry(QStringLiteral("model"), TranscriptionProfiles::get(provider).defaultModel);
 }
@@ -170,7 +256,7 @@ QString Settings::interfaceLanguage() const
 void Settings::setInterfaceLanguage(const QString &c) { SURR_SET("App", "interfaceLanguage", InterfaceLanguage::normalized(c)); }
 
 
-// --- 0.2 (Apêndice F.1 do plano) ---
+// --- 0.2 (Appendix F.1 of the plan) ---
 QString Settings::localModel() const { return SURR_GET("Local", "model", QStringLiteral("whisper-large-v3-turbo-q8_0")); }
 void Settings::setLocalModel(const QString &v) { SURR_SET("Local", "model", v); }
 QString Settings::localAccelerator() const { return SURR_GET("Local", "accelerator", QStringLiteral("auto")); }
@@ -227,7 +313,10 @@ bool Settings::postProcessAlways() const { return SURR_GET("PostProcess", "alway
 void Settings::setPostProcessAlways(bool v) { SURR_SET("PostProcess", "always", v); }
 QString Settings::postProcessProvider() const { return SURR_GET("PostProcess", "provider", QString()); }
 void Settings::setPostProcessProvider(const QString &v) { SURR_SET("PostProcess", "provider", v); }
-QString Settings::postProcessPrompt() const { return SURR_GET("PostProcess", "prompt", QStringLiteral("ditado")); }
+QString Settings::postProcessPrompt() const
+{
+    return currentPromptId(SURR_GET("PostProcess", "prompt", QStringLiteral("dictation")));
+}
 void Settings::setPostProcessPrompt(const QString &v) { SURR_SET("PostProcess", "prompt", v); }
 int Settings::postProcessTimeoutSeconds() const { return SURR_GET("PostProcess", "timeoutSeconds", 30); }
 void Settings::setPostProcessTimeoutSeconds(int v) { SURR_SET("PostProcess", "timeoutSeconds", v); }
@@ -241,9 +330,12 @@ QString Settings::soundOutputDevice() const { return SURR_GET("Feedback", "outpu
 void Settings::setSoundOutputDevice(const QString &v) { SURR_SET("Feedback", "outputDevice", v); }
 double Settings::soundVolume() const { return SURR_GET("Feedback", "volume", 0.6); }
 void Settings::setSoundVolume(double v) { SURR_SET("Feedback", "volume", v); }
-// Padrões da cápsula: exatamente a de antes da 0.4 (Clássica, vermelha, do
-// mesmo tamanho e no mesmo lugar).
-QString Settings::capsuleStyle() const { return SURR_GET("Capsule", "style", QStringLiteral("classica")); }
+// Capsule defaults: exactly the one from before 0.4 (Classic, red, the same
+// size and in the same place).
+QString Settings::capsuleStyle() const
+{
+    return currentStyleId(SURR_GET("Capsule", "style", QStringLiteral("classic")));
+}
 void Settings::setCapsuleStyle(const QString &v) { SURR_SET("Capsule", "style", v); }
 QString Settings::capsuleColor() const { return SURR_GET("Capsule", "color", QString()); }
 void Settings::setCapsuleColor(const QString &v) { SURR_SET("Capsule", "color", v); }
@@ -251,13 +343,14 @@ QString Settings::capsuleSize() const { return SURR_GET("Capsule", "size", QStri
 void Settings::setCapsuleSize(const QString &v) { SURR_SET("Capsule", "size", v); }
 QString Settings::capsulePosition() const { return SURR_GET("Capsule", "position", QStringLiteral("bottom")); }
 void Settings::setCapsulePosition(const QString &v) { SURR_SET("Capsule", "position", v); }
-// Padrão: segue o tema do sistema. Até a 0.5 a cápsula era sempre escura; no
-// tema escuro (o de quem já usava), "auto" dá a mesma cápsula de antes.
+// Default: follows the system theme. Up to 0.5 the capsule was always dark; on
+// the dark theme (that of whoever was already using it), "auto" gives the same
+// capsule as before.
 QString Settings::capsuleTheme() const { return SURR_GET("Capsule", "theme", QStringLiteral("auto")); }
 void Settings::setCapsuleTheme(const QString &v) { SURR_SET("Capsule", "theme", v); }
 
-// Atualização (0.9): ligada por padrão, como o Daniel pediu ("uma opção nas
-// configurações para desativar"). Desligada, nenhuma conexão sai.
+// Update (0.9): on by default, as Daniel asked ("an option in the settings to
+// turn it off"). When off, no connection goes out.
 bool Settings::updateCheckAutomatically() const { return SURR_GET("Updates", "checkAutomatically", true); }
 void Settings::setUpdateCheckAutomatically(bool v) { SURR_SET("Updates", "checkAutomatically", v); }
 QString Settings::updateSkippedVersion() const { return SURR_GET("Updates", "skippedVersion", QString()); }
@@ -333,13 +426,13 @@ void Settings::setAutostart(bool enabled)
     QDir().mkpath(QFileInfo(target).absolutePath());
     QFile::remove(target);
 
-    // Mecanismo XDG padrão — nada de gambiarra em .bashrc/.profile.
+    // Standard XDG mechanism - no hacks in .bashrc/.profile.
     const QString source = installedDesktopPath();
     if (!source.isEmpty() && QFile::copy(source, target)) {
-        qCInfo(SURR_APP) << "autostart ativado a partir de" << source;
+        qCInfo(SURR_APP) << "autostart enabled from" << source;
         return;
     }
-    qCWarning(SURR_APP) << "não foi possível ativar o autostart: .desktop não encontrado";
+    qCWarning(SURR_APP) << "could not enable autostart: .desktop not found";
 }
 
 void Settings::save() { d->config.sync(); }

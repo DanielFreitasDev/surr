@@ -16,26 +16,26 @@ class Settings;
 class SecretStore;
 
 /**
- * Montagem dos serviços a partir do surrrc e do KWallet, num lugar só: o
- * daemon, a janela (Histórico, Arquivo, Pós-processamento) e a linha de
- * comando montam igual.
+ * Assembly of the services from the surrrc and KWallet, in one place: the
+ * daemon, the window (History, File, Post-processing) and the command line
+ * assemble them the same way.
  */
 namespace Services {
 
-/// O Vocabulário como a nuvem recebe: o texto (Vocabulário e palavras
-/// personalizadas, separados por vírgula) e os termos, um a um.
+/// The Vocabulary as the cloud receives it: the text (Vocabulary and custom
+/// words, separated by commas) and the terms, one by one.
 struct Vocabulary {
     QString text;
     QStringList terms;
 };
 Vocabulary vocabulary(const Settings &settings);
 
-/// De onde veio a chave da nuvem.
+/// Where the cloud key came from.
 enum class KeySource {
     None,
-    Own,         ///< salva na tela de Transcrição
+    Own,         ///< saved on the Transcription screen
     Environment, ///< `GROQ_API_KEY`
-    Borrowed,    ///< emprestada do Pós-processamento, do mesmo provedor
+    Borrowed,    ///< borrowed from Post-processing, for the same provider
 };
 struct ProviderKey {
     QString key;
@@ -43,37 +43,38 @@ struct ProviderKey {
 };
 
 /**
- * A chave da nuvem para @p provider: a própria (na Groq, a variável de
- * ambiente na frente) ou, sem ela, a do Pós-processamento do mesmo provedor.
- * Só se empresta no endereço oficial: com endereço trocado no
- * Pós-processamento, a chave de lá foi feita para outro host. Personalizado e
- * servidor próprio nunca emprestam: o endereço é do usuário.
+ * The cloud key for @p provider: its own (on Groq, the environment variable
+ * comes first) or, without it, the one from Post-processing for the same
+ * provider. It is only borrowed at the official address: with the address
+ * changed in Post-processing, the key there was made for another host.
+ * Custom and own server never borrow: the address is the user's.
  */
 ProviderKey transcriptionKey(const QString &provider, const Settings &settings, const SecretStore &secrets);
 
-/// A chave que o Pós-processamento de @p llmProvider pega emprestada da
-/// Transcrição, pela mesma regra (vazia se não houver). Só a chave própria da
-/// Transcrição: uma emprestada nunca volta emprestada.
+/// The key that Post-processing for @p llmProvider borrows from
+/// Transcription, by the same rule (empty if there is none). Only
+/// Transcription's own key: a borrowed one never comes back borrowed.
 QString transcriptionKeyForLlm(const QString &llmProvider, const Settings &settings, const SecretStore &secrets);
 
-/// O provedor da nuvem escolhido (`cloudProvider`). Um id fora do catálogo
-/// (surrrc editado à mão, ou de uma versão futura) cai na Groq, como sempre.
+/// The chosen cloud provider (`cloudProvider`). An id outside the catalog
+/// (hand-edited surrrc, or from a future version) falls to Groq, as always.
 QString cloudProviderId(const Settings &settings);
 
-/// Configura @p provider para o provedor @p providerId do catálogo com o que
-/// está gravado: endereço, chave, modelo (@p model, se vier, vence o
-/// gravado) e Vocabulário. O daemon reaproveita o mesmo objeto.
+/// Configures @p provider for the catalog provider @p providerId with what is
+/// stored: address, key, model (@p model, if given, beats the stored one) and
+/// Vocabulary. The daemon reuses the same object.
 void configureCloud(CloudProvider *provider, const QString &providerId, const QString &model,
                     const Settings &settings, const SecretStore &secrets);
 
-/// O serviço de transcrição @p providerId (vazio = o do surrrc), já com
-/// endereço, chave ou modelo. @p model é o modelo local ou o da nuvem; vazio,
-/// vale o gravado. @p wholeFile diz se ele dá conta de áudio longo sozinho (o
-/// local). Devolve nulo e explica em @p problem se não der.
+/// The transcription service @p providerId (empty = the surrrc's), already
+/// with address, key or model. @p model is the local or the cloud model;
+/// empty, the stored one applies. @p wholeFile says whether it handles long
+/// audio on its own (the local one). Returns null and explains in @p problem
+/// if it cannot.
 ITranscriptionProvider *makeTranscriber(const QString &providerId, const QString &model, Settings &settings,
                                         SecretStore &secrets, QNetworkAccessManager *nam, QObject *parent,
                                         bool *wholeFile = nullptr, QString *problem = nullptr);
-/// O pós-processamento configurado, com a chave lida do KWallet agora.
+/// The configured post-processing, with the key read from KWallet now.
 PostProcessConfig postProcessConfig(Settings &settings, SecretStore &secrets);
 
 } // namespace Services

@@ -1,16 +1,17 @@
 import QtQuick
+import org.kde.ki18n
 import "Styles.js" as Styles
 import "CapsuleTokens.js" as Tokens
 
 /*
- * A cápsula inteira, pronta para qualquer lugar: a janela do daemon
- * (Overlay.qml) e a prévia da página Cápsula das Configurações usam este
- * mesmo item. O que se vê nas Configurações é o que aparece na tela.
+ * The whole capsule, ready for anywhere: the daemon's window (Overlay.qml)
+ * and the preview on the Capsule page of the Settings use this very same
+ * item. What you see in the Settings is what appears on the screen.
  *
- * Aqui o estado do C++ (inteiro) vira fase, texto e cor, e o estilo escolhido
- * só desenha (contrato em CapsuleStyle.qml). Os estados vêm como inteiro
- * porque a janela é criada em C++, sem contexto de propriedades — a interface
- * entre as duas camadas fica mínima.
+ * Here the C++ state (an integer) becomes phase, text and color, and the
+ * chosen style only draws (contract in CapsuleStyle.qml). The states come as
+ * an integer because the window is created in C++, with no property
+ * context: the interface between the two layers stays minimal.
  */
 Item {
     id: root
@@ -21,44 +22,44 @@ Item {
     property real seconds: 0.0
     property string message: ""
 
-    // ---- Aparência: as chaves Capsule/* do surrrc --------------------------
-    property string styleId: "classica"
-    /// "" = a cor do estilo; "system" = a de destaque do Plasma; "#rrggbb".
+    // ---- Appearance: the Capsule/* keys of the surrrc -----------------------
+    property string styleId: "classic"
+    /// "" = the style's color; "system" = the Plasma accent color; "#rrggbb".
     property string colorChoice: ""
-    /// A cor de destaque do Plasma (o C++ ou a página informam).
+    /// The Plasma accent color (the C++ or the page supplies it).
     property color systemAccent: "#3daee9"
     /// "small" | "medium" | "large"
     property string sizeId: "medium"
-    /// "bottom" | "top": de que borda da tela a cápsula fica perto.
+    /// "bottom" | "top": which screen edge the capsule stays close to.
     property string placement: "bottom"
-    /// Animações contínuas (a galeria desliga nas miniaturas paradas).
+    /// Continuous animations (the gallery turns them off on still thumbnails).
     property bool live: true
-    /// "auto" | "light" | "dark": a chave Capsule/theme.
+    /// "auto" | "light" | "dark": the Capsule/theme key.
     property string themeChoice: "auto"
-    /// O tema do sistema é escuro? O C++ relê a cada gravação (como a cor de
-    /// destaque); a página Cápsula informa o da janela, que é o mesmo.
+    /// Is the system theme dark? The C++ rereads it on every recording (like the
+    /// accent color); the Capsule page supplies the window's, which is the same.
     property bool systemDark: true
 
     readonly property var styleInfo: Styles.find(styleId)
     readonly property real sizeScale: Styles.sizeScale(sizeId)
-    /// A escala do desenho: a do tamanho. A galeria e o palco passam a
-    /// deles, e o estilo desenha nela em pixels inteiros (nada de `scale`).
+    /// The drawing scale: the size's. The gallery and the stage pass theirs,
+    /// and the style draws at it in whole pixels (no `scale`).
     property real unit: sizeScale
     readonly property bool atTop: placement === "top"
-    /// O tema da cápsula, resolvido.
+    /// The capsule theme, resolved.
     readonly property bool dark: Tokens.isDark(themeChoice, systemDark)
-    /// O tamanho da janela da cápsula; o C++ lê daqui.
+    /// The size of the capsule window; the C++ reads it from here.
     readonly property int canvasWidth: Math.ceil(Styles.canvas.width * unit)
     readonly property int canvasHeight: Math.ceil(Styles.canvas.height * unit)
-    /// Da cápsula até a borda da janela do lado da tela; o C++ desconta isto
-    /// da margem para a cápsula ficar sempre à mesma distância da borda.
+    /// From the capsule to the window edge on the screen side; the C++ subtracts
+    /// this from the margin so the capsule is always at the same distance from the edge.
     readonly property int edgeInset: Math.round(Styles.canvas.pad * unit)
-    /// A cor escolhida (a do estilo, a do Plasma ou "#rrggbb"), crua.
+    /// The chosen color (the style's, Plasma's or "#rrggbb"), raw.
     readonly property color accent: Styles.accentFor(styleId, colorChoice, systemAccent)
-    /// A mesma cor no tema da cápsula (mesmo matiz, luminosidade que lê
-    /// sobre o corpo): é com esta que o estilo desenha.
+    /// The same color in the capsule theme (same hue, lightness that reads
+    /// over the body): it is the one the style draws with.
     readonly property color styleAccent: Tokens.adapt(accent, dark)
-    /// O item do estilo carregado (os testes e a galeria leem o tamanho dele).
+    /// The loaded style item (the tests and the gallery read its size).
     readonly property Item styleItem: loader.item as Item
 
     readonly property string phase: {
@@ -69,8 +70,7 @@ Item {
         if (state === 4) return "success"
         if (state === 5) return "error"
         if (state === 8) return "notice"
-        // Um valor que o QML ainda não conhece: escondida, nunca um desenho
-        // pela metade.
+        // A value QML does not know yet: hidden, never a half-finished drawing.
         return "hidden"
     }
     readonly property string work: {
@@ -80,17 +80,17 @@ Item {
         return ""
     }
     readonly property string label: {
-        if (state === 1) return "Preparando…"
-        if (state === 2) return seconds.toFixed(1) + " s"
-        if (state === 3) return "Transcrevendo…"
-        if (state === 4) return message !== "" ? message : "Pronto"
+        if (state === 1) return KI18n.i18n("Preparing…")
+        if (state === 2) return KI18n.i18nc("@info:progress recording time, %1 is the number of seconds", "%1 s", seconds.toFixed(1))
+        if (state === 3) return KI18n.i18n("Transcribing…")
+        if (state === 4) return message !== "" ? message : KI18n.i18nc("@info:status dictation finished", "Done")
         if (state === 5) return message
-        if (state === 6) return "Carregando modelo…"
-        if (state === 7) return "Refinando…"
+        if (state === 6) return KI18n.i18n("Loading model…")
+        if (state === 7) return KI18n.i18n("Refining…")
         if (state === 8) return message
         return ""
     }
-    // Os tons de estado da janela, no tema da cápsula; gravando, a cor dela.
+    // The window's state tones, in the capsule theme; while recording, its color.
     readonly property color tone: Tokens.tone(state, dark, styleAccent)
 
     implicitWidth: canvasWidth
@@ -98,8 +98,8 @@ Item {
 
     Loader {
         id: loader
-        // Sem `scale`: o estilo desenha no tamanho escolhido (`unit`), em
-        // pixels inteiros. Ampliar o desenho pronto tirava tudo da grade.
+        // No `scale`: the style draws at the chosen size (`unit`), in whole
+        // pixels. Enlarging the finished drawing knocked everything off the grid.
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.atTop ? root.edgeInset : root.height - height - root.edgeInset
         source: Qt.resolvedUrl(root.styleInfo.file)
@@ -107,7 +107,7 @@ Item {
         onLoaded: {
             const s = item as CapsuleStyle
             if (!s) {
-                console.warn("o estilo da cápsula não herda de CapsuleStyle:", source)
+                console.warn("the capsule style does not inherit from CapsuleStyle:", source)
                 return
             }
             s.phase = Qt.binding(() => root.phase)

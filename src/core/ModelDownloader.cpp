@@ -4,6 +4,8 @@
 #include "SurrDebug.h"
 #include "surr_config.h"
 
+#include <KLocalizedString>
+
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
@@ -27,8 +29,8 @@ namespace surr {
 namespace {
 constexpr int kDefaultConnectTimeoutMs = 20'000;
 constexpr int kDefaultStallTimeoutMs = 60'000;
-/// Folga de disco além do que falta baixar: um disco cheio no meio do
-/// download estraga mais do que o modelo (o histórico mora ao lado).
+/// Disk headroom beyond what is left to download: a full disk in the middle of
+/// the download ruins more than the model (the history lives next to it).
 constexpr qint64 kDiskMarginBytes = 64LL * 1024 * 1024;
 
 bool isLoopback(const QUrl &url)
@@ -43,14 +45,14 @@ struct ModelDownloader::Job {
     QString finalPath;
     QFile file;
     QCryptographicHash hash{QCryptographicHash::Sha256};
-    qint64 offset = 0;   ///< bytes do .part aproveitados
-    qint64 received = 0; ///< bytes recebidos nesta conexão
+    qint64 offset = 0;   ///< bytes of the .part that were reused
+    qint64 received = 0; ///< bytes received on this connection
     QPointer<QNetworkReply> reply;
     QTimer *connectTimer = nullptr;
     bool gotHeaders = false;
     bool restartedFromZero = false;
     bool done = false;
-    QString abortCode;    ///< motivo de um abort nosso
+    QString abortCode;    ///< reason for an abort of our own
     QString abortMessage;
 };
 
@@ -103,18 +105,18 @@ bool ModelDownloader::start(const DownloadSpec &spec)
     static const QRegularExpression hex64(QStringLiteral("^[0-9a-f]{64}$"));
     if (spec.id.isEmpty() || spec.bytes <= 0 || !hex64.match(spec.sha256).hasMatch()
         || spec.directory.isEmpty()) {
-        return refuse("bad_request", QStringLiteral("pedido de download incompleto"));
+        return refuse("bad_request", i18n("the download request is incomplete"));
     }
     if (!ModelCatalog::safeFileName(spec.fileName, d->fileSuffix)) {
-        return refuse("bad_request", QStringLiteral("nome de arquivo inseguro"));
+        return refuse("bad_request", i18n("unsafe file name"));
     }
     const bool testLoopback = d->allowLoopbackHttp && spec.url.scheme() == QLatin1String("http")
         && isLoopback(spec.url);
     if (spec.url.scheme() != QLatin1String("https") && !testLoopback) {
-        return refuse("insecure", QStringLiteral("só HTTPS é aceito"));
+        return refuse("insecure", i18n("only HTTPS is accepted"));
     }
     if (!testLoopback && !ModelCatalog::hostAllowed(spec.url.host(), d->hosts)) {
-        return refuse("host_not_allowed", QStringLiteral("host fora da lista permitida"));
+        return refuse("host_not_allowed", i18n("host is not on the allowed list"));
     }
 
     QDir().mkpath(spec.directory);
@@ -131,7 +133,7 @@ bool ModelDownloader::start(const DownloadSpec &spec)
     const qint64 free = QStorageInfo(spec.directory).bytesAvailable();
     if (free >= 0 && free < (spec.bytes - existing) + kDiskMarginBytes) {
         delete job;
-        return refuse("no_space", QStringLiteral("espaço em disco insuficiente"));
+        return refuse("no_space", i18n("not enough disk space"));
     }
     d->jobs.insert(spec.id, job);
 
@@ -139,9 +141,9 @@ bool ModelDownloader::start(const DownloadSpec &spec)
         begin(job);
         return true;
     }
-    // Retomada: os bytes que já estão no .part entram na soma antes dos novos.
-    // Somar centenas de MB leva segundos, então isso roda fora da thread
-    // principal.
+    // Resume: the bytes already in the .part go into the checksum before the new
+    // ones. Hashing hundreds of MB takes seconds, so this runs off the main
+    // thread.
     QPointer<ModelDownloader> self(this);
     const QString part = job->partPath;
     const QString id = spec.id;
@@ -183,7 +185,7 @@ bool ModelDownloader::start(const DownloadSpec &spec)
 void ModelDownloader::begin(Job *job)
 {
     Q_EMIT started(job->spec.id, job->offset);
-    qCInfo(SURR_NET) << "baixando" << job->spec.id << "a partir de" << job->offset << "de"
+    qCInfo(SURR_NET) << "downloading" << job->spec.id << "from" << job->offset << "of"
                      << job->spec.bytes << "bytes";
 
     if (job->offset == job->spec.bytes) {
@@ -193,7 +195,7 @@ void ModelDownloader::begin(Job *job)
 
     job->file.setFileName(job->partPath);
     if (!job->file.open(QIODevice::WriteOnly | QIODevice::Append)) {
-        fail(job, QStringLiteral("io"), QStringLiteral("não foi possível gravar o arquivo parcial"));
+        fail(job, QStringLiteral("io"), i18n("could not write the partial file"));
         return;
     }
     job->file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
@@ -218,21 +220,21 @@ void ModelDownloader::begin(Job *job)
     connect(job->connectTimer, &QTimer::timeout, this, [this, job, reply] {
         if (!job->gotHeaders && job->reply == reply) {
             job->abortCode = QStringLiteral("timeout");
-            job->abortMessage = QStringLiteral("o servidor não respondeu a tempo");
+            job->abortMessage = i18n("the server did not respond in time");
             reply->abort();
         }
     });
     job->connectTimer->start(d->connectTimeoutMs);
 
     connect(reply, &QNetworkReply::redirected, this, [this, job, reply](const QUrl &url) {
-        // Cada salto é conferido: HTTPS sempre, host da lista sempre. O modo de
-        // teste com HTTP local vale só para o endereço inicial.
+        // Every hop is checked: always HTTPS, always a host from the list. The
+        // local-HTTP test mode applies only to the initial address.
         if (url.scheme() == QLatin1String("https") && ModelCatalog::hostAllowed(url.host(), d->hosts)) {
             Q_EMIT reply->redirectAllowed();
             return;
         }
         job->abortCode = QStringLiteral("redirect_refused");
-        job->abortMessage = QStringLiteral("redirecionamento recusado: %1").arg(url.scheme() + QStringLiteral("://") + url.host());
+        job->abortMessage = i18n("redirect refused: %1", url.scheme() + QStringLiteral("://") + url.host());
         reply->abort();
     });
 
@@ -243,7 +245,7 @@ void ModelDownloader::begin(Job *job)
         }
         const int status = statusAttr.toInt();
         if (status >= 300 && status < 400) {
-            return; // redirecionamento: quem decide é o `redirected`
+            return; // redirect: `redirected` decides
         }
         job->gotHeaders = true;
         job->connectTimer->stop();
@@ -253,8 +255,8 @@ void ModelDownloader::begin(Job *job)
             return;
         }
         if (status == 200 && job->offset > 0) {
-            // O servidor ignorou o Range e mandou o arquivo inteiro: começa do
-            // zero, senão o .part ficaria com o começo duplicado.
+            // The server ignored Range and sent the whole file: start from zero,
+            // otherwise the .part would end up with a duplicated beginning.
             job->file.resize(0);
             job->hash.reset();
             job->offset = 0;
@@ -268,7 +270,7 @@ void ModelDownloader::begin(Job *job)
             }
         } else if (status != 200) {
             job->abortCode = QStringLiteral("http");
-            job->abortMessage = QStringLiteral("o servidor respondeu %1").arg(status);
+            job->abortMessage = i18n("the server responded with %1", QString::number(status));
             reply->abort();
         }
     });
@@ -280,13 +282,13 @@ void ModelDownloader::begin(Job *job)
         const QByteArray data = reply->readAll();
         if (job->offset + job->received + data.size() > job->spec.bytes) {
             job->abortCode = QStringLiteral("size_mismatch");
-            job->abortMessage = QStringLiteral("o servidor mandou mais bytes que o esperado");
+            job->abortMessage = i18n("the server sent more bytes than expected");
             reply->abort();
             return;
         }
         if (job->file.write(data) != data.size()) {
             job->abortCode = QStringLiteral("io");
-            job->abortMessage = QStringLiteral("falha ao gravar (disco cheio?)");
+            job->abortMessage = i18n("failed to write (disk full?)");
             reply->abort();
             return;
         }
@@ -303,11 +305,11 @@ void ModelDownloader::begin(Job *job)
         job->connectTimer->stop();
         job->file.close();
         if (job->abortCode == QLatin1String("range")) {
-            // O .part não casa com o arquivo do servidor: descarta e recomeça
-            // uma vez do zero. Na segunda, desiste.
+            // The .part does not match the server's file: discard it and restart
+            // from zero once. The second time, give up.
             job->abortCode.clear();
             if (job->restartedFromZero) {
-                fail(job, QStringLiteral("http"), QStringLiteral("o servidor recusou a faixa pedida (416)"));
+                fail(job, QStringLiteral("http"), i18n("the server refused the requested range (416)"));
                 return;
             }
             job->restartedFromZero = true;
@@ -338,23 +340,23 @@ void ModelDownloader::complete(Job *job)
 {
     if (job->offset != job->spec.bytes) {
         fail(job, QStringLiteral("size_mismatch"),
-             QStringLiteral("o arquivo chegou com %1 de %2 bytes").arg(job->offset).arg(job->spec.bytes));
+             i18n("the file arrived with %1 of %2 bytes", QString::number(job->offset), QString::number(job->spec.bytes)));
         return;
     }
     const QString actual = QString::fromLatin1(job->hash.result().toHex());
     if (actual != job->spec.sha256) {
-        // Soma errada não se retoma: o .part inteiro é suspeito.
+        // A wrong checksum is not resumed: the whole .part is suspect.
         QFile::remove(job->partPath);
-        fail(job, QStringLiteral("hash_mismatch"), QStringLiteral("o SHA-256 não confere com o catálogo"));
+        fail(job, QStringLiteral("hash_mismatch"), i18n("the SHA-256 does not match the catalog"));
         return;
     }
     if (std::rename(QFile::encodeName(job->partPath).constData(),
                     QFile::encodeName(job->finalPath).constData()) != 0) {
-        fail(job, QStringLiteral("io"), QStringLiteral("não foi possível mover o arquivo para o lugar final"));
+        fail(job, QStringLiteral("io"), i18n("could not move the file to its final place"));
         return;
     }
     QFile::setPermissions(job->finalPath, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-    qCInfo(SURR_NET) << "modelo" << job->spec.id << "baixado e conferido";
+    qCInfo(SURR_NET) << "model" << job->spec.id << "downloaded and verified";
     job->done = true;
     const QString id = job->spec.id, path = job->finalPath;
     d->jobs.remove(id);
@@ -378,7 +380,7 @@ void ModelDownloader::fail(Job *job, const QString &code, const QString &message
     if (job->file.isOpen()) {
         job->file.close();
     }
-    qCWarning(SURR_NET) << "download de" << job->spec.id << "falhou:" << code << message;
+    qCWarning(SURR_NET) << "download of" << job->spec.id << "failed:" << code << message;
     const QString id = job->spec.id;
     d->jobs.remove(id);
     if (job->reply) {
@@ -402,13 +404,13 @@ void ModelDownloader::cancel(const QString &id)
         return;
     }
     job->done = true;
-    // Cancelar é desistir: o .part sai junto. Uma queda de rede, ao contrário,
-    // deixa o .part para a retomada.
+    // Cancelling is giving up: the .part goes with it. A network drop, on the
+    // contrary, leaves the .part for resuming.
     if (job->file.isOpen()) {
         job->file.close();
     }
     QFile::remove(job->partPath);
-    fail(job, QStringLiteral("cancelled"), QStringLiteral("download cancelado"));
+    fail(job, QStringLiteral("cancelled"), i18n("download cancelled"));
 }
 
 } // namespace surr

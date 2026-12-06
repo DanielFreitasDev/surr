@@ -337,10 +337,10 @@ int main(int argc, char **argv)
             overlay.dismiss();
         }
     } else {
-        const QStringList all{QStringLiteral("transcricao"), QStringLiteral("modelos"), QStringLiteral("ditado"),
-                              QStringLiteral("capsula"), QStringLiteral("vocabulario"), QStringLiteral("pos"), QStringLiteral("historico"),
-                              QStringLiteral("arquivo"), QStringLiteral("audio"), QStringLiteral("colagem"),
-                              QStringLiteral("aplicativo")};
+        const QStringList all{QStringLiteral("transcription"), QStringLiteral("models"), QStringLiteral("dictation"),
+                              QStringLiteral("capsule"), QStringLiteral("vocabulary"), QStringLiteral("postprocess"), QStringLiteral("history"),
+                              QStringLiteral("file"), QStringLiteral("audio"), QStringLiteral("paste"),
+                              QStringLiteral("app")};
         surr::SettingsWindow window;
         QQuickView *view = window.view();
         view->resize(size);
@@ -360,7 +360,7 @@ int main(int argc, char **argv)
                 continue;
             }
             view->rootObject()->setProperty("currentPage", i);
-            if (samples && all[i] == QLatin1String("modelos")) {
+            if (samples && all[i] == QLatin1String("models")) {
                 // "Baixando": o progresso chega do daemon por D-Bus; aqui ele
                 // é entregue direto ao backend da página.
                 if (QObject *models = view->rootContext()->contextProperty(QStringLiteral("models")).value<QObject *>()) {
@@ -370,7 +370,7 @@ int main(int argc, char **argv)
                                               Q_ARG(qlonglong, 1000));
                 }
             }
-            if (samples && all[i] == QLatin1String("aplicativo")) {
+            if (samples && all[i] == QLatin1String("app")) {
                 // 0.9: o estado da atualização chega do daemon por D-Bus; aqui,
                 // uma versão nova inventada, a seguinte à deste build.
                 if (QObject *b = view->rootContext()->contextProperty(QStringLiteral("backend")).value<QObject *>()) {

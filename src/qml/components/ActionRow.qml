@@ -5,8 +5,9 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Linha que é uma ação ("Alterar atalho…", "Testar com o clipe…"): a linha
- * inteira é o botão, com a seta à direita dizendo que algo acontece ao clicar.
+ * Row that is an action ("Change shortcut…", "Test with the clip…"): the
+ * whole row is the button, with the arrow on the right saying that something
+ * happens on click.
  */
 T.AbstractButton {
     id: control

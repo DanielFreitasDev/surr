@@ -18,7 +18,7 @@ constexpr const char *kService = "org.freedesktop.portal.Desktop";
 constexpr const char *kObject = "/org/freedesktop/portal/desktop";
 constexpr const char *kClipboard = "org.freedesktop.portal.Clipboard";
 
-/// Ordem importa: os clientes pegam o primeiro tipo que entendem.
+/// Order matters: clients take the first type they understand.
 QStringList textMimeTypes()
 {
     return {QStringLiteral("text/plain;charset=utf-8"), QStringLiteral("text/plain"),
@@ -55,7 +55,7 @@ void ClipboardManager::clearSession() { d->session.clear(); }
 void ClipboardManager::setText(const QString &text)
 {
     if (d->session.isEmpty()) {
-        Q_EMIT failed(QStringLiteral("Sessão de área de transferência indisponível."));
+        Q_EMIT failed(QStringLiteral("Clipboard session unavailable."));
         return;
     }
 
@@ -74,12 +74,12 @@ void ClipboardManager::setText(const QString &text)
         w->deleteLater();
         const QDBusPendingReply<> reply = *w;
         if (reply.isError()) {
-            qCWarning(SURR_PORTAL) << "SetSelection falhou:" << reply.error().name();
+            qCWarning(SURR_PORTAL) << "SetSelection failed:" << reply.error().name();
             Q_EMIT failed(reply.error().message());
             return;
         }
-        // Nunca registrar o texto: é fala do usuário.
-        qCDebug(SURR_PORTAL) << "seleção publicada," << d->text.size() << "caracteres";
+        // Never log the text: it is the user's speech.
+        qCDebug(SURR_PORTAL) << "selection published," << d->text.size() << "characters";
         Q_EMIT succeeded();
     });
 }
@@ -118,7 +118,7 @@ void ClipboardManager::onSelectionTransfer(const QDBusObjectPath &session,
                 written += n;
             }
         } else {
-            qCWarning(SURR_PORTAL) << "SelectionWrite falhou:" << reply.error().name();
+            qCWarning(SURR_PORTAL) << "SelectionWrite failed:" << reply.error().name();
         }
 
         QDBusMessage done = QDBusMessage::createMethodCall(
@@ -128,7 +128,7 @@ void ClipboardManager::onSelectionTransfer(const QDBusObjectPath &session,
                            QVariant::fromValue(serial), ok});
         QDBusConnection::sessionBus().asyncCall(done);
 
-        qCDebug(SURR_PORTAL) << "transferência de seleção" << mimeType << (ok ? "ok" : "falhou");
+        qCDebug(SURR_PORTAL) << "selection transfer" << mimeType << (ok ? "ok" : "failed");
     });
 }
 

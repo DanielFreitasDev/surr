@@ -2,36 +2,39 @@
 .import "../components/Brand.js" as Brand
 
 /*
- * As cores da cápsula nos dois temas, num lugar só. Todo estilo lê daqui o
- * que é comum (estados, corpo sólido, texto, sombra, a cor escolhida no tema);
- * o que é só dele (o vidro da Aurora, o fósforo do Terminal) fica no próprio
- * arquivo, sempre em par `s.dark ? escuro : claro`.
+ * The capsule colors in both themes, in one place. Every style reads from here
+ * what is common (states, solid body, text, shadow, the chosen color in the
+ * theme); what is only its own (the Aurora's glass, the Terminal's phosphor)
+ * stays in its own file, always as a `s.dark ? dark : light` pair.
  *
- * Regras (docs/design/SISTEMA-VISUAL.md, "A cápsula"):
- *  - A cápsula clara é desenhada, nunca a escura invertida.
- *  - O corpo é opaco (ou quase): o contraste do texto não depende do papel de
- *    parede. Texto ≥ 4,5:1 sobre o corpo; ponto, barras e selo ≥ 3:1.
- *  - Os tons de estado são os da janela (Brand.js): erro, pronto, aviso e
- *    refinando têm o mesmo par claro/escuro dos chips e avisos da janela, e
- *    trabalhando é o `info`. Gravando é a cor da cápsula.
- *  - O estado nunca depende só da cor: cada fase tem texto e forma próprios.
- *  - A sombra conta uma luz só, de cima, em duas camadas tingidas (contato e
- *    ambiente); no software ela não existe, e a borda basta para separar.
+ * Rules (docs/design/SISTEMA-VISUAL.md, "A cápsula"):
+ *  - The light capsule is drawn, never the dark one inverted.
+ *  - The body is opaque (or nearly): the text contrast does not depend on the
+ *    wallpaper. Text ≥ 4.5:1 over the body; dot, bars and badge ≥ 3:1.
+ *  - The state tones are the window's (Brand.js): error, done, notice and
+ *    refining have the same light/dark pair as the window's chips and notices,
+ *    and working is `info`. Recording is the capsule's color.
+ *  - The state never depends on color alone: each phase has its own text and shape.
+ *  - The shadow tells a single light, from above, in two tinted layers (contact
+ *    and ambient); in software it does not exist, and the border is enough to
+ *    separate.
  *
- * Biblioteca JS (e não singleton) pelo mesmo motivo do Brand.js: o qmllint e
- * os testes leem os fontes sem o caminho do build.
+ * A JS library (not a singleton) for the same reason as Brand.js: qmllint and
+ * the tests read the sources without the build path.
  */
 
-// ---- Tema -------------------------------------------------------------------
-/// As escolhas da chave Capsule/theme, na ordem da página Cápsula.
+// ---- Theme ------------------------------------------------------------------
+/// The choices of the Capsule/theme key, in the order of the Capsule page.
+/// The names are user-visible: see the note on ki18n() in Styles.js.
+function ki18n(text) { return text }
 var themes = [
-    { id: "auto", name: "Automático" },
-    { id: "light", name: "Claro" },
-    { id: "dark", name: "Escuro" }
+    { id: "auto", name: ki18n("Automatic") },
+    { id: "light", name: ki18n("Light") },
+    { id: "dark", name: ki18n("Dark") }
 ]
 
-/// O tema da cápsula: fixado pelo usuário, ou o do sistema ("auto", e
-/// qualquer valor desconhecido de um surrrc editado à mão).
+/// The capsule theme: fixed by the user, or the system's ("auto", and any
+/// unknown value from a hand-edited surrrc).
 function isDark(choice, systemDark) {
     if (choice === "light") {
         return false
@@ -42,34 +45,34 @@ function isDark(choice, systemDark) {
     return systemDark
 }
 
-// ---- Corpo sólido (Clássica, Mínima, Ilha, Onda, Espectro…) ----------------
-// Escuro: a pílula de sempre. Claro: quase branco com um fio de violeta, como
-// as superfícies claras da janela; a borda é o que a separa de um papel de
-// parede branco quando não há sombra (renderizador por software).
+// ---- Solid body (Classic, Minimal, Island, Wave, Spectrum…) -----------------
+// Dark: the usual pill. Light: nearly white with a thread of violet, like the
+// window's light surfaces; the border is what separates it from a white
+// wallpaper when there is no shadow (software renderer).
 function body(d) { return d ? "#212126" : "#fbfaff" }
-/// A borda já misturada com o corpo (opaca): translúcida, ela deixaria o
-/// papel de parede vazar num anel na borda suavizada.
+/// The border already mixed with the body (opaque): translucent, it would let
+/// the wallpaper leak into a ring on the smoothed edge.
 function edge(d) { return d ? "#39393e" : "#d6d3e3" }
-/// A linha de luz no topo, dentro da borda: no escuro é o que diz "isto está
-/// acima"; no claro, a sombra já diz.
+/// The highlight line on top, inside the border: in the dark theme it is what
+/// says "this is above"; in the light theme, the shadow already says it.
 function sheen(d) { return d ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0) }
-/// Texto principal (sobre o corpo: escuro 14,3:1; claro 16,6:1).
+/// Main text (over the body: dark 14.3:1; light 16.6:1).
 function ink(d) { return d ? "#f2f2f4" : Brand.text(false) }
-/// Texto de apoio (tempo secundário, rótulos pequenos): escuro 7,7:1; claro 6,5:1.
+/// Secondary text (secondary time, small labels): dark 7.7:1; light 6.5:1.
 function inkSoft(d) { return d ? "#b3b2bd" : Brand.text2(false) }
-/// O texto da mensagem de erro (escuro 9,5:1; claro 5,6:1).
+/// The error message text (dark 9.5:1; light 5.6:1).
 function inkError(d) { return d ? "#ffb4b4" : Brand.danger(false) }
-/// O texto do aviso, quando o estilo o tinge (escuro 12,7:1; claro 5,7:1).
+/// The notice text, when the style tints it (dark 12.7:1; light 5.7:1).
 function inkNotice(d) { return d ? "#ffe2a6" : Brand.warning(false) }
-/// Trilho apagado (barra parada, fundo de medidor).
+/// Dimmed track (a still bar, a meter background).
 function track(d) { return d ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0.106, 0.086, 0.251, 0.12) }
 
-// ---- Sombra -----------------------------------------------------------------
-// [y, tamanho, alfa] da camada de contato e da ambiente. Cabem na folga de
-// 24 px da janela da cápsula: y + tamanho ≤ 22.
+// ---- Shadow -----------------------------------------------------------------
+// [y, size, alpha] of the contact and the ambient layers. They fit in the
+// 24 px margin of the capsule window: y + size ≤ 22.
 var shadowContact = { dark: [2, 4, 0.50], light: [1, 3, 0.16] }
 var shadowAmbient = { dark: [5, 16, 0.34], light: [6, 16, 0.14] }
-/// A cor da sombra: violeta quase preto, nunca cinza.
+/// The shadow color: nearly black violet, never gray.
 function shadowColor(d, layer) {
     var a = (layer === "contact" ? shadowContact : shadowAmbient)[d ? "dark" : "light"][2]
     return d ? Qt.rgba(0.02, 0.016, 0.047, a) : Qt.rgba(0.165, 0.125, 0.376, a)
@@ -81,27 +84,27 @@ function shadowSize(d, layer) {
     return (layer === "contact" ? shadowContact : shadowAmbient)[d ? "dark" : "light"][1]
 }
 
-// ---- Movimento ---------------------------------------------------------------
-// Uma linguagem só para os dez estilos: a cápsula aparece, troca de fase e
-// some como um objeto, no mesmo ritmo, qualquer que seja o estilo. Antes cada
-// um tinha os seus (de 120 a 180 ms para aparecer, de 160 a 320 ms para o
-// corpo crescer). Em milissegundos:
-//   fade  — opacidade ao aparecer e sumir; texto ou ícone que troca (OutCubic)
-//   rise  — subir ao aparecer, texto que desliza (OutCubic)
-//   pop   — o corpo cresce ao aparecer, selo que pousa (OutBack, popOvershoot)
-//   morph — largura e posição entre fases (OutCubic)
-//   level — as barras seguindo o nível do microfone (OutQuad)
-// Exceções que são a identidade do estilo, e por isso ficam: a mola da Ilha
-// (estica e encolhe), o tubo que liga do Terminal e o piscar do Neon; os
-// tempos delas também saem daqui.
-// Os valores são os da velocidade padrão do Plasma; o estilo usa
-// `s.motion`, que é motionAt(Kirigami.Units.longDuration).
+// ---- Motion ------------------------------------------------------------------
+// A single language for the ten styles: the capsule appears, changes phase and
+// goes away like an object, at the same rhythm, whatever the style. Before,
+// each one had its own (120 to 180 ms to appear, 160 to 320 ms for the body to
+// grow). In milliseconds:
+//   fade  — opacity when appearing and disappearing; text or icon that swaps (OutCubic)
+//   rise  — rising when appearing, text that slides (OutCubic)
+//   pop   — the body grows when appearing, a badge that lands (OutBack, popOvershoot)
+//   morph — width and position between phases (OutCubic)
+//   level — the bars following the microphone level (OutQuad)
+// Exceptions that are the style's identity, and so they stay: the Island's
+// spring (it stretches and shrinks), the Terminal's tube that turns on and the
+// Neon's blink; their timings also come from here.
+// The values are those of the Plasma's default speed; the style uses
+// `s.motion`, which is motionAt(Kirigami.Units.longDuration).
 var motion = { fade: 170, rise: 240, pop: 260, morph: 300, level: 90 }
 var popOvershoot = 1.3
 
-/// A tabela na velocidade de animação do Plasma: o longDuration do Kirigami
-/// vale 200 ms na padrão, cresce no lento e é zero com as animações
-/// desligadas (aí a cápsula troca de fase sem transição).
+/// The table at the Plasma animation speed: Kirigami's longDuration is 200 ms
+/// at the default, grows when slow and is zero with animations turned off
+/// (then the capsule changes phase without a transition).
 function motionAt(longDuration) {
     var out = {}
     for (var key in motion) {
@@ -110,9 +113,9 @@ function motionAt(longDuration) {
     return out
 }
 
-// ---- Estados ----------------------------------------------------------------
-/// A cor do estado (o inteiro do OverlayController::State): gravando e
-/// preparando são a cor da cápsula; o resto, os tons da janela.
+// ---- States -----------------------------------------------------------------
+/// The state color (the integer of OverlayController::State): recording and
+/// preparing are the capsule's color; the rest, the window's tones.
 function tone(state, d, accent) {
     switch (state) {
     case 5: return Brand.danger(d)
@@ -126,14 +129,14 @@ function tone(state, d, accent) {
 }
 
 /*
- * O "pronto" é o turquesa da janela (`Brand.success`, matiz 184° no OKLCH).
- * Numa cápsula da mesma família de cor, pronto e gravando sairiam iguais: o
- * ciano do Neon está a 25° dele, a Turquesa da paleta a 0°, e de canto de
- * olho só o ícone separaria os dois (revisão "olho fresco" da 0.7). Aí o
- * pronto vai para o verde irmão do turquesa: a mesma luminosidade e o mesmo
- * croma do `success` de cada tema, no matiz do verde de antes (#4caf72,
- * 154°); 9,0:1 sobre o corpo escuro e 5,0:1 sobre o claro. Cor sem croma
- * (o Branco) não se confunde com nada.
+ * "Done" is the window's turquoise (`Brand.success`, hue 184° in OKLCH). On a
+ * capsule of the same color family, done and recording would come out equal:
+ * the Neon's cyan is 25° from it, the palette's Turquoise 0°, and out of the
+ * corner of the eye only the icon would tell the two apart (the 0.7 "fresh
+ * eyes" review). So done goes to the turquoise's sibling green: the same
+ * lightness and the same chroma as each theme's `success`, in the hue of the
+ * earlier green (#4caf72, 154°); 9.0:1 over the dark body and 5.0:1 over the
+ * light one. A color with no chroma (the White) is never confused with anything.
  */
 var successNear = 30
 function successGreen(d) { return d ? "#76d698" : "#3b7951" }
@@ -148,23 +151,24 @@ function success(d, accent) {
 }
 
 /*
- * O aviso no claro. O âmbar da janela (`Brand.warning`, #8a5a00) é um tom de
- * texto, 5,7:1 sobre o branco; numa forma grande (a esfera do Orbe, o tubo do
- * Neon, o anel da Aurora) ele vira bronze, quase marrom (revisão "olho
- * fresco" da 0.7). A forma só precisa do piso da cápsula (3,2:1): o mesmo
- * matiz (75° no OKLCH) com mais luz é âmbar de verdade, e o sinal por cima
- * vai na tinta escura (5,5:1), como no escuro e como em toda placa de aviso.
- * O texto do aviso segue no tom de texto (`inkNotice`).
+ * The notice in the light theme. The window's amber (`Brand.warning`, #8a5a00)
+ * is a text tone, 5.7:1 over white; on a large shape (the Orb's sphere, the
+ * Neon's tube, the Aurora's ring) it turns into bronze, nearly brown (the 0.7
+ * "fresh eyes" review). The shape only needs the capsule's floor (3.2:1): the
+ * same hue (75° in OKLCH) with more light is real amber, and the sign on top
+ * goes in dark ink (5.5:1), as in the dark theme and as on every warning
+ * plate. The notice text stays in the text tone (`inkNotice`).
  */
 function notice(d) { return d ? Brand.warning(true) : "#be8104" }
 
 /*
- * A cor de um sinal (✓, !, i) desenhado sobre um selo pintado com o tom do
- * estado: a tinta escura ou o branco, o que ler mais sobre ele. No escuro os
- * tons são claros e o branco por cima não lê (1,8:1 no turquesa de pronto,
- * 1,5:1 no âmbar de aviso): sai a tinta (de 6,6:1 a 11,8:1). No claro os tons
- * são escuros e o branco lê (≥ 5,0:1), menos no âmbar do aviso, claro demais
- * para ele (3,3:1): ali a tinta, a 5,5:1. Sem o tom, a regra de cada tema.
+ * The color of a sign (✓, !, i) drawn over a badge painted with the state
+ * tone: dark ink or white, whichever reads better over it. In the dark theme
+ * the tones are light and white on top does not read (1.8:1 on the done
+ * turquoise, 1.5:1 on the notice amber): the ink goes (from 6.6:1 to 11.8:1).
+ * In the light theme the tones are dark and white reads (≥ 5.0:1), except on
+ * the notice amber, too light for it (3.3:1): there the ink, at 5.5:1. With no
+ * tone, each theme's rule.
  */
 var signInk = "#16141f"
 function onTone(d, tone) {
@@ -174,20 +178,21 @@ function onTone(d, tone) {
     var l = luminance(toRgb(tone))
     return contrast(l, luminance(toRgb(signInk))) > contrast(l, 1) ? signInk : "#ffffff"
 }
-/// O sinal sobre o tom é a tinta escura (e não o branco)?
+/// Is the sign over the tone the dark ink (and not white)?
 function signIsInk(d, tone) { return onTone(d, tone) === signInk }
 
-// ---- A cor escolhida, no tema ------------------------------------------------
-/// Contraste mínimo da cor da cápsula sobre o corpo (ponto e barras são
-/// formas: 3:1, com folga).
+// ---- The chosen color, in the theme --------------------------------------------
+/// Minimum contrast of the capsule color over the body (dot and bars are
+/// shapes: 3:1, with some margin).
 var accentContrast = 3.2
 
 /*
- * A cor com o mesmo matiz e croma (OKLCH), com a luminosidade movida só o
- * necessário para ter `ratio` sobre `background`: clareando (`lighten`) ou
- * escurecendo. Já passando, sai igual. Serve para corpo translúcido, em que
- * o fundo é o vidro já composto sobre o papel de parede mais desfavorável
- * (Mínima, Vidro), e para painel com cor própria (Terminal).
+ * The color with the same hue and chroma (OKLCH), with the lightness moved
+ * only as much as needed to have `ratio` over `background`: lightening
+ * (`lighten`) or darkening. If it already passes, it comes out unchanged. It
+ * serves for a translucent body, where the background is the glass already
+ * composited over the least favorable wallpaper (Minimal, Glass), and for a
+ * panel with its own color (Terminal).
  */
 function legibleOn(color, background, ratio, lighten) {
     var rgb = toRgb(color)
@@ -211,15 +216,16 @@ function legibleOn(color, background, ratio, lighten) {
 }
 
 /*
- * A cor da cápsula no tema: o mesmo matiz, com a luminosidade (OKLCH) movida
- * só o necessário para ter `accentContrast` sobre o corpo. No escuro, as
- * cores do catálogo já passam e saem iguais; no claro, as luminosas (âmbar,
- * turquesa, o verde do Terminal) escurecem até ler sobre o branco.
+ * The capsule color in the theme: the same hue, with the lightness (OKLCH)
+ * moved only as much as needed to have `accentContrast` over the body. In the
+ * dark theme, the catalog colors already pass and come out unchanged; in the
+ * light theme, the bright ones (amber, turquoise, the Terminal's green) darken
+ * until they read over white.
  *
- * Cor sem croma é o caso-limite: o Branco sobre a cápsula clara vira grafite
- * (o tom do texto, um pouco mais leve), um preto escolhido na escura vira
- * cinza-claro. Cinza no meio do caminho seria uma cor "apagada", não uma
- * escolha.
+ * A color with no chroma is the limit case: the White over the light capsule
+ * becomes graphite (the text tone, a little lighter), a black chosen in the
+ * dark theme becomes light gray. A gray halfway would be a "dull" color, not a
+ * choice.
  */
 function adapt(color, d) {
     var rgb = toRgb(color)
@@ -232,7 +238,7 @@ function adapt(color, d) {
     return legibleOn(color, body(d), accentContrast, d)
 }
 
-// ---- Cor: conversões (sRGB ↔ OKLab, WCAG) ------------------------------------
+// ---- Color: conversions (sRGB ↔ OKLab, WCAG) -----------------------------------
 function toRgb(color) {
     if (typeof color === "string") {
         var h = color.length === 9 ? "#" + color.substring(3) : color // #aarrggbb
@@ -254,7 +260,7 @@ function hex(rgb) {
 function toLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }
 function fromLinear(c) { return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055 }
 
-/// Luminância relativa (WCAG 2.2).
+/// Relative luminance (WCAG 2.2).
 function luminance(rgb) {
     return 0.2126 * toLinear(rgb[0]) + 0.7152 * toLinear(rgb[1]) + 0.0722 * toLinear(rgb[2])
 }
@@ -288,8 +294,8 @@ function oklabToLinear(L, A, B) {
             -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s]
 }
 
-/// OKLCH → sRGB; fora do gamute, o croma encolhe (o matiz e a luminosidade
-/// ficam), como faz o CSS.
+/// OKLCH → sRGB; outside the gamut, the chroma shrinks (the hue and the
+/// lightness stay), as CSS does.
 function oklchToRgb(L, C, H) {
     var lo = 0
     var hi = C

@@ -33,6 +33,10 @@ git ls-files 'src/*.qml' 'src/*.js' > "$tmp/qml.list"
 
 xgettext "${common[@]}" -C --keyword= "${keywords[@]}" -f "$tmp/cpp.list" -o "$tmp/surr.pot"
 xgettext "${common[@]}" -L JavaScript --keyword= "${keywords[@]}" -j -f "$tmp/qml.list" -o "$tmp/surr.pot"
+# The display texts of the JSON catalogs (translated by ModelCatalog and
+# TranscriptionProfile at runtime).
+python3 -I tools/i18n/catalog_strings.py "$root" "$tmp/catalog.pot"
+msgcat --use-first --no-wrap --sort-by-file -o "$tmp/surr.pot" "$tmp/surr.pot" "$tmp/catalog.pot"
 # A fixed header date keeps the template stable between runs.
 sed -i 's/^"POT-Creation-Date: .*\\n"$/"POT-Creation-Date: 2026-01-01 00:00+0000\\n"/' "$tmp/surr.pot"
 

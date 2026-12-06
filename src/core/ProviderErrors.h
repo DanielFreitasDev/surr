@@ -9,30 +9,31 @@ class QByteArray;
 namespace surr {
 
 /**
- * Traduz falhas de rede/HTTP em frases acionáveis em pt-BR.
+ * Turns network/HTTP failures into actionable sentences, translated into the
+ * interface language.
  *
- * Uma frase acionável diz o que o usuário pode fazer. "Erro 401" não diz;
- * "A Groq recusou a chave de API" diz. Detalhe técnico vai em `detail`,
- * que só aparece no log de debug.
+ * An actionable sentence says what the user can do. "Error 401" does not;
+ * "Groq rejected the API key" does. Technical detail goes in `detail`, which
+ * only appears in the debug log.
  */
 namespace ProviderErrors {
 
-/// Falha de transporte (sem resposta HTTP útil).
+/// Transport failure (no useful HTTP response).
 TranscriptionFailure fromNetworkError(QNetworkReply::NetworkError error,
                                       const QString &qtMessage,
                                       const QString &providerName);
 
-/// Falha com código HTTP. @p body é usado para extrair a mensagem do servidor.
+/// Failure with an HTTP status. @p body is used to extract the server's message.
 TranscriptionFailure fromHttpStatus(int status,
                                     const QByteArray &body,
                                     const QString &providerName,
                                     int retryAfterSeconds = 0);
 
-/// Extrai a mensagem de erro de um corpo JSON no formato OpenAI/Groq.
+/// Extracts the error message from a JSON body in the OpenAI/Groq format.
 QString extractServerMessage(const QByteArray &body);
 
-/// True quando repetir a mesma requisição é seguro e pode ajudar.
-/// Nunca é true para erros que possam ter sido cobrados.
+/// True when repeating the same request is safe and may help.
+/// Never true for errors that may have been billed.
 bool isRetryable(const TranscriptionFailure &failure);
 
 } // namespace ProviderErrors

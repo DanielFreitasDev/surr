@@ -2,22 +2,22 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 
 /*
- * O ícone de uma página (barra lateral e cabeçalho), na cor pedida nos dois
- * renderizadores.
+ * A page's icon (sidebar and header), in the requested color on both
+ * renderers.
  *
- * Os ícones simbólicos do Breeze trazem a classe de cor do tema e são
- * recoloridos ao rasterizar: funciona também por software. O "media-record"
- * (o ponto da Cápsula) é a exceção: o Breeze grava o vermelho #da4453 no
- * SVG, e só o tingimento por shader (`isMask`, GPU) o recolore. Por software
- * ele saía vermelho na barra lateral e vermelho sobre laranja no cabeçalho
- * (achado A14, `build-design/aud/icone-capsula-sw-gpu.png`). Para ele, o
- * mesmo desenho (um disco de raio 6 num quadrado de 16) é feito aqui, com
- * diâmetro par para cair centrado na grade.
+ * Breeze symbolic icons carry the theme's color class and are recolored when
+ * rasterized: that also works in software. "media-record" (the Capsule dot)
+ * is the exception: Breeze writes the red #da4453 into the SVG, and only
+ * shader tinting (`isMask`, GPU) recolors it. In software it came out red in
+ * the sidebar and red on orange in the header (finding A14,
+ * `build-design/aud/icone-capsula-sw-gpu.png`). For it, the same drawing (a
+ * disc of radius 6 in a 16 square) is made here, with an even diameter so it
+ * lands centered on the grid.
  */
 Item {
     id: root
 
-    /// O nome do ícone no tema.
+    /// The icon name in the theme.
     property string name: ""
     property color color: Kirigami.Theme.textColor
 

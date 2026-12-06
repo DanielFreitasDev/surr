@@ -45,8 +45,8 @@ bool isVocabularyEcho(const QString &text, const QStringList &terms)
     if (textWords.isEmpty()) {
         return false;
     }
-    // Quantos termos aparecem na ordem cadastrada, e quantas palavras do
-    // texto eles cobrem.
+    // How many terms appear in the registered order, and how many words of
+    // the text they cover.
     int found = 0;
     int covered = 0;
     int pos = 0;
@@ -72,7 +72,7 @@ bool isPhantomPhrase(const QString &text, qint64 speechMs)
     if (speechMs >= 600) {
         return false;
     }
-    // Normaliza: minúsculas, sem pontuação nas pontas, espaços simples.
+    // Normalize: lowercase, no punctuation at the ends, single spaces.
     QString t = text.toLower().simplified();
     t.remove(QRegularExpression(QStringLiteral("^[\\s\\p{P}]+|[\\s\\p{P}]+$")));
     static const QSet<QString> phantoms{
@@ -92,7 +92,7 @@ bool isPhantomPhrase(const QString &text, qint64 speechMs)
     if (phantoms.contains(t) || t.startsWith(QStringLiteral("legendas por")) || t.startsWith(QStringLiteral("subtitles by"))) {
         return true;
     }
-    // Só notas musicais e colchetes ("♪", "[Música]", "(risos)").
+    // Only musical notes and brackets ("♪", "[Música]", "(risos)").
     QString rest = text;
     rest.remove(QRegularExpression(QStringLiteral("\\[[^\\]]*\\]|\\([^)]*\\)|[♪♫\\s\\p{P}]")));
     return rest.isEmpty() && !text.trimmed().isEmpty();
@@ -100,24 +100,24 @@ bool isPhantomPhrase(const QString &text, qint64 speechMs)
 
 QString removeFillers(const QString &text)
 {
-    // Só não-palavras. "é", "né", "então", "ah" e "há" são português de
-    // verdade e ficam; "hã", "ahn", "hum", "hmm", "éé" saem.
+    // Only non-words. "é", "né", "então", "ah" and "há" are real Portuguese
+    // and stay; "hã", "ahn", "hum", "hmm", "éé" go.
     static const QRegularExpression fillers(QString::fromUtf8(
         "(?<![\\p{L}\\p{N}])(hã+|ã+h|a+h+n+|hu+m+|h+m+|m{2,}|é{2,}|e{2,}h*|eh{2,}|uhm+|uh+|ah{2,})(?![\\p{L}\\p{N}])"),
         QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
     QString out = text;
     out.replace(fillers, QString());
-    // Três ou mais repetições idênticas e seguidas viram uma ("que que que").
+    // Three or more identical, consecutive repetitions become one ("que que que").
     static const QRegularExpression repeats(QStringLiteral("(?<![\\p{L}\\p{N}])(\\p{L}+)(?:[\\s,]+\\1(?![\\p{L}\\p{N}])){2,}"),
                                             QRegularExpression::CaseInsensitiveOption
                                                 | QRegularExpression::UseUnicodePropertiesOption);
     out.replace(repeats, QStringLiteral("\\1"));
-    // Limpa o que a remoção deixou: vírgulas órfãs e espaços dobrados.
+    // Clean up what the removal left behind: orphan commas and doubled spaces.
     out.replace(QRegularExpression(QStringLiteral("\\s*,\\s*(,\\s*)+")), QStringLiteral(", "));
     out.replace(QRegularExpression(QStringLiteral("^[\\s,]+|[\\s,]+$")), QString());
     out.replace(QRegularExpression(QStringLiteral("\\s+([,.!?;:])")), QStringLiteral("\\1"));
     out.replace(QRegularExpression(QStringLiteral("[ \\t]{2,}")), QStringLiteral(" "));
-    // Primeira letra maiúscula de novo, se a hesitação era o começo da frase.
+    // Capitalize the first letter again, if the hesitation was the start of the sentence.
     if (!out.isEmpty() && !text.isEmpty() && text.at(0).isUpper() && out.at(0).isLower()) {
         out[0] = out.at(0).toUpper();
     }
@@ -128,25 +128,25 @@ TextOutcome process(const QString &raw, const TextContext &context)
 {
     TextOutcome out;
     const QStringList terms = termsOf(context.vocabulary, context.customWords);
-    // 1. Guardas: texto inventado vira "sem fala", com o áudio guardado.
+    // 1. Guards: made-up text becomes "no speech", with the audio kept.
     if (isVocabularyEcho(raw, terms)) {
         out.noSpeech = true;
-        out.reason = QStringLiteral("eco do vocabulário");
+        out.reason = QStringLiteral("vocabulary echo");
         return out;
     }
     if (isPhantomPhrase(raw, context.speechMs)) {
         out.noSpeech = true;
-        out.reason = QStringLiteral("frase-fantasma");
+        out.reason = QStringLiteral("phantom phrase");
         return out;
     }
     QString text = raw;
-    // 2. Hesitações.
+    // 2. Fillers.
     if (context.removeFillers) {
         text = removeFillers(text);
     }
-    // 3. Palavras personalizadas (sem efeito com a lista vazia).
+    // 3. Custom words (no effect with an empty list).
     text = CustomWords(context.customWords, context.customWordsThreshold).apply(text);
-    // 4. Substituições exatas, como sempre.
+    // 4. Exact replacements, as always.
     text = TextReplacer(context.replacements).apply(text);
     out.text = text;
     return out;
@@ -154,8 +154,8 @@ TextOutcome process(const QString &raw, const TextContext &context)
 
 QString afterPostProcess(const QString &text, const TextContext &context)
 {
-    // As palavras personalizadas também: o LLM pode reescrever um termo de um
-    // jeito que nenhuma substituição prevê ("Renavi", "G-Trans").
+    // The custom words too: the LLM may rewrite a term in a way no
+    // replacement anticipates ("Renavi", "G-Trans").
     const QString words = CustomWords(context.customWords, context.customWordsThreshold).apply(text);
     return TextReplacer(context.replacements).apply(words);
 }

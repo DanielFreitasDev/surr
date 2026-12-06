@@ -1,5 +1,7 @@
 #include "ProviderErrors.h"
 
+#include <KLocalizedString>
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -10,9 +12,9 @@ namespace surr::ProviderErrors {
 
 namespace {
 
-/// O erro de túnel do proxy vem embutido na mensagem do Qt.
-/// Distinguir os dois casos importa: "proxy inalcançável" e "o proxy
-/// respondeu e recusou o destino" têm ações opostas.
+/// The proxy's tunnel error comes embedded in Qt's message.
+/// Telling the two cases apart matters: "proxy unreachable" and "the proxy
+/// answered and refused the destination" call for opposite actions.
 const QRegularExpression &tunnelPattern()
 {
     static const QRegularExpression re(QStringLiteral("[Tt]unnel.*?(\\d{3})"));
@@ -29,7 +31,7 @@ QString extractServerMessage(const QByteArray &body)
     QJsonParseError parseError{};
     const QJsonDocument doc = QJsonDocument::fromJson(body, &parseError);
     if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
-        // Alguns bloqueios (Cloudflare) devolvem texto puro e curto.
+        // Some blocks (Cloudflare) return short plain text.
         const QString text = QString::fromUtf8(body).trimmed();
         return text.size() <= 200 ? text : QString();
     }
@@ -59,7 +61,7 @@ QString extractServerMessage(const QByteArray &body)
     if (detail.isObject()) {
         return detail.toObject().value(QStringLiteral("message")).toString();
     }
-    // Validação do FastAPI: {"detail": [{"loc": […], "msg": "…"}]}
+    // FastAPI validation: {"detail": [{"loc": […], "msg": "…"}]}
     if (detail.isArray()) {
         const QJsonArray list = detail.toArray();
         return list.isEmpty() ? QString() : list.first().toObject().value(QStringLiteral("msg")).toString();
@@ -77,55 +79,49 @@ TranscriptionFailure fromNetworkError(QNetworkReply::NetworkError error,
     switch (error) {
     case QNetworkReply::OperationCanceledError:
         f.kind = TranscriptionError::Cancelled;
-        f.message = QStringLiteral("Transcrição cancelada.");
+        f.message = i18n("Transcription cancelled.");
         return f;
 
     case QNetworkReply::TimeoutError:
     case QNetworkReply::ProxyTimeoutError:
         f.kind = TranscriptionError::Timeout;
-        f.message = QStringLiteral(
-            "O serviço de transcrição demorou demais para responder. Tente de novo.");
+        f.message = i18n("The transcription service took too long to answer. Try again.");
         return f;
 
     case QNetworkReply::AuthenticationRequiredError:
         f.kind = TranscriptionError::Authentication;
-        f.message = QStringLiteral("%1 recusou a autenticação. Verifique a chave de API.")
-                        .arg(providerName);
+        f.message = i18n("%1 rejected the authentication. Check the API key.", providerName);
         return f;
 
     case QNetworkReply::ProxyConnectionRefusedError:
     case QNetworkReply::ProxyNotFoundError:
         f.kind = TranscriptionError::Network;
-        f.message = QStringLiteral(
-            "O proxy configurado está inalcançável. Verifique o endereço nas Configurações "
-            "de rede do sistema.");
+        f.message = i18n("The configured proxy is unreachable. Check the address in the system's network settings.");
         return f;
 
     case QNetworkReply::ProxyAuthenticationRequiredError:
         f.kind = TranscriptionError::ProxyRefused;
-        f.message = QStringLiteral("O proxy exigiu autenticação e a recusou.");
+        f.message = i18n("The proxy required authentication and rejected it.");
         return f;
 
     case QNetworkReply::ProxyConnectionClosedError:
     case QNetworkReply::UnknownProxyError: {
-        // O proxy respondeu: o endereço está certo, o túnel é que foi negado.
+        // The proxy answered: the address is right, the tunnel is what was denied.
         const auto match = tunnelPattern().match(qtMessage);
         f.kind = TranscriptionError::ProxyRefused;
         if (match.hasMatch()) {
-            f.message = QStringLiteral(
-                "O proxy recusou a conexão com o serviço de transcrição (código %1). "
-                "Costuma ser passageiro.")
-                            .arg(match.captured(1));
+            f.message = i18n("The proxy refused the connection to the transcription service (code %1). "
+                             "It is usually temporary.",
+                             match.captured(1));
         } else {
-            f.message = QStringLiteral("O proxy recusou a conexão com o serviço de transcrição.");
+            f.message = i18n("The proxy refused the connection to the transcription service.");
         }
         return f;
     }
 
     case QNetworkReply::HostNotFoundError:
         f.kind = TranscriptionError::Network;
-        f.message = QStringLiteral("Não foi possível resolver o endereço do serviço de "
-                                   "transcrição. Verifique a conexão.");
+        f.message = i18n("Could not resolve the address of the transcription service. Check the connection.");
         return f;
 
     case QNetworkReply::ConnectionRefusedError:
@@ -133,13 +129,12 @@ TranscriptionFailure fromNetworkError(QNetworkReply::NetworkError error,
     case QNetworkReply::NetworkSessionFailedError:
     case QNetworkReply::UnknownNetworkError:
         f.kind = TranscriptionError::Network;
-        f.message = QStringLiteral("Não foi possível acessar o serviço de transcrição. "
-                                   "Verifique a conexão de rede.");
+        f.message = i18n("Could not reach the transcription service. Check the network connection.");
         return f;
 
     default:
         f.kind = TranscriptionError::Network;
-        f.message = QStringLiteral("Falha de rede ao falar com %1.").arg(providerName);
+        f.message = i18n("Network failure while talking to %1.", providerName);
         return f;
     }
 }
@@ -155,24 +150,20 @@ TranscriptionFailure fromHttpStatus(int status,
 
     if (status == 401 || status == 403) {
         f.kind = TranscriptionError::Authentication;
-        // 403 com corpo curto, num endpoint atrás de Cloudflare, costuma ser
-        // bloqueio de bot por User-Agent — não chave inválida.
+        // A 403 with a short body, on an endpoint behind Cloudflare, is usually
+        // a bot block by User-Agent — not an invalid key.
         if (status == 403 && f.detail.contains(QStringLiteral("blocked"), Qt::CaseInsensitive)) {
-            f.message = QStringLiteral(
-                "O servidor bloqueou a requisição antes de chegar ao serviço. "
-                "Isso costuma ser proteção anti-bot.");
+            f.message = i18n("The server blocked the request before it reached the service. "
+                             "This is usually anti-bot protection.");
         } else {
-            f.message = QStringLiteral("%1 recusou a autenticação. Verifique a chave de API "
-                                       "nas Configurações.")
-                            .arg(providerName);
+            f.message = i18n("%1 rejected the authentication. Check the API key in Settings.", providerName);
         }
         return f;
     }
 
     if (status == 413) {
         f.kind = TranscriptionError::PayloadTooLarge;
-        f.message = QStringLiteral("A gravação ficou grande demais para o serviço. "
-                                   "Faça ditados mais curtos.");
+        f.message = i18n("The recording got too large for the service. Dictate in shorter bursts.");
         return f;
     }
 
@@ -180,38 +171,35 @@ TranscriptionFailure fromHttpStatus(int status,
         f.kind = TranscriptionError::RateLimited;
         f.retryAfterSeconds = retryAfterSeconds;
         f.message = retryAfterSeconds > 0
-            ? QStringLiteral("Limite de uso atingido. Tente de novo em %1 s.")
-                  .arg(retryAfterSeconds)
-            : QStringLiteral("Limite de uso do serviço atingido. Aguarde um instante.");
+            ? i18n("Usage limit reached. Try again in %1 s.", retryAfterSeconds)
+            : i18n("The service's usage limit was reached. Wait a moment.");
         return f;
     }
 
     if (status >= 500) {
         f.kind = TranscriptionError::ServerError;
-        f.message = QStringLiteral("O serviço de transcrição está instável (erro %1). "
-                                   "Tente de novo em instantes.")
-                        .arg(status);
+        f.message = i18n("The transcription service is unstable (error %1). Try again in a moment.", status);
         return f;
     }
 
     if (status >= 400) {
         f.kind = TranscriptionError::BadRequest;
         f.message = f.detail.isEmpty()
-            ? QStringLiteral("%1 recusou a requisição (erro %2).").arg(providerName).arg(status)
-            : QStringLiteral("%1 recusou a requisição: %2").arg(providerName, f.detail);
+            ? i18n("%1 rejected the request (error %2).", providerName, status)
+            : i18n("%1 rejected the request: %2", providerName, f.detail);
         return f;
     }
 
     f.kind = TranscriptionError::MalformedResponse;
-    f.message = QStringLiteral("Resposta inesperada do serviço de transcrição.");
+    f.message = i18n("Unexpected response from the transcription service.");
     return f;
 }
 
 bool isRetryable(const TranscriptionFailure &failure)
 {
-    // Um 5xx ou timeout pode ter sido processado e cobrado do outro lado.
-    // Repetir automaticamente arriscaria cobrança dupla, então só o
-    // transporte claramente não estabelecido é considerado seguro.
+    // A 5xx or a timeout may have been processed and billed on the other side.
+    // Retrying automatically would risk a double charge, so only a transport
+    // that was clearly never established is considered safe.
     switch (failure.kind) {
     case TranscriptionError::Network:
     case TranscriptionError::ProxyRefused:

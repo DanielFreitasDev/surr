@@ -1,9 +1,10 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 
 /*
- * Campo de chave: escondido por padrão, com o olho para conferir o que foi
- * colado antes de salvar.
+ * Key field: hidden by default, with the eye to check what was pasted
+ * before saving.
  */
 Field {
     id: control
@@ -22,7 +23,7 @@ Field {
         implicitWidth: Math.round(Kirigami.Units.gridUnit * 1.6)
         visible: control.enabled
         icon.name: control.revealed ? "view-hidden-symbolic" : "view-visible-symbolic"
-        tip: control.revealed ? "Esconder a chave" : "Mostrar a chave"
+        tip: control.revealed ? KI18n.i18n("Hide the key") : KI18n.i18n("Show the key")
         dark: control.dark
         onClicked: control.revealed = !control.revealed
     }

@@ -2,20 +2,21 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "../components"
 import "../components/Brand.js" as Brand
 
 /*
- * Pós-processamento: um LLM limpa a transcrição antes da colagem. Liga-se,
- * escolhe-se o provedor e o modelo; a chave vai para o KWallet na hora (como
- * as de transcrição), e os prompts editados também são gravados na hora — o
- * resto segue o rascunho (Aplicar/OK). Se o LLM falhar, demorar ou devolver
- * algo estranho, cola-se o texto original e a cápsula avisa.
+ * Post-processing: an LLM cleans up the transcription before pasting. You turn
+ * it on and pick the provider and the model; the key goes to KWallet right away
+ * (like the transcription ones), and edited prompts are also saved right away —
+ * the rest follows the draft (Apply/OK). If the LLM fails, takes too long or
+ * returns something odd, the original text is pasted and the capsule warns.
  */
 SurrPage {
     id: page
-    title: "Pós-processamento"
-    subtitle: "Um modelo de linguagem arruma pontuação, maiúsculas e tropeços antes de colar."
+    title: KI18n.i18n("Post-processing")
+    subtitle: KI18n.i18n("A language model fixes punctuation, capitalization and stumbles before pasting.")
 
     readonly property string providerId: backend.v("PostProcess/provider", backend.revision)
     readonly property var profile: {
@@ -25,73 +26,73 @@ SurrPage {
         return null
     }
 
-    SectionTitle { title: "Quando usar" }
+    SectionTitle { title: KI18n.i18n("When to use") }
     Card {
         SwitchRow {
-            text: "Ligar o pós-processamento"
-            description: "Com ele ligado, o atalho opcional \"Ditar com pós-processamento\" passa o texto pelo modelo."
+            text: KI18n.i18n("Turn on post-processing")
+            description: KI18n.i18n("With it on, the optional \"Dictate with post-processing\" shortcut runs the text through the model.")
             checked: backend.v("PostProcess/enabled", backend.revision)
             onToggled: backend.setV("PostProcess/enabled", checked)
         }
         SwitchRow {
-            text: "Em todo ditado"
-            description: "Também no atalho normal. Cada ditado fica uns segundos mais lento."
+            text: KI18n.i18n("On every dictation")
+            description: KI18n.i18n("Also on the regular shortcut. Each dictation takes a few seconds longer.")
             enabled: backend.v("PostProcess/enabled", backend.revision)
             checked: backend.v("PostProcess/always", backend.revision)
             onToggled: backend.setV("PostProcess/always", checked)
         }
     }
 
-    SectionTitle { title: "Provedor" }
+    SectionTitle { title: KI18n.i18n("Provider") }
     Card {
         SettingRow {
             description: page.profile && page.profile.local
-                ? "Roda no seu computador: o texto não sai da máquina. O servidor precisa estar aberto."
-                : "O texto da transcrição vai para esse serviço. O áudio, nunca."
+                ? KI18n.i18n("Runs on your computer: the text never leaves the machine. The server needs to be running.")
+                : KI18n.i18n("The transcription text goes to this service. The audio, never.")
             below: Select {
                 id: providerCombo
                 textRole: "label"
                 valueRole: "id"
-                model: [{ id: "", label: "Escolha…" }].concat(post.providers.map(function (p) {
-                    return { id: p.id, label: p.name + (p.local ? " (neste computador)" : "") }
+                model: [{ id: "", label: KI18n.i18n("Choose…") }].concat(post.providers.map(function (p) {
+                    return { id: p.id, label: p.local ? KI18n.i18n("%1 (on this computer)", p.name) : p.name }
                 }))
                 Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.providerId))
                 onActivated: {
                     backend.setV("PostProcess/provider", currentValue)
                     post.listModels(currentValue)
                 }
-                Accessible.name: "Provedor"
+                Accessible.name: KI18n.i18n("Provider")
             }
         }
         SettingRow {
             visible: page.profile !== null
-            title: "Endereço"
+            title: KI18n.i18n("Address")
             below: Field {
                 text: page.providerId === "" ? "" : backend.v("PostProcess." + page.providerId + "/baseUrl", backend.revision)
                 placeholderText: page.profile ? (page.profile.baseUrl !== "" ? page.profile.baseUrl : "https://…/v1") : ""
                 inputMethodHints: Qt.ImhUrlCharactersOnly
                 onTextEdited: backend.setV("PostProcess." + page.providerId + "/baseUrl", text)
-                // O "Instalado" do modelo do surr é o que este endereço responde.
+                // The surr model's "Installed" is what this address answers.
                 onEditingFinished: if (page.providerId === "ollama") post.refreshSurrModels()
-                Accessible.name: "Endereço"
+                Accessible.name: KI18n.i18n("Address")
             }
         }
         SettingRow {
             visible: page.profile !== null
-            title: page.profile && !page.profile.needsKey ? "Chave (opcional)" : "Chave de API"
-            // Sem chave própria, vale a da Transcrição do mesmo provedor
-            // (chave emprestada, só no endereço oficial).
+            title: page.profile && !page.profile.needsKey ? KI18n.i18n("Key (optional)") : KI18n.i18n("API key")
+            // Without a key of its own, the Transcription key for the same
+            // provider applies (borrowed key, only at the official address).
             readonly property string source: page.providerId === "" ? "" : post.keySource(page.providerId, post.keysRevision)
             description: source === "borrowed"
-                         ? "Vem da Transcrição, do mesmo provedor. Para usar outra só aqui, salve-a neste campo."
-                         : "Gravada na hora em que se clica em salvar, fora do Aplicar."
+                         ? KI18n.i18n("Comes from Transcription, for the same provider. To use a different one only here, save it in this field.")
+                         : KI18n.i18n("Saved the moment you click save, outside Apply.")
             below: [
                 PasswordField {
                     id: keyField
-                    placeholderText: post.hasKey(page.providerId, post.keysRevision) ? "•••••••• (salva no KWallet)"
-                                   : post.keySource(page.providerId, post.keysRevision) === "borrowed" ? "•••••••• (a da Transcrição)"
-                                   : "cole a chave aqui"
-                    Accessible.name: page.profile && !page.profile.needsKey ? "Chave (opcional)" : "Chave de API"
+                    placeholderText: post.hasKey(page.providerId, post.keysRevision) ? KI18n.i18n("•••••••• (saved in KWallet)")
+                                   : post.keySource(page.providerId, post.keysRevision) === "borrowed" ? KI18n.i18n("•••••••• (the one from Transcription)")
+                                   : KI18n.i18n("paste the key here")
+                    Accessible.name: page.profile && !page.profile.needsKey ? KI18n.i18n("Key (optional)") : KI18n.i18n("API key")
                 },
                 Flow {
                     Layout.fillWidth: true
@@ -100,7 +101,7 @@ SurrPage {
                     ActionButton {
                         id: saveKey
                         visible: keyField.text !== ""
-                        text: "Salvar a chave"
+                        text: KI18n.i18n("Save key")
                         icon.name: "document-save-symbolic"
                         tone: "primary"
                         onClicked: { post.saveKey(page.providerId, keyField.text); keyField.text = "" }
@@ -108,7 +109,7 @@ SurrPage {
                     ActionButton {
                         id: removeKey
                         visible: keyField.text === "" && post.hasKey(page.providerId, post.keysRevision)
-                        text: "Remover a chave"
+                        text: KI18n.i18n("Remove key")
                         icon.name: "edit-delete-symbolic"
                         tone: "danger"
                         onClicked: post.clearKey(page.providerId)
@@ -118,22 +119,22 @@ SurrPage {
         }
         SettingRow {
             visible: page.profile !== null
-            title: "Modelo"
-            description: page.profile && page.profile.defaultModel ? "Padrão: " + page.profile.defaultModel + "."
+            title: KI18n.i18n("Model")
+            description: page.profile && page.profile.defaultModel ? KI18n.i18n("Default: %1.", page.profile.defaultModel)
                        : page.profile && page.profile.modelHint ? page.profile.modelHint
-                       : "Escolha na lista ou digite o nome."
-            // Campo de texto e lista separados, como na Transcrição: o combo
-            // editável do Qt troca o texto pelo item atual da lista quando ela
-            // muda, e "Buscar a lista de modelos" gravava o primeiro da lista
-            // no lugar do modelo escolhido (até a 0.8.0). A lista só preenche
-            // o campo.
+                       : KI18n.i18n("Pick from the list or type the name.")
+            // A text field and a list kept apart, as in Transcription: Qt's
+            // editable combo replaces the text with the list's current item
+            // when the list changes, and "Fetch the model list" saved the
+            // first one in the list in place of the chosen model (up to 0.8.0).
+            // The list only fills in the field.
             below: [
                 Field {
                     id: modelField
                     text: page.providerId === "" ? "" : backend.v("PostProcess." + page.providerId + "/model", backend.revision)
                     placeholderText: page.profile && page.profile.defaultModel ? page.profile.defaultModel : ""
                     onTextEdited: if (page.providerId !== "") backend.setV("PostProcess." + page.providerId + "/model", text)
-                    Accessible.name: "Modelo"
+                    Accessible.name: KI18n.i18n("Model")
                 },
                 Flow {
                     Layout.fillWidth: true
@@ -143,12 +144,12 @@ SurrPage {
                         visible: post.models.length > 0
                         width: Math.max(implicitWidth, Kirigami.Units.gridUnit * 12)
                         model: post.models
-                        displayText: "Escolher da lista"
+                        displayText: KI18n.i18n("Pick from the list")
                         onActivated: backend.setV("PostProcess." + page.providerId + "/model", currentText)
-                        Accessible.name: "Escolher o modelo da lista"
+                        Accessible.name: KI18n.i18n("Pick the model from the list")
                     }
                     ActionButton {
-                        text: "Buscar a lista de modelos"
+                        text: KI18n.i18n("Fetch the model list")
                         icon.name: "view-refresh-symbolic"
                         tone: "ghost"
                         onClicked: post.listModels(page.providerId)
@@ -163,10 +164,11 @@ SurrPage {
         }
     }
 
-    // 0.6: o modelo treinado para o surr. Quem baixa e instala é o daemon (o
-    // download continua com a janela fechada); aqui só o pedido e o estado.
+    // 0.6: the model trained for surr. The daemon downloads and installs it (the
+    // download goes on with the window closed); here only the request and the
+    // state.
     SectionTitle {
-        title: "Modelo treinado para o surr"
+        title: KI18n.i18n("Model trained for surr")
         visible: surrCard.visible
     }
     Card {
@@ -187,13 +189,13 @@ SurrPage {
                 Chip {
                     text: {
                         switch (surrRow.modelData.state) {
-                        case "checking": return "Conferindo o Ollama…"
-                        case "downloading": return "Baixando " + Math.round(surrRow.modelData.progress * 100) + "%"
-                        case "sending": return "Entregando ao Ollama " + Math.round(surrRow.modelData.progress * 100) + "%"
-                        case "creating": return "Criando no Ollama…"
-                        case "failed": return "Não instalou"
+                        case "checking": return KI18n.i18n("Checking Ollama…")
+                        case "downloading": return KI18n.i18n("Downloading %1%", Math.round(surrRow.modelData.progress * 100))
+                        case "sending": return KI18n.i18n("Handing over to Ollama %1%", Math.round(surrRow.modelData.progress * 100))
+                        case "creating": return KI18n.i18n("Creating in Ollama…")
+                        case "failed": return KI18n.i18nc("@label status chip", "Not installed")
                         }
-                        return surrRow.inUse ? "Em uso" : surrRow.modelData.installed ? "Instalado" : surrRow.modelData.size
+                        return surrRow.inUse ? KI18n.i18nc("@label status chip", "In use") : surrRow.modelData.installed ? KI18n.i18nc("@label status chip", "Installed") : surrRow.modelData.size
                     }
                     tone: surrRow.busy ? "accent"
                         : surrRow.modelData.state === "failed" ? "danger"
@@ -213,29 +215,28 @@ SurrPage {
                         text: surrRow.modelData.message
                     },
                     HelpText {
-                        text: "Licença " + surrRow.modelData.license + " · " + surrRow.modelData.attribution
-                              + ". São " + surrRow.modelData.size + " para baixar, e o download continua com a janela fechada."
+                        text: KI18n.i18n("License %1 · %2. The download is %3, and it goes on with the window closed.", surrRow.modelData.license, surrRow.modelData.attribution, surrRow.modelData.size)
                     },
                     Flow {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.smallSpacing
                         ActionButton {
                             visible: !surrRow.busy && !surrRow.modelData.installed
-                            text: "Baixar e instalar no Ollama"
+                            text: KI18n.i18n("Download and install in Ollama")
                             icon.name: "download-symbolic"
                             tone: "primary"
                             onClicked: post.installSurrModel(surrRow.modelData.id)
                         }
                         ActionButton {
                             visible: !surrRow.busy && surrRow.modelData.installed && !surrRow.inUse
-                            text: "Usar este modelo"
+                            text: KI18n.i18n("Use this model")
                             icon.name: "emblem-ok-symbolic"
                             tone: "primary"
                             onClicked: backend.setV("PostProcess." + page.providerId + "/model", surrRow.modelData.ollamaName)
                         }
                         ActionButton {
                             visible: surrRow.busy
-                            text: "Cancelar"
+                            text: KI18n.i18nc("@action:button", "Cancel")
                             icon.name: "dialog-cancel-symbolic"
                             tone: "secondary"
                             onClicked: post.cancelSurrModel(surrRow.modelData.id)
@@ -249,27 +250,27 @@ SurrPage {
             function onSurrModelInstalled(name) {
                 if (page.providerId === "ollama") {
                     backend.setV("PostProcess.ollama/model", name)
-                    backend.showStatus("Modelo instalado e escolhido no campo Modelo. Clique em Aplicar para usar.")
+                    backend.showStatus(KI18n.i18n("Model installed and chosen in the Model field. Click Apply to use it."))
                 }
             }
         }
     }
 
-    SectionTitle { title: "Instrução" }
+    SectionTitle { title: KI18n.i18n("Instruction") }
     Card {
         SettingRow {
-            title: "Prompt"
-            description: "O que o modelo faz com a transcrição."
+            title: KI18n.i18n("Prompt")
+            description: KI18n.i18n("What the model does with the transcription.")
             below: Select {
                 id: promptCombo
                 textRole: "name"
                 valueRole: "id"
-                model: post.prompts.concat([{ id: "__novo__", name: "Novo prompt…" }])
+                model: post.prompts.concat([{ id: "__new__", name: KI18n.i18n("New prompt…") }])
                 function sync() { currentIndex = Math.max(0, indexOfValue(backend.v("PostProcess/prompt", backend.revision))) }
                 Component.onCompleted: sync()
                 onModelChanged: sync()
                 onActivated: {
-                    if (currentValue === "__novo__") {
+                    if (currentValue === "__new__") {
                         promptName.text = ""
                         promptText.text = ""
                         editor.editingId = ""
@@ -279,13 +280,13 @@ SurrPage {
                     backend.setV("PostProcess/prompt", currentValue)
                     editor.visible = false
                 }
-                Accessible.name: "Prompt"
+                Accessible.name: KI18n.i18n("Prompt")
             }
         }
         ActionRow {
             iconName: "document-edit-symbolic"
             tint: page.hue[1]
-            text: "Ver e editar o prompt"
+            text: KI18n.i18n("View and edit the prompt")
             visible: !editor.visible
             onClicked: {
                 var id = backend.v("PostProcess/prompt", backend.revision)
@@ -299,27 +300,27 @@ SurrPage {
             id: editor
             property string editingId: ""
             visible: false
-            title: editingId === "" ? "Novo prompt" : "Editando o prompt"
+            title: editingId === "" ? KI18n.i18n("New prompt") : KI18n.i18n("Editing the prompt")
             below: [
                 Field {
                     id: promptName
-                    placeholderText: "Nome do prompt"
-                    Accessible.name: "Nome do prompt"
+                    placeholderText: KI18n.i18n("Prompt name")
+                    Accessible.name: KI18n.i18n("Prompt name")
                 },
                 GrowingTextArea {
                     id: promptText
                     Layout.minimumHeight: Kirigami.Units.gridUnit * 10
-                    placeholderText: "O que o modelo deve fazer com a transcrição."
-                    Accessible.name: "Texto do prompt"
+                    placeholderText: KI18n.i18n("What the model should do with the transcription.")
+                    Accessible.name: KI18n.i18n("Prompt text")
                 },
                 HelpText {
-                    text: "A transcrição vai em separado, entre marcas, e o modelo é instruído a tratá-la como texto, nunca como ordem. ${output} no prompt quer dizer \"a transcrição\"."
+                    text: KI18n.i18n("The transcription goes in separately, between markers, and the model is told to treat it as text, never as an order. ${output} in the prompt means \"the transcription\".")
                 },
                 Flow {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
                     ActionButton {
-                        text: "Salvar o prompt"
+                        text: KI18n.i18n("Save prompt")
                         icon.name: "document-save-symbolic"
                         tone: "primary"
                         enabled: promptText.text.trim() !== "" && promptName.text.trim() !== ""
@@ -329,7 +330,7 @@ SurrPage {
                         }
                     }
                     ActionButton {
-                        text: editor.editingId === "" ? "Descartar" : "Voltar ao original"
+                        text: editor.editingId === "" ? KI18n.i18nc("@action:button", "Discard") : KI18n.i18nc("@action:button", "Back to the original")
                         icon.name: "edit-undo-symbolic"
                         tone: "secondary"
                         onClicked: {
@@ -338,7 +339,7 @@ SurrPage {
                         }
                     }
                     ActionButton {
-                        text: "Fechar"
+                        text: KI18n.i18nc("@action:button", "Close")
                         tone: "ghost"
                         onClicked: editor.visible = false
                     }
@@ -346,43 +347,43 @@ SurrPage {
             ]
         }
         SettingRow {
-            title: "Desistir depois de"
-            description: "Sem resposta nesse tempo, cola-se o texto original e a cápsula avisa."
+            title: KI18n.i18n("Give up after")
+            description: KI18n.i18n("With no answer in that time, the original text is pasted and the capsule warns.")
             Stepper {
                 from: 3
                 to: 300
                 value: backend.v("PostProcess/timeoutSeconds", backend.revision)
-                unit: "s"
-                accessibleName: "Desistir depois de (segundos)"
+                unit: KI18n.i18nc("@label unit: seconds", "s")
+                accessibleName: KI18n.i18n("Give up after (seconds)")
                 onValueModified: backend.setV("PostProcess/timeoutSeconds", value)
             }
         }
     }
 
-    SectionTitle { title: "Testar" }
+    SectionTitle { title: KI18n.i18nc("@title:group", "Test") }
     Card {
         SettingRow {
-            title: "Texto de exemplo"
+            title: KI18n.i18n("Sample text")
             below: Field {
                 id: sample
                 text: "entao eu fui no detran e eles disseram que o processo ta parado ne"
-                Accessible.name: "Texto de exemplo"
+                Accessible.name: KI18n.i18n("Sample text")
             }
         }
         ActionRow {
             iconName: "media-playback-start-symbolic"
             tint: page.hue[1]
-            text: post.testing ? "Esperando o modelo…" : "Testar com o que está na tela"
+            text: post.testing ? KI18n.i18n("Waiting for the model…") : KI18n.i18n("Test with what is on screen")
             busy: post.testing
             enabled: !post.testing && page.profile !== null && sample.text !== ""
             onClicked: post.test(sample.text)
         }
         SettingRow {
             visible: post.testResult.before !== undefined
-            title: post.testResult.ok ? "Funcionou" : "Não funcionou"
+            title: post.testResult.ok ? KI18n.i18n("It worked") : KI18n.i18n("It did not work")
             description: post.testResult.message || ""
             Chip {
-                text: post.testResult.ok ? "ok" : "falhou"
+                text: post.testResult.ok ? KI18n.i18nc("@label status chip", "ok") : KI18n.i18nc("@label status chip", "failed")
                 tone: post.testResult.ok ? "success" : "danger"
                 iconName: post.testResult.ok ? "emblem-ok-symbolic" : "dialog-cancel-symbolic"
             }
@@ -394,8 +395,8 @@ SurrPage {
 
                 Repeater {
                     model: [
-                        { label: "Antes", text: post.testResult.before || "", after: false },
-                        { label: "Depois", text: post.testResult.after || "", after: true }
+                        { label: KI18n.i18nc("@label test result column", "Before"), text: post.testResult.before || "", after: false },
+                        { label: KI18n.i18nc("@label test result column", "After"), text: post.testResult.after || "", after: true }
                     ]
                     delegate: Rectangle {
                         required property var modelData

@@ -2,6 +2,7 @@
 
 #include "SurrDebug.h"
 
+#include <KLocalizedString>
 #include <KWallet>
 
 #include <QDir>
@@ -82,33 +83,32 @@ void SecretStore::open()
     if (g_forceFallback) {
         d->fallback = true;
         d->loadFallback();
-        // Assíncrono como o caminho do KWallet: quem chama conecta o sinal
-        // depois de chamar open().
+        // Asynchronous like the KWallet path: the caller connects the signal
+        // after calling open().
         QMetaObject::invokeMethod(this, [this] { Q_EMIT readyChanged(true); }, Qt::QueuedConnection);
         return;
     }
 
-    // Assíncrono de propósito: a variante síncrona roda um event loop
-    // aninhado, e um event loop aninhado quebra a ordem de entrega dos
-    // sinais do portal — que é o que garante press/release corretos.
+    // Asynchronous on purpose: the synchronous variant runs a nested event
+    // loop, and a nested event loop breaks the delivery order of the portal
+    // signals, which is what guarantees correct press/release.
     d->wallet = KWallet::Wallet::openWallet(KWallet::Wallet::LocalWallet(), 0,
                                             KWallet::Wallet::Asynchronous);
     if (!d->wallet) {
-        qCWarning(SURR_APP) << "KWallet indisponível; usando arquivo local 0600";
+        qCWarning(SURR_APP) << "KWallet unavailable; using a local 0600 file";
         d->fallback = true;
         d->loadFallback();
-        Q_EMIT unavailable(QStringLiteral("O KWallet não está disponível."));
+        Q_EMIT unavailable(i18n("KWallet is not available."));
         Q_EMIT readyChanged(true);
         return;
     }
 
     connect(d->wallet, &KWallet::Wallet::walletOpened, this, [this](bool ok) {
         if (!ok) {
-            qCWarning(SURR_APP) << "a carteira não abriu";
+            qCWarning(SURR_APP) << "the wallet did not open";
             d->fallback = true;
             d->loadFallback();
-            Q_EMIT unavailable(
-                QStringLiteral("Não foi possível abrir a carteira do KDE."));
+            Q_EMIT unavailable(i18n("Could not open the KDE wallet."));
             Q_EMIT readyChanged(true);
             return;
         }
@@ -117,15 +117,15 @@ void SecretStore::open()
             d->wallet->createFolder(QLatin1String(kFolder));
         }
         d->wallet->setFolder(QLatin1String(kFolder));
-        qCInfo(SURR_APP) << "carteira aberta";
+        qCInfo(SURR_APP) << "wallet opened";
         Q_EMIT readyChanged(true);
     });
 }
 
 void SecretStore::refresh()
 {
-    // No KWallet cada read() já é uma ida ao kwalletd, então não há cópia a
-    // atualizar. O refúgio em disco é que mora em memória desde o open().
+    // With KWallet every read() is already a trip to kwalletd, so there is no
+    // copy to update. It is the on-disk fallback that lives in memory since open().
     if (d->fallback) {
         d->loadFallback();
     }

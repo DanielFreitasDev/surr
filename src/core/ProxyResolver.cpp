@@ -47,7 +47,7 @@ ProxyResolver::Config ProxyResolver::parseKioslaverc(const QString &contents)
         const QString value = line.mid(eq + 1).trimmed();
 
         if (key.compare(QStringLiteral("ProxyType"), Qt::CaseInsensitive) == 0) {
-            // 1 = manual, 4 = usar variáveis de ambiente.
+            // 1 = manual, 4 = use environment variables.
             config.manual = (value == QLatin1String("1"));
             config.useEnvironment = (value == QLatin1String("4"));
         } else if (key.compare(QStringLiteral("httpProxy"), Qt::CaseInsensitive) == 0) {
@@ -74,12 +74,12 @@ bool ProxyResolver::isExcluded(const QString &host, const QStringList &noProxyFo
         if (host.compare(entry, Qt::CaseInsensitive) == 0) {
             return true;
         }
-        // ".exemplo.com" cobre "algo.exemplo.com".
+        // ".example.com" covers "something.example.com".
         if (entry.startsWith(QLatin1Char('.')) && host.endsWith(entry, Qt::CaseInsensitive)) {
             return true;
         }
-        // Entradas com máscara (172.16.0.0/12) não são expandidas aqui;
-        // basta o prefixo literal, que cobre o uso real do kioslaverc.
+        // Entries with a mask (172.16.0.0/12) are not expanded here; the
+        // literal prefix is enough and covers real kioslaverc usage.
         if (entry.contains(QLatin1Char('/'))) {
             const QString prefix = entry.section(QLatin1Char('/'), 0, 0);
             if (host == prefix) {
@@ -98,7 +98,7 @@ QNetworkProxy ProxyResolver::resolve(const QUrl &url, const Config &config,
     const QString host = url.host();
     const bool secure = url.scheme().compare(QStringLiteral("https"), Qt::CaseInsensitive) == 0;
 
-    // O ambiente tem precedência: quem exportou http_proxy quis aquilo.
+    // The environment takes precedence: whoever exported http_proxy meant it.
     QString address = secure ? envHttpsProxy : envHttpProxy;
     QStringList exclusions = envNoProxy.split(QLatin1Char(','), Qt::SkipEmptyParts);
     for (QString &e : exclusions) {
@@ -108,7 +108,7 @@ QNetworkProxy ProxyResolver::resolve(const QUrl &url, const Config &config,
     if (address.isEmpty() && config.manual) {
         address = secure ? config.httpsProxy : config.httpProxy;
         if (address.isEmpty()) {
-            address = config.httpProxy; // muitos setups só definem o http
+            address = config.httpProxy; // many setups only define http
         }
         exclusions = config.noProxyFor;
     }
@@ -151,8 +151,8 @@ void ProxyResolver::applyToApplication()
                                                   qEnvironmentVariable("HTTPS_PROXY"));
     const QString envNo = qEnvironmentVariable("no_proxy", qEnvironmentVariable("NO_PROXY"));
 
-    // Uma consulta de exemplo só para registrar o que foi decidido; o
-    // QNetworkProxyFactory faz a escolha por requisição.
+    // A sample query only to log what was decided; the QNetworkProxyFactory
+    // makes the choice per request.
     class Factory : public QNetworkProxyFactory
     {
     public:
@@ -174,9 +174,9 @@ void ProxyResolver::applyToApplication()
         new Factory(config, envHttp, envHttps, envNo));
 
     const bool viaEnv = !envHttp.isEmpty() || !envHttps.isEmpty();
-    qCInfo(SURR_NET) << "proxy:" << (viaEnv ? "do ambiente"
-                                    : config.manual ? "do kioslaverc"
-                                                    : "conexão direta");
+    qCInfo(SURR_NET) << "proxy:" << (viaEnv ? "from environment"
+                                    : config.manual ? "from kioslaverc"
+                                                    : "direct connection");
 }
 
 } // namespace surr

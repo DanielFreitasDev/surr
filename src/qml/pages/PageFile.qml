@@ -4,39 +4,40 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "../components"
 import "../components/Brand.js" as Brand
 
 /*
- * Transcrever um arquivo de áudio ou vídeo. Roda neste processo, com motor
- * próprio: o ditado pelo atalho continua funcionando enquanto o arquivo
- * transcreve. O resultado vai para o histórico (sem cópia do áudio).
+ * Transcribe an audio or video file. Runs in this process, with its own
+ * engine: dictation by shortcut keeps working while the file is being
+ * transcribed. The result goes to the history (without a copy of the audio).
  */
 SurrPage {
     id: page
-    title: "Arquivo"
-    // Hífens inquebráveis (U+2011): a linha não quebra no meio do comando.
-    subtitle: "Transcreva uma gravação, uma reunião ou um vídeo. Também pela linha de comando: surr \u2011\u2011transcribe <arquivo>."
+    title: KI18n.i18n("File")
+    // Non-breaking hyphens (U+2011): the line does not break in the middle of the command.
+    subtitle: KI18n.i18n("Transcribe a recording, a meeting or a video. Also from the command line: surr \u2011\u2011transcribe <file>.")
 
     property string chosenUrl: ""
 
     FileDialog {
         id: openDialog
-        nameFilters: ["Áudio e vídeo (*.wav *.mp3 *.m4a *.ogg *.opus *.flac *.mp4 *.mkv *.webm *.aac *.wma *.mov)", "Todos os arquivos (*)"]
+        nameFilters: [KI18n.i18n("Audio and video (*.wav *.mp3 *.m4a *.ogg *.opus *.flac *.mp4 *.mkv *.webm *.aac *.wma *.mov)"), KI18n.i18n("All files (*)")]
         onAccepted: page.chosenUrl = selectedFile
     }
     FileDialog {
         id: saveDialog
         fileMode: FileDialog.SaveFile
-        nameFilters: ["Texto (*.txt)", "Markdown (*.md)", "Legenda SubRip (*.srt)", "Legenda WebVTT (*.vtt)"]
+        nameFilters: [KI18n.i18n("Text (*.txt)"), KI18n.i18n("Markdown (*.md)"), KI18n.i18n("SubRip subtitles (*.srt)"), KI18n.i18n("WebVTT subtitles (*.vtt)")]
         defaultSuffix: "txt"
-        onAccepted: if (fileJob.save(selectedFile)) backend.showStatus("Transcrição salva.")
+        onAccepted: if (fileJob.save(selectedFile)) backend.showStatus(KI18n.i18n("Transcription saved."))
     }
 
-    SectionTitle { title: "Arquivo" }
+    SectionTitle { title: KI18n.i18n("File") }
 
-    // A área de soltar: borda tracejada que acende no gradiente da página
-    // quando um arquivo passa por cima.
+    // The drop area: a dashed border that lights up in the page gradient
+    // when a file is dragged over it.
     Item {
         id: dropZone
         Layout.fillWidth: true
@@ -109,18 +110,18 @@ SurrPage {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 text: page.chosenUrl !== "" ? decodeURIComponent(page.chosenUrl.toString().split("/").pop())
-                                            : "Arraste um arquivo para cá"
+                                            : KI18n.i18n("Drag a file here")
                 color: Brand.text(page.dark)
                 font.bold: true
                 textFormat: Text.PlainText
             }
             HelpText {
                 horizontalAlignment: Text.AlignHCenter
-                text: "wav, mp3, m4a, ogg, opus, flac, mp4, mkv, webm, aac, wma ou mov"
+                text: KI18n.i18n("wav, mp3, m4a, ogg, opus, flac, mp4, mkv, webm, aac, wma or mov")
             }
             ActionButton {
                 Layout.alignment: Qt.AlignHCenter
-                text: "Escolher arquivo…"
+                text: KI18n.i18nc("@action:button", "Choose file…")
                 icon.name: "document-open-symbolic"
                 tone: "secondary"
                 enabled: !fileJob.running
@@ -138,18 +139,18 @@ SurrPage {
     Card {
         Layout.topMargin: Kirigami.Units.largeSpacing
         SettingRow {
-            title: "Serviço"
+            title: KI18n.i18n("Service")
             description: provider.currentValue === "local" || (provider.currentValue === "" && backend.provider === "local")
-                ? "O arquivo vai inteiro ao modelo, sem sair do computador."
-                : "O arquivo vai em pedaços de ~30 s, cortados nas pausas; o silêncio longo não é enviado."
+                ? KI18n.i18n("The file goes whole to the model, without leaving the computer.")
+                : KI18n.i18n("The file goes in ~30 s chunks, cut at the pauses; long silence is not sent.")
             below: Select {
                 id: provider
                 textRole: "label"
                 valueRole: "id"
-                // O local e os provedores da nuvem já configurados (0.8).
-                model: [{ id: "", label: "O mesmo do ditado" }].concat(stt.serviceOptions(stt.keysRevision))
+                // The local engine and the cloud providers already configured (0.8).
+                model: [{ id: "", label: KI18n.i18n("The same as dictation") }].concat(stt.serviceOptions(stt.keysRevision))
                 Component.onCompleted: currentIndex = 0
-                Accessible.name: "Serviço"
+                Accessible.name: KI18n.i18n("Service")
             }
         }
         SettingRow {
@@ -157,7 +158,7 @@ SurrPage {
                 ActionButton {
                     Layout.fillWidth: true
                     icon.name: fileJob.running ? "dialog-cancel-symbolic" : "media-playback-start-symbolic"
-                    text: fileJob.running ? "Cancelar" : "Transcrever"
+                    text: fileJob.running ? KI18n.i18nc("@action:button", "Cancel") : KI18n.i18nc("@action:button", "Transcribe")
                     tone: fileJob.running ? "secondary" : "primary"
                     enabled: fileJob.running || page.chosenUrl !== ""
                     onClicked: fileJob.running ? fileJob.cancel() : fileJob.start(page.chosenUrl, provider.currentValue, "")
@@ -205,7 +206,7 @@ SurrPage {
     }
 
     SectionTitle {
-        title: "Resultado"
+        title: KI18n.i18n("Result")
         visible: fileJob.resultText !== ""
     }
     Card {
@@ -228,20 +229,20 @@ SurrPage {
                         border.width: 1
                         border.color: Brand.border(page.dark)
                     }
-                    Accessible.name: "Texto transcrito"
+                    Accessible.name: KI18n.i18n("Transcribed text")
                 },
                 Flow {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
                     ActionButton {
                         icon.name: "edit-copy-symbolic"
-                        text: "Copiar"
+                        text: KI18n.i18nc("@action:button", "Copy")
                         tone: "primary"
-                        onClicked: { fileJob.copy(); backend.showStatus("Copiado para a área de transferência.") }
+                        onClicked: { fileJob.copy(); backend.showStatus(KI18n.i18n("Copied to the clipboard.")) }
                     }
                     ActionButton {
                         icon.name: "document-save-as"
-                        text: "Salvar como… (txt, md, srt ou vtt)"
+                        text: KI18n.i18nc("@action:button", "Save as… (txt, md, srt or vtt)")
                         onClicked: saveDialog.open()
                     }
                 }

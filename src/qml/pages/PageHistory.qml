@@ -5,20 +5,22 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import QtMultimedia
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "../components"
 import "../components/Brand.js" as Brand
 
 /*
- * Histórico: cada ditado com o texto final, o bruto e a gravação. As ações
- * daqui agem na hora (como apagar um arquivo); as opções de guarda e
- * retenção, no fim da página, seguem o rascunho (Aplicar/OK).
+ * History: each dictation with the final text, the raw text and the
+ * recording. The actions here take effect right away (like deleting a file);
+ * the keeping and retention options, at the end of the page, follow the draft
+ * (Apply/OK).
  *
- * O áudio toca pelo QtMultimedia, um registro por vez.
+ * The audio plays through QtMultimedia, one entry at a time.
  */
 SurrPage {
     id: page
-    title: "Histórico"
-    subtitle: "Tudo o que você ditou, com a gravação, guardado só neste computador."
+    title: KI18n.i18n("History")
+    subtitle: KI18n.i18n("Everything you dictated, with the recording, kept only on this computer.")
 
     Component.onCompleted: history.reload()
 
@@ -33,7 +35,7 @@ SurrPage {
         id: exportDialog
         property var entryId: -1
         fileMode: FileDialog.SaveFile
-        nameFilters: ["Texto (*.txt)", "Markdown (*.md)"]
+        nameFilters: [KI18n.i18nc("@item:inlistbox file filter", "Text (*.txt)"), "Markdown (*.md)"]
         defaultSuffix: "txt"
         onAccepted: history.exportEntry(entryId, selectedFile)
     }
@@ -41,39 +43,39 @@ SurrPage {
     ConfirmDialog {
         id: confirmDelete
         property var entryId: -1
-        title: "Apagar este registro?"
-        message: "O texto e a gravação saem do disco. Não dá para desfazer."
+        title: KI18n.i18n("Delete this entry?")
+        message: KI18n.i18n("The text and the recording are removed from the disk. This cannot be undone.")
         onAccepted: history.remove(entryId)
     }
 
     ConfirmDialog {
         id: confirmDeleteAll
-        title: "Apagar todo o histórico?"
-        message: "Todos os registros e todas as gravações saem do disco, inclusive os favoritos. Não dá para desfazer."
-        confirmText: "Apagar tudo"
+        title: KI18n.i18n("Delete the entire history?")
+        message: KI18n.i18n("All entries and all recordings are removed from the disk, favorites included. This cannot be undone.")
+        confirmText: KI18n.i18n("Delete everything")
         onAccepted: history.removeAll()
     }
 
     ConfirmDialog {
         id: retranscribeDialog
         property var entryId: -1
-        title: "Retranscrever com…"
-        message: "O texto novo substitui o do registro; a gravação fica como está."
+        title: KI18n.i18n("Retranscribe with…")
+        message: KI18n.i18n("The new text replaces the entry's; the recording stays as it is.")
         iconName: "view-refresh-symbolic"
-        confirmText: "Retranscrever"
+        confirmText: KI18n.i18n("Retranscribe")
         confirmTone: "primary"
         Select {
             id: retranscribeProvider
             textRole: "label"
             valueRole: "id"
-            // O local e os provedores da nuvem já configurados (0.8).
+            // Local and the cloud providers already configured (0.8).
             model: stt.serviceOptions(stt.keysRevision)
-            Accessible.name: "Serviço para retranscrever"
+            Accessible.name: KI18n.i18n("Service to retranscribe with")
         }
         onAccepted: history.retranscribe(entryId, retranscribeProvider.currentValue, "")
     }
 
-    // ---- Busca e filtros ----------------------------------------------------
+    // ---- Search and filters -------------------------------------------------
     ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: Kirigami.Units.largeSpacing
@@ -82,9 +84,9 @@ SurrPage {
 
         SearchBox {
             id: search
-            placeholderText: "Buscar no que foi ditado (sem ligar para acentos)"
+            placeholderText: KI18n.i18n("Search what was dictated (accents ignored)")
             onTextChanged: searchDelay.restart()
-            Accessible.name: "Buscar no histórico"
+            Accessible.name: KI18n.i18n("Search the history")
             Timer {
                 id: searchDelay
                 interval: 250
@@ -93,27 +95,27 @@ SurrPage {
         }
         Segmented {
             options: [
-                { value: "", label: "Todos" },
-                { value: "ok", label: "Deram certo" },
-                { value: "failed", label: "Falharam" },
-                { value: "no_speech", label: "Sem fala" }
+                { value: "", label: KI18n.i18nc("@option history filter", "All") },
+                { value: "ok", label: KI18n.i18nc("@option history filter", "Succeeded") },
+                { value: "failed", label: KI18n.i18nc("@option history filter", "Failed") },
+                { value: "no_speech", label: KI18n.i18nc("@option history filter", "No speech") }
             ]
             value: history.statusFilter
             onActivated: (value) => history.statusFilter = value
-            Accessible.name: "Filtrar por situação"
+            Accessible.name: KI18n.i18n("Filter by status")
         }
         RowLayout {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
 
-            // "Só favoritos" como pílula que liga e desliga.
+            // "Favorites only" as a pill that toggles on and off.
             T.Button {
                 id: favoritesToggle
                 checkable: true
                 checked: history.favoritesOnly
                 onToggled: history.favoritesOnly = checked
                 hoverEnabled: true
-                text: "Só favoritos"
+                text: KI18n.i18n("Favorites only")
                 padding: Kirigami.Units.smallSpacing
                 leftPadding: Kirigami.Units.largeSpacing
                 rightPadding: Kirigami.Units.largeSpacing
@@ -151,7 +153,7 @@ SurrPage {
             }
             Item { Layout.fillWidth: true }
             QQC2.Label {
-                text: history.total === 1 ? "1 registro" : history.total + " registros"
+                text: KI18n.i18np("%1 entry", "%1 entries", history.total)
                 color: Brand.text2(page.dark)
             }
         }
@@ -161,33 +163,34 @@ SurrPage {
         }
     }
 
-    // ---- Carregando, vazio e erro ------------------------------------------
+    // ---- Loading, empty and error ------------------------------------------
     Spinner {
         Layout.alignment: Qt.AlignHCenter
         Layout.margins: Kirigami.Units.gridUnit
         implicitWidth: Kirigami.Units.iconSizes.medium
         visible: history.state === "loading"
         running: visible
-        Accessible.name: "Carregando o histórico"
+        Accessible.name: KI18n.i18n("Loading the history")
     }
     EmptyState {
         visible: history.state === "empty" || history.state === "error"
         iconName: history.state === "error" ? "data-error" : "view-history-symbolic"
         hue: history.state === "error" ? Brand.hue(2) : page.hue
         title: history.state === "error" ? history.errorText
-             : (history.query !== "" || history.statusFilter !== "" || history.favoritesOnly) ? "Nada encontrado"
-             : "Nenhum ditado ainda"
+             : (history.query !== "" || history.statusFilter !== "" || history.favoritesOnly) ? KI18n.i18n("Nothing found")
+             : KI18n.i18n("No dictations yet")
         explanation: history.state === "empty" && history.query === "" && history.statusFilter === "" && !history.favoritesOnly
-            ? "Segure o atalho e fale: cada ditado aparece aqui." : ""
+            ? KI18n.i18n("Hold the shortcut and speak: each dictation shows up here.") : ""
     }
 
-    // ---- Registros ----------------------------------------------------------
+    // ---- Entries ------------------------------------------------------------
     Repeater {
         model: history
         delegate: Card {
             id: card
-            // Um a um: um papel chamado "model" colidia com o `model` do delegate
-            // e todos os papéis chegavam indefinidos (medido no instantâneo).
+            // One by one: a role named "model" collided with the delegate's
+            // `model` and every role arrived undefined (measured in the
+            // snapshot).
             required property var entryId
             required property var when
             required property var source
@@ -238,32 +241,39 @@ SurrPage {
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
-                        text: card.when
-                              + (card.source === "file" ? " · arquivo " + card.sourceName : "")
-                              + " · " + card.duration
-                              + " · " + card.provider + (card.modelName ? "/" + card.modelName : "")
-                              + (card.llm ? " · refinado por " + card.llm : "")
+                        text: {
+                            const parts = [card.when]
+                            if (card.source === "file") {
+                                parts.push(KI18n.i18n("file %1", card.sourceName))
+                            }
+                            parts.push(card.duration)
+                            parts.push(card.provider + (card.modelName ? "/" + card.modelName : ""))
+                            if (card.llm) {
+                                parts.push(KI18n.i18n("refined by %1", card.llm))
+                            }
+                            return parts.join(" · ")
+                        }
                         color: Brand.text2(page.dark)
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
                         elide: Text.ElideRight
                     }
                     Chip {
                         visible: card.status !== "ok"
-                        text: card.status === "no_speech" ? "sem fala" : "falhou"
+                        text: card.status === "no_speech" ? KI18n.i18nc("@label status chip", "no speech") : KI18n.i18nc("@label status chip", "failed")
                         tone: card.status === "failed" ? "danger" : "warning"
                     }
                     IconButton {
                         icon.name: card.favorite ? "starred-symbolic" : "non-starred-symbolic"
                         active: card.favorite
                         activeTint: Brand.warning(page.dark)
-                        tip: card.favorite ? "Tirar dos favoritos" : "Favoritar (não sai na limpeza automática)"
+                        tip: card.favorite ? KI18n.i18nc("@info:tooltip", "Remove from favorites") : KI18n.i18nc("@info:tooltip", "Add to favorites (survives the automatic cleanup)")
                         onClicked: history.toggleFavorite(card.entryId)
                     }
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
                     Layout.topMargin: Kirigami.Units.smallSpacing
-                    text: card.showRaw ? card.rawText : (card.finalText !== "" ? card.finalText : (card.failure || (card.status === "no_speech" ? "Nenhuma fala detectada." : "")))
+                    text: card.showRaw ? card.rawText : (card.finalText !== "" ? card.finalText : (card.failure || (card.status === "no_speech" ? KI18n.i18n("No speech detected.") : "")))
                     color: card.finalText !== "" || card.showRaw ? Brand.text(page.dark) : Brand.text2(page.dark)
                     wrapMode: Text.Wrap
                     textFormat: Text.PlainText
@@ -271,7 +281,7 @@ SurrPage {
                 }
                 HelpText {
                     visible: card.showRaw
-                    text: "Mostrando o texto como o serviço devolveu, antes das correções."
+                    text: KI18n.i18n("Showing the text as the service returned it, before the corrections.")
                 }
                 Flow {
                     Layout.fillWidth: true
@@ -280,7 +290,7 @@ SurrPage {
                     ActionButton {
                         visible: card.audioUrl !== ""
                         icon.name: player.playingId === card.entryId ? "media-playback-stop-symbolic" : "media-playback-start-symbolic"
-                        text: player.playingId === card.entryId ? "Parar" : "Ouvir"
+                        text: player.playingId === card.entryId ? KI18n.i18nc("@action:button", "Stop") : KI18n.i18nc("@action:button", "Listen")
                         tone: player.playingId === card.entryId ? "primary" : "secondary"
                         onClicked: {
                             if (player.playingId === card.entryId) { player.stop(); return }
@@ -293,20 +303,20 @@ SurrPage {
                     ActionButton {
                         visible: card.finalText !== ""
                         icon.name: "edit-copy-symbolic"
-                        text: "Copiar"
+                        text: KI18n.i18nc("@action:button", "Copy")
                         onClicked: history.copy(card.entryId, card.showRaw)
                     }
                     ActionButton {
                         visible: card.rawText !== "" && card.rawText !== card.finalText
                         icon.name: "edit-select-text-symbolic"
-                        text: card.showRaw ? "Ver o final" : "Ver o bruto"
+                        text: card.showRaw ? KI18n.i18nc("@action:button", "Show final") : KI18n.i18nc("@action:button", "Show raw")
                         tone: "ghost"
                         onClicked: card.showRaw = !card.showRaw
                     }
                     ActionButton {
                         visible: card.audioUrl !== ""
                         icon.name: "view-refresh-symbolic"
-                        text: "Retranscrever"
+                        text: KI18n.i18nc("@action:button", "Retranscribe")
                         tone: "ghost"
                         enabled: history.busyText === ""
                         onClicked: { retranscribeDialog.entryId = card.entryId; retranscribeDialog.open() }
@@ -314,7 +324,7 @@ SurrPage {
                     ActionButton {
                         visible: card.finalText !== "" || card.rawText !== ""
                         icon.name: "tools-wizard-symbolic"
-                        text: "Refinar"
+                        text: KI18n.i18nc("@action:button", "Refine")
                         tone: "ghost"
                         enabled: history.busyText === ""
                         onClicked: history.reprocess(card.entryId)
@@ -322,13 +332,13 @@ SurrPage {
                     ActionButton {
                         visible: card.finalText !== ""
                         icon.name: "document-export-symbolic"
-                        text: "Exportar"
+                        text: KI18n.i18nc("@action:button", "Export")
                         tone: "ghost"
                         onClicked: { exportDialog.entryId = card.entryId; exportDialog.open() }
                     }
                     ActionButton {
                         icon.name: "edit-delete-symbolic"
-                        text: "Apagar"
+                        text: KI18n.i18nc("@action:button", "Delete")
                         tone: "dangerQuiet"
                         onClicked: { confirmDelete.entryId = card.entryId; confirmDelete.open() }
                     }
@@ -341,78 +351,78 @@ SurrPage {
         Layout.alignment: Qt.AlignHCenter
         Layout.topMargin: Kirigami.Units.smallSpacing
         visible: history.canLoadMore
-        text: "Mostrar mais"
+        text: KI18n.i18n("Show more")
         icon.name: "go-down-symbolic"
         onClicked: history.loadMore()
     }
 
-    // ---- Opções -------------------------------------------------------------
-    SectionTitle { title: "Guarda" }
+    // ---- Options ------------------------------------------------------------
+    SectionTitle { title: KI18n.i18n("Keeping") }
     Card {
         SwitchRow {
-            text: "Guardar o histórico"
+            text: KI18n.i18n("Keep the history")
             checked: backend.v("History/enabled", backend.revision)
             onToggled: backend.setV("History/enabled", checked)
         }
         SwitchRow {
-            text: "Guardar a gravação de cada ditado"
-            description: "Para ouvir e retranscrever depois. Fica em ~/.local/share/surr/recordings, só para você."
+            text: KI18n.i18n("Keep the recording of each dictation")
+            description: KI18n.i18n("To listen and retranscribe later. Stored in ~/.local/share/surr/recordings, for you only.")
             enabled: backend.v("History/enabled", backend.revision)
             checked: backend.v("History/keepAudio", backend.revision)
             onToggled: backend.setV("History/keepAudio", checked)
         }
         SwitchRow {
-            text: "Pausar o histórico"
-            description: "Enquanto pausado, nada é guardado (para um ditado sensível). Também pelo menu da bandeja."
+            text: KI18n.i18n("Pause the history")
+            description: KI18n.i18n("While paused, nothing is kept (for a sensitive dictation). Also available from the tray menu.")
             enabled: backend.v("History/enabled", backend.revision)
             checked: backend.v("History/paused", backend.revision)
             onToggled: backend.setV("History/paused", checked)
         }
         SettingRow {
-            title: "Apagar textos com mais de"
-            description: "0 = nunca."
+            title: KI18n.i18n("Delete texts older than")
+            description: KI18n.i18n("0 = never.")
             Stepper {
                 from: 0
                 to: 3650
                 value: backend.v("History/textRetentionDays", backend.revision)
-                unit: "dias"
-                accessibleName: "Apagar textos com mais de (dias; 0 = nunca)"
+                unit: KI18n.i18nc("@label unit", "days")
+                accessibleName: KI18n.i18n("Delete texts older than (days; 0 = never)")
                 onValueModified: backend.setV("History/textRetentionDays", value)
             }
         }
         SettingRow {
-            title: "Apagar gravações com mais de"
-            description: "0 = nunca."
+            title: KI18n.i18n("Delete recordings older than")
+            description: KI18n.i18n("0 = never.")
             Stepper {
                 from: 0
                 to: 3650
                 value: backend.v("History/audioRetentionDays", backend.revision)
-                unit: "dias"
-                accessibleName: "Apagar gravações com mais de (dias; 0 = nunca)"
+                unit: KI18n.i18nc("@label unit", "days")
+                accessibleName: KI18n.i18n("Delete recordings older than (days; 0 = never)")
                 onValueModified: backend.setV("History/audioRetentionDays", value)
             }
         }
         SettingRow {
-            title: "Espaço máximo das gravações"
+            title: KI18n.i18n("Maximum space for recordings")
             Stepper {
                 from: 50
                 to: 100000
                 stepSize: 50
                 value: backend.v("History/audioMaxMb", backend.revision)
                 unit: "MB"
-                accessibleName: "Espaço máximo das gravações (MB)"
+                accessibleName: KI18n.i18n("Maximum space for recordings (MB)")
                 onValueModified: backend.setV("History/audioMaxMb", value)
             }
         }
         SettingRow {
             iconName: "starred-symbolic"
             tint: Brand.warning(page.dark)
-            description: "Favoritos nunca saem na limpeza automática."
+            description: KI18n.i18n("Favorites are never removed by the automatic cleanup.")
         }
         ActionRow {
             iconName: "edit-delete-symbolic"
             tint: Brand.danger(page.dark)
-            text: "Apagar todo o histórico…"
+            text: KI18n.i18n("Delete the entire history…")
             enabled: history.total > 0 || history.state === "ready"
             onClicked: confirmDeleteAll.open()
         }

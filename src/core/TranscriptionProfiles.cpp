@@ -1,5 +1,6 @@
 #include "TranscriptionProfiles.h"
 
+#include "ModelCatalog.h"
 #include "SurrDebug.h"
 
 #include <QFile>
@@ -10,9 +11,9 @@
 #include <QSet>
 #include <QUrl>
 
-// Recurso de biblioteca estática não se registra sozinho (ver ModelCatalog):
-// sem isto o catálogo some ao linkar o surr_core. Registrar duas vezes o mesmo
-// recurso é inofensivo: o Qt conta a referência.
+// A static library's resource does not register itself (see ModelCatalog):
+// without this, the catalog disappears when linking surr_core. Registering the
+// same resource twice is harmless: Qt counts the reference.
 static void initTranscriptionCatalog()
 {
     Q_INIT_RESOURCE(catalog);
@@ -53,7 +54,7 @@ QList<QPair<QString, QString>> pairsOf(const QJsonObject &object)
     return out;
 }
 
-/// Lê uma entrada. Devolve o motivo do erro, ou vazio.
+/// Reads an entry. Returns the reason for the error, or empty.
 QString parseProvider(const QJsonObject &o, Profile *p)
 {
     static const QRegularExpression idPattern(QStringLiteral("^[a-z0-9-]+$"));
@@ -61,11 +62,11 @@ QString parseProvider(const QJsonObject &o, Profile *p)
 
     p->id = o.value(QStringLiteral("id")).toString();
     if (!idPattern.match(p->id).hasMatch()) {
-        return QStringLiteral("id inválido");
+        return QStringLiteral("invalid id");
     }
     p->name = o.value(QStringLiteral("name")).toString();
     if (p->name.isEmpty()) {
-        return QStringLiteral("sem nome");
+        return QStringLiteral("no name");
     }
     p->description = o.value(QStringLiteral("description")).toString();
     p->privacy = o.value(QStringLiteral("privacy")).toString();
@@ -77,7 +78,7 @@ QString parseProvider(const QJsonObject &o, Profile *p)
     } else if (dialect == QLatin1String("deepgram")) {
         p->dialect = Profile::Dialect::Deepgram;
     } else {
-        return QStringLiteral("dialeto desconhecido: %1").arg(dialect);
+        return QStringLiteral("unknown dialect: %1").arg(dialect);
     }
 
     p->custom = o.value(QStringLiteral("custom")).toBool(false);
@@ -85,18 +86,18 @@ QString parseProvider(const QJsonObject &o, Profile *p)
     p->baseUrl = o.value(QStringLiteral("baseUrl")).toString();
     if (p->custom) {
         if (!p->baseUrl.isEmpty()) {
-            return QStringLiteral("personalizado com endereço fixo");
+            return QStringLiteral("custom provider with a fixed address");
         }
     } else {
-        // Chave de API só viaja cifrada: endereço fixo do catálogo é https.
+        // An API key only travels encrypted: a fixed catalog address is https.
         const QUrl url(p->baseUrl);
         if (!url.isValid() || url.scheme() != QLatin1String("https") || url.host().isEmpty()) {
-            return QStringLiteral("endereço sem https");
+            return QStringLiteral("address without https");
         }
     }
     p->path = o.value(QStringLiteral("path")).toString();
     if (!p->path.startsWith(QLatin1Char('/'))) {
-        return QStringLiteral("caminho inválido");
+        return QStringLiteral("invalid path");
     }
 
     const QString auth = o.value(QStringLiteral("auth")).toString();
@@ -108,14 +109,14 @@ QString parseProvider(const QJsonObject &o, Profile *p)
         p->auth = Profile::Auth::Header;
         p->authHeader = auth.mid(7).toLatin1();
     } else {
-        return QStringLiteral("autenticação desconhecida: %1").arg(auth);
+        return QStringLiteral("unknown authentication: %1").arg(auth);
     }
     p->keyUrl = o.value(QStringLiteral("keyUrl")).toString();
     p->keyHint = o.value(QStringLiteral("keyHint")).toString();
     p->sharesKeyWith = o.value(QStringLiteral("sharesKeyWith")).toString();
     if (p->custom && !p->sharesKeyWith.isEmpty()) {
-        // O endereço é do usuário: a chave de um provedor oficial não vai para lá.
-        return QStringLiteral("personalizado não divide chave");
+        // The address is the user's: an official provider's key does not go there.
+        return QStringLiteral("custom provider does not share a key");
     }
     const QJsonObject headers = o.value(QStringLiteral("headers")).toObject();
     for (auto it = headers.begin(); it != headers.end(); ++it) {
@@ -124,19 +125,19 @@ QString parseProvider(const QJsonObject &o, Profile *p)
 
     const double mb = o.value(QStringLiteral("maxUploadMB")).toDouble(25);
     if (mb <= 0) {
-        return QStringLiteral("limite de envio inválido");
+        return QStringLiteral("invalid upload limit");
     }
     p->maxUploadBytes = qint64(mb * 1024 * 1024);
     p->modelField = o.value(QStringLiteral("modelField")).toString(QStringLiteral("model"));
     p->languageField = o.value(QStringLiteral("languageField")).toString();
     if (!parseVocabulary(o.value(QStringLiteral("vocabulary")).toString(), &p->vocabulary, &p->vocabularyField)) {
-        return QStringLiteral("vocabulário desconhecido");
+        return QStringLiteral("unknown vocabulary");
     }
     p->vocabularyMax = o.value(QStringLiteral("vocabularyMax")).toInt(100);
     p->termMaxChars = o.value(QStringLiteral("termMaxChars")).toInt(0);
     p->termMaxWords = o.value(QStringLiteral("termMaxWords")).toInt(0);
     if (p->vocabularyMax <= 0 || p->termMaxChars < 0 || p->termMaxWords < 0) {
-        return QStringLiteral("limite de vocabulário inválido");
+        return QStringLiteral("invalid vocabulary limit");
     }
     p->temperature = o.value(QStringLiteral("temperature")).toBool(false);
     p->responseFormat = o.value(QStringLiteral("responseFormat")).toString();
@@ -144,28 +145,28 @@ QString parseProvider(const QJsonObject &o, Profile *p)
     p->extraWithLanguage = pairsOf(o.value(QStringLiteral("extraWithLanguage")).toObject());
     p->modelsPath = o.value(QStringLiteral("modelsPath")).toString();
     if (!p->modelsPath.isEmpty() && !p->modelsPath.startsWith(QLatin1Char('/'))) {
-        return QStringLiteral("caminho da lista de modelos inválido");
+        return QStringLiteral("invalid model list path");
     }
     p->modelsFilter = o.value(QStringLiteral("modelsFilter")).toString();
     if (!p->modelsFilter.isEmpty() && !QRegularExpression(p->modelsFilter).isValid()) {
-        return QStringLiteral("filtro de modelos inválido");
+        return QStringLiteral("invalid model filter");
     }
 
     p->defaultModel = o.value(QStringLiteral("defaultModel")).toString();
     if (!p->custom && p->defaultModel.isEmpty()) {
-        return QStringLiteral("sem modelo padrão");
+        return QStringLiteral("no default model");
     }
     for (const QJsonValue &v : o.value(QStringLiteral("models")).toArray()) {
         const QJsonObject m = v.toObject();
         Profile::Model model;
         model.id = m.value(QStringLiteral("id")).toString();
         if (model.id.isEmpty()) {
-            return QStringLiteral("modelo sem id");
+            return QStringLiteral("model without id");
         }
         model.note = m.value(QStringLiteral("note")).toString();
         model.retires = m.value(QStringLiteral("retires")).toString();
         if (!model.retires.isEmpty() && !datePattern.match(model.retires).hasMatch()) {
-            return QStringLiteral("data de desligamento inválida em %1").arg(model.id);
+            return QStringLiteral("invalid retirement date in %1").arg(model.id);
         }
         if (m.contains(QStringLiteral("languageField"))) {
             model.overridesLanguage = true;
@@ -175,7 +176,7 @@ QString parseProvider(const QJsonObject &o, Profile *p)
             model.overridesVocabulary = true;
             if (!parseVocabulary(m.value(QStringLiteral("vocabulary")).toString(), &model.vocabulary,
                                  &model.vocabularyField)) {
-                return QStringLiteral("vocabulário desconhecido em %1").arg(model.id);
+                return QStringLiteral("unknown vocabulary in %1").arg(model.id);
             }
         }
         if (m.contains(QStringLiteral("temperature"))) {
@@ -185,7 +186,7 @@ QString parseProvider(const QJsonObject &o, Profile *p)
         p->models.append(model);
     }
     if (!p->defaultModel.isEmpty() && !p->models.isEmpty() && !p->findModel(p->defaultModel)) {
-        return QStringLiteral("modelo padrão fora da lista");
+        return QStringLiteral("default model not in the list");
     }
     return {};
 }
@@ -204,6 +205,12 @@ const TranscriptionProfile::Model *TranscriptionProfile::findModel(const QString
     }
     return best;
 }
+
+QString TranscriptionProfile::Model::displayNote() const { return translateCatalogText(note); }
+QString TranscriptionProfile::displayName() const { return translateCatalogText(name); }
+QString TranscriptionProfile::displayDescription() const { return translateCatalogText(description); }
+QString TranscriptionProfile::displayPrivacy() const { return translateCatalogText(privacy); }
+QString TranscriptionProfile::displayVocabularyNote() const { return translateCatalogText(vocabularyNote); }
 
 TranscriptionProfile TranscriptionProfile::forModel(const QString &model) const
 {
@@ -242,11 +249,11 @@ QList<TranscriptionProfile> fromJson(const QByteArray &json, QString *error)
         TranscriptionProfile p;
         QString why = parseProvider(providers.at(i).toObject(), &p);
         if (why.isEmpty() && ids.contains(p.id)) {
-            why = QStringLiteral("id repetido");
+            why = QStringLiteral("repeated id");
         }
         if (!why.isEmpty()) {
             if (error) {
-                *error = QStringLiteral("provedor %1 (%2): %3").arg(i).arg(p.id, why);
+                *error = QStringLiteral("provider %1 (%2): %3").arg(i).arg(p.id, why);
             }
             return {};
         }
@@ -254,7 +261,7 @@ QList<TranscriptionProfile> fromJson(const QByteArray &json, QString *error)
         out.append(p);
     }
     if (out.isEmpty() && error) {
-        *error = QStringLiteral("catálogo sem provedores");
+        *error = QStringLiteral("catalog without providers");
     }
     return out;
 }
@@ -264,13 +271,13 @@ const QList<TranscriptionProfile> &all()
     static const QList<TranscriptionProfile> profiles = [] {
         initTranscriptionCatalog();
         QFile f(QStringLiteral(":/surr/catalog/transcription.json"));
-        QString error = QStringLiteral("não foi possível ler o arquivo");
+        QString error = QStringLiteral("could not read the file");
         QList<TranscriptionProfile> l;
         if (f.open(QIODevice::ReadOnly)) {
             l = fromJson(f.readAll(), &error);
         }
         if (l.isEmpty()) {
-            qCWarning(SURR_NET) << "catálogo de transcrição inválido:" << error;
+            qCWarning(SURR_NET) << "invalid transcription catalog:" << error;
         }
         return l;
     }();
@@ -292,7 +299,7 @@ TranscriptionProfile get(const QString &id)
     if (const TranscriptionProfile *p = find(id)) {
         return *p;
     }
-    // Sem endereço nem caminho: o pedido nunca sai, e a tela diz o que falta.
+    // With no address or path: the request never leaves, and the screen says what is missing.
     TranscriptionProfile empty;
     empty.id = id;
     empty.name = id;

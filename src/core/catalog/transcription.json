@@ -5,7 +5,7 @@
     {
       "id": "groq",
       "name": "Groq",
-      "description": "Whisper na nuvem da Groq: rápido e preciso.",
+      "description": "Whisper in Groq's cloud: fast and accurate.",
       "dialect": "multipart",
       "baseUrl": "https://api.groq.com/openai/v1",
       "path": "/audio/transcriptions",
@@ -22,14 +22,14 @@
       "modelsFilter": "whisper",
       "defaultModel": "whisper-large-v3-turbo",
       "models": [
-        { "id": "whisper-large-v3-turbo", "note": "O mais rápido." },
-        { "id": "whisper-large-v3", "note": "O mais preciso." }
+        { "id": "whisper-large-v3-turbo", "note": "The fastest." },
+        { "id": "whisper-large-v3", "note": "The most accurate." }
       ]
     },
     {
       "id": "openai",
       "name": "OpenAI",
-      "description": "Os modelos de transcrição da própria OpenAI.",
+      "description": "OpenAI's own transcription models.",
       "dialect": "multipart",
       "baseUrl": "https://api.openai.com/v1",
       "path": "/audio/transcriptions",
@@ -46,7 +46,7 @@
       "modelsFilter": "transcribe|whisper",
       "defaultModel": "gpt-transcribe",
       "models": [
-        { "id": "gpt-transcribe", "note": "O recomendado pela OpenAI.", "languageField": "languages[]", "vocabulary": "list:keywords[]" },
+        { "id": "gpt-transcribe", "note": "The one OpenAI recommends.", "languageField": "languages[]", "vocabulary": "list:keywords[]" },
         { "id": "gpt-4o-transcribe", "retires": "2027-02-26" },
         { "id": "gpt-4o-mini-transcribe", "retires": "2027-02-26" },
         { "id": "whisper-1", "retires": "2027-02-26" }
@@ -55,8 +55,8 @@
     {
       "id": "openrouter",
       "name": "OpenRouter",
-      "description": "Um cadastro só para os modelos de vários fornecedores: OpenAI, Groq, Mistral, Deepgram, ElevenLabs, Google e outros.",
-      "privacy": "O áudio passa pelo OpenRouter antes de chegar ao fornecedor do modelo.",
+      "description": "One account for the models of several providers: OpenAI, Groq, Mistral, Deepgram, ElevenLabs, Google and others.",
+      "privacy": "The audio goes through OpenRouter before reaching the model's provider.",
       "dialect": "multipart",
       "baseUrl": "https://openrouter.ai/api/v1",
       "path": "/audio/transcriptions",
@@ -73,7 +73,7 @@
       "modelsPath": "/audio/transcriptions/models",
       "defaultModel": "openai/whisper-large-v3-turbo",
       "models": [
-        { "id": "openai/whisper-large-v3-turbo", "note": "Whisper rápido." },
+        { "id": "openai/whisper-large-v3-turbo", "note": "Fast Whisper." },
         { "id": "openai/gpt-transcribe" },
         { "id": "deepgram/nova-3" },
         { "id": "elevenlabs/scribe-v2" },
@@ -84,7 +84,7 @@
     {
       "id": "mistral",
       "name": "Mistral",
-      "description": "Voxtral, o modelo de transcrição da Mistral.",
+      "description": "Voxtral, Mistral's transcription model.",
       "dialect": "multipart",
       "baseUrl": "https://api.mistral.ai/v1",
       "path": "/audio/transcriptions",
@@ -100,14 +100,14 @@
       "modelsFilter": "voxtral",
       "defaultModel": "voxtral-mini-latest",
       "models": [
-        { "id": "voxtral-mini-latest", "note": "A versão mais nova do Voxtral Mini Transcribe." },
+        { "id": "voxtral-mini-latest", "note": "The newest version of Voxtral Mini Transcribe." },
         { "id": "voxtral-mini-2507" }
       ]
     },
     {
       "id": "xai",
       "name": "xAI (Grok)",
-      "description": "O modelo de transcrição do Grok.",
+      "description": "Grok's transcription model.",
       "dialect": "multipart",
       "baseUrl": "https://api.x.ai/v1",
       "path": "/stt",
@@ -129,7 +129,7 @@
     {
       "id": "together",
       "name": "Together",
-      "description": "Whisper e Parakeet hospedados pela Together.",
+      "description": "Whisper and Parakeet hosted by Together.",
       "dialect": "multipart",
       "baseUrl": "https://api.together.ai/v1",
       "path": "/audio/transcriptions",
@@ -151,7 +151,7 @@
     {
       "id": "deepinfra",
       "name": "DeepInfra",
-      "description": "Whisper e outros modelos abertos hospedados pela DeepInfra.",
+      "description": "Whisper and other open models hosted by DeepInfra.",
       "dialect": "multipart",
       "baseUrl": "https://api.deepinfra.com/v1/openai",
       "path": "/audio/transcriptions",
@@ -173,7 +173,7 @@
     {
       "id": "deepgram",
       "name": "Deepgram",
-      "description": "Nova, o reconhecimento de fala da Deepgram.",
+      "description": "Nova, Deepgram's speech recognition.",
       "dialect": "deepgram",
       "baseUrl": "https://api.deepgram.com/v1",
       "path": "/listen",
@@ -186,15 +186,15 @@
       "extra": { "smart_format": "true" },
       "defaultModel": "nova-3",
       "models": [
-        { "id": "nova-3", "note": "O mais preciso." },
+        { "id": "nova-3", "note": "The most accurate." },
         { "id": "nova-2", "vocabulary": "" }
       ]
     },
     {
       "id": "elevenlabs",
       "name": "ElevenLabs",
-      "description": "Scribe, o reconhecimento de fala da ElevenLabs.",
-      "vocabularyNote": "Com o Vocabulário, a ElevenLabs cobra 20% a mais por transcrição.",
+      "description": "Scribe, ElevenLabs' speech recognition.",
+      "vocabularyNote": "With the Vocabulary, ElevenLabs charges 20% more per transcription.",
       "dialect": "multipart",
       "baseUrl": "https://api.elevenlabs.io/v1",
       "path": "/speech-to-text",
@@ -210,14 +210,14 @@
       "extra": { "tag_audio_events": "false" },
       "defaultModel": "scribe_v3",
       "models": [
-        { "id": "scribe_v3", "note": "O mais preciso." },
+        { "id": "scribe_v3", "note": "The most accurate." },
         { "id": "scribe_v2" }
       ]
     },
     {
       "id": "cepify",
-      "name": "Servidor Whisper próprio",
-      "description": "Um servidor Whisper seu, no padrão OpenAI, que recebe o Vocabulário como hotwords.",
+      "name": "Own Whisper server",
+      "description": "Your own Whisper server, OpenAI-compatible, that receives the Vocabulary as hotwords.",
       "dialect": "multipart",
       "custom": true,
       "path": "/audio/transcriptions",
@@ -234,8 +234,8 @@
     },
     {
       "id": "custom",
-      "name": "Personalizado (compatível com OpenAI)",
-      "description": "Qualquer servidor no padrão OpenAI: na internet, na sua rede ou neste computador (speaches, LocalAI, vLLM, Ollama…).",
+      "name": "Custom (OpenAI-compatible)",
+      "description": "Any OpenAI-compatible server: on the internet, on your network or on this computer (speaches, LocalAI, vLLM, Ollama…).",
       "dialect": "multipart",
       "custom": true,
       "needsKey": false,

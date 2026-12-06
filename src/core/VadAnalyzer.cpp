@@ -79,9 +79,9 @@ void VadAnalyzer::analyze(const QString &wavPath, const VadParams &params, const
                 out.segments.append({s.at(0).toInteger(), s.at(1).toInteger()});
             }
             out.trimmedPath = r.data.value(QStringLiteral("trimmed")).toObject().value(QStringLiteral("path")).toString();
-            qCDebug(SURR_ENGINE) << "VAD:" << out.speechMs << "ms de fala em" << out.durationMs << "ms";
+            qCDebug(SURR_ENGINE) << "VAD:" << out.speechMs << "ms of speech in" << out.durationMs << "ms";
         } else {
-            qCWarning(SURR_ENGINE) << "o VAD falhou (" << r.code << "); seguindo com o áudio inteiro";
+            qCWarning(SURR_ENGINE) << "the VAD failed (" << r.code << "); continuing with the whole audio";
         }
         if (self) {
             self->d->idle->start();

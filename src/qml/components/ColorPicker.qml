@@ -1,15 +1,16 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "Brand.js" as Brand
 
 /*
- * Cor livre: o quadrado de saturação e brilho, a faixa de matiz e o código
- * hexadecimal, como nos editores de imagem. Avisa `picked(cor)` a cada
- * mudança feita pelo usuário (arrastar, setas, digitar); quem usa grava.
+ * Free color: the saturation and brightness square, the hue strip and the
+ * hexadecimal code, as in image editors. Emits `picked(color)` on every
+ * change made by the user (drag, arrows, typing); whoever uses it saves.
  *
- * Mouse e teclado: o quadrado e a faixa recebem foco (Tab) e andam pelas
- * setas (Shift anda mais). O arraste não deixa a página rolar junto.
+ * Mouse and keyboard: the square and the strip take focus (Tab) and move with
+ * the arrows (Shift moves more). Dragging does not let the page scroll along.
  */
 Item {
     id: picker
@@ -18,8 +19,8 @@ Item {
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
     signal picked(color value)
 
-    // HSV guardado à parte: num cinza o Qt devolve matiz -1, e o matiz que
-    // o usuário escolheu não pode sumir só porque ele tirou a saturação.
+    // HSV kept separately: on a gray Qt returns hue -1, and the hue the
+    // user chose must not vanish just because they took the saturation away.
     property real hue: 0.72
     property real sat: 0.65
     property real val: 0.95
@@ -77,21 +78,21 @@ Item {
         width: parent.width
         spacing: Kirigami.Units.largeSpacing
 
-        // ---- Saturação (→) e brilho (↑) ------------------------------------
+        // ---- Saturation (→) and brightness (↑) -----------------------------
         Item {
             id: pad
             Layout.fillWidth: true
             Layout.preferredHeight: Math.round(Kirigami.Units.gridUnit * 6.5)
             activeFocusOnTab: true
             Accessible.role: Accessible.Slider
-            Accessible.name: "Saturação e brilho"
+            Accessible.name: KI18n.i18n("Saturation and brightness")
 
             Rectangle {
                 anchors.fill: parent
                 radius: Brand.radiusControl
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    // cor fixa: o plano de saturação vai do branco à cor pura
+                    // fixed color: the saturation plane goes from white to the pure color
                     GradientStop { position: 0; color: "#ffffff" }
                     GradientStop { position: 1; color: Qt.hsva(picker.hue, 1, 1, 1) }
                 }
@@ -103,7 +104,7 @@ Item {
                 border.color: Brand.border(picker.dark)
                 gradient: Gradient {
                     GradientStop { position: 0; color: "transparent" }
-                    // cor fixa: o brilho desce até o preto
+                    // fixed color: brightness goes down to black
                     GradientStop { position: 1; color: "#000000" }
                 }
             }
@@ -143,14 +144,14 @@ Item {
             }
         }
 
-        // ---- Matiz ------------------------------------------------------------
+        // ---- Hue --------------------------------------------------------------
         Item {
             id: hueBar
             Layout.fillWidth: true
             Layout.preferredHeight: Math.round(Kirigami.Units.gridUnit * 0.95)
             activeFocusOnTab: true
             Accessible.role: Accessible.Slider
-            Accessible.name: "Matiz"
+            Accessible.name: KI18n.i18n("Hue")
 
             Rectangle {
                 anchors.fill: parent
@@ -203,7 +204,7 @@ Item {
             }
         }
 
-        // ---- Código --------------------------------------------------------
+        // ---- Code ----------------------------------------------------------
         RowLayout {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
@@ -222,7 +223,7 @@ Item {
                 inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                 maximumLength: 7
                 validator: RegularExpressionValidator { regularExpression: /#?[0-9a-fA-F]{0,6}/ }
-                Accessible.name: "Código da cor, em hexadecimal"
+                Accessible.name: KI18n.i18n("Color code, in hexadecimal")
                 onEditingFinished: {
                     const code = text.startsWith("#") ? text : "#" + text
                     if (/^#[0-9a-fA-F]{6}$/.test(code)) {

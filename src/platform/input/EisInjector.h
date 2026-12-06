@@ -5,15 +5,14 @@
 namespace surr {
 
 /**
- * Envia teclas por EIS/libei, o caminho recomendado hoje pelo portal.
+ * Sends keys through EIS/libei, the path the portal recommends today.
  *
- * Só emite a combinação de colagem. O texto inteiro já está na área de
- * transferência, então digitar caractere a caractere seria trocar um
- * problema resolvido por vários: Unicode, layout ABNT2, dead keys, acentos,
- * velocidade.
+ * It only emits the paste combination. The whole text is already on the
+ * clipboard, so typing character by character would trade one solved
+ * problem for several: Unicode, ABNT2 layout, dead keys, accents, speed.
  *
- * A fila da libei é integrada ao event loop do Qt por `QSocketNotifier` —
- * nunca por timer de polling, para o aplicativo não gastar CPU parado.
+ * libei's queue is integrated into Qt's event loop through `QSocketNotifier`,
+ * never through a polling timer, so the application does not spend CPU while idle.
  */
 class EisInjector : public QObject
 {
@@ -22,23 +21,23 @@ public:
     explicit EisInjector(QObject *parent = nullptr);
     ~EisInjector() override;
 
-    /// Assume a posse de @p eisFd (vindo de `RemoteDesktopSession::ready`).
+    /// Takes ownership of @p eisFd (coming from `RemoteDesktopSession::ready`).
     bool attach(int eisFd);
     void detach();
 
-    /// True quando há um teclado virtual pronto para receber eventos.
+    /// True when there is a virtual keyboard ready to receive events.
     bool isReady() const;
 
-    /// Emite Ctrl+V. O resultado chega por `injected()`.
+    /// Emits Ctrl+V. The result arrives through `injected()`.
     void sendPaste();
 
-    /// Emite Ctrl+Shift+V (colagem em terminais).
+    /// Emits Ctrl+Shift+V (pasting in terminals).
     void sendTerminalPaste();
 
 Q_SIGNALS:
     void readyChanged(bool ready);
     void injected(bool ok, const QString &message);
-    /// A conexão EIS caiu; quem ouve deve reconstruir a sessão do portal.
+    /// The EIS connection dropped; whoever listens must rebuild the portal session.
     void disconnected();
 
 private Q_SLOTS:

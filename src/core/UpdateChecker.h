@@ -12,29 +12,29 @@ class QNetworkAccessManager;
 
 namespace surr {
 
-/// De onde vêm as versões e como conferi-las.
+/// Where the versions come from and how to verify them.
 struct UpdateSource {
     QUrl releasesUrl;           ///< …/surr/releases
-    QStringList allowedHosts;   ///< valem também em cada redirecionamento
-    QString keyring;            ///< chaveiro com a chave pública das releases
+    QStringList allowedHosts;   ///< also apply on every redirect
+    QString keyring;            ///< keyring with the releases' public key
     QStringList trustedFingerprints;
     QString gpgv = QStringLiteral("/usr/bin/gpgv");
     int timeoutMs = 30'000;
-    /// Só o pacote de teste, que aponta para um servidor em 127.0.0.1, usa http.
+    /// Only the test package, which points to a server on 127.0.0.1, uses http.
     bool allowLoopbackHttp = false;
 
-    /// A fonte deste build (SURR_UPDATE_* do surr_config.h): o chaveiro
-    /// instalado ou, no build de desenvolvimento, o do fonte.
+    /// The source for this build (SURR_UPDATE_* from surr_config.h): the
+    /// installed keyring or, in the development build, the one in the source tree.
     static UpdateSource builtin();
     QUrl latestManifestUrl() const;
     QUrl manifestUrl(const QString &appVersion) const;
     QUrl packageUrl(const ReleaseManifest &manifest) const;
-    /// A página da release, para "Ver novidades".
+    /// The release page, for "See what's new".
     QUrl releasePage(const QString &appVersion) const;
 };
 
-/// Um manifesto cuja assinatura conferiu, com os bytes exatos que foram
-/// assinados: são eles que vão ao ajudante root, que confere de novo.
+/// A manifest whose signature checked out, with the exact bytes that were
+/// signed: those are what goes to the root helper, which verifies again.
 struct VerifiedRelease {
     ReleaseManifest manifest;
     QByteArray manifestBytes;
@@ -44,21 +44,21 @@ struct VerifiedRelease {
 struct UpdateCheck {
     enum class Outcome { UpToDate, Available, Failed };
     Outcome outcome = Outcome::Failed;
-    QString latestVersion;   ///< a versão do aplicativo que a release anuncia
-    VerifiedRelease release; ///< em Available: conferida pela assinatura
-    QString code;            ///< em Failed: estável (log, D-Bus)
-    QString message;         ///< em Failed: frase para a tela
+    QString latestVersion;   ///< the application version the release announces
+    VerifiedRelease release; ///< in Available: verified by the signature
+    QString code;            ///< in Failed: stable (log, D-Bus)
+    QString message;         ///< in Failed: a sentence for the screen
 };
 
 /**
- * Pergunta à release qual é a versão mais nova e confere a assinatura antes de
- * acreditar nela.
+ * Asks the release which version is the newest and verifies the signature
+ * before believing it.
  *
- * As regras de rede são as do `ModelDownloader`: só https e só os hosts
- * permitidos, inclusive em cada redirecionamento (o `latest/download/…` do
- * GitHub passa por dois), resposta pequena e com prazo, e o proxy da
- * aplicação. A assinatura passa pelo `gpgv` (o mesmo do APT), com o chaveiro
- * do pacote e as impressões digitais fixas no binário.
+ * The network rules are those of `ModelDownloader`: https only and allowed
+ * hosts only, including on every redirect (GitHub's `latest/download/…` goes
+ * through two), a small response with a timeout, and the application proxy.
+ * The signature goes through `gpgv` (the same one APT uses), with the
+ * package's keyring and the fingerprints fixed in the binary.
  */
 class UpdateChecker : public QObject
 {
@@ -73,22 +73,23 @@ public:
     using Done = std::function<void(const UpdateCheck &)>;
 
     /**
-     * Há versão mais nova que @p installedVersion? Versão Debian ("0.9.0-1",
-     * do pacote instalado) compara com a do pacote da release; versão do
-     * aplicativo ("0.9.0", compilado) compara com a do aplicativo.
+     * Is there a version newer than @p installedVersion? A Debian version
+     * ("0.9.0-1", from the installed package) is compared with the release's
+     * package version; an application version ("0.9.0", compiled) is compared
+     * with the application's.
      *
-     * Sem versão maior, é um pedido só. A assinatura só é baixada para
-     * conferir uma versão nova, antes de qualquer aviso.
+     * With no greater version, it is a single request. The signature is only
+     * downloaded to verify a new version, before any notice.
      */
     void check(const QString &installedVersion, Done done);
-    /// O manifesto assinado de uma versão publicada: o da volta.
+    /// The signed manifest of a published version: the one for rolling back.
     void fetchRelease(const QString &appVersion, Done done);
-    /// Abandona o que estiver em curso; o callback não é chamado.
+    /// Abandons whatever is in progress; the callback is not called.
     void cancel();
 
 private:
-    /// Roda o gpgv; @p done recebe vazio (vale), o motivo da recusa, ou
-    /// "gpgv: …" quando o próprio gpgv não rodou.
+    /// Runs gpgv; @p done receives empty (valid), the reason for the refusal, or
+    /// "gpgv: …" when gpgv itself did not run.
     void verify(const QByteArray &manifest, const QByteArray &signature, std::function<void(const QString &)> done);
 
     struct Private;

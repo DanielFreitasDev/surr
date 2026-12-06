@@ -3,14 +3,14 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Anel de foco de teclado: 2 px no acento, contorno visível também sobre o
- * gradiente (WCAG 2.4.7). Aparece só com foco vindo do teclado (`visualFocus`
- * de quem o usa), nunca depois de um clique.
+ * Keyboard focus ring: 2 px in the accent, outline visible over the
+ * gradient too (WCAG 2.4.7). Appears only with focus that came from the
+ * keyboard (`visualFocus` of whoever uses it), never after a click.
  */
 Rectangle {
     id: ring
 
-    /// Positivo desenha para dentro do item; negativo, para fora.
+    /// Positive draws inward; negative, outward.
     property real inset: -3
     property real baseRadius: Brand.radiusControl
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)

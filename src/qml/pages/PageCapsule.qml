@@ -2,46 +2,49 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import "../components"
 import "../components/Brand.js" as Brand
 import "../capsules/Styles.js" as Styles
 import "../capsules/CapsuleTokens.js" as CapsuleTokens
 
 /*
- * A cápsula do jeito do usuário: estilo, cor, tema, tamanho e lugar.
+ * The capsule the way the user wants it: style, color, theme, size and place.
  *
- * No alto, um palco com a cápsula de verdade (o mesmo CapsuleView do daemon)
- * passando pelas fases com uma voz simulada; os chips embaixo dele fixam uma
- * fase para olhar com calma. A galeria mostra cada estilo parado, com a cor
- * escolhida; com o mouse em cima, ele ganha vida. "Ver na tela" mostra a
- * cápsula de verdade, na borda da tela, com o rascunho — sem precisar Aplicar.
+ * At the top, a stage with the real capsule (the same CapsuleView as the
+ * daemon) stepping through the phases with a simulated voice; the chips below
+ * it pin a phase so you can look at it calmly. The gallery shows each style at
+ * rest, with the chosen color; with the mouse over it, it comes alive. "View on
+ * screen" shows the real capsule, at the screen edge, with the draft — no need
+ * to Apply.
  *
- * Tudo aqui é rascunho (backend.setV): só o Aplicar/OK grava, como no resto da
- * janela.
+ * Everything here is a draft (backend.setV): only Apply/OK saves, as in the
+ * rest of the window.
  */
 SurrPage {
     id: page
-    title: "Cápsula"
-    subtitle: "O aviso que aparece na tela enquanto você dita. Escolha o estilo, a cor, o tema, o tamanho e o lugar."
+    title: KI18n.i18n("Capsule")
+    subtitle: KI18n.i18n("The notice that appears on screen while you dictate. Choose the style, color, theme, size and place.")
 
     readonly property string styleId: backend.v("Capsule/style", backend.revision)
     readonly property string colorChoice: backend.v("Capsule/color", backend.revision)
     readonly property string sizeId: backend.v("Capsule/size", backend.revision)
     readonly property string placement: backend.v("Capsule/position", backend.revision)
-    /// "auto" (segue o Plasma, como esta janela), "light" ou "dark".
+    /// "auto" (follows Plasma, like this window), "light" or "dark".
     readonly property string capsuleTheme: backend.v("Capsule/theme", backend.revision)
     readonly property var styleInfo: Styles.find(styleId)
-    /// "auto" (a do estilo), "system" (a do Plasma) ou "custom" (#rrggbb).
+    /// "auto" (the style's own), "system" (Plasma's) or "custom" (#rrggbb).
     readonly property string colorMode: colorChoice === "system" ? "system"
                                       : Styles.isHex(colorChoice) ? "custom" : "auto"
     property bool lightWallpaper: false
-    /// A última cor montada no seletor: voltar a "Outra cor…" depois de
-    /// experimentar uma pronta devolve a que o usuário montou. Só o seletor e
-    /// uma cor livre vinda de fora (Cancelar) mudam isto — nunca as prontas.
+    /// The last color built in the picker: going back to "Other color…" after
+    /// trying a ready-made one brings back the one the user built. Only the
+    /// picker and a free color coming from outside (Cancel) change this —
+    /// never the ready-made ones.
     property string lastCustom: Brand.violet
-    /// O seletor livre está aberto. É estado da página, não conta feita sobre
-    /// a cor: arrastando, a cor pode coincidir com uma pronta, e o seletor não
-    /// pode sumir debaixo do mouse.
+    /// The free picker is open. It is page state, not a computation on the
+    /// color: while dragging, the color may coincide with a ready-made one, and
+    /// the picker must not vanish from under the mouse.
     property bool customOpen: false
     onColorChoiceChanged: syncColorMode()
     function syncColorMode() {
@@ -53,9 +56,10 @@ SurrPage {
         }
     }
 
-    // ---- Voz simulada e ciclo de fases ---------------------------------------
-    // Os inteiros são os mesmos do C++ (OverlayController::State); a tradução
-    // em fase e texto é do CapsuleView, aqui só se escolhe qual mostrar.
+    // ---- Simulated voice and phase cycle -------------------------------------
+    // The integers are the same as in C++ (OverlayController::State); the
+    // translation into phase and text is CapsuleView's, here we only pick
+    // which one to show.
     readonly property var cycle: [
         { state: 0, ms: 800 },
         { state: 1, ms: 450 },
@@ -64,18 +68,18 @@ SurrPage {
         { state: 4, ms: 1500 }
     ]
     readonly property var pins: [
-        { state: -1, label: "Ciclo" },
-        { state: 2, label: "Gravando" },
-        { state: 3, label: "Transcrevendo" },
-        { state: 6, label: "Carregando" },
-        { state: 7, label: "Refinando" },
-        { state: 4, label: "Pronto" },
-        { state: 8, label: "Aviso", message: "Não ouvi fala" },
-        { state: 5, label: "Erro", message: "A Groq recusou a chave de API." }
+        { state: -1, label: KI18n.i18nc("@option capsule phase", "Cycle") },
+        { state: 2, label: KI18n.i18nc("@option capsule phase", "Recording") },
+        { state: 3, label: KI18n.i18nc("@option capsule phase", "Transcribing") },
+        { state: 6, label: KI18n.i18nc("@option capsule phase", "Loading") },
+        { state: 7, label: KI18n.i18nc("@option capsule phase", "Refining") },
+        { state: 4, label: KI18n.i18nc("@option capsule phase", "Done") },
+        { state: 8, label: KI18n.i18nc("@option capsule phase", "Notice"), message: KI18n.i18n("No speech detected") },
+        { state: 5, label: KI18n.i18nc("@option capsule phase", "Error"), message: KI18n.i18n("%1 rejected the API key.", "Groq") }
     ]
     property int pinned: -1
-    // O ciclo começa gravando: quem abre a página vê a cápsula na hora, não
-    // um palco vazio esperando a fase seguinte.
+    // The cycle starts on recording: whoever opens the page sees the capsule
+    // right away, not an empty stage waiting for the next phase.
     property int step: 2
     property int simState: 0
     property string simMessage: ""
@@ -106,7 +110,7 @@ SurrPage {
         simMessage = entry.message || ""
         simState = entry.state
     }
-    /// Sílabas, frases e pausas: o bastante para a onda parecer voz.
+    /// Syllables, phrases and pauses: enough for the wave to look like voice.
     function speech(t) {
         const syllable = Math.pow(Math.abs(Math.sin(t * 5.3)), 0.7)
         const phrase = 0.6 + 0.4 * Math.sin(t * 0.85)
@@ -137,7 +141,7 @@ SurrPage {
         enterStep()
     }
     onAmbientChanged: {
-        // Janela parada: o ciclo espera junto, e volta de onde estava.
+        // Idle window: the cycle waits along with it, and resumes where it was.
         if (pinned < 0) {
             if (ambient) {
                 cycleTimer.restart()
@@ -147,7 +151,7 @@ SurrPage {
         }
     }
 
-    // ---- Palco ----------------------------------------------------------------
+    // ---- Stage ----------------------------------------------------------------
     CapsuleStage {
         id: stage
         styleId: page.styleId
@@ -158,7 +162,7 @@ SurrPage {
         systemDark: page.dark
         lightWallpaper: page.lightWallpaper
         capsuleState: page.simState
-        // Janela parada: um quadro bonito e fixo, como nas miniaturas.
+        // Idle window: a nice, fixed frame, as in the thumbnails.
         level: page.ambient ? page.simLevel : 0.7
         seconds: page.ambient ? page.simSeconds : 3.2
         message: page.simMessage
@@ -169,13 +173,13 @@ SurrPage {
             anchors.right: parent.right
             anchors.margins: Kirigami.Units.smallSpacing
             icon.name: page.lightWallpaper ? "weather-clear-night-symbolic" : "weather-clear-symbolic"
-            tip: page.lightWallpaper ? "Ver sobre papel de parede escuro" : "Ver sobre papel de parede claro"
+            tip: page.lightWallpaper ? KI18n.i18nc("@info:tooltip", "View over a dark wallpaper") : KI18n.i18nc("@info:tooltip", "View over a light wallpaper")
             dark: !page.lightWallpaper
             onClicked: page.lightWallpaper = !page.lightWallpaper
         }
     }
 
-    // Fixar uma fase: os chips logo abaixo do palco.
+    // Pinning a phase: the chips right below the stage.
     Flow {
         Layout.fillWidth: true
         Layout.topMargin: Kirigami.Units.smallSpacing
@@ -192,9 +196,9 @@ SurrPage {
                 padding: Kirigami.Units.smallSpacing
                 leftPadding: Math.round(Kirigami.Units.gridUnit * 0.7)
                 rightPadding: leftPadding
-                // O T.AbstractButton não tira tamanho do conteúdo (isso é do
-                // estilo): sem estas duas linhas, cada chip tinha 0 × 0 e a
-                // fileira inteira sumia entre o palco e "Estilo".
+                // T.AbstractButton does not take its size from the content (that
+                // is the style's job): without these two lines, each chip was
+                // 0 × 0 and the whole row vanished between the stage and "Style".
                 implicitWidth: implicitContentWidth + leftPadding + rightPadding
                 implicitHeight: implicitContentHeight + topPadding + bottomPadding
                 contentItem: ToggleLabel {
@@ -216,15 +220,15 @@ SurrPage {
                 }
                 onClicked: page.pin(modelData)
                 Accessible.role: Accessible.RadioButton
-                Accessible.name: "Mostrar a fase " + text
+                Accessible.name: KI18n.i18n("Show the %1 phase", text)
                 Accessible.checkable: true
                 Accessible.checked: on
             }
         }
     }
 
-    // ---- Estilo ---------------------------------------------------------------
-    SectionTitle { title: "Estilo" }
+    // ---- Style ----------------------------------------------------------------
+    SectionTitle { title: KI18n.i18n("Style") }
     GridLayout {
         Layout.fillWidth: true
         columns: width > Kirigami.Units.gridUnit * 26 ? 2 : 1
@@ -235,12 +239,14 @@ SurrPage {
             model: Styles.styles
             delegate: StyleCard {
                 required property var modelData
-                // A fileira inteira com a mesma altura: frase de uma linha ao
-                // lado de uma de duas não pode desalinhar os cartões.
+                // The whole row with the same height: a one-line sentence next to
+                // a two-line one must not misalign the cards.
                 Layout.fillHeight: true
                 styleId: modelData.id
-                text: modelData.name
-                description: modelData.description
+                // Styles.js keeps English names (a .pragma library cannot reach
+                // KI18n); they are translated here, where they are shown.
+                text: KI18n.i18n(modelData.name)
+                description: KI18n.i18n(modelData.description)
                 colorChoice: page.colorChoice
                 themeChoice: page.capsuleTheme
                 systemDark: page.dark
@@ -254,16 +260,16 @@ SurrPage {
         }
     }
 
-    // ---- Cor --------------------------------------------------------------------
-    SectionTitle { title: "Cor" }
+    // ---- Color ------------------------------------------------------------------
+    SectionTitle { title: KI18n.i18nc("@title:group", "Color") }
     Card {
         SettingRow {
             iconName: "color-management-symbolic"
             tint: page.hue[1]
-            title: "Cor da cápsula"
-            description: page.colorMode === "system" ? "A cor de destaque do Plasma: muda junto com a das Configurações do Sistema."
-                       : page.colorMode === "custom" ? "Personalizada: " + page.colorChoice.toUpperCase() + "."
-                       : "A do estilo " + page.styleInfo.name + ", feita para ele."
+            title: KI18n.i18n("Capsule color")
+            description: page.colorMode === "system" ? KI18n.i18n("The Plasma accent color: it changes along with the one in System Settings.")
+                       : page.colorMode === "custom" ? KI18n.i18n("Custom: %1.", page.colorChoice.toUpperCase())
+                       : KI18n.i18n("The %1 style's own, made for it.", KI18n.i18n(page.styleInfo.name))
             below: Flow {
                 Layout.fillWidth: true
                 spacing: Math.round(Kirigami.Units.smallSpacing / 2)
@@ -271,14 +277,14 @@ SurrPage {
                 ColorSwatch {
                     kind: "auto"
                     swatch: page.styleInfo.accent
-                    text: "A do estilo"
+                    text: KI18n.i18n("The style's own")
                     selected: page.colorMode === "auto"
                     onClicked: backend.setV("Capsule/color", "")
                 }
                 ColorSwatch {
                     kind: "system"
                     swatch: Kirigami.Theme.highlightColor
-                    text: "A cor de destaque do Plasma"
+                    text: KI18n.i18n("The Plasma accent color")
                     selected: page.colorMode === "system"
                     onClicked: backend.setV("Capsule/color", "system")
                 }
@@ -287,7 +293,7 @@ SurrPage {
                     delegate: ColorSwatch {
                         required property var modelData
                         swatch: modelData.color
-                        text: modelData.name
+                        text: KI18n.i18n(modelData.name)
                         selected: !page.customOpen && page.colorChoice.toLowerCase() === modelData.color
                         onClicked: {
                             page.customOpen = false
@@ -298,7 +304,7 @@ SurrPage {
                 ColorSwatch {
                     kind: "custom"
                     swatch: page.lastCustom
-                    text: "Outra cor…"
+                    text: KI18n.i18n("Other color…")
                     selected: page.customOpen && page.colorMode === "custom"
                     onClicked: {
                         page.customOpen = true
@@ -309,8 +315,8 @@ SurrPage {
         }
         SettingRow {
             visible: page.customOpen
-            title: "Outra cor"
-            description: "Arraste no quadrado e na faixa de cores, ou digite o código."
+            title: KI18n.i18n("Other color")
+            description: KI18n.i18n("Drag on the square and the color strip, or type the code.")
             below: ColorPicker {
                 value: Styles.isHex(page.colorChoice) ? page.colorChoice : page.lastCustom
                 dark: page.dark
@@ -323,12 +329,12 @@ SurrPage {
         SettingRow {
             iconName: "color-mode-invert-text-symbolic"
             tint: page.hue[1]
-            title: "Tema"
-            description: page.capsuleTheme === "light" ? "Sempre clara, com qualquer tema do Plasma."
-                       : page.capsuleTheme === "dark" ? "Sempre escura, com qualquer tema do Plasma."
-                       : "Segue o tema do Plasma, como esta janela: clara no claro, escura no escuro."
+            title: KI18n.i18n("Theme")
+            description: page.capsuleTheme === "light" ? KI18n.i18n("Always light, with any Plasma theme.")
+                       : page.capsuleTheme === "dark" ? KI18n.i18n("Always dark, with any Plasma theme.")
+                       : KI18n.i18n("Follows the Plasma theme, like this window: light on light, dark on dark.")
             below: Segmented {
-                options: CapsuleTokens.themes.map(t => ({ value: t.id, label: t.name }))
+                options: CapsuleTokens.themes.map(t => ({ value: t.id, label: KI18n.i18n(t.name) }))
                 value: page.capsuleTheme === "light" || page.capsuleTheme === "dark" ? page.capsuleTheme : "auto"
                 onActivated: (value) => backend.setV("Capsule/theme", value)
             }
@@ -343,16 +349,16 @@ SurrPage {
         return false
     }
 
-    // ---- Tamanho e lugar -----------------------------------------------------
-    SectionTitle { title: "Tamanho e lugar" }
+    // ---- Size and place ------------------------------------------------------
+    SectionTitle { title: KI18n.i18n("Size and place") }
     Card {
         SettingRow {
             iconName: "zoom-in-symbolic"
             tint: page.hue[1]
-            title: "Tamanho"
-            description: "A Grande ajuda em telas grandes ou de alta resolução."
+            title: KI18n.i18n("Size")
+            description: KI18n.i18n("Large helps on big or high-resolution screens.")
             below: Segmented {
-                options: Styles.sizes.map(s => ({ value: s.id, label: s.name }))
+                options: Styles.sizes.map(s => ({ value: s.id, label: KI18n.i18n(s.name) }))
                 value: page.sizeId
                 onActivated: (value) => backend.setV("Capsule/size", value)
             }
@@ -360,10 +366,10 @@ SurrPage {
         SettingRow {
             iconName: "align-vertical-bottom-symbolic"
             tint: page.hue[1]
-            title: "Posição"
-            description: "Perto de que borda da tela a cápsula aparece. A distância da borda é sempre a mesma."
+            title: KI18n.i18n("Position")
+            description: KI18n.i18n("Which screen edge the capsule appears near. The distance from the edge is always the same.")
             below: Segmented {
-                options: Styles.placements.map(p => ({ value: p.id, label: p.name }))
+                options: Styles.placements.map(p => ({ value: p.id, label: KI18n.i18n(p.name) }))
                 value: page.placement
                 onActivated: (value) => backend.setV("Capsule/position", value)
             }
@@ -371,8 +377,8 @@ SurrPage {
         ActionRow {
             iconName: "view-visible-symbolic"
             tint: page.hue[1]
-            text: "Ver na tela"
-            description: "Mostra a cápsula de verdade por alguns segundos, com estas escolhas, sem gravar nada."
+            text: KI18n.i18n("View on screen")
+            description: KI18n.i18n("Shows the real capsule for a few seconds, with these choices, without saving anything.")
             onClicked: backend.previewCapsule(page.styleInfo.id, page.colorChoice, page.sizeId, page.placement,
                                               page.capsuleTheme)
         }
@@ -385,11 +391,11 @@ SurrPage {
         ActionButton {
             tone: "ghost"
             icon.name: "edit-undo-symbolic"
-            text: "Voltar à cápsula padrão"
-            enabled: page.styleInfo.id !== "classica" || page.colorChoice !== "" || page.sizeId !== "medium"
+            text: KI18n.i18n("Back to the default capsule")
+            enabled: page.styleInfo.id !== "classic" || page.colorChoice !== "" || page.sizeId !== "medium"
                      || page.placement !== "bottom" || page.capsuleTheme !== "auto"
             onClicked: {
-                backend.setV("Capsule/style", "classica")
+                backend.setV("Capsule/style", "classic")
                 backend.setV("Capsule/color", "")
                 backend.setV("Capsule/size", "medium")
                 backend.setV("Capsule/position", "bottom")

@@ -6,6 +6,8 @@
 #include "SurrDebug.h"
 #include "VadAnalyzer.h"
 
+#include <KLocalizedString>
+
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -42,7 +44,7 @@ FileTranscriptionJob::FileTranscriptionJob(ITranscriptionProvider *provider, Vad
     d->vad = vad;
     d->decoder = new AudioFileDecoder(this);
     connect(d->decoder, &AudioFileDecoder::progress, this, [this](qint64 got, qint64 total) {
-        Q_EMIT progress(QStringLiteral("Convertendo o áudio…"), total > 0 ? 0.2 * double(got) / total : 0.0);
+        Q_EMIT progress(i18n("Converting audio…"), total > 0 ? 0.2 * double(got) / total : 0.0);
     });
 }
 
@@ -64,27 +66,27 @@ void FileTranscriptionJob::start(const QString &inputFile, std::function<void(co
     d->chunks.clear();
     d->next = 0;
     d->clock.start();
-    // O WAV de trabalho mora no runtime do usuário (tmpfs, 0700) e some no fim.
+    // The working WAV lives in the user's runtime dir (tmpfs, 0700) and goes away at the end.
     const QString base = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    d->work = std::make_unique<QTemporaryDir>(base + QStringLiteral("/surr-arquivo-XXXXXX"));
+    d->work = std::make_unique<QTemporaryDir>(base + QStringLiteral("/surr-file-XXXXXX"));
     if (!d->work->isValid()) {
-        finish({false, QStringLiteral("Não foi possível criar a pasta de trabalho.")});
+        finish({false, i18n("Could not create the working folder.")});
         return;
     }
     d->wav = d->work->filePath(QStringLiteral("audio.wav"));
-    Q_EMIT progress(QStringLiteral("Convertendo o áudio…"), 0.0);
+    Q_EMIT progress(i18n("Converting audio…"), 0.0);
     d->decoder->decode(inputFile, d->wav, [this](bool ok, const QString &err, qint64 ms, const QString &via) {
         if (!d->running) {
             return;
         }
         if (!ok) {
-            qCWarning(SURR_AUDIO) << "decodificação falhou:" << err;
-            finish({false, QStringLiteral("Não foi possível ler o áudio deste arquivo.")});
+            qCWarning(SURR_AUDIO) << "decoding failed:" << err;
+            finish({false, i18n("Could not read the audio from this file.")});
             return;
         }
         d->durationMs = ms > 0 ? ms : FileChunks::wavDurationMs(d->wav);
-        qCInfo(SURR_AUDIO) << "arquivo convertido por" << via << ":" << d->durationMs << "ms de áudio";
-        Q_EMIT progress(QStringLiteral("Procurando a fala…"), 0.2);
+        qCInfo(SURR_AUDIO) << "file converted by" << via << ":" << d->durationMs << "ms of audio";
+        Q_EMIT progress(i18n("Finding speech…"), 0.2);
         if (d->wholeFile) {
             d->chunks = {{0, d->durationMs}};
             transcribeNext();
@@ -101,13 +103,13 @@ void FileTranscriptionJob::start(const QString &inputFile, std::function<void(co
             if (r.ok) {
                 d->chunks = FileChunks::plan(FileChunks::pad(r.segments, 300, d->durationMs));
             } else {
-                // Falha aberta: sem VAD, pedaços fixos de 30 s.
+                // Fail open: without VAD, fixed 30 s pieces.
                 for (qint64 s = 0; s < d->durationMs; s += 30'000) {
                     d->chunks.append({s, qMin(d->durationMs, s + 30'000)});
                 }
             }
             if (d->chunks.isEmpty()) {
-                finish({false, QStringLiteral("Não há fala neste arquivo.")});
+                finish({false, i18n("There is no speech in this file.")});
                 return;
             }
             transcribeNext();
@@ -138,15 +140,15 @@ void FileTranscriptionJob::transcribeNext()
     }
     const Chunk c = d->chunks.at(d->next);
     const int total = int(d->chunks.size());
-    Q_EMIT progress(total > 1 ? QStringLiteral("Transcrevendo %1 de %2…").arg(d->next + 1).arg(total)
-                              : QStringLiteral("Transcrevendo…"),
+    Q_EMIT progress(total > 1 ? i18n("Transcribing %1 of %2…", d->next + 1, total)
+                              : i18n("Transcribing…"),
                     0.25 + 0.75 * double(d->next) / total);
     QString path = d->wav;
     if (!(c.startMs == 0 && c.endMs >= d->durationMs)) {
-        path = d->work->filePath(QStringLiteral("pedaco-%1.wav").arg(d->next));
+        path = d->work->filePath(QStringLiteral("chunk-%1.wav").arg(d->next));
         QString err;
         if (!FileChunks::sliceWav(d->wav, path, c.startMs, c.endMs, &err)) {
-            finish({false, QStringLiteral("Falha ao dividir o áudio.")});
+            finish({false, i18n("Failed to split the audio.")});
             return;
         }
     }
@@ -168,7 +170,7 @@ void FileTranscriptionJob::transcribeNext()
         if (path != d->wav) {
             QFile::remove(path);
         }
-        // Pedaço sem nada reconhecido não derruba o arquivo inteiro.
+        // A piece with nothing recognized does not bring down the whole file.
         if (f.kind == TranscriptionError::EmptyResult) {
             ++d->next;
             transcribeNext();
@@ -191,9 +193,9 @@ void FileTranscriptionJob::finish(FileTranscription result)
     disconnect(d->failedConn);
     result.durationMs = d->durationMs;
     result.elapsedMs = d->clock.elapsed();
-    d->work.reset(); // apaga o WAV de trabalho
+    d->work.reset(); // deletes the working WAV
     if (result.ok) {
-        Q_EMIT progress(QStringLiteral("Pronto"), 1.0);
+        Q_EMIT progress(i18n("Done"), 1.0);
     }
     auto cb = std::move(d->done);
     if (cb) {
@@ -209,7 +211,7 @@ void FileTranscriptionJob::cancel()
     d->decoder->cancel();
     d->vad->cancel();
     d->provider->cancel();
-    finish({false, QStringLiteral("Cancelado.")});
+    finish({false, i18n("Canceled.")});
 }
 
 } // namespace surr

@@ -8,32 +8,34 @@
 namespace surr {
 
 /**
- * Corrige grafias que o Whisper erra, depois da transcrição.
+ * Fixes spellings that Whisper gets wrong, after the transcription.
  *
- * Existe porque o `prompt` só influencia o modelo, não garante. Medido com a
- * palavra "GETRAN" na Groq (whisper-large-v3-turbo): sem prompt saiu
- * "Getran"; com prompt "GETRAN" saiu "GTRAN"; com "GETRAN." acertou; com
- * "GETRAN, Cepify, Fortaleza." saiu "G-TRAN". A substituição dá o mesmo
- * resultado sempre.
+ * It exists because the `prompt` only influences the model, it does not
+ * guarantee anything. Measured with the word "GETRAN" on Groq
+ * (whisper-large-v3-turbo): without a prompt it came out "Getran"; with the
+ * prompt "GETRAN" it came out "GTRAN"; with "GETRAN." it got it right; with
+ * "GETRAN, Cepify, Fortaleza." it came out "G-TRAN". The replacement gives
+ * the same result every time.
  *
- * Uma regra por linha, variantes à esquerda e forma certa à direita:
+ * One rule per line, variants on the left and the correct form on the right:
  *
  *     G-Tran, GTRAN, Getran = GETRAN
  *
- * Casa só palavra inteira e ignora maiúsculas ("gtran" vira "GETRAN", mas
- * "gtransporte" fica como está). Linha sem `=` ou sem lado esquerdo é
- * ignorada: regra mal escrita não pode estragar o ditado.
+ * Matches whole words only and ignores case ("gtran" becomes "GETRAN", but
+ * "gtransporte" stays as it is). A line without `=` or without a left side is
+ * ignored: a badly written rule must not spoil the dictation.
  */
 class TextReplacer
 {
 public:
-    /// Uma regra válida: as variantes como foram escritas e a forma certa.
+    /// A valid rule: the variants as written and the correct form.
     struct Correction {
         QStringList variants;
         QString replacement;
     };
-    /// As regras válidas do texto, na ordem; as mal escritas ficam de fora.
-    /// É o que o construtor aplica e o que o pós-processamento mostra ao LLM.
+    /// The valid rules of the text, in order; badly written ones are left out.
+    /// This is what the constructor applies and what post-processing shows to
+    /// the LLM.
     static QList<Correction> corrections(const QString &rules);
 
     TextReplacer() = default;

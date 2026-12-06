@@ -6,13 +6,13 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Uma bolinha de cor para escolher, com anel quando escolhida. `kind` muda o
- * desenho:
- *   "color"  — a cor, pura;
- *   "auto"   — a cor do estilo, com um brilho (é a "automática");
- *   "system" — a cor de destaque do Plasma, com o ícone de tela;
- *   "custom" — o círculo cromático com "+"; escolhida, mostra a cor.
- * Semântica de botão de opção para o leitor de tela; o nome vira dica.
+ * A color dot to pick, with a ring when chosen. `kind` changes the
+ * drawing:
+ *   "color"  — the color, pure;
+ *   "auto"   — the style's color, with a gleam (it is the "automatic" one);
+ *   "system" — the Plasma accent color, with the screen icon;
+ *   "custom" — the color wheel with "+"; when chosen, it shows the color.
+ * Radio button semantics for the screen reader; the name becomes the tooltip.
  */
 T.AbstractButton {
     id: control
@@ -22,7 +22,7 @@ T.AbstractButton {
     property bool selected: false
     property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
     readonly property real size: Math.round(Kirigami.Units.gridUnit * 1.55)
-    /// Ícone claro sobre cor escura, escuro sobre cor clara.
+    /// Light icon on a dark color, dark on a light color.
     readonly property color ink: Brand.isDark(swatch) ? Brand.onAccent : Brand.text(false)
     readonly property bool rainbow: kind === "custom" && !selected
 
@@ -32,7 +32,7 @@ T.AbstractButton {
     focusPolicy: Qt.StrongFocus
 
     contentItem: Item {
-        // Anel de escolhida (e de foco pelo teclado).
+        // Ring for chosen (and for keyboard focus).
         Rectangle {
             anchors.centerIn: parent
             width: control.size + 7
@@ -53,7 +53,7 @@ T.AbstractButton {
             scale: control.pressed ? 0.9 : (control.hovered ? 1.08 : 1)
             Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutBack } }
 
-            // A cor (ou o círculo cromático, no "personalizada" vazio).
+            // The color (or the color wheel, on the empty "custom").
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
@@ -86,7 +86,7 @@ T.AbstractButton {
                     PathRectangle { width: disc.width; height: disc.height; radius: disc.width / 2 }
                 }
             }
-            // "Automática": um reflexo, como um brilho de estrela.
+            // "Automatic": a reflection, like a star's gleam.
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer

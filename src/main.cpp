@@ -41,15 +41,16 @@
 namespace {
 
 /**
- * Declara o app_id ao portal.
+ * Declares the app_id to the portal.
  *
- * PRECISA ser a primeira chamada ao portal e só pode acontecer uma vez. Sem
- * ela, o portal deduz a identidade pelo systemd scope de quem lançou o
- * processo — lançado de um terminal, o aplicativo herdaria a identidade do
- * terminal, e a permissão de colagem ficaria guardada no nome errado.
+ * It MUST be the first call to the portal and can only happen once. Without
+ * it, the portal infers the identity from the systemd scope of whoever
+ * launched the process: launched from a terminal, the app would inherit the
+ * terminal's identity, and the paste permission would be stored under the
+ * wrong name.
  *
- * Exige também que exista um `.desktop` com este nome e cujo `Exec` resolva;
- * caso contrário o portal responde "App info not found".
+ * It also requires a `.desktop` file with this name whose `Exec` resolves;
+ * otherwise the portal answers "App info not found".
  */
 void registerAppId()
 {
@@ -59,70 +60,70 @@ void registerAppId()
         QStringLiteral("org.freedesktop.host.portal.Registry"), QStringLiteral("Register"));
     message.setArguments({QStringLiteral(SURR_APP_ID), QVariantMap{}});
 
-    // Bloqueio curto e deliberado: é a única chamada síncrona do processo, e
-    // precisa terminar antes de qualquer outra conversa com o portal.
+    // Short, deliberate block: it is the process's only synchronous call, and
+    // it must finish before any other conversation with the portal.
     const QDBusMessage reply =
         QDBusConnection::sessionBus().call(message, QDBus::Block, 3000);
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        qCWarning(SURR_APP) << "Registry.Register falhou:" << reply.errorMessage()
-                            << "— as permissões podem ficar sob outro app_id";
+        qCWarning(SURR_APP) << "Registry.Register failed:" << reply.errorMessage()
+                            << "- permissions may end up under another app_id";
     } else {
-        qCDebug(SURR_APP) << "app_id registrado:" << SURR_APP_ID;
+        qCDebug(SURR_APP) << "app_id registered:" << SURR_APP_ID;
     }
 }
 
 
-/// As opções da 0.2. As da 0.1.0 (`--settings`, `--preview`) continuam
-/// declaradas no `main`, como antes; o `--help` lista todas.
+/// The 0.2 options. The 0.1.0 ones (`--settings`, `--preview`) are still
+/// declared in `main`, as before; `--help` lists all of them.
 struct CliOptions {
-    QCommandLineOption start{QStringLiteral("start"), i18n("Começa um ditado, como se a tecla fosse apertada.")};
-    QCommandLineOption stop{QStringLiteral("stop"), i18n("Encerra o ditado em curso, como se a tecla fosse solta.")};
+    QCommandLineOption start{QStringLiteral("start"), i18n("Starts a dictation, as if the key were pressed.")};
+    QCommandLineOption stop{QStringLiteral("stop"), i18n("Ends the current dictation, as if the key were released.")};
     QCommandLineOption toggle{QStringLiteral("toggle"),
-                              i18n("Começa um ditado se estiver parado; encerra se estiver gravando.")};
-    QCommandLineOption cancel{QStringLiteral("cancel"), i18n("Descarta o ditado em curso, em qualquer etapa.")};
+                              i18n("Starts a dictation if idle; ends it if recording.")};
+    QCommandLineOption cancel{QStringLiteral("cancel"), i18n("Discards the current dictation, at any stage.")};
     QCommandLineOption status{QStringLiteral("status"),
-                              i18n("Imprime uma linha com o estado, o serviço ativo e o modelo carregado.")};
+                              i18n("Prints one line with the state, the active service and the loaded model.")};
     QCommandLineOption postProcess{QStringLiteral("post-process"),
-                                   i18n("Com --start ou --toggle: passa o texto pelo pós-processamento.")};
-    QCommandLineOption history{QStringLiteral("history"), i18n("Abre a janela na página Histórico.")};
+                                   i18n("With --start or --toggle: runs the text through post-processing.")};
+    QCommandLineOption history{QStringLiteral("history"), i18n("Opens the window on the History page.")};
     QCommandLineOption transcribe{QStringLiteral("transcribe"),
-                                  i18n("Transcreve um arquivo de áudio ou vídeo, sem abrir janela."),
-                                  QStringLiteral("arquivo")};
-    QCommandLineOption output{QStringLiteral("output"), i18n("Com --transcribe: arquivo de saída."),
-                              QStringLiteral("arquivo")};
-    QCommandLineOption format{QStringLiteral("format"), i18n("Com --transcribe: txt, md, srt ou vtt."),
-                              QStringLiteral("formato")};
+                                  i18n("Transcribes an audio or video file, without opening a window."),
+                                  i18nc("@info:shell value name", "file")};
+    QCommandLineOption output{QStringLiteral("output"), i18n("With --transcribe: output file."),
+                              i18nc("@info:shell value name", "file")};
+    QCommandLineOption format{QStringLiteral("format"), i18n("With --transcribe: txt, md, srt or vtt."),
+                              i18nc("@info:shell value name", "format")};
     QCommandLineOption provider{QStringLiteral("provider"),
-                                i18n("Com --transcribe: local ou um provedor da nuvem (groq, openai, openrouter, deepgram…)."), QStringLiteral("serviço")};
-    QCommandLineOption model{QStringLiteral("model"), i18n("Com --transcribe: o modelo, local ou da nuvem."),
-                             QStringLiteral("id")};
+                                i18n("With --transcribe: local or a cloud provider (groq, openai, openrouter, deepgram…)."), i18nc("@info:shell value name", "provider")};
+    QCommandLineOption model{QStringLiteral("model"), i18n("With --transcribe: the model, local or cloud."),
+                             i18nc("@info:shell value name", "id")};
     QCommandLineOption language{QStringLiteral("language"),
-                                i18n("Com --transcribe: idioma (ISO-639-1, ex.: pt)."), QStringLiteral("código")};
+                                i18n("With --transcribe: language (ISO-639-1, e.g. pt)."), i18nc("@info:shell value name", "code")};
     QCommandLineOption instance{QStringLiteral("instance"),
-                                i18n("Só para teste: outro nome no barramento, chaves em arquivo, sem bandeja."),
-                                QStringLiteral("nome")};
+                                i18n("Testing only: a different bus name, keys in a file, no tray."),
+                                i18nc("@info:shell value name", "name")};
     QCommandLineOption noPortal{QStringLiteral("no-portal"),
-                                i18n("Só para teste: não fala com o portal (sem atalho e sem colagem).")};
+                                i18n("Testing only: does not talk to the portal (no shortcut and no pasting).")};
     QCommandLineOption page{QStringLiteral("page"),
-                            i18n("Com --settings: abre nesta página (historico, arquivo, modelos…)."),
-                            QStringLiteral("página")};
-    // A página Cápsula mostra a cápsula de verdade com o rascunho, antes do
-    // Aplicar: estas opções passam por cima do surrrc só nessa prévia.
+                            i18n("With --settings: opens on this page (historico, arquivo, modelos…)."),
+                            i18nc("@info:shell value name", "page")};
+    // The Capsule page shows the real capsule with the draft, before Apply:
+    // these options override the surrrc only in this preview.
     QCommandLineOption capsuleStyle{QStringLiteral("capsule-style"),
-                                    i18n("Com --preview: estilo da cápsula (classica, aurora, ilha…)."),
-                                    QStringLiteral("estilo")};
+                                    i18n("With --preview: capsule style (classica, aurora, ilha…)."),
+                                    i18nc("@info:shell value name", "style")};
     QCommandLineOption capsuleColor{QStringLiteral("capsule-color"),
-                                    i18n("Com --preview: cor da cápsula (#rrggbb ou system)."),
-                                    QStringLiteral("cor")};
+                                    i18n("With --preview: capsule color (#rrggbb or system)."),
+                                    i18nc("@info:shell value name", "color")};
     QCommandLineOption capsuleSize{QStringLiteral("capsule-size"),
-                                   i18n("Com --preview: tamanho da cápsula (small, medium ou large)."),
-                                   QStringLiteral("tamanho")};
+                                   i18n("With --preview: capsule size (small, medium or large)."),
+                                   i18nc("@info:shell value name", "size")};
     QCommandLineOption capsulePosition{QStringLiteral("capsule-position"),
-                                       i18n("Com --preview: posição da cápsula (bottom ou top)."),
-                                       QStringLiteral("posição")};
+                                       i18n("With --preview: capsule position (bottom or top)."),
+                                       i18nc("@info:shell value name", "position")};
     QCommandLineOption capsuleTheme{QStringLiteral("capsule-theme"),
-                                    i18n("Com --preview: tema da cápsula (auto, light ou dark)."),
-                                    QStringLiteral("tema")};
+                                    i18n("With --preview: capsule theme (auto, light or dark)."),
+                                    i18nc("@info:shell value name", "theme")};
 
     void addTo(QCommandLineParser &p)
     {
@@ -137,16 +138,16 @@ struct CliOptions {
 };
 
 /**
- * `surr --transcribe <arquivo>`: processo à parte, sem portal e sem instância
- * única. Escreve o resultado no arquivo de `--output` (ou na saída padrão), no
- * formato de `--format` (ou o da extensão de `--output`, ou txt). Códigos: 0
- * sucesso, 1 erro, 2 uso inválido.
+ * `surr --transcribe <file>`: a separate process, with no portal and no
+ * single instance. Writes the result to the `--output` file (or to standard
+ * output), in the `--format` format (or the one from the `--output`
+ * extension, or txt). Exit codes: 0 success, 1 error, 2 invalid usage.
  */
 int runTranscribe(QCoreApplication &app, const QCommandLineParser &parser, const CliOptions &cli)
 {
     const QString input = parser.value(cli.transcribe);
     if (input.isEmpty() || !QFileInfo::exists(input)) {
-        std::fprintf(stderr, "arquivo não encontrado: %s\n", qPrintable(input));
+        std::fprintf(stderr, "%s\n", qPrintable(i18n("File not found: %1", input)));
         return 2;
     }
     const QString output = parser.value(cli.output);
@@ -155,7 +156,7 @@ int runTranscribe(QCoreApplication &app, const QCommandLineParser &parser, const
         format = output.isEmpty() ? QStringLiteral("txt") : surr::FileTranscriber::formatFromPath(output);
     }
     if (!QStringList{QStringLiteral("txt"), QStringLiteral("md"), QStringLiteral("srt"), QStringLiteral("vtt")}.contains(format)) {
-        std::fprintf(stderr, "formato inválido: %s (use txt, md, srt ou vtt)\n", qPrintable(format));
+        std::fprintf(stderr, "%s\n", qPrintable(i18n("Invalid format: %1 (use txt, md, srt or vtt)", format)));
         return 2;
     }
     const QString provider = parser.value(cli.provider);
@@ -164,8 +165,8 @@ int runTranscribe(QCoreApplication &app, const QCommandLineParser &parser, const
         for (const surr::TranscriptionProfile &p : surr::TranscriptionProfiles::all()) {
             ids << p.id;
         }
-        std::fprintf(stderr, "serviço inválido: %s (use %s)\n", qPrintable(provider),
-                     qPrintable(ids.join(QStringLiteral(", "))));
+        std::fprintf(stderr, "%s\n",
+                     qPrintable(i18n("Invalid provider: %1 (use %2)", provider, ids.join(QStringLiteral(", ")))));
         return 2;
     }
 
@@ -182,7 +183,7 @@ int runTranscribe(QCoreApplication &app, const QCommandLineParser &parser, const
         transcriber.start(req, [&](const surr::FileTranscription &r) {
             std::fprintf(stderr, "\n");
             if (!r.ok) {
-                std::fprintf(stderr, "falhou: %s\n", qPrintable(r.error));
+                std::fprintf(stderr, "%s\n", qPrintable(i18n("Failed: %1", r.error)));
                 rc = 1;
                 QCoreApplication::quit();
                 return;
@@ -193,28 +194,30 @@ int runTranscribe(QCoreApplication &app, const QCommandLineParser &parser, const
             } else {
                 QFile f(output);
                 if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(content) != content.size()) {
-                    std::fprintf(stderr, "não foi possível gravar %s\n", qPrintable(output));
+                    std::fprintf(stderr, "%s\n", qPrintable(i18n("Could not write %1", output)));
                     rc = 1;
                     QCoreApplication::quit();
                     return;
                 }
             }
-            std::fprintf(stderr, "%.1f s de áudio em %.1f s (%s)\n", r.durationMs / 1000.0, r.elapsedMs / 1000.0,
-                         qPrintable(r.provider + QLatin1Char('/') + r.model));
+            std::fprintf(stderr, "%s\n",
+                         qPrintable(i18n("%1 s of audio in %2 s (%3)", QString::number(r.durationMs / 1000.0, 'f', 1),
+                                         QString::number(r.elapsedMs / 1000.0, 'f', 1),
+                                         r.provider + QLatin1Char('/') + r.model)));
             rc = 0;
             QCoreApplication::quit();
         });
     };
     const QString effective = provider.isEmpty() ? settings.provider() : provider;
-    // Um modelo local com um provedor da nuvem iria para o provedor e voltaria
-    // recusado (até a 0.7, o --model era só do local e era ignorado na nuvem).
+    // A local model with a cloud provider would go to the provider and come
+    // back rejected (up to 0.7, --model was local-only and ignored for the cloud).
     if (const QString model = parser.value(cli.model);
         !model.isEmpty() && effective != QLatin1String("local") && surr::ModelCatalog::builtin().find(model)) {
-        std::fprintf(stderr, "o modelo %s é local: use --provider local\n", qPrintable(model));
+        std::fprintf(stderr, "%s\n", qPrintable(i18n("The model %1 is local: use --provider local", model)));
         return 2;
     }
     if (effective == QLatin1String("local")) {
-        QTimer::singleShot(0, &app, run); // sem chave: não abre a carteira
+        QTimer::singleShot(0, &app, run); // no key: does not open the wallet
     } else {
         QObject::connect(&secrets, &surr::SecretStore::readyChanged, &app, [&](bool) { run(); });
         secrets.open();
@@ -223,7 +226,7 @@ int runTranscribe(QCoreApplication &app, const QCommandLineParser &parser, const
     return rc;
 }
 
-/// Valor de uma opção com argumento, lido antes de existir QCoreApplication.
+/// Value of an option that takes an argument, read before any QCoreApplication exists.
 QString rawValue(int argc, char **argv, const char *name)
 {
     const QByteArray eq = QByteArray(name) + '=';
@@ -242,13 +245,13 @@ QString rawValue(int argc, char **argv, const char *name)
 
 int main(int argc, char **argv)
 {
-    // O modo é decidido antes de criar QApplication porque só o processo
-    // daemon pode ligar o layer-shell.
+    // The mode is decided before creating the QApplication because only the
+    // daemon process may enable layer-shell.
     bool settingsMode = false;
     bool previewMode = false;
     bool historyMode = false;
     bool helpOrVersion = false;
-    // 0.9: o supervisor da atualização, que o daemon inicia do próprio binário.
+    // 0.9: the update supervisor, which the daemon starts from its own binary.
     bool updateMode = false;
     QString controlCommand;
     for (int i = 1; i < argc; ++i) {
@@ -260,7 +263,7 @@ int main(int argc, char **argv)
             updateMode = true;
         } else if (qstrcmp(argv[i], "--history") == 0) {
             historyMode = true;
-            settingsMode = true; // a mesma janela, aberta noutra página
+            settingsMode = true; // the same window, opened on another page
         } else if (qstrcmp(argv[i], "--help") == 0 || qstrcmp(argv[i], "-h") == 0
                    || qstrcmp(argv[i], "--version") == 0 || qstrcmp(argv[i], "-v") == 0) {
             helpOrVersion = true;
@@ -279,8 +282,8 @@ int main(int argc, char **argv)
             || QByteArray(argv[i]).startsWith("--transcribe=");
     }
 
-    // Transcrição de arquivo: processo próprio, sem janela, sem portal e sem
-    // instância única.
+    // File transcription: its own process, with no window, no portal and no
+    // single instance.
     if (transcribeMode && !helpOrVersion) {
         QCoreApplication app(argc, argv);
         QCoreApplication::setOrganizationDomain(QStringLiteral("cepify.com.br"));
@@ -299,11 +302,16 @@ int main(int argc, char **argv)
         return runTranscribe(app, parser, cli);
     }
 
-    // Opções de controle: só falam com /Control e saem. Tratadas ANTES da
-    // instância única e do registro no portal — senão, sem daemon rodando,
-    // esta execução viraria o daemon e conversaria com o portal.
+    // Control options: they only talk to /Control and exit. Handled BEFORE the
+    // single instance and the portal registration, otherwise, with no daemon
+    // running, this run would become the daemon and talk to the portal.
     if (!controlCommand.isEmpty() && !helpOrVersion) {
         QCoreApplication app(argc, argv);
+        // The control client prints messages for the user: same language setup
+        // as the other command-line modes.
+        KLocalizedString::setApplicationDomain(QByteArrayLiteral("surr"));
+        surr::InterfaceLanguage::registerCatalogs();
+        surr::InterfaceLanguage::apply(surr::Settings().interfaceLanguage());
         bool postProcess = false;
         for (int i = 1; i < argc; ++i) {
             postProcess = postProcess || qstrcmp(argv[i], "--post-process") == 0;
@@ -311,58 +319,61 @@ int main(int argc, char **argv)
         return surr::ControlClient::run(controlCommand, postProcess, instanceName);
     }
 
-    // useLayerShell() não é chamada de API: é um
-    // qputenv("QT_WAYLAND_SHELL_INTEGRATION", "layer-shell"). A variável passa
-    // a valer para o ambiente do daemon, e o QProcess::startDetached de
-    // openSettings() repassa esse ambiente ao filho — que, mesmo pulando a
-    // chamada abaixo, nascia como superfície de layer-shell: tela cheia, sem
-    // borda e sem botões de fechar. Medido em /proc/<pid>/environ do processo
-    // --settings lançado pela bandeja; rodar `surr --settings` direto do
-    // terminal não reproduz, porque ali a variável não existe.
+    // useLayerShell() is not an API call: it is a
+    // qputenv("QT_WAYLAND_SHELL_INTEGRATION", "layer-shell"). The variable
+    // becomes part of the daemon's environment, and the QProcess::startDetached
+    // in openSettings() passes that environment on to the child, which, even
+    // skipping the call below, was born as a layer-shell surface: full screen,
+    // borderless and without close buttons. Measured in /proc/<pid>/environ of
+    // the --settings process launched from the tray; running `surr --settings`
+    // straight from a terminal does not reproduce it, because the variable
+    // does not exist there.
     //
-    // Fica fora do #ifdef de propósito: a variável pode chegar pelo ambiente
-    // mesmo num build sem LayerShellQt.
-    // O supervisor da atualização também: não tem janela, e o daemon que ele
-    // sobe liga o layer-shell sozinho.
+    // It is outside the #ifdef on purpose: the variable can arrive through the
+    // environment even in a build without LayerShellQt.
+    // The update supervisor too: it has no window, and the daemon it starts
+    // enables layer-shell by itself.
     if (settingsMode || updateMode) {
         qunsetenv("QT_WAYLAND_SHELL_INTEGRATION");
     }
 
-    // Antes do QApplication, e em todos os modos: a janela de configurações
-    // também lista os microfones, e precisa ver os mesmos do daemon.
+    // Before the QApplication, and in every mode: the settings window also
+    // lists the microphones, and it must see the same ones as the daemon.
     surr::AudioRecorder::selectAudioBackend();
 
 #ifdef SURR_HAS_LAYERSHELL
     if (!settingsMode && !updateMode) {
-        // Vale para o processo inteiro: toda janela vira superfície de
-        // layer-shell. Por isso o daemon tem só a cápsula, e as
-        // Configurações rodam noutro processo.
+        // It applies to the whole process: every window becomes a
+        // layer-shell surface. That is why the daemon has only the capsule,
+        // and the Settings run in another process.
         LayerShellQt::Shell::useLayerShell();
     }
 #endif
 
-    // Nome e domínio definitivos ANTES do QApplication. O tema do Plasma nasce
-    // com ele e abre a configuração principal do aplicativo (o kdeglobals vem
-    // por baixo) pelo nome que o aplicativo tem nessa hora: sem isto, o do
-    // argv[0], "surr". Mais abaixo o nome vira "Surr", e o Kirigami passava a
-    // ler as cores de outra configuração, que o tema do Plasma não relê quando
-    // o esquema de cores muda. Com a janela aberta, a paleta do sistema
-    // trocava e o Kirigami.Theme não: a janela ficava no tema antigo até ser
-    // reaberta. Reproduzido num programa mínimo e medido no KWin aninhado em
+    // Final name and domain BEFORE the QApplication. The Plasma theme is born
+    // with it and opens the application's main config (kdeglobals comes
+    // underneath) under the name the application has at that moment: without
+    // this, the one from argv[0], "surr". Further down the name becomes
+    // "Surr", and Kirigami started reading the colors from another config,
+    // which the Plasma theme does not re-read when the color scheme changes.
+    // With the window open, the system palette changed and Kirigami.Theme did
+    // not: the window stayed on the old theme until it was reopened.
+    // Reproduced in a minimal program and measured in a nested KWin on
     // 2026-12-02 (docs/learning/bug-janela-nao-seguia-o-tema-ao-vivo.md).
-    // As linhas depois do KAboutData continuam: ele reescreve os dois.
+    // The lines after KAboutData stay: it rewrites both.
     QCoreApplication::setOrganizationDomain(QStringLiteral("cepify.com.br"));
     QCoreApplication::setApplicationName(QStringLiteral("Surr"));
     QApplication app(argc, argv);
     QApplication::setDesktopFileName(QStringLiteral(SURR_APP_ID));
-    // O ícone das janelas é o do aplicativo, o mesmo do menu: o Qt o manda ao
-    // KWin (xdg-toplevel-icon), que o mostra na barra de tarefas e no Alt+Tab.
-    // Era o audio-input-microphone do Breeze, que a 32 px é um microfone de
-    // estúdio colorido, outro desenho (medido no KWin aninhado em 2026-12-02).
-    // Sem o ícone instalado (build de desenvolvimento), fica o do Breeze.
+    // The window icon is the application's, the same as the menu's: Qt sends
+    // it to KWin (xdg-toplevel-icon), which shows it in the task bar and in
+    // Alt+Tab. It used to be Breeze's audio-input-microphone, which at 32 px is
+    // a colorful studio microphone, a different drawing (measured in a nested
+    // KWin on 2026-12-02). Without the icon installed (development build),
+    // the Breeze one is used.
     QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral(SURR_APP_ID),
                                                  QIcon::fromTheme(QStringLiteral("audio-input-microphone"))));
-    // Fechar a janela de configurações não pode encerrar o processo daemon.
+    // Closing the settings window must not end the daemon process.
     QApplication::setQuitOnLastWindowClosed(false);
 
     KLocalizedString::setApplicationDomain(QByteArrayLiteral("surr"));
@@ -373,17 +384,17 @@ int main(int argc, char **argv)
 
     KAboutData about(QStringLiteral(SURR_APP_NAME), i18n("Surr"),
                      QStringLiteral(SURR_VERSION_STRING),
-                     i18n("Ditado por voz push-to-talk para o KDE Plasma"),
+                     i18n("Push-to-talk voice dictation for KDE Plasma"),
                      KAboutLicense::GPL_V3);
     about.setDesktopFileName(QStringLiteral(SURR_APP_ID));
     about.setOrganizationDomain(QByteArrayLiteral("cepify.com.br"));
     KAboutData::setApplicationData(about);
 
-    // KAboutData::setApplicationData carimba organizationDomain = kde.org, e
-    // o KDBusService monta o nome do barramento a partir dele — sairia
-    // "org.kde.surr". Esse namespace é da KDE, não deste projeto, então o
-    // domínio é reposto DEPOIS da chamada acima para o nome virar
-    // br.com.cepify.Surr, igual ao app_id do portal e ao .desktop.
+    // KAboutData::setApplicationData stamps organizationDomain = kde.org, and
+    // KDBusService builds the bus name from it, which would give
+    // "org.kde.surr". That namespace belongs to KDE, not to this project, so
+    // the domain is restored AFTER the call above for the name to become
+    // br.com.cepify.Surr, the same as the portal app_id and the .desktop.
     QCoreApplication::setOrganizationDomain(QStringLiteral("cepify.com.br"));
     QCoreApplication::setApplicationName(QStringLiteral("Surr"));
 
@@ -392,18 +403,18 @@ int main(int argc, char **argv)
     parser.addHelpOption();
     parser.addVersionOption();
     QCommandLineOption settingsOption(QStringLiteral("settings"),
-                                      i18n("Abre a janela de configurações."));
+                                      i18n("Opens the settings window."));
     parser.addOption(settingsOption);
     QCommandLineOption previewOption(
         QStringLiteral("preview"),
-        i18n("Mostra a cápsula por alguns segundos, sem gravar nem chamar a API."));
+        i18n("Shows the capsule for a few seconds, without recording or calling the API."));
     parser.addOption(previewOption);
     CliOptions cli;
     cli.addTo(parser);
-    // 0.9: internas, do daemon para o supervisor; fora do --help.
-    QCommandLineOption updateApply(QStringLiteral("update-apply"), QString(), QStringLiteral("pasta"));
-    QCommandLineOption updateFrom(QStringLiteral("from"), QString(), QStringLiteral("versão"));
-    QCommandLineOption updateTo(QStringLiteral("to"), QString(), QStringLiteral("versão"));
+    // 0.9: internal, from the daemon to the supervisor; not in --help.
+    QCommandLineOption updateApply(QStringLiteral("update-apply"), QString(), QStringLiteral("folder"));
+    QCommandLineOption updateFrom(QStringLiteral("from"), QString(), QStringLiteral("version"));
+    QCommandLineOption updateTo(QStringLiteral("to"), QString(), QStringLiteral("version"));
     for (QCommandLineOption *o : {&updateApply, &updateFrom, &updateTo}) {
         o->setFlags(QCommandLineOption::HiddenFromHelp);
         parser.addOption(*o);
@@ -411,22 +422,23 @@ int main(int argc, char **argv)
     parser.process(app);
 
     if (updateMode) {
-        // Antes da instância única: o supervisor não é o daemon e não disputa o
-        // nome dele no barramento (é ele quem pede que o daemon saia).
+        // Before the single instance: the supervisor is not the daemon and does
+        // not compete for its bus name (it is the one that asks the daemon to
+        // quit).
         return surr::runUpdateSupervisor(app, parser.value(updateApply), parser.value(updateFrom), parser.value(updateTo));
     }
 
     surr::registerPortalTypes();
 
     if (previewMode) {
-        // Percorre os estados visuais sem gravar áudio nem gastar chamada de
-        // API. Serve para conferir posicionamento (inclusive em vários
-        // monitores) e aparência sem depender de falar.
+        // Walks through the visual states without recording audio or spending
+        // an API call. It serves to check positioning (including on several
+        // monitors) and appearance without having to speak.
         auto *overlay = new surr::OverlayController(&app);
         if (!overlay->initialize()) {
             return 1;
         }
-        // A aparência salva, com o que a linha de comando trouxer por cima.
+        // The saved appearance, with whatever the command line brings on top.
         {
             const surr::Settings settings;
             surr::CapsuleAppearance look;
@@ -466,22 +478,22 @@ int main(int argc, char **argv)
             levels->stop();
             overlay->showTranscribing();
         });
-        // Os estados da 0.2, na ordem do enum: carregando o modelo local,
-        // refinando pelo LLM e o aviso neutro.
+        // The 0.2 states, in enum order: loading the local model, refining
+        // through the LLM and the neutral notice.
         QTimer::singleShot(5700, overlay, &surr::OverlayController::showLoadingModel);
         QTimer::singleShot(6900, overlay, &surr::OverlayController::showRefining);
-        QTimer::singleShot(8100, overlay, [overlay] { overlay->showNotice(QStringLiteral("Não ouvi fala")); });
+        QTimer::singleShot(8100, overlay, [overlay] { overlay->showNotice(i18n("No speech detected")); });
         QTimer::singleShot(9500, overlay, [overlay] {
-            overlay->showSuccess(QStringLiteral("Pronto"));
+            overlay->showSuccess(i18n("Done"));
         });
         QTimer::singleShot(11500, &app, &QCoreApplication::quit);
         return app.exec();
     }
 
     if (settingsMode) {
-        // Processo de configurações: janela normal, sem layer-shell, e sem
-        // instância única (o daemon é que é único).
-        const QString page = historyMode ? QStringLiteral("historico") : parser.value(cli.page);
+        // Settings process: a normal window, no layer-shell, and no single
+        // instance (the daemon is the unique one).
+        const QString page = historyMode ? QStringLiteral("history") : parser.value(cli.page);
         auto *window = new surr::SettingsWindow(nullptr, page);
         window->show();
         QApplication::setQuitOnLastWindowClosed(true);
@@ -490,18 +502,17 @@ int main(int argc, char **argv)
 
     surr::ApplicationController::Options options;
     options.instance = parser.value(cli.instance);
-    // Instância de teste nunca fala com o portal: um atalho ou uma sessão de
-    // colagem registrados por ela abririam diálogo do sistema sem ninguém
-    // para responder.
+    // A test instance never talks to the portal: a shortcut or a paste session
+    // registered by it would open a system dialog with nobody to answer it.
     options.noPortal = parser.isSet(cli.noPortal) || !options.instance.isEmpty();
 
     if (!options.instance.isEmpty()) {
-        // Outro nome no barramento (nunca o do daemon real) e chaves num
-        // arquivo dentro do XDG isolado do teste: o KWallet nem é tocado.
+        // Another name on the bus (never the real daemon's) and keys in a file
+        // inside the test's isolated XDG: KWallet is not even touched.
         surr::SecretStore::forceFileFallback(true);
         const QString name = surr::ControlClient::serviceName(options.instance);
         if (!QDBusConnection::sessionBus().registerService(name)) {
-            qCWarning(SURR_APP) << "o nome" << name << "já está em uso no barramento";
+            qCWarning(SURR_APP) << "the name" << name << "is already in use on the bus";
             return 1;
         }
         auto *controller = new surr::ApplicationController(options, &app);
@@ -510,12 +521,12 @@ int main(int argc, char **argv)
             return 1;
         }
         const int exitCode = app.exec();
-        delete controller; // antes do app: ver o fim do main
+        delete controller; // before the app: see the end of main
         return exitCode;
     }
 
-    // Instância única do daemon. Uma segunda execução vira uma mensagem
-    // para a que já roda, em vez de um segundo processo disputando a tecla.
+    // The daemon's single instance. A second run becomes a message to the one
+    // already running, instead of a second process fighting over the key.
     KDBusService service(KDBusService::Unique);
 
     registerAppId();
@@ -531,12 +542,13 @@ int main(int argc, char **argv)
         return 1;
     }
     const int exitCode = app.exec();
-    // O controlador sai com a aplicação de pé. Filho do app, ele só seria
-    // destruído no ~QObject do QApplication, quando o Qt já zerou a
-    // instância: o histórico não fechava o banco ("QSqlDatabase requires a
-    // QCoreApplication") e a janela da cápsula avisava "disconnect:
-    // Unexpected nullptr". Toda saída para a atualização passa por aqui
-    // (prova humana da 0.9, 2026-12-03; gotcha-aviso-do-qt-na-saida-da-previa.md).
+    // The controller exits while the application is still up. As a child of
+    // the app, it would only be destroyed in the QApplication's ~QObject, when
+    // Qt has already zeroed the instance: the history did not close the
+    // database ("QSqlDatabase requires a QCoreApplication") and the capsule
+    // window warned "disconnect: Unexpected nullptr". Every exit for the
+    // update goes through here (0.9 human test, 2026-12-03;
+    // gotcha-aviso-do-qt-na-saida-da-previa.md).
     delete controller;
     return exitCode;
 }

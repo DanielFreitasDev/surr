@@ -11,23 +11,23 @@ namespace surr {
 class EngineClient;
 
 /**
- * Serviço "Local (neste computador)": transcreve com o `surr-engine`.
+ * The "Local (this computer)" service: transcribes with `surr-engine`.
  *
- * Regras que vêm do plano 0.2 (D2, D4, F4.5, F4.6):
+ * Rules that come from the 0.2 plan (D2, D4, F4.5, F4.6):
  *
- *  - **Pré-carga:** `preload()` é chamado ao apertar a tecla, e o modelo
- *    carrega enquanto o usuário fala. Quando a tecla é solta o modelo já está
- *    pronto (o carregamento do Turbo leva ~0,7 s; a fala, segundos).
- *  - **Recuo para a CPU:** se o motor morrer com a GPU no meio de uma
- *    transcrição (driver), o mesmo áudio é refeito na CPU e o resultado sai com
- *    aviso. O próximo carregamento tenta a GPU de novo.
- *  - **Descarregamento ocioso:** depois de `unloadMinutes` sem uso, o motor é
- *    encerrado (único jeito garantido de devolver a VRAM). 0 = logo depois de
- *    transcrever; −1 = nunca. Nunca durante gravação ou transcrição.
- *  - **Prazos:** carregar 180 s; transcrever max(60 s, 10 × duração) na GPU e
- *    max(300 s, 20 × duração) na CPU.
- *  - Mensagens em português, escolhidas pelo código de erro do motor; o texto
- *    técnico vai só para o log, e nunca o texto ditado.
+ *  - **Preload:** `preload()` is called when the key is pressed, and the model
+ *    loads while the user speaks. By the time the key is released the model is
+ *    already ready (loading the Turbo takes ~0.7 s; speech, seconds).
+ *  - **Fallback to the CPU:** if the engine dies on the GPU in the middle of a
+ *    transcription (driver), the same audio is redone on the CPU and the
+ *    result comes out with a notice. The next load tries the GPU again.
+ *  - **Idle unloading:** after `unloadMinutes` without use, the engine is shut
+ *    down (the only guaranteed way to give the VRAM back). 0 = right after
+ *    transcribing; −1 = never. Never during recording or transcription.
+ *  - **Timeouts:** load 180 s; transcribe max(60 s, 10 × duration) on the GPU
+ *    and max(300 s, 20 × duration) on the CPU.
+ *  - Messages are translatable, chosen by the engine's error code; the
+ *    technical text goes only to the log, and never the dictated text.
  */
 class LocalProvider : public ITranscriptionProvider
 {
@@ -49,28 +49,28 @@ public:
     void setEnginePath(const QString &path);
     void setModel(const QString &id, const QString &path);
     QString modelId() const;
-    /// `auto`, `gpu` ou `cpu`.
+    /// `auto`, `gpu` or `cpu`.
     void setAccelerator(const QString &accelerator);
     void setGpuDevice(const QString &uuid);
     void setThreads(int threads);
     void setUnloadMinutes(int minutes);
-    /// Palavras que vão ao modelo quando ele aceita vocabulário.
+    /// Words that go to the model when it accepts a vocabulary.
     void setVocabulary(const QStringList &terms);
 
-    /// Começa a carregar o modelo, se ainda não estiver carregado.
+    /// Starts loading the model, if it is not loaded yet.
     void preload();
-    /// Encerra o motor agora (devolve a VRAM).
+    /// Shuts the engine down now (gives the VRAM back).
     void unload();
     bool isLoaded() const;
-    /// O ciclo de ditado começou ou terminou: segura o descarregamento ocioso.
+    /// The dictation cycle started or ended: holds off the idle unloading.
     void setCycleActive(bool active);
 
-    /// Prazo de transcrição para @p audioMs de áudio (público para os testes).
+    /// Transcription timeout for @p audioMs of audio (public for the tests).
     static int transcribeTimeoutMs(qint64 audioMs, bool onGpu);
 
 Q_SIGNALS:
-    /// O modelo carregou (`true`) ou foi descarregado (`false`). @p backend é o
-    /// que a transcribe.cpp informou (ex.: "Vulkan1", "CPU").
+    /// The model loaded (`true`) or was unloaded (`false`). @p backend is what
+    /// transcribe.cpp reported (e.g. "Vulkan1", "CPU").
     void loadedChanged(bool loaded, const QString &backend);
 
 private:

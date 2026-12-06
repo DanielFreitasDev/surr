@@ -11,10 +11,10 @@ namespace surr::FileChunks {
 namespace {
 constexpr qint64 kHeader = 44;
 constexpr qint64 kBytesPerMs = 32; // 16 kHz × 16 bits × mono
-/// Silêncio a partir do qual o pedaço fecha mesmo antes do alvo: juntar fala
-/// separada por um minuto de nada só gastaria envio. Com 3 s, pausas normais
-/// de fala (respirar, pensar) picavam um arquivo em pedaços de 5 s (medido no
-/// teste `mediadecode`); 10 s já é silêncio de verdade.
+/// Silence from which the chunk closes even before the target: joining speech
+/// separated by a minute of nothing would only waste upload. With 3 s, normal
+/// speech pauses (breathing, thinking) chopped a file into 5 s chunks
+/// (measured in the `mediadecode` test); 10 s is already real silence.
 constexpr qint64 kLongGapMs = 10'000;
 } // namespace
 
@@ -35,15 +35,15 @@ QList<Chunk> plan(const QList<QPair<qint64, qint64>> &speech, qint64 targetMs, q
         if (cur.startMs >= 0) {
             const qint64 gap = s - cur.endMs;
             const qint64 merged = e - cur.startMs;
-            // Cabe no teto e ainda não chegou ao alvo (e a pausa não é longa):
-            // junta. Senão, corta aqui, na pausa.
+            // Fits under the ceiling and has not reached the target yet (and
+            // the pause is not long): join. Otherwise, cut here, at the pause.
             if (merged <= maxMs && (cur.endMs - cur.startMs) < targetMs && gap < kLongGapMs) {
                 cur.endMs = e;
                 continue;
             }
             flush();
         }
-        // Um trecho maior que o teto vira pedaços do tamanho do teto.
+        // A segment longer than the ceiling becomes chunks of the ceiling size.
         qint64 from = s;
         while (e - from > maxMs) {
             out.append({from, from + maxMs});
@@ -66,7 +66,7 @@ bool sliceWav(const QString &input, const QString &output, qint64 startMs, qint6
     QFile in(input);
     if (!in.open(QIODevice::ReadOnly)) {
         if (error) {
-            *error = QStringLiteral("não foi possível abrir o WAV");
+            *error = QStringLiteral("could not open the WAV");
         }
         return false;
     }

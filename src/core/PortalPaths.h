@@ -5,23 +5,23 @@
 namespace surr::PortalPaths {
 
 /**
- * Caminho do objeto Request que o portal vai criar para uma chamada.
+ * Path of the Request object the portal will create for a call.
  *
- * Precisa ser previsto pelo cliente porque o sinal `Response` pode ser
- * emitido antes de a chamada retornar. Quem só conecta depois de receber o
- * handle perde o sinal — e o D-Bus não guarda sinais para regras de match
- * criadas mais tarde, então o aplicativo espera para sempre.
+ * The client must predict it because the `Response` signal may be emitted
+ * before the call returns. Anyone who only connects after receiving the
+ * handle misses the signal — and D-Bus does not keep signals for match rules
+ * created later, so the application waits forever.
  *
- * Formato: /org/freedesktop/portal/desktop/request/<SENDER>/<TOKEN>
- * onde SENDER é o nome único do barramento sem o ':' inicial e com os '.'
- * trocados por '_'  (":1.234" → "1_234").
+ * Format: /org/freedesktop/portal/desktop/request/<SENDER>/<TOKEN>
+ * where SENDER is the unique bus name without the leading ':' and with the
+ * '.' replaced by '_'  (":1.234" → "1_234").
  */
 QString requestPath(const QString &uniqueBusName, const QString &handleToken);
 
-/// Mesma transformação de nome, exposta para teste.
+/// Same name transformation, exposed for testing.
 QString sanitizeBusName(const QString &uniqueBusName);
 
-/// Gera um token único e válido como elemento de object path.
+/// Generates a unique token that is valid as an object path element.
 QString makeToken(const char *prefix);
 
 } // namespace surr::PortalPaths

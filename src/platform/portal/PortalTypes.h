@@ -9,12 +9,12 @@
 namespace surr {
 
 /**
- * Um item de `a(sa{sv})` — o tipo que `BindShortcuts` recebe e que
- * `ShortcutsChanged` devolve.
+ * An item of `a(sa{sv})`: the type that `BindShortcuts` receives and that
+ * `ShortcutsChanged` returns.
  *
- * O QtDBus não tem mapeamento embutido para struct(string, vardict), então
- * os operadores de streaming abaixo são obrigatórios. Sem eles a chamada
- * falha com um erro de assinatura que não diz o que está errado.
+ * QtDBus has no built-in mapping for struct(string, vardict), so the
+ * streaming operators below are mandatory. Without them the call fails with
+ * a signature error that does not say what is wrong.
  */
 struct PortalShortcut {
     QString id;
@@ -24,7 +24,7 @@ struct PortalShortcut {
     {
         return meta.value(QStringLiteral("description")).toString();
     }
-    /// Texto legível do gatilho real, decidido pelo compositor.
+    /// Readable text of the real trigger, decided by the compositor.
     QString triggerDescription() const
     {
         return meta.value(QStringLiteral("trigger_description")).toString();
@@ -36,7 +36,7 @@ using PortalShortcutList = QList<PortalShortcut>;
 QDBusArgument &operator<<(QDBusArgument &arg, const PortalShortcut &shortcut);
 const QDBusArgument &operator>>(const QDBusArgument &arg, PortalShortcut &shortcut);
 
-/// Chamar uma vez na partida, antes de qualquer chamada ao portal.
+/// Call once at startup, before any call to the portal.
 void registerPortalTypes();
 
 } // namespace surr

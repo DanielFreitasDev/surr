@@ -3,10 +3,10 @@ import org.kde.kirigami as Kirigami
 import "Brand.js" as Brand
 
 /*
- * Filete entre as linhas de um cartão. Só aparece quando há outra linha
- * visível antes desta: linhas que somem conforme a escolha (o endereço do
- * servidor próprio, por exemplo) não deixam filete sobrando nem faltando.
- * Antes isso era um separador explícito com a mesma condição repetida.
+ * Hairline between the rows of a card. It only appears when there is another
+ * visible row before this one: rows that disappear depending on the choice
+ * (the address of the own server, for example) leave no stray or missing
+ * hairline. This used to be an explicit separator with the same condition repeated.
  */
 Rectangle {
     id: line
@@ -23,7 +23,7 @@ Rectangle {
             if (sibling === row) {
                 return false
             }
-            // Repeater e espaçadores são itens visíveis sem altura: não contam.
+            // Repeater and spacers are visible items with no height: they do not count.
             if (sibling.visible && sibling.implicitHeight > 0) {
                 return true
             }

@@ -9,9 +9,9 @@ namespace surr {
 
 namespace {
 
-/// A opacidade de uma camada a `d` px da borda da sombra (negativo por
-/// dentro): cheia por dentro, caindo até zero em `size` px. A curva t^2,4 é a
-/// da sombra de antes, que imita um desfoque.
+/// The opacity of a layer at `d` px from the shadow edge (negative inside):
+/// full inside, falling to zero at `size` px. The t^2.4 curve is the previous
+/// shadow's, which imitates a blur.
 double layerAlpha(const ShadowLayer &layer, double alpha, double d)
 {
     if (d <= 0) {
@@ -21,8 +21,8 @@ double layerAlpha(const ShadowLayer &layer, double alpha, double d)
     return alpha * std::pow(t, 2.4);
 }
 
-/// Distância de (x, y) até o retângulo `rect` de cantos de raio `r`
-/// (negativa por dentro).
+/// Distance from (x, y) to the rectangle `rect` with corners of radius `r`
+/// (negative inside).
 double distanceTo(const QRectF &rect, int r, double x, double y)
 {
     const QPointF center = rect.center();
@@ -56,8 +56,8 @@ QImage windowShadowImage(QSize window, int radius, qreal dpr, bool dark)
 
     QImage image(qRound(w * dpr), qRound(h * dpr), QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
-    // Cada camada é a janela deslocada para baixo: luz de cima, mais sombra
-    // embaixo.
+    // Each layer is the window shifted downward: light from above, more shadow
+    // below.
     const QRectF frame(pad.left(), pad.top(), window.width(), window.height());
     const QRectF contact = frame.translated(0, kWindowContact.y);
     const QRectF ambient = frame.translated(0, kWindowAmbient.y);
@@ -70,10 +70,10 @@ QImage windowShadowImage(QSize window, int radius, qreal dpr, bool dark)
             const double y = (py + 0.5) / dpr;
             const double a1 = layerAlpha(kWindowContact, contactAlpha, distanceTo(contact, radius, x, y));
             const double a2 = layerAlpha(kWindowAmbient, ambientAlpha, distanceTo(ambient, radius, x, y));
-            // A de contato por cima da ambiente.
+            // The contact layer over the ambient one.
             double a = a1 + a2 * (1.0 - a1);
-            // Fora o que a janela cobre, com a borda suave do arco: a fração
-            // do pixel físico que fica dentro da forma da janela.
+            // Minus what the window covers, with the arc's soft edge: the
+            // fraction of the physical pixel that falls inside the window shape.
             const double covered = std::clamp(0.5 - distanceTo(frame, radius, x, y) * dpr, 0.0, 1.0);
             a *= 1.0 - covered;
             line[px] = qPremultiply(qRgba(qRed(tint), qGreen(tint), qBlue(tint), qRound(255 * a)));
@@ -87,15 +87,16 @@ WindowShadowTiles windowShadowTiles(int radius, qreal dpr, bool dark)
 {
     const QMargins pad = windowShadowPadding();
     const int drop = std::max(kWindowContact.y, kWindowAmbient.y);
-    // Largura: só os dois cantos e a coluna do meio. Altura: a coluna do meio
-    // desce `drop` px, para a linha que vira lateral passar do arco de cima
-    // da camada mais deslocada; embaixo sobram `radius` px de janela, o canto.
+    // Width: just the two corners and the middle column. Height: the middle
+    // column goes down `drop` px, so the line that becomes the side goes past
+    // the top arc of the most shifted layer; below, `radius` px of window are
+    // left over, the corner.
     const QSize window(2 * radius + 1, 2 * radius + 1 + drop);
     const QImage image = windowShadowImage(window, radius, dpr, dark);
     const int w = pad.left() + window.width() + pad.right();
     const int h = pad.top() + window.height() + pad.bottom();
-    const int cx = pad.left() + radius;      // coluna do meio
-    const int cy = pad.top() + drop + radius; // linha do meio
+    const int cx = pad.left() + radius;      // middle column
+    const int cy = pad.top() + drop + radius; // middle row
 
     auto cut = [&](int x, int y, int tw, int th) {
         QImage part = image.copy(qRound(x * dpr), qRound(y * dpr), qRound(tw * dpr), qRound(th * dpr));

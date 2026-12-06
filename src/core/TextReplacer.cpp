@@ -40,12 +40,12 @@ TextReplacer::TextReplacer(const QString &rules)
             variants.append(QRegularExpression::escape(v));
         }
         const QString replacement = c.replacement;
-        // A mais longa primeiro: "G-TRAN" precisa ganhar de um "G" que
-        // alguém ponha na mesma regra.
+        // Longest first: "G-TRAN" must win over a "G" that someone puts in
+        // the same rule.
         std::sort(variants.begin(), variants.end(),
                   [](const QString &a, const QString &b) { return a.size() > b.size(); });
-        // Fronteira por letra/dígito, não \b: \b falha com variante que
-        // começa ou termina em hífen ou ponto.
+        // Boundary by letter/digit, not \b: \b fails with a variant that
+        // starts or ends in a hyphen or period.
         const QString pattern = QStringLiteral("(?<![\\p{L}\\p{N}_])(?:%1)(?![\\p{L}\\p{N}_])")
                                     .arg(variants.join(QLatin1Char('|')));
         Rule rule{QRegularExpression(pattern, QRegularExpression::CaseInsensitiveOption

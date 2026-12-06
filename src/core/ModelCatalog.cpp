@@ -1,13 +1,16 @@
 #include "ModelCatalog.h"
 
+#include <KLocalizedString>
+
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
 
-// Recurso de biblioteca estática não se registra sozinho: sem isto o
-// catálogo embutido some ao linkar o surr_core (medido no teste: "catálogo
-// vazio ou ilegível"). Fica fora do namespace, como o Qt exige.
+// A static library's resource does not register itself: without this, the
+// embedded catalog disappears when linking surr_core (measured in the test:
+// "catalog empty or unreadable"). It stays outside the namespace, as Qt
+// requires.
 static void initCatalogResource()
 {
     Q_INIT_RESOURCE(catalog);
@@ -16,8 +19,8 @@ static void initCatalogResource()
 namespace surr {
 
 namespace {
-/// Os hosts para onde o Hugging Face redireciona os arquivos grandes
-/// (medido em 2026-11-30: `us.aws.cdn.hf.co`). Subdomínio vale.
+/// The hosts Hugging Face redirects large files to (measured on 2026-11-30:
+/// `us.aws.cdn.hf.co`). A subdomain counts.
 const QStringList kDefaultHosts{QStringLiteral("huggingface.co"), QStringLiteral("hf.co")};
 } // namespace
 
@@ -32,6 +35,26 @@ QUrl ModelEntry::url() const { return resolveUrl(repository, revision, file); }
 
 QUrl PostProcessModelEntry::url() const { return resolveUrl(repository, revision, file); }
 
+QString translateCatalogText(const QString &text)
+{
+    if (text.isEmpty()) {
+        return text;
+    }
+    // The catalog texts are English source strings kept in JSON; i18n() looks
+    // them up in the gettext catalogs at call time.
+    return i18n(text.toUtf8().constData());
+}
+
+QString ModelEntry::displayName() const { return translateCatalogText(name); }
+QString ModelEntry::displayDescription() const { return translateCatalogText(description); }
+QString ModelEntry::displayAttribution() const { return translateCatalogText(attribution); }
+
+QString PostProcessModelEntry::displayName() const { return translateCatalogText(name); }
+QString PostProcessModelEntry::displayDescription() const { return translateCatalogText(description); }
+QString PostProcessModelEntry::displayAttribution() const { return translateCatalogText(attribution); }
+
+QString ModelCatalog::displayBenchNote() const { return translateCatalogText(m_benchNote); }
+
 ModelCatalog ModelCatalog::builtin()
 {
     initCatalogResource();
@@ -43,7 +66,7 @@ ModelCatalog ModelCatalog::fromFile(const QString &path, QString *error)
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) {
         if (error) {
-            *error = QStringLiteral("não foi possível ler o catálogo");
+            *error = QStringLiteral("could not read the catalog");
         }
         return {};
     }
@@ -177,76 +200,76 @@ QStringList ModelCatalog::validate() const
 {
     QStringList problems;
     if (m_models.isEmpty()) {
-        problems << QStringLiteral("catálogo vazio ou ilegível");
+        problems << QStringLiteral("catalog empty or unreadable");
     }
     static const QRegularExpression hex40(QStringLiteral("^[0-9a-f]{40}$"));
     static const QRegularExpression hex64(QStringLiteral("^[0-9a-f]{64}$"));
     static const QRegularExpression repo(QStringLiteral("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"));
-    // As mesmas regras para todo arquivo que o surr baixa, de voz ou de texto.
+    // The same rules for every file surr downloads, speech or text.
     auto checkFile = [&](const QString &who, const QString &repository, const QString &revision,
                          const QString &sha256, qint64 bytes, const QString &file, const QString &license,
                          const QUrl &u) {
         if (!repo.match(repository).hasMatch()) {
-            problems << QStringLiteral("%1: repositório inválido").arg(who);
+            problems << QStringLiteral("%1: invalid repository").arg(who);
         }
         if (!hex40.match(revision).hasMatch()) {
-            problems << QStringLiteral("%1: revisão não é um commit fixo de 40 hex").arg(who);
+            problems << QStringLiteral("%1: revision is not a pinned 40-hex commit").arg(who);
         }
         if (!hex64.match(sha256).hasMatch()) {
-            problems << QStringLiteral("%1: SHA-256 malformado").arg(who);
+            problems << QStringLiteral("%1: malformed SHA-256").arg(who);
         }
         if (bytes <= 0) {
-            problems << QStringLiteral("%1: tamanho ausente").arg(who);
+            problems << QStringLiteral("%1: missing size").arg(who);
         }
         if (!safeFileName(file)) {
-            problems << QStringLiteral("%1: nome de arquivo inseguro").arg(who);
+            problems << QStringLiteral("%1: unsafe file name").arg(who);
         }
         if (license.isEmpty()) {
-            problems << QStringLiteral("%1: licença ausente").arg(who);
+            problems << QStringLiteral("%1: missing license").arg(who);
         }
         if (u.scheme() != QLatin1String("https") || !hostAllowed(u.host(), m_hosts)) {
-            problems << QStringLiteral("%1: endereço fora de HTTPS ou de host permitido").arg(who);
+            problems << QStringLiteral("%1: address not HTTPS or not on an allowed host").arg(who);
         }
     };
     QStringList ids;
     int defaults = 0;
     for (const ModelEntry &e : m_models) {
-        const QString who = e.id.isEmpty() ? QStringLiteral("(sem id)") : e.id;
+        const QString who = e.id.isEmpty() ? QStringLiteral("(no id)") : e.id;
         if (e.id.isEmpty() || ids.contains(e.id)) {
-            problems << QStringLiteral("%1: id vazio ou repetido").arg(who);
+            problems << QStringLiteral("%1: empty or repeated id").arg(who);
         }
         ids << e.id;
         defaults += e.isDefault ? 1 : 0;
         checkFile(who, e.repository, e.revision, e.sha256, e.bytes, e.file, e.license, e.url());
     }
-    // O nome que o Ollama aceita (`nome:etiqueta`, minúsculas) e uma receita
-    // que só pode ter palavras simples: ela vai inteira para o /api/create.
-    // Âncoras exatas: com ^…$, um "\n" no fim passaria.
+    // The name Ollama accepts (`name:tag`, lowercase) and a recipe that may
+    // only hold simple words: it goes whole to /api/create. Exact anchors:
+    // with ^…$, a trailing "\n" would pass.
     static const QRegularExpression ollamaName(QRegularExpression::anchoredPattern(
         QStringLiteral("[a-z0-9][a-z0-9._-]*(:[a-z0-9][a-z0-9._-]*)?")));
     static const QRegularExpression word(QRegularExpression::anchoredPattern(QStringLiteral("[a-z0-9._-]*")));
     QStringList postIds;
     for (const PostProcessModelEntry &e : m_postProcess) {
-        const QString who = e.id.isEmpty() ? QStringLiteral("(sem id)") : e.id;
+        const QString who = e.id.isEmpty() ? QStringLiteral("(no id)") : e.id;
         if (e.id.isEmpty() || postIds.contains(e.id)) {
-            problems << QStringLiteral("%1: id vazio ou repetido").arg(who);
+            problems << QStringLiteral("%1: empty or repeated id").arg(who);
         }
         postIds << e.id;
         if (!ollamaName.match(e.ollamaName).hasMatch()) {
-            problems << QStringLiteral("%1: nome no Ollama inválido").arg(who);
+            problems << QStringLiteral("%1: invalid Ollama name").arg(who);
         }
         if (!word.match(e.renderer).hasMatch() || !word.match(e.parser).hasMatch()) {
-            problems << QStringLiteral("%1: renderer ou parser inválido").arg(who);
+            problems << QStringLiteral("%1: invalid renderer or parser").arg(who);
         }
         checkFile(who, e.repository, e.revision, e.sha256, e.bytes, e.file, e.license, e.url());
     }
     for (const QString &h : m_hosts) {
         if (h.contains(QLatin1Char('/')) || h.contains(QLatin1Char(':')) || h.isEmpty()) {
-            problems << QStringLiteral("host permitido malformado: %1").arg(h);
+            problems << QStringLiteral("malformed allowed host: %1").arg(h);
         }
     }
     if (defaults != 1) {
-        problems << QStringLiteral("o catálogo precisa de exatamente um modelo padrão");
+        problems << QStringLiteral("the catalog needs exactly one default model");
     }
     return problems;
 }

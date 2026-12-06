@@ -28,7 +28,7 @@ void UserHook::run(const QString &program, const QString &text,
 {
     const QFileInfo fi(program);
     if (!fi.exists() || !fi.isFile() || !fi.isExecutable()) {
-        done(text, false, QStringLiteral("gancho ausente ou não executável"));
+        done(text, false, QStringLiteral("hook missing or not executable"));
         return;
     }
     auto *proc = new QProcess(this);
@@ -42,7 +42,7 @@ void UserHook::run(const QString &program, const QString &text,
         }
         *finishedOnce = true;
         if (!ok) {
-            qCWarning(SURR_TEXT) << "gancho falhou:" << reason << "; seguindo com o texto anterior";
+            qCWarning(SURR_TEXT) << "hook failed:" << reason << "; continuing with the previous text";
         }
         done(ok ? result : text, ok, reason);
         proc->deleteLater();
@@ -51,19 +51,19 @@ void UserHook::run(const QString &program, const QString &text,
     timer->setSingleShot(true);
     connect(timer, &QTimer::timeout, proc, [proc, finish] {
         proc->kill();
-        finish(QString(), false, QStringLiteral("prazo estourado"));
+        finish(QString(), false, QStringLiteral("timeout expired"));
     });
     connect(proc, &QProcess::errorOccurred, proc, [finish](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart) {
-            finish(QString(), false, QStringLiteral("não foi possível iniciar o gancho"));
+            finish(QString(), false, QStringLiteral("could not start the hook"));
         }
     });
     connect(proc, &QProcess::finished, proc, [proc, finish](int code, QProcess::ExitStatus status) {
         const QString out = QString::fromUtf8(proc->readAllStandardOutput()).trimmed();
         if (status != QProcess::NormalExit || code != 0) {
-            finish(QString(), false, QStringLiteral("o gancho saiu com código %1").arg(code));
+            finish(QString(), false, QStringLiteral("the hook exited with code %1").arg(code));
         } else if (out.isEmpty()) {
-            finish(QString(), false, QStringLiteral("o gancho devolveu vazio"));
+            finish(QString(), false, QStringLiteral("the hook returned empty output"));
         } else {
             finish(out, true, QString());
         }

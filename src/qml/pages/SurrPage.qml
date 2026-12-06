@@ -7,14 +7,14 @@ import "../components"
 import "../components/Brand.js" as Brand
 
 /*
- * Base de toda página: o cabeçalho (ícone no gradiente da página, título e uma
- * frase dizendo para que ela serve) e o conteúdo rolando por baixo, numa
- * coluna centralizada de largura máxima confortável de ler. O ícone e as cores
- * chegam da lista de páginas do Settings.qml, pelo Loader.
+ * The base of every page: the header (icon in the page gradient, title and a
+ * sentence saying what the page is for) and the content scrolling below it, in
+ * a centered column of a maximum width that is comfortable to read. The icon
+ * and the colors come from the page list of Settings.qml, through the Loader.
  *
- * O filho de um ScrollView se amarra a availableWidth, nunca à largura da
- * janela (ver gotcha-scrollview-availablewidth.md): a barra de rolagem desconta
- * dali.
+ * The child of a ScrollView is bound to availableWidth, never to the window
+ * width (see gotcha-scrollview-availablewidth.md): the scroll bar is
+ * subtracted from there.
  */
 QQC2.ScrollView {
     id: page
@@ -25,31 +25,32 @@ QQC2.ScrollView {
     property var hue: Brand.hue(0)
     readonly property bool dark: Brand.isDark(Kirigami.Theme.backgroundColor)
     readonly property Flickable flickable: contentItem as Flickable
-    /// Quanto a página já rolou; o Settings.qml apaga a aurora conforme ela sobe.
+    /// How far the page has scrolled; Settings.qml fades the aurora out as it goes up.
     readonly property real scrollY: flickable ? flickable.contentY : 0
-    /// O brilho atrás do ícone do cabeçalho: o centro, nas coordenadas da
-    /// página e já com a rolagem, e o diâmetro (zero sem ícone). Quem o
-    /// desenha é o Settings.qml, atrás da página e fora do recorte dela (o
-    /// porquê está lá).
+    /// The glow behind the header icon: the center, in page coordinates and
+    /// already accounting for the scroll, and the diameter (zero without an
+    /// icon). Settings.qml draws it, behind the page and outside its clip (the
+    /// reason is there).
     readonly property point glowCenter: Qt.point(
         (flickable ? flickable.x - flickable.contentX : 0) + column.x + body.x + header.x
             + iconHolder.x + iconHolder.width / 2,
         (flickable ? flickable.y : 0) - scrollY + column.y + body.y + header.y
             + iconHolder.y + iconHolder.height / 2)
     readonly property real glowSize: iconName !== "" ? iconHolder.width * 2.4 : 0
-    /// O item com o foco na janela (o anexo Window o acompanha).
+    /// The item with focus in the window (the Window attached property tracks it).
     readonly property Item focusedItem: Window.activeFocusItem
-    /// Animação contínua permitida: janela ativa, Plasma animando e alguém
-    /// mexendo nela há pouco (o `ambient` do Settings.qml, que liga isto).
+    /// Continuous animation allowed: window active, Plasma animating and
+    /// someone having used it recently (the `ambient` of Settings.qml, which
+    /// sets this).
     property bool ambient: true
     default property alias content: body.data
 
     /*
-     * Rola até o controle que recebeu o foco (Tab, setas, clique). A barra de
-     * ações flutua por cima do fim da página: sem isto, o Tab levava o foco
-     * para um controle escondido atrás dela. Item mais alto que a área visível
-     * (a caixa que cresce) fica por conta dele mesmo — o GrowingTextArea segue
-     * o cursor, e brigar com ele faria a página pular.
+     * Scrolls to the control that received focus (Tab, arrows, click). The
+     * action bar floats over the end of the page: without this, Tab moved the
+     * focus to a control hidden behind it. An item taller than the visible
+     * area (the growing box) is left to itself: the GrowingTextArea follows
+     * the cursor, and fighting it would make the page jump.
      */
     function revealFocus() {
         const item = focusedItem
@@ -82,27 +83,27 @@ QQC2.ScrollView {
     onFocusedItemChanged: Qt.callLater(revealFocus)
 
     contentWidth: availableWidth
-    // A barra de rolagem é só sobreposição: ela passa sobre a margem direita
-    // da coluna e nunca tira largura do conteúdo. O ScrollView do
-    // org.kde.desktop desconta a barra do rightPadding quando ela aparece. Com
-    // a barra que aparece e some, isso fechava um laço: o conteúdo transborda,
-    // a barra aparece, o texto quebra mais estreito, a altura muda, a barra
-    // some, e de novo. A janela travava em polish infinito. Medido no
-    // contêiner do CI (fonte DejaVu Sans), na página Aplicativo; o
-    // tst_componentes.qml prova a largura constante.
+    // The scroll bar is an overlay only: it passes over the right margin of
+    // the column and never takes width from the content. The ScrollView of
+    // org.kde.desktop subtracts the bar from rightPadding when it appears.
+    // With a bar that appears and disappears, this closed a loop: the content
+    // overflows, the bar appears, the text wraps narrower, the height changes,
+    // the bar disappears, and again. The window hung in an endless polish.
+    // Measured in the CI container (DejaVu Sans font), on the App page;
+    // tst_componentes.qml proves the width is constant.
     leftPadding: 0
     rightPadding: 0
     bottomPadding: 0
     clip: true
-    // Tamanho natural fixo: quem dá a largura é o Loader. Deixar o implícito
-    // seguir o conteúdo, que segue availableWidth, fecha um laço de ligação no
-    // ScrollView do org.kde.desktop (medido nos instantâneos).
+    // Fixed natural size: the Loader provides the width. Letting the implicit
+    // size follow the content, which follows availableWidth, closes a binding
+    // loop in the ScrollView of org.kde.desktop (measured in the snapshots).
     implicitWidth: Kirigami.Units.gridUnit * 24
     implicitHeight: Kirigami.Units.gridUnit * 20
-    // A sombra dos cartões (ShadowedRectangle) não respeita o recorte da área
-    // rolável e, rolada para fora, pintava por cima do rodapé (medido nos
-    // instantâneos de 760×520, nos renderizadores RHI e software). Uma camada
-    // própria corta tudo na borda da página.
+    // The shadow of the cards (ShadowedRectangle) ignores the clip of the
+    // scrollable area and, scrolled out, painted over the footer (measured in
+    // the 760×520 snapshots, in the RHI and software renderers). A layer of
+    // its own cuts everything at the page edge.
     layer.enabled: true
 
     T.ScrollBar.vertical: ScrollBarThin {
@@ -125,10 +126,10 @@ QQC2.ScrollView {
             Layout.alignment: Qt.AlignHCenter
             Layout.leftMargin: Math.round(Kirigami.Units.gridUnit * 1.6)
             Layout.rightMargin: Math.round(Kirigami.Units.gridUnit * 1.6)
-            // A faixa de título da janela, logo acima, já dá o respiro.
+            // The window title strip, right above, already gives breathing room.
             Layout.topMargin: Math.round(Kirigami.Units.gridUnit * 0.5)
-            // Folga para a barra de ações flutuante, que passa por cima do fim
-            // da página.
+            // Room for the floating action bar, which passes over the end of
+            // the page.
             Layout.bottomMargin: Kirigami.Units.gridUnit * 6
             spacing: Kirigami.Units.smallSpacing
 
@@ -153,8 +154,9 @@ QQC2.ScrollView {
                             GradientStop { position: 0; color: page.hue[0] }
                             GradientStop { position: 1; color: page.hue[1] }
                         }
-                        // Borda de luz de cima, por dentro (a de fora, branca
-                        // translúcida, virava um anel acinzentado no escuro).
+                        // Light edge from above, on the inside (the outer one,
+                        // translucent white, turned into a grayish ring in the
+                        // dark).
                         Sheen {
                             visible: true
                             radius: iconSquare.radius

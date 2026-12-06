@@ -5,11 +5,11 @@
 namespace surr {
 
 /**
- * Transcrição pela Groq: o `CloudProvider` com a entrada `groq` do catálogo.
+ * Transcription through Groq: the `CloudProvider` with the `groq` catalog entry.
  *
- * Endpoint e modelos conferidos na documentação oficial em 2026-12-03:
+ * Endpoint and models checked against the official documentation on 2026-12-03:
  * POST https://api.groq.com/openai/v1/audio/transcriptions
- * Modelos: whisper-large-v3-turbo (rápido) e whisper-large-v3 (mais preciso).
+ * Models: whisper-large-v3-turbo (fast) and whisper-large-v3 (more accurate).
  */
 class GroqProvider : public CloudProvider
 {
@@ -23,7 +23,7 @@ public:
 
     qint64 maxUploadBytes() const override;
 
-    /// A conta gratuita aceita 25 MB; a paga, 100 MB.
+    /// The free tier accepts 25 MB; the paid one, 100 MB.
     void setDeveloperTier(bool enabled);
 
     static QUrl defaultEndpoint();
