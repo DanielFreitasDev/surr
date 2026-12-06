@@ -21,6 +21,8 @@ tags:
   - surr
 ---
 
+**English** · [Português (Brasil)](https://huggingface.co/Daniel178452/surr-ditado-e2b/blob/main/README.pt-BR.md)
+
 <p align="center">
   <img src="https://huggingface.co/Daniel178452/surr-ditado-e2b/resolve/main/assets/banner.svg" alt="surr-ditado-e2b: Gemma 4 E2B tuned to clean up Brazilian Portuguese dictation" width="100%">
 </p>

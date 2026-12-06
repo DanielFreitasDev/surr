@@ -224,14 +224,15 @@ SHA-256). The published folder lives outside git, in
 |---|---|
 | `surr-ditado-e2b-Q4_0.gguf` | `gguf/r2/model-Q4_0-qat.gguf`, by hard link (the same file) |
 | `README.md` and `Modelfile` | [`publication/`](publication/), versioned here: the model page and the Ollama recipe |
+| `README.pt-BR.md` | `publication/`: the same page in Brazilian Portuguese, linked from the language switcher at the top of both |
 | `template`, `params`, `system` | `publication/`: the same recipe for `ollama run hf.co/…` and the Hub's "Use this model" button |
 | `NOTICE` | `publication/`: the Gemma 4 modification notice that Apache 2.0 asks for |
-| `assets/` | `publication/assets/`: the page's images |
+| `assets/` | `publication/assets/`: the page's images (`*.pt-BR.svg` for the Portuguese page) |
 | `LICENSE` | the Apache 2.0 text |
 | `SHA256SUMS` | `sha256sum surr-ditado-e2b-Q4_0.gguf` |
 
 **The images** come from `publication/draw.py` (banner, results chart and
-diagram, in SVG, with the real example from `publication/example.json`) and
+diagram, in SVG, in English and in Brazilian Portuguese, with the real example from `publication/example.json`) and
 from a capture of surr: `surr-snapshot --theme dark --samples --no-notice
 --shortcut Pause --pages postprocess --size 1000x1500`, inside `unshare -rn`
 (no network, so the section shows the "Download and install in Ollama" button,
@@ -253,7 +254,9 @@ prompts cases on each and compares the answers and the tokens of each request.
 On 2026-12-02: identical on all 129, and the recipe run twice was too
 (control).
 
-To publish again (one commit with what changed in the folder):
+The Hub's `Modelfile` keeps the Portuguese comments of the first publication
+(the recipe is the same as `publication/Modelfile`): it is the file that was
+measured, so the English pass of 2026-12-06 did not replace it. To publish again (one commit with what changed in the folder):
 
 ```sh
 P=~/.local/share/surr-finetune/venv/bin/python
