@@ -1,8 +1,8 @@
-# O ajudante root da atualização (0.9). Roda como root, pelo pkexec e pela
-# unidade de boot, e por isso linka só o Qt6::Core: nada de rede, D-Bus ou
-# interface (check ajudante-isolado). O formato da release é o mesmo arquivo
-# que o surr_core compila (src/core/ReleaseManifest.cpp): os dois lados nunca
-# discordam. Desenho: docs/plan/0.9-UPDATE.md, D5 a D7.
+# The root helper of the update (0.9). It runs as root, through pkexec and the
+# boot unit, and therefore links only Qt6::Core: no network, D-Bus or user
+# interface (check helper-isolated). The release format is the same file that
+# surr_core compiles (src/core/ReleaseManifest.cpp): the two sides never
+# disagree. Design: docs/plan/0.9-UPDATE.md, D5 to D7.
 
 add_library(surr_update_helper_core STATIC
     Transaction.cpp
@@ -21,5 +21,5 @@ target_link_libraries(surr_update_helper_core PUBLIC Qt6::Core)
 add_executable(surr-update-helper main.cpp)
 target_link_libraries(surr-update-helper PRIVATE surr_update_helper_core)
 
-# Fora do PATH, como o motor: só o pkexec e a unidade de boot o chamam.
+# Outside the PATH, like the engine: only pkexec and the boot unit call it.
 install(TARGETS surr-update-helper DESTINATION ${KDE_INSTALL_LIBEXECDIR})

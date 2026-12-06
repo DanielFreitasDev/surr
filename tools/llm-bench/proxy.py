@@ -1,12 +1,12 @@
-"""Intermediário de medição entre o surr-probe-llm e um servidor local de LLM.
+"""Measurement proxy between surr-probe-llm and a local LLM server.
 
-Repassa /v1/chat/completions e /v1/models sem mudar nada além do que
---inject manda mesclar no corpo, e grava uma linha JSON por pedido com
-latência, tokens, motivo de parada e tamanho do raciocínio. Serve para
-comparar modelos e parâmetros sem alterar o código do surr.
+Forwards /v1/chat/completions and /v1/models without changing anything
+beyond what --inject says to merge into the body, and writes one JSON line per
+request with latency, tokens, stop reason and reasoning size. It lets us
+compare models and parameters without changing surr's code.
 
-uso: python3 -I proxy.py --listen 18000 --upstream http://127.0.0.1:11434
-         [--inject '{"reasoning_effort":"none"}'] --log arquivo.jsonl
+usage: python3 -I proxy.py --listen 18000 --upstream http://127.0.0.1:11434
+         [--inject '{"reasoning_effort":"none"}'] --log file.jsonl
 """
 import argparse
 import json
@@ -32,7 +32,7 @@ def deep_merge(dst, src):
         if isinstance(v, dict) and isinstance(dst.get(k), dict):
             deep_merge(dst[k], v)
         elif v is None:
-            dst.pop(k, None)  # null no --inject apaga o campo que o surr mandou
+            dst.pop(k, None)  # a null in --inject removes the field surr sent
         else:
             dst[k] = v
     return dst
@@ -68,7 +68,7 @@ class H(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
         except (BrokenPipeError, ConnectionResetError):
-            pass  # a sonda desistiu (prazo): a resposta não tem mais quem leia
+            pass  # the probe gave up (deadline): nobody is left to read the reply
 
     def do_GET(self):
         self._reply(*self._forward("GET"))
@@ -99,7 +99,7 @@ class H(BaseHTTPRequestHandler):
             })
             user = next((m["content"] for m in body["messages"] if m["role"] == "user"), "")
             entry["input"] = user
-        except Exception as e:  # noqa: BLE001 — resposta de erro: registra o começo
+        except Exception as e:  # noqa: BLE001 — error reply: record its beginning
             entry["error"] = data[:300].decode("utf-8", "replace") + f" ({e})"
         log(entry)
         self._reply(status, data, ctype)

@@ -1,78 +1,81 @@
 ---
-name: A chave salva na janela não chegava ao daemon, e o "Testar conexão" dizia OK
-description: o daemon guardava a chave em cópia; o reloadSettings agora relê o KWallet (applySecrets) e salvar a chave avisa o daemon.
+name: The key saved in the window did not reach the daemon, and "Test connection" said OK
+description: the daemon kept the key in a copy; reloadSettings now rereads KWallet (applySecrets) and saving the key notifies the daemon.
 type: project
 category: bug
 date: 2026-09-01
 ---
-<!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
+<!-- Migrated from the old LEARNING.md on 2026-11-30 (plan 0.2, F1.4), with the original text preserved below. -->
 
-### 2026-09-01 — A chave salva na janela não chegava ao daemon, e o "Testar conexão" dizia OK
+### 2026-09-01 — The key saved in the window did not reach the daemon, and "Test connection" said OK
 
-**Categoria:** Bugs e soluções
+**Category:** Bugs and solutions
 
-**Problema/Contexto:** Trocado o serviço para *Whisper próprio* e salva a chave,
-o botão *Testar conexão* respondeu **"Conexão OK"** — e o ditado seguinte falhou
-com *"A chave de Whisper próprio não está configurada."*
+**Problem/Context:** With the service switched to *Own Whisper server* and the
+key saved, the *Test connection* button answered **"Connection OK"** — and the
+next dictation failed with *"The key for Own Whisper server is not set."*
 
-Três carimbos de tempo fecham o caso sozinhos:
+Three timestamps close the case on their own:
 
 ```
-daemon subiu ......  2026-08-31 17:50:12   ps -o lstart= -p 3027
-surrrc gravado ....  2026-09-01 08:27:13   provider=cepify; o log traz "configurações recarregadas"
-carteira gravada ..  2026-09-01 08:27:40   a chave, 27 s DEPOIS do reload
+daemon started ....  2026-08-31 17:50:12   ps -o lstart= -p 3027
+surrrc written ....  2026-09-01 08:27:13   provider=cepify; the log shows "settings reloaded"
+wallet written ....  2026-09-01 08:27:40   the key, 27 s AFTER the reload
 ```
 
-O daemon lê as chaves **uma vez**, no `readyChanged` do `SecretStore`, e as
-entrega aos providers — que as guardam em cópia. O `reloadSettings` relia o
-`surrrc` e reescolhia o provider ativo (por isso a bandeja já dizia "Serviço:
-Whisper próprio"), mas nunca voltava à carteira. O `CepifyProvider` do daemon
-seguia com a string vazia lida na véspera, e `isConfigured()` é
-`hasApiKey() && endpoint.isValid()`.
+The daemon reads the keys **once**, on the `SecretStore`'s `readyChanged`, and
+hands them to the providers — which keep them in a copy. `reloadSettings`
+reread the `surrrc` and reselected the active provider (that is why the tray
+already said "Service: Own Whisper server"), but never went back to the wallet.
+The daemon's `CepifyProvider` kept the empty string read the day before, and
+`isConfigured()` is `hasApiKey() && endpoint.isValid()`.
 
-O "Conexão OK" não mentia: o teste roda no processo `--settings`, que acabara de
-gravar a chave e a relê na hora. Os dois processos discordavam, e cada um estava
-certo sobre si mesmo.
+The "Connection OK" was not lying: the test runs in the `--settings` process,
+which had just written the key and rereads it on the spot. The two processes
+disagreed, and each was right about itself.
 
-Havia um segundo buraco no mesmo caminho: a chave fica **fora** do rascunho
-(tem botão próprio), e `apply()`/`applyAndClose()` começam com
-`if (!isDirty()) return;`. Quem salvasse só a chave e clicasse OK não dispararia
-`reloadSettings` nenhum — nem com o lado do daemon já consertado.
+There was a second hole on the same path: the key lives **outside** the draft
+(it has its own button), and `apply()`/`applyAndClose()` start with
+`if (!isDirty()) return;`. Whoever saved only the key and clicked OK would
+trigger no `reloadSettings` at all — not even with the daemon side already
+fixed.
 
-**Solução ou insight:** Um conserto de cada lado, espelhando o que já se fez com
-a configuração:
+**Solution or insight:** One fix on each side, mirroring what had already been
+done for the configuration:
 
-- `ApplicationController::applySecrets()`, irmã da `applyLiveSettings()`, junta
-  num lugar só o que empurra as chaves para os providers; o `reloadSettings`
-  chama-a antes do `selectActiveProvider()`, que é quem recalcula a bandeja.
-- Salvar ou apagar uma chave na janela agora avisa o daemon, pelo fecho comum
-  `secretChanged()`. Ali a janela continua aberta, então disparar e esquecer
-  basta — é o OK que precisa esperar o watcher (ver *Sair do processo descarta a
-  mensagem D-Bus assíncrona*).
-- `SecretStore::refresh()`: no KWallet não faz nada, porque cada `read()` já é
-  uma ida ao kwalletd; quem precisava era o refúgio em disco (`secrets.json`),
-  lido uma vez só no `open()` — e quem grava as chaves é outro processo. Sem
-  ele, o conserto valeria só para quem tem KWallet.
+- `ApplicationController::applySecrets()`, sister of `applyLiveSettings()`,
+  gathers in one place whatever pushes the keys to the providers;
+  `reloadSettings` calls it before `selectActiveProvider()`, which is what
+  recalculates the tray.
+- Saving or deleting a key in the window now notifies the daemon, through the
+  common closure `secretChanged()`. There the window stays open, so fire and
+  forget is enough — it is the OK that has to wait for the watcher (see
+  *Exiting the process drops the async D-Bus message*).
+- `SecretStore::refresh()`: on KWallet it does nothing, because each `read()` is
+  already a trip to kwalletd; the one that needed it was the disk fallback
+  (`secrets.json`), read only once in `open()` — and whoever writes the keys is
+  another process. Without it, the fix would hold only for people with KWallet.
 
-Depois: daemon reiniciado pela unidade do autostart, bandeja com "Pronto" e
-"Serviço: Whisper próprio" — com a chave faltando, `selectActiveProvider()` poria
-"Configuração pendente" —, e `surr-probe-transcribe <wav> cepify` voltando
-**HTTP 200** do servidor real, com a chave lida da carteira.
+Afterwards: daemon restarted through the autostart unit, tray with "Ready" and
+"Service: Own Whisper server" — with the key missing, `selectActiveProvider()`
+would show "Setup required" —, and `surr-probe-transcribe <wav> cepify`
+returning **HTTP 200** from the real server, with the key read from the wallet.
 
-Observação medida de lado, deixada como está por causa do congelamento: o
-`cycleAborted` põe a bandeja em `Idle` incondicionalmente. Foi por isso que ela
-dizia "Pronto" mesmo sem chave — o primeiro ditado com erro apagou o
-"Configuração pendente" que o `selectActiveProvider()` tinha acabado de pôr.
+A side observation, measured and left as is because of the freeze:
+`cycleAborted` sets the tray to `Idle` unconditionally. That is why it said
+"Ready" even without a key — the first dictation with an error erased the
+"Setup required" that `selectActiveProvider()` had just set.
 
-**Por que importa:** O defeito é, de novo, *uma cópia em memória que ninguém
-avisou* — e o `CLAUDE.md` já trazia a regra: "valor novo que alguma peça guarde
-em cópia entra no `applyLiveSettings()`". Só que ela foi escrita pensando em
-configuração, e a chave não é configuração: mora em outro armazém, tem outro
-botão, e escapou justamente da regra que existia para pegá-la. **A lista de
-"quem guarda cópia" é por cópia, não por arquivo** — se o valor atravessa os dois
-processos, tanto faz se ele veio do `surrrc` ou do KWallet.
+**Why it matters:** The defect is, once again, *an in-memory copy that nobody
+notified* — and `CLAUDE.md` already carried the rule: "a new value that some
+part keeps in a copy goes into `applyLiveSettings()`". But it was written with
+configuration in mind, and the key is not configuration: it lives in another
+store, has another button, and escaped precisely the rule that existed to catch
+it. **The list of "who keeps a copy" is per copy, not per file** — if the value
+crosses the two processes, it does not matter whether it came from the `surrrc`
+or from KWallet.
 
-E o diagnóstico tinha um agravante: o teste verde. **Um teste que roda no
-processo errado não mede o que o usuário vai usar, mede o processo que o
-executa.** Vale para o *Testar conexão* e para qualquer botão de autodiagnóstico
-numa arquitetura de dois processos.
+And the diagnosis had an aggravating factor: the green test. **A test that runs
+in the wrong process does not measure what the user will use, it measures the
+process that runs it.** It holds for *Test connection* and for any
+self-diagnostic button in a two-process architecture.

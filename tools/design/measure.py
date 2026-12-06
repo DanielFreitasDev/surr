@@ -1,36 +1,42 @@
 #!/usr/bin/env python3
-"""Instrumentos de medida do refino visual (docs/design/REQUEST.md, seção 4).
+"""Measuring instruments for the visual refinement (docs/design/REQUEST.md, section 4).
 
-Cada subcomando responde uma pergunta de pixel ou de cor com um número, para
-que nada seja aprovado "a olho" quando a dúvida é de 1 px ou de contraste.
+Each subcommand answers a pixel or color question with a number, so that
+nothing is approved "by eye" when the doubt is about 1 px or about contrast.
+(The subcommand and option names stay in Portuguese: they are the tool's
+interface, quoted in docs/design/PLAN.md.)
 
-  lupa <png> <x> <y> <l> <a> [-z 8] -o <saida.png>
-      recorta e amplia sem interpolar (vizinho mais próximo).
+  lupa <png> <x> <y> <w> <h> [-z 8] -o <out.png>
+      crops and magnifies without interpolation (nearest neighbor).
   pixel <png> <x> <y>
-      a cor RGBA de um pixel.
-  contraste <frente> <fundo> [--sobre <cor>]
-      razão WCAG 2.2 entre duas cores; "#rrggbbaa" ou "#aarrggbb" com alfa
-      são compostas sobre o fundo (e o fundo sobre --sobre, se tiver alfa).
-  croma <png> <x> <y> <l> <a> [--fundo <cor>] [--limiar 40]
-      pixels de texto (os que fogem do fundo) e quanto deles tem cor própria:
-      croma = máximo − mínimo dos canais; |R−B| denuncia a franja do subpixel.
-  corrida <png> --linha <y> [--x0 a --x1 b] [--fundo <cor>] [--limiar 30]
-      larguras e passos das marcas ao longo de uma linha (barras na grade?).
-  coluna <png> --x <x> [--y0 a --y1 b] [--fundo <cor>] [--limiar 30]
-      o mesmo na vertical (altura de traço, espessura de fio).
-  oklch <cor>...
-      L, C e H de cada cor (OKLCH, espaço perceptual).
+      the RGBA color of a pixel.
+  contraste <front> <background> [--sobre <color>]
+      WCAG 2.2 ratio between two colors; "#rrggbbaa" or "#aarrggbb" with alpha
+      are composited over the background (and the background over --sobre, if
+      it has alpha).
+  croma <png> <x> <y> <w> <h> [--fundo <color>] [--limiar 40]
+      text pixels (those that stand out from the background) and how many of
+      them have a color of their own: chroma = max − min of the channels; |R−B|
+      gives away the subpixel fringe.
+  corrida <png> --linha <y> [--x0 a --x1 b] [--fundo <color>] [--limiar 30]
+      widths and steps of the marks along a line (bars on the grid?).
+  coluna <png> --x <x> [--y0 a --y1 b] [--fundo <color>] [--limiar 30]
+      the same vertically (stroke height, hairline thickness).
+  oklch <color>...
+      L, C and H of each color (OKLCH, perceptual space).
   dooklch <L> <C> <H>
-      o hex sRGB de um ponto OKLCH (com o croma reduzido até caber no sRGB).
+      the sRGB hex of an OKLCH point (with the chroma reduced until it fits in
+      sRGB).
   mistura <a> <b> <t>
-      mistura perceptual (OKLab) de duas cores, para comparar com a do sRGB.
+      perceptual mixing (OKLab) of two colors, to compare with the sRGB one.
   diferenca <a.png> <b.png> [--tolerancia 0]
-      quantos pixels mudam e onde (o retângulo que os contém).
-  lente <png> -o <saida.png> [--cinza]
-      a captura a 25 % e desfocada (o que sobra é a hierarquia) ou em cinza
-      (o que sobra é o valor).
+      how many pixels change and where (the rectangle that contains them).
+  lente <png> -o <out.png> [--cinza]
+      the capture at 25 % and blurred (what is left is the hierarchy) or in
+      gray (what is left is the value).
 
-Só depende de Pillow e numpy. Rode com `python3 -I` (não lê módulos da pasta).
+Depends only on Pillow and numpy. Run with `python3 -I` (does not read modules
+from the folder).
 """
 import argparse
 import math
@@ -40,10 +46,10 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 
-# ---- Cor -------------------------------------------------------------------
+# ---- Color -------------------------------------------------------------------
 
 def parse_color(text):
-    """"#rgb", "#rrggbb", "#rrggbbaa" (CSS) ou "#aarrggbb" (QML, com --qml)."""
+    """"#rgb", "#rrggbb", "#rrggbbaa" (CSS) or "#aarrggbb" (QML, with --qml)."""
     t = text.strip().lstrip("#")
     if len(t) == 3:
         t = "".join(c * 2 for c in t)
@@ -55,7 +61,7 @@ def parse_color(text):
         else:
             r, g, b, a = (int(t[i:i + 2], 16) for i in (0, 2, 4, 6))
         return (r, g, b, a)
-    raise ValueError(f"cor inválida: {text}")
+    raise ValueError(f"invalid color: {text}")
 
 
 parse_color.qml = False
@@ -66,7 +72,7 @@ def hexa(rgb):
 
 
 def over(front, back):
-    """Composição "source over": a cor da frente (com alfa) sobre o fundo."""
+    """\"Source over\" compositing: the front color (with alpha) over the background."""
     a = front[3] / 255
     rgb = tuple(front[i] * a + back[i] * (1 - a) for i in range(3))
     alpha = a + back[3] / 255 * (1 - a)
@@ -116,7 +122,7 @@ def gamma(c):
 
 
 def oklch_to_hex(L, C, H):
-    """Reduz o croma até a cor caber no sRGB (mantém L e H)."""
+    """Reduces the chroma until the color fits in sRGB (keeps L and H)."""
     for step in range(200):
         c = C * (1 - step / 200)
         a = c * math.cos(math.radians(H))
@@ -134,7 +140,7 @@ def oklch(rgb):
     return L, C, H
 
 
-# ---- Imagem -------------------------------------------------------------------
+# ---- Image -------------------------------------------------------------------
 
 def load(path):
     return np.asarray(Image.open(path).convert("RGBA")).astype(np.int32)
@@ -143,39 +149,39 @@ def load(path):
 def background_of(region, given):
     if given:
         return np.array(parse_color(given)[:3])
-    # O fundo é a cor mais comum da região.
+    # The background is the most common color in the region.
     flat = region[..., :3].reshape(-1, 3)
     values, counts = np.unique(flat, axis=0, return_counts=True)
     return values[counts.argmax()]
 
 
-def cmd_lupa(a):
+def cmd_magnify(a):
     img = Image.open(a.png)
-    box = (a.x, a.y, a.x + a.l, a.y + a.a)
+    box = (a.x, a.y, a.x + a.w, a.y + a.h)
     crop = img.crop(box)
     crop = crop.resize((crop.width * a.z, crop.height * a.z), Image.NEAREST)
     crop.save(a.o)
-    print(f"{a.o}: {a.l}×{a.a} px de ({a.x},{a.y}) ampliados {a.z}×")
+    print(f"{a.o}: {a.w}×{a.h} px from ({a.x},{a.y}) magnified {a.z}×")
 
 
 def cmd_pixel(a):
     px = load(a.png)[a.y, a.x]
-    print(f"({a.x},{a.y}) = {hexa(px)} alfa {px[3]}")
+    print(f"({a.x},{a.y}) = {hexa(px)} alpha {px[3]}")
 
 
-def cmd_contraste(a):
-    front = parse_color(a.frente)
-    back = parse_color(a.fundo)
+def cmd_contrast(a):
+    front = parse_color(a.front)
+    back = parse_color(a.background)
     if back[3] < 255:
         back = over(back, parse_color(a.sobre or "#ffffff"))
     if front[3] < 255:
         front = over(front, back)
-    print(f"{hexa(front)} sobre {hexa(back)}: {contrast(front, back):.2f}:1")
+    print(f"{hexa(front)} over {hexa(back)}: {contrast(front, back):.2f}:1")
 
 
-def cmd_croma(a):
+def cmd_chroma(a):
     img = load(a.png)
-    reg = img[a.y:a.y + a.a, a.x:a.x + a.l]
+    reg = img[a.y:a.y + a.h, a.x:a.x + a.w]
     bg = background_of(reg, a.fundo)
     rgb = reg[..., :3]
     dist = np.abs(rgb - bg).max(axis=2)
@@ -184,16 +190,16 @@ def cmd_croma(a):
     rb = np.abs(rgb[..., 0] - rgb[..., 2])
     n = int(ink.sum())
     if n == 0:
-        print("nenhum pixel de texto na região")
+        print("no text pixels in the region")
         return
     over_t = int((chroma[ink] > a.limiar).sum())
-    print(f"fundo {hexa(bg)}; pixels de texto: {n}; croma > {a.limiar}: {over_t} "
-          f"({100 * over_t / n:.0f} %); croma máx {int(chroma[ink].max())}; "
-          f"|R−B| máx {int(rb[ink].max())}")
+    print(f"background {hexa(bg)}; text pixels: {n}; chroma > {a.limiar}: {over_t} "
+          f"({100 * over_t / n:.0f} %); max chroma {int(chroma[ink].max())}; "
+          f"max |R−B| {int(rb[ink].max())}")
 
 
 def runs(values, threshold):
-    """Trechos contínuos acima do limiar: (início, largura)."""
+    """Continuous stretches above the threshold: (start, width)."""
     out = []
     start = None
     for i, v in enumerate(values):
@@ -207,7 +213,7 @@ def runs(values, threshold):
     return out
 
 
-def cmd_corrida(a, vertical=False):
+def cmd_run(a, vertical=False):
     img = load(a.png)
     if vertical:
         line = img[a.y0:a.y1, a.x]
@@ -221,11 +227,11 @@ def cmd_corrida(a, vertical=False):
     widths = [w for _, w in found]
     starts = [origin + s for s, _ in found]
     steps = [b - c for c, b in zip(starts, starts[1:])]
-    print(f"fundo {hexa(bg)}; {len(found)} marcas")
-    print("início:", starts)
-    print("largura:", widths)
-    print("passo:", steps)
-    # O perfil de cada marca (as cores das bordas) mostra o AA que muda.
+    print(f"background {hexa(bg)}; {len(found)} marks")
+    print("start:", starts)
+    print("width:", widths)
+    print("step:", steps)
+    # Each mark's profile (the edge colors) shows the AA that changes.
     if a.perfil:
         for s, w in found:
             seg = line[max(0, s - 1):s + w + 1]
@@ -233,19 +239,19 @@ def cmd_corrida(a, vertical=False):
 
 
 def cmd_oklch(a):
-    for text in a.cores:
+    for text in a.colors:
         c = parse_color(text)
         L, C, H = oklch(c)
-        print(f"{hexa(c)}  L {L:.3f}  C {C:.3f}  H {H:.1f}  (luminância WCAG {luminance(c):.3f})")
+        print(f"{hexa(c)}  L {L:.3f}  C {C:.3f}  H {H:.1f}  (WCAG luminance {luminance(c):.3f})")
 
 
 def cmd_dooklch(a):
     h, c = oklch_to_hex(a.L, a.C, a.H)
-    note = "" if abs(c - a.C) < 1e-6 else f" (croma reduzido para {c:.3f} para caber no sRGB)"
+    note = "" if abs(c - a.C) < 1e-6 else f" (chroma reduced to {c:.3f} to fit in sRGB)"
     print(f"{h}{note}")
 
 
-def cmd_mistura(a):
+def cmd_mix(a):
     ca, cb = parse_color(a.a), parse_color(a.b)
     la, lb = srgb_to_oklab(ca), srgb_to_oklab(cb)
     lab = tuple(x + (y - x) * a.t for x, y in zip(la, lb))
@@ -255,24 +261,24 @@ def cmd_mistura(a):
     print(f"OKLab: {ok}   sRGB: {srgb}")
 
 
-def cmd_diferenca(a):
+def cmd_difference(a):
     ia, ib = load(a.a), load(a.b)
     if ia.shape != ib.shape:
-        print(f"tamanhos diferentes: {ia.shape[1]}×{ia.shape[0]} e {ib.shape[1]}×{ib.shape[0]}")
+        print(f"different sizes: {ia.shape[1]}×{ia.shape[0]} and {ib.shape[1]}×{ib.shape[0]}")
         sys.exit(1)
     diff = np.abs(ia - ib).max(axis=2) > a.tolerancia
     n = int(diff.sum())
     if n == 0:
-        print("0 pixels diferentes")
+        print("0 pixels different")
         return
     ys, xs = np.nonzero(diff)
-    print(f"{n} pixels diferentes; retângulo x {xs.min()}–{xs.max()}, y {ys.min()}–{ys.max()}")
+    print(f"{n} pixels different; rectangle x {xs.min()}–{xs.max()}, y {ys.min()}–{ys.max()}")
     if a.o:
         mask = Image.fromarray((diff * 255).astype(np.uint8))
         mask.save(a.o)
 
 
-def cmd_lente(a):
+def cmd_lens(a):
     img = Image.open(a.png).convert("RGB")
     if a.cinza:
         img = img.convert("L")
@@ -284,13 +290,13 @@ def cmd_lente(a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--qml", action="store_true", help="cor de 8 dígitos é #aarrggbb (QML)")
+    p.add_argument("--qml", action="store_true", help="an 8-digit color is #aarrggbb (QML)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("lupa")
     for k in ("png",):
         s.add_argument(k)
-    for k in ("x", "y", "l", "a"):
+    for k in ("x", "y", "w", "h"):
         s.add_argument(k, type=int)
     s.add_argument("-z", type=int, default=8)
     s.add_argument("-o", required=True)
@@ -301,13 +307,13 @@ def main():
     s.add_argument("y", type=int)
 
     s = sub.add_parser("contraste")
-    s.add_argument("frente")
-    s.add_argument("fundo")
+    s.add_argument("front")
+    s.add_argument("background")
     s.add_argument("--sobre")
 
     s = sub.add_parser("croma")
     s.add_argument("png")
-    for k in ("x", "y", "l", "a"):
+    for k in ("x", "y", "w", "h"):
         s.add_argument(k, type=int)
     s.add_argument("--fundo")
     s.add_argument("--limiar", type=int, default=40)
@@ -331,7 +337,7 @@ def main():
     s.add_argument("--perfil", action="store_true")
 
     s = sub.add_parser("oklch")
-    s.add_argument("cores", nargs="+")
+    s.add_argument("colors", nargs="+")
 
     s = sub.add_parser("dooklch")
     s.add_argument("L", type=float)
@@ -357,11 +363,11 @@ def main():
     a = p.parse_args()
     parse_color.qml = a.qml
     {
-        "lupa": cmd_lupa, "pixel": cmd_pixel, "contraste": cmd_contraste,
-        "croma": cmd_croma, "corrida": cmd_corrida,
-        "coluna": lambda x: cmd_corrida(x, vertical=True),
-        "oklch": cmd_oklch, "dooklch": cmd_dooklch, "mistura": cmd_mistura,
-        "diferenca": cmd_diferenca, "lente": cmd_lente,
+        "lupa": cmd_magnify, "pixel": cmd_pixel, "contraste": cmd_contrast,
+        "croma": cmd_chroma, "corrida": cmd_run,
+        "coluna": lambda x: cmd_run(x, vertical=True),
+        "oklch": cmd_oklch, "dooklch": cmd_dooklch, "mistura": cmd_mix,
+        "diferenca": cmd_difference, "lente": cmd_lens,
     }[a.cmd](a)
 
 

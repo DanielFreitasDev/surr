@@ -11,10 +11,10 @@
 using namespace surr;
 
 /**
- * Etapas de texto: a ordem fixa, as hesitações, as guardas, o gancho e o
- * conjunto fixo de avaliação das palavras personalizadas (F7.2): casos que
- * precisam trocar e casos que NÃO podem mudar. Meta: zero falso positivo e
- * 90% ou mais de acerto.
+ * Text stages: the fixed order, the fillers, the guards, the hook and the
+ * fixed evaluation set for custom words (F7.2): cases that must change and
+ * cases that must NOT change. Goal: zero false positives and 90% or more
+ * hits.
  */
 class TextPipelineTest : public QObject
 {
@@ -54,14 +54,14 @@ void TextPipelineTest::comparisonAndPhoneticKeys()
     QCOMPARE(CustomWords::phoneticKey(QStringLiteral("chave")), CustomWords::phoneticKey(QStringLiteral("xave")));
     QCOMPARE(CustomWords::phoneticKey(QStringLiteral("casa")), CustomWords::phoneticKey(QStringLiteral("kaza")));
     QCOMPARE(CustomWords::phoneticKey(QStringLiteral("Kubernetes")), CustomWords::phoneticKey(QStringLiteral("cubernetes")));
-    QCOMPARE(CustomWords::editDistance(QStringLiteral("abcd"), QStringLiteral("abdc")), 1); // transposição
+    QCOMPARE(CustomWords::editDistance(QStringLiteral("abcd"), QStringLiteral("abdc")), 1); // transposition
 }
 
 void TextPipelineTest::customWordsEvaluationSet()
 {
-    // {entrada, esperado}. Esperado igual à entrada = NÃO pode mudar.
+    // {input, expected}. Expected equal to the input = must NOT change.
     const QList<QPair<QString, QString>> cases{
-        // --- precisam trocar ---
+        // --- must change ---
         {QStringLiteral("o g-tran caiu de novo"), QStringLiteral("o GETRAN caiu de novo")},
         {QStringLiteral("abri um chamado no gtran"), QStringLiteral("abri um chamado no GETRAN")},
         {QStringLiteral("o G Tran está fora"), QStringLiteral("o GETRAN está fora")},
@@ -103,8 +103,8 @@ void TextPipelineTest::customWordsEvaluationSet()
         {QStringLiteral("pela open router"), QStringLiteral("pela OpenRouter")},
         {QStringLiteral("pela openrouter"), QStringLiteral("pela OpenRouter")},
         {QStringLiteral("cartão nu bank"), QStringLiteral("cartão Nubank")},
-        {QStringLiteral("GETRAN, DETRAN e Itaú."), QStringLiteral("GETRAN, DETRAN e Itaú.")}, // já certo
-        // --- NÃO podem mudar (falso positivo) ---
+        {QStringLiteral("GETRAN, DETRAN e Itaú."), QStringLiteral("GETRAN, DETRAN e Itaú.")}, // already right
+        // --- must NOT change (false positive) ---
         {QStringLiteral("vou para casa"), QStringLiteral("vou para casa")},
         {QStringLiteral("como foi o dia"), QStringLiteral("como foi o dia")},
         {QStringLiteral("o detalhe da tela"), QStringLiteral("o detalhe da tela")},
@@ -139,7 +139,7 @@ void TextPipelineTest::customWordsEvaluationSet()
         if (in == expected) {
             if (got != in) {
                 ++falsePositives;
-                report << QStringLiteral("FALSO POSITIVO: \"%1\" → \"%2\"").arg(in, got);
+                report << QStringLiteral("FALSE POSITIVE: \"%1\" → \"%2\"").arg(in, got);
             }
             continue;
         }
@@ -147,11 +147,11 @@ void TextPipelineTest::customWordsEvaluationSet()
         if (got == expected) {
             ++hits;
         } else {
-            report << QStringLiteral("errou: \"%1\" → \"%2\" (esperado \"%3\")").arg(in, got, expected);
+            report << QStringLiteral("missed: \"%1\" → \"%2\" (expected \"%3\")").arg(in, got, expected);
         }
     }
     const int falseCases = int(std::count_if(cases.cbegin(), cases.cend(), [](const auto &c) { return c.first == c.second; }));
-    qInfo().noquote() << QStringLiteral("palavras personalizadas: %1 casos (%2 de troca, %3 que não podem mudar); acertos %4/%2 (%5%); falsos positivos %6")
+    qInfo().noquote() << QStringLiteral("custom words: %1 cases (%2 to change, %3 that must not change); hits %4/%2 (%5%); false positives %6")
                              .arg(cases.size()).arg(shouldChange).arg(falseCases).arg(hits)
                              .arg(QString::number(100.0 * hits / shouldChange, 'f', 1)).arg(falsePositives);
     for (const QString &r : std::as_const(report)) {
@@ -160,7 +160,7 @@ void TextPipelineTest::customWordsEvaluationSet()
     QVERIFY(cases.size() >= 60);
     QVERIFY(falseCases >= 20);
     QCOMPARE(falsePositives, 0);
-    QVERIFY2(hits * 10 >= shouldChange * 9, "acerto abaixo de 90%");
+    QVERIFY2(hits * 10 >= shouldChange * 9, "hit rate below 90%");
 }
 
 void TextPipelineTest::emptyListChangesNothing()
@@ -173,7 +173,7 @@ void TextPipelineTest::emptyListChangesNothing()
 void TextPipelineTest::doesNotCrossPunctuationAndKeepsIt()
 {
     const CustomWords cw(QStringLiteral("Daniel Freitas"));
-    // A vírgula separa: "daniel, freitas" não é um trecho só.
+    // The comma separates: "daniel, freitas" is not a single span.
     QCOMPARE(cw.apply(QStringLiteral("daniel, freitas")), QStringLiteral("daniel, freitas"));
     const CustomWords g(QStringLiteral("GETRAN"));
     QCOMPARE(g.apply(QStringLiteral("(gtran).")), QStringLiteral("(GETRAN)."));
@@ -184,7 +184,7 @@ void TextPipelineTest::orderIsGuardsFillersWordsReplacements()
     TextContext c;
     c.customWords = QStringLiteral("GETRAN");
     c.removeFillers = true;
-    // A substituição exata roda por último: ela vence a palavra personalizada.
+    // The exact replacement runs last: it beats the custom word.
     c.replacements = QStringLiteral("GETRAN = Getran (sistema)");
     const TextOutcome o = TextPipeline::process(QStringLiteral("hã, o gtran caiu"), c);
     QVERIFY(!o.noSpeech);
@@ -200,14 +200,14 @@ void TextPipelineTest::replacementsRunAgainAfterPostProcess()
 
 void TextPipelineTest::customWordsRunAgainAfterPostProcess()
 {
-    // O LLM pode reescrever um termo de um jeito que nenhuma substituição
-    // prevê; a palavra personalizada pega na volta.
+    // The LLM may rewrite a term in a way that no replacement foresees; the
+    // custom word catches it on the way back.
     TextContext c;
     c.customWords = QStringLiteral("Teodósio");
     c.customWordsThreshold = 0.18;
     QCOMPARE(TextPipeline::afterPostProcess(QStringLiteral("Fala com o Teodózio amanhã."), c),
              QStringLiteral("Fala com o Teodósio amanhã."));
-    // Palavra comum continua intocada.
+    // A common word stays untouched.
     QCOMPARE(TextPipeline::afterPostProcess(QStringLiteral("A renda subiu."), c), QStringLiteral("A renda subiu."));
 }
 
@@ -222,16 +222,16 @@ void TextPipelineTest::fixedTermsJoinVocabularyAndCustomWords()
 
 void TextPipelineTest::correctionsAreTheRulesThatApply()
 {
-    // O mesmo leitor do TextReplacer: o que vai ao LLM é o que se aplica.
+    // The same reader as the TextReplacer: what goes to the LLM is what applies.
     const auto c = TextReplacer::corrections(QStringLiteral(
-        " G-Tran , GTRAN = GETRAN \nsem igual\n= vazio à esquerda\nalgo =\nCloud Code = Claude Code"));
+        " G-Tran , GTRAN = GETRAN \nno equals sign\n= empty on the left\nsomething =\nCloud Code = Claude Code"));
     QCOMPARE(c.size(), 2);
     QCOMPARE(c.at(0).variants, (QStringList{QStringLiteral("G-Tran"), QStringLiteral("GTRAN")}));
     QCOMPARE(c.at(0).replacement, QStringLiteral("GETRAN"));
     QCOMPARE(c.at(1).variants, QStringList{QStringLiteral("Cloud Code")});
     QCOMPARE(c.at(1).replacement, QStringLiteral("Claude Code"));
-    // E o TextReplacer aplica exatamente essas.
-    QCOMPARE(TextReplacer(QStringLiteral("sem igual\nCloud Code = Claude Code")).apply(QStringLiteral("abre o cloud code")),
+    // And the TextReplacer applies exactly those.
+    QCOMPARE(TextReplacer(QStringLiteral("no equals sign\nCloud Code = Claude Code")).apply(QStringLiteral("abre o cloud code")),
              QStringLiteral("abre o Claude Code"));
 }
 
@@ -241,7 +241,7 @@ void TextPipelineTest::fillersRemovedOnlyNonWords()
              QStringLiteral("eu acho que vai dar certo"));
     QCOMPARE(TextPipeline::removeFillers(QStringLiteral("hum, então tá")), QStringLiteral("então tá"));
     QCOMPARE(TextPipeline::removeFillers(QStringLiteral("éé, vamos lá")), QStringLiteral("vamos lá"));
-    // Preservação: palavras de verdade ficam.
+    // Preservation: real words stay.
     for (const char *keep : {"é isso, né", "então é verdade", "ah, entendi", "há três dias", "um dois três",
                              "humano", "hambúrguer", "mmorpg"}) {
         QCOMPARE(TextPipeline::removeFillers(QString::fromUtf8(keep)), QString::fromUtf8(keep));
@@ -251,7 +251,7 @@ void TextPipelineTest::fillersRemovedOnlyNonWords()
 void TextPipelineTest::fillersCollapseTripleRepeats()
 {
     QCOMPARE(TextPipeline::removeFillers(QStringLiteral("que que que eu fiz")), QStringLiteral("que eu fiz"));
-    // Duas repetições podem ser de propósito ("muito muito bom"): ficam.
+    // Two repetitions may be on purpose ("muito muito bom"): they stay.
     QCOMPARE(TextPipeline::removeFillers(QStringLiteral("muito muito bom")), QStringLiteral("muito muito bom"));
 }
 
@@ -260,7 +260,7 @@ void TextPipelineTest::vocabularyEchoIsNoSpeech()
     TextContext c;
     c.vocabulary = QStringLiteral("GETRAN, DETRAN, Itaú, Kubernetes");
     QVERIFY(TextPipeline::process(QStringLiteral("GETRAN, DETRAN, Itaú, Kubernetes."), c).noSpeech);
-    // Fala de verdade que cita dois termos não é eco.
+    // Real speech that mentions two terms is not an echo.
     QVERIFY(!TextPipeline::process(QStringLiteral("o GETRAN e o DETRAN estão fora do ar hoje"), c).noSpeech);
 }
 
@@ -272,10 +272,10 @@ void TextPipelineTest::phantomPhraseOnlyWithLittleSpeech()
     QVERIFY(TextPipeline::process(QStringLiteral("Obrigado por assistir!"), little).noSpeech);
     QVERIFY(TextPipeline::process(QStringLiteral("[Música]"), little).noSpeech);
     QVERIFY(TextPipeline::process(QStringLiteral("♪ ♪"), little).noSpeech);
-    TextContext vadOff; // speechMs = −1: VAD desligado também vale
+    TextContext vadOff; // speechMs = −1: VAD off counts too
     QVERIFY(TextPipeline::process(QStringLiteral("Tchau, tchau."), vadOff).noSpeech);
     TextContext lots;
-    lots.speechMs = 4000; // falou de verdade: "obrigado por assistir" fica
+    lots.speechMs = 4000; // really spoke: "obrigado por assistir" stays
     QVERIFY(!TextPipeline::process(QStringLiteral("Obrigado por assistir"), lots).noSpeech);
     QVERIFY(!TextPipeline::process(QStringLiteral("Tchau, até amanhã"), little).noSpeech);
 }
@@ -301,34 +301,34 @@ void TextPipelineTest::hookWorksFailsAndTimesOut()
         [[maybe_unused]] const bool finished = QTest::qWaitFor([&] { return done; }, 5000);
         return qMakePair(result, ok);
     };
-    // Funciona: devolve em maiúsculas. O texto é dado, nunca comando.
-    const auto upper = runHook(script("maiusculas", "tr '[:lower:]' '[:upper:]'\n"), QStringLiteral("oi; rm -rf ~"));
+    // Works: returns it in uppercase. The text is data, never a command.
+    const auto upper = runHook(script("uppercase", "tr '[:lower:]' '[:upper:]'\n"), QStringLiteral("oi; rm -rf ~"));
     QVERIFY(upper.second);
     QCOMPARE(upper.first, QStringLiteral("OI; RM -RF ~"));
-    // Falha: código diferente de zero devolve o original.
-    const auto fails = runHook(script("falha", "exit 3\n"), QStringLiteral("original"));
+    // Fails: a non-zero code returns the original.
+    const auto fails = runHook(script("fails", "exit 3\n"), QStringLiteral("original"));
     QVERIFY(!fails.second);
     QCOMPARE(fails.first, QStringLiteral("original"));
-    // Trava: o prazo vence e devolve o original.
+    // Hangs: the deadline expires and the original is returned.
     QElapsedTimer t;
     t.start();
-    const auto hangs = runHook(script("trava", "sleep 30\n"), QStringLiteral("original"));
+    const auto hangs = runHook(script("hangs", "sleep 30\n"), QStringLiteral("original"));
     QVERIFY(!hangs.second);
     QCOMPARE(hangs.first, QStringLiteral("original"));
     QVERIFY(t.elapsed() < 4000);
-    // Ausente: devolve o original.
-    QCOMPARE(runHook(dir.filePath(QStringLiteral("nao-existe")), QStringLiteral("x")).first, QStringLiteral("x"));
+    // Missing: returns the original.
+    QCOMPARE(runHook(dir.filePath(QStringLiteral("does-not-exist")), QStringLiteral("x")).first, QStringLiteral("x"));
 }
 
 void TextPipelineTest::trailingSpaceOnlyWhenAsked()
 {
     using TextPipeline::withTrailingSpace;
-    // Desligada (o padrão): nada muda.
+    // Off (the default): nothing changes.
     QCOMPARE(withTrailingSpace(QStringLiteral("Olá."), false), QStringLiteral("Olá."));
-    // Ligada: um espaço, uma vez só.
+    // On: one space, only once.
     QCOMPARE(withTrailingSpace(QStringLiteral("Olá."), true), QStringLiteral("Olá. "));
     QCOMPARE(withTrailingSpace(QStringLiteral("Olá. "), true), QStringLiteral("Olá. "));
-    // Quebra de linha no fim já separa; vazio continua vazio.
+    // A line break at the end already separates; empty stays empty.
     QCOMPARE(withTrailingSpace(QStringLiteral("Lista:\n"), true), QStringLiteral("Lista:\n"));
     QCOMPARE(withTrailingSpace(QString(), true), QString());
 }

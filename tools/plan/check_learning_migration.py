@@ -1,43 +1,52 @@
 #!/usr/bin/env python3
-"""Confere a migração: N entradas antes, N depois, corpo preservado, links do índice OK.
+"""Checks the migration: N entries before, N after, body preserved, index links OK.
 
-Uso: git show pre-plano-0.2:LEARNING.md > antigo.md
-     check_learning_migration.py antigo.md <raiz do repositório>
+Usage: git show pre-plano-0.2:LEARNING.md > old.md
+       check_learning_migration.py old.md <repository root>
+
+The old LEARNING.md is historical data in Portuguese: its section heading, its
+"### <date> — " entry headings and the migration marker that the topics carry
+are matched as they were written then (the marker is also accepted in its
+English form, from the 2026-12-06 translation of the notes). The entry bodies
+can only be compared byte for byte while the topics still hold the original
+text.
 """
 import pathlib
 import re
 import sys
 
-antigo = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-raiz = pathlib.Path(sys.argv[2])
+old = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+root = pathlib.Path(sys.argv[2])
 
-corpo = antigo.split("\n---\n\n## Bugs e soluções", 1)[1]
-blocos = [b for b in re.split(r"^(?=### \d{4}-\d{2}-\d{2} — )", corpo, flags=re.M)
+MARKER = re.compile(r"Migrado do LEARNING\.md antigo|Migrated from the old LEARNING\.md")
+
+body = old.split("\n---\n\n## Bugs e soluções", 1)[1]
+blocks = [b for b in re.split(r"^(?=### \d{4}-\d{2}-\d{2} — )", body, flags=re.M)
           if b.startswith("### ")]
-blocos = [re.split(r"\n## ", b)[0] for b in blocos]
-blocos = [re.sub(r"\n---\s*$", "\n", b.rstrip() + "\n").rstrip() for b in blocos]
-print("entradas antes:", len(blocos))
+blocks = [re.split(r"\n## ", b)[0] for b in blocks]
+blocks = [re.sub(r"\n---\s*$", "\n", b.rstrip() + "\n").rstrip() for b in blocks]
+print("entries before:", len(blocks))
 
-topicos = sorted((raiz / "docs/learning").glob("*.md"))
-migrados = [t for t in topicos if "Migrado do LEARNING.md antigo" in t.read_text(encoding="utf-8")]
-print("tópicos migrados depois:", len(migrados))
+topics = sorted((root / "docs/learning").glob("*.md"))
+migrated = [t for t in topics if MARKER.search(t.read_text(encoding="utf-8"))]
+print("migrated topics after:", len(migrated))
 
-falhas = 0
-for b in blocos:
-    titulo = b.splitlines()[0]
-    donos = [t.name for t in migrados if b in t.read_text(encoding="utf-8")]
-    if len(donos) != 1:
-        falhas += 1
-        print("NÃO PRESERVADA:", titulo, donos)
-print("entradas preservadas byte a byte:", len(blocos) - falhas)
+failures = 0
+for b in blocks:
+    title = b.splitlines()[0]
+    owners = [t.name for t in migrated if b in t.read_text(encoding="utf-8")]
+    if len(owners) != 1:
+        failures += 1
+        print("NOT PRESERVED:", title, owners)
+print("entries preserved byte for byte:", len(blocks) - failures)
 
-indice = (raiz / "LEARNING.md").read_text(encoding="utf-8")
-links = re.findall(r"\]\((docs/learning/[^)]+)\)", indice)
-quebrados = [l for l in links if not (raiz / l).is_file()]
-sem_link = [t.name for t in topicos if f"docs/learning/{t.name}" not in indice]
-print("links no índice:", len(links), "· quebrados:", len(quebrados), "· tópicos sem link:", len(sem_link))
-for q in quebrados + sem_link:
+index = (root / "LEARNING.md").read_text(encoding="utf-8")
+links = re.findall(r"\]\((docs/learning/[^)]+)\)", index)
+broken = [l for l in links if not (root / l).is_file()]
+unlinked = [t.name for t in topics if f"docs/learning/{t.name}" not in index]
+print("links in the index:", len(links), "· broken:", len(broken), "· topics without a link:", len(unlinked))
+for q in broken + unlinked:
     print("  ", q)
-linhas = indice.count("\n")
-print("linhas do LEARNING.md:", linhas)
-sys.exit(1 if falhas or quebrados or sem_link or linhas >= 200 or len(migrados) != len(blocos) else 0)
+lines = index.count("\n")
+print("lines in LEARNING.md:", lines)
+sys.exit(1 if failures or broken or unlinked or lines >= 200 or len(migrated) != len(blocks) else 0)

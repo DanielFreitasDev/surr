@@ -12,14 +12,14 @@ private Q_SLOTS:
     {
         QTest::addColumn<QString>("input");
         QTest::addColumn<QString>("expected");
-        // As grafias que o Whisper devolveu de verdade para "GETRAN".
+        // The spellings Whisper actually returned for "GETRAN".
         QTest::newRow("G-Tran") << QStringLiteral("o G-Tran caiu") << QStringLiteral("o GETRAN caiu");
         QTest::newRow("gtran") << QStringLiteral("no gtran.") << QStringLiteral("no GETRAN.");
         QTest::newRow("GTRAN") << QStringLiteral("GTRAN") << QStringLiteral("GETRAN");
         QTest::newRow("G-TRAN") << QStringLiteral("(G-TRAN)") << QStringLiteral("(GETRAN)");
         QTest::newRow("Getran") << QStringLiteral("Getran, ok") << QStringLiteral("GETRAN, ok");
-        QTest::newRow("duas") << QStringLiteral("gtran e G-Tran") << QStringLiteral("GETRAN e GETRAN");
-        QTest::newRow("acentuado ao lado") << QStringLiteral("éGTRAN") << QStringLiteral("éGTRAN");
+        QTest::newRow("two") << QStringLiteral("gtran e G-Tran") << QStringLiteral("GETRAN e GETRAN");
+        QTest::newRow("accented next to it") << QStringLiteral("éGTRAN") << QStringLiteral("éGTRAN");
     }
     void replacesEveryVariant()
     {
@@ -37,7 +37,7 @@ private Q_SLOTS:
 
     void ignoresMalformedLines()
     {
-        const TextReplacer r(QStringLiteral("sem igual\n= sem variante\nx =\n\n  a , b = C  "));
+        const TextReplacer r(QStringLiteral("no equals\n= no variant\nx =\n\n  a , b = C  "));
         QCOMPARE(r.apply(QStringLiteral("a b x")), QStringLiteral("C C x"));
     }
 

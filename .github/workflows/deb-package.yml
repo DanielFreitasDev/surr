@@ -1,4 +1,4 @@
-name: Pacote para Kubuntu
+name: Kubuntu package
 
 on:
   workflow_dispatch:
@@ -9,37 +9,39 @@ permissions:
   contents: read
 
 jobs:
-  empacotar:
+  package:
     runs-on: ubuntu-24.04
-    # Folga para o espelho do Ubuntu lento: em 2026-12-03 as dependências de
-    # compilação (338 MB) levaram 55 min a 101 kB/s, e o limite de 60 cancelou
-    # o ensaio no meio da compilação. O ensaio verde do mesmo dia levou 26 min.
+    # Headroom for a slow Ubuntu mirror: on 2026-12-03 the build dependencies
+    # (338 MB) took 55 min at 101 kB/s, and the 60 limit cancelled the
+    # dry run in the middle of the build. The green dry run of the same day
+    # took 26 min.
     timeout-minutes: 120
     permissions:
       contents: read
       id-token: write
       attestations: write
     steps:
-      - name: Conferir que a release saiu como pré-release
+      - name: Check that the release went out as a pre-release
         if: github.event_name == 'release' && !github.event.release.prerelease
-        # Publicada direto, a release vira na hora o releases/latest que os
-        # surrs instalados consultam, ainda sem os arquivos: até o fim deste
-        # fluxo, quem procurar versões recebe 404 (docs/PACKAGING.md).
-        run: echo "::warning title=Release publicada sem --prerelease::Ela já é a mais nova, ainda sem os arquivos; até o fim deste fluxo, quem procurar versões vê 'ainda não terminou de ser publicada'."
+        # Published directly, the release instantly becomes the releases/latest
+        # that installed copies of surr query, still without the files: until
+        # the end of this workflow, anyone checking for versions gets a 404
+        # (docs/PACKAGING.md).
+        run: echo "::warning title=Release published without --prerelease::It is already the newest, still without the files; until the end of this workflow, anyone checking for versions sees 'has not finished being published yet'."
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
           persist-credentials: false
 
-      - name: Reunir o fonte e o submódulo na versão do pacote
+      - name: Gather the source and the submodule at the package version
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           version=$(dpkg-parsechangelog -S Version)
           upstream=${version%-*}
           if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" != "v$upstream" ]]; then
-            echo "A tag $RELEASE_TAG e o pacote $version têm versões diferentes." >&2
+            echo "Tag $RELEASE_TAG and package $version have different versions." >&2
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/surr/dist"
@@ -48,7 +50,7 @@ jobs:
               --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct)" \
               --transform="flags=rh;s|^|surr-$version/|" --null -T -
 
-      - name: Preparar os índices assinados do Ubuntu pelo espelho HTTPS
+      - name: Prepare the signed Ubuntu indexes through the HTTPS mirror
         run: |
           mkdir -p "$RUNNER_TEMP/surr-apt"
           cp /etc/ssl/certs/ca-certificates.crt "$RUNNER_TEMP/surr-apt/"
@@ -61,53 +63,53 @@ jobs:
               && apt-get update
           DOCKERFILE
 
-      - name: Compilar o fonte que acompanha o binário e executar a suíte
+      - name: Build the source that accompanies the binary and run the suite
         run: |
           docker run --init --rm -e DEBIAN_FRONTEND=noninteractive \
-            -v "$RUNNER_TEMP/surr:/saida" surr-apt:26.04 bash -ec '
+            -v "$RUNNER_TEMP/surr:/out" surr-apt:26.04 bash -ec '
               apt-get install -y --no-install-recommends build-essential dpkg-dev fakeroot xz-utils
               mkdir -p /build/surr && cd /build/surr
-              tar -xf /saida/dist/*-fonte.tar.xz --strip-components=1
+              tar -xf /out/dist/*-fonte.tar.xz --strip-components=1
               apt-get build-dep -y --no-install-recommends ./
               dpkg-buildpackage -b -us -uc
-              cp ../surr_*_amd64.deb /saida/dist/
-              cp obj-*/bin/surr-snapshot /saida/
+              cp ../surr_*_amd64.deb /out/dist/
+              cp obj-*/bin/surr-snapshot /out/
             '
 
-      - name: Instalar com APT em outra imagem limpa e testar a interface e o motor
+      - name: Install with APT in another clean image and test the interface and the engine
         run: |
           docker run --init --rm -e DEBIAN_FRONTEND=noninteractive \
-            -v "$RUNNER_TEMP/surr:/saida:ro" -v "$PWD/debian/tests:/testes:ro" \
+            -v "$RUNNER_TEMP/surr:/out:ro" -v "$PWD/debian/tests:/tests:ro" \
             surr-apt:26.04 bash -ec '
-              apt-get install -y --no-install-recommends /saida/dist/*.deb
-              /testes/installation
+              apt-get install -y --no-install-recommends /out/dist/*.deb
+              /tests/installation
               export QT_QUICK_BACKEND=software
-              /saida/surr-snapshot /tmp/janelas --exemplos
-              /saida/surr-snapshot /tmp/capsula --capsula
+              /out/surr-snapshot /tmp/windows --samples
+              /out/surr-snapshot /tmp/capsule --capsule
               apt-get remove -y surr
               test ! -e /usr/bin/surr
             '
           cd "$RUNNER_TEMP/surr/dist"
-          # O manifesto da atualização (0.9) entra no SHA256SUMS e na atestação.
+          # The update manifest (0.9) goes into SHA256SUMS and the attestation.
           bash "$GITHUB_WORKSPACE/tools/update/manifest.sh" surr_*_amd64.deb > surr-atualizacao.json
           sha256sum *.deb *-fonte.tar.xz surr-atualizacao.json > SHA256SUMS
 
-      - name: Ensaiar a assinatura com uma chave descartável
-        # Prova a mecânica (gpg, gpgv e a conferência da impressão digital) em
-        # toda execução, sem a chave real: ela só existe no environment
-        # "assinatura", que só as tags v* alcançam. Assina uma cópia: as
-        # assinaturas do ensaio nunca vão ao artefato.
+      - name: Rehearse the signing with a disposable key
+        # Proves the mechanics (gpg, gpgv and the fingerprint check) on every
+        # run, without the real key: it only exists in the "assinatura"
+        # environment, which only the v* tags reach. It signs a copy: the
+        # rehearsal signatures never reach the artifact.
         run: |
           export GNUPGHOME=$(mktemp -d)
           gpg --batch --pinentry-mode loopback --passphrase '' \
-            --quick-gen-key 'Ensaio do surr <ensaio@example.invalid>' ed25519 sign 1d
+            --quick-gen-key 'Surr rehearsal <rehearsal@example.invalid>' ed25519 sign 1d
           fpr=$(gpg --batch --with-colons --list-keys | awk -F: '/^fpr:/ {print $10; exit}')
-          gpg --batch --export "$fpr" > "$GNUPGHOME/ensaio.gpg"
-          ensaio=$(mktemp -d)
-          cp "$RUNNER_TEMP/surr/dist/surr-atualizacao.json" "$RUNNER_TEMP/surr/dist/SHA256SUMS" "$ensaio/"
-          tools/update/sign.sh "$ensaio" "$GNUPGHOME/ensaio.gpg" "$fpr"
+          gpg --batch --export "$fpr" > "$GNUPGHOME/rehearsal.gpg"
+          rehearsal=$(mktemp -d)
+          cp "$RUNNER_TEMP/surr/dist/surr-atualizacao.json" "$RUNNER_TEMP/surr/dist/SHA256SUMS" "$rehearsal/"
+          tools/update/sign.sh "$rehearsal" "$GNUPGHOME/rehearsal.gpg" "$fpr"
 
-      - name: Atestar a origem do pacote e do fonte
+      - name: Attest the origin of the package and the source
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-checksums: ${{ runner.temp }}/surr/dist/SHA256SUMS
@@ -119,12 +121,12 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-  publicar:
+  publish:
     if: github.event_name == 'release'
-    needs: empacotar
+    needs: package
     runs-on: ubuntu-24.04
-    # A chave que assina as versões (atualização da 0.9) mora só neste
-    # environment, liberado só para as tags v* (docs/PACKAGING.md).
+    # The key that signs the versions (the 0.9 update) lives only in this
+    # environment, released only to the v* tags (docs/PACKAGING.md).
     environment: assinatura
     permissions:
       contents: write
@@ -139,17 +141,18 @@ jobs:
         with:
           name: surr-kubuntu-amd64
           path: dist
-      - name: Assinar o manifesto da atualização e o SHA256SUMS
+      - name: Sign the update manifest and SHA256SUMS
         env:
-          CHAVE: ${{ secrets.SURR_CHAVE_ASSINATURA }}
+          SIGNING_KEY: ${{ secrets.SURR_CHAVE_ASSINATURA }}
         run: |
           (cd dist && sha256sum --check SHA256SUMS)
           export GNUPGHOME=$(mktemp -d)
-          printf '%s\n' "$CHAVE" | gpg --batch --import
-          # Confere com o chaveiro e a impressão digital do repositório: se o
-          # segredo tiver outra chave, a release para aqui, sem publicar nada.
+          printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
+          # Checks against the keyring and the fingerprint in the repository: if
+          # the secret holds another key, the release stops here, publishing
+          # nothing.
           tools/update/sign.sh dist data/keys/updates.gpg "$(head -1 data/keys/updates.fpr)"
-      - name: Anexar os arquivos verificados à release
+      - name: Attach the verified files to the release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
@@ -158,12 +161,13 @@ jobs:
           sha256sum --check SHA256SUMS
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" *.deb *-fonte.tar.xz SHA256SUMS \
             SHA256SUMS.sig surr-atualizacao.json surr-atualizacao.json.sig
-      - name: Promover a release a mais nova
+      - name: Promote the release to newest
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        # A release sai como pré-release, que fica fora do releases/latest: os
-        # surrs instalados só a enxergam agora, com o pacote, o manifesto e as
-        # assinaturas já anexados. Se algo falhou antes, ela continua
-        # pré-release, e eles seguem na versão anterior sem erro (0.9.2).
+        # The release goes out as a pre-release, which stays out of
+        # releases/latest: installed copies of surr only see it now, with the
+        # package, the manifest and the signatures already attached. If
+        # something failed before, it stays a pre-release, and they stay on the
+        # previous version with no error (0.9.2).
         run: gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest

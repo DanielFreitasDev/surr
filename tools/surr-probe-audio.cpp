@@ -1,7 +1,7 @@
 /**
- * Sonda de áudio — grava 3 s do microfone e imprime o que saiu.
- * Valida a negociação de formato, a conversão e o header do WAV com o
- * hardware real, sem depender de atalho, portal nem rede.
+ * Audio probe — records 3 s from the microphone and prints what came out.
+ * Validates format negotiation, conversion and the WAV header with the real
+ * hardware, without depending on a shortcut, the portal or the network.
  */
 #include "AudioRecorder.h"
 
@@ -20,7 +20,7 @@ int main(int argc, char **argv)
     AudioRecorder::selectAudioBackend();
     QCoreApplication app(argc, argv);
 
-    say(QStringLiteral("Microfones disponíveis:"));
+    say(QStringLiteral("Available microphones:"));
     for (const auto &[id, name] : AudioRecorder::availableInputs()) {
         say(QStringLiteral("  • %1").arg(name));
     }
@@ -39,10 +39,10 @@ int main(int argc, char **argv)
     });
 
     QObject::connect(&recorder, &AudioRecorder::captureStarted, [](quint64) {
-        say(QStringLiteral("Captura viva — FALE AGORA (3 s)…"));
+        say(QStringLiteral("Capture live — SPEAK NOW (3 s)…"));
     });
     QObject::connect(&recorder, &AudioRecorder::captureFailed, [](quint64, const QString &m) {
-        say(QStringLiteral("FALHOU: %1").arg(m));
+        say(QStringLiteral("FAILED: %1").arg(m));
         qApp->exit(1);
     });
     QObject::connect(&recorder, &AudioRecorder::captureFinished,
@@ -50,20 +50,20 @@ int main(int argc, char **argv)
         const QFileInfo info(path);
         say(QString());
         say(QStringLiteral("WAV: %1").arg(path));
-        say(QStringLiteral("  duração ...... %1 s").arg(seconds, 0, 'f', 2));
-        say(QStringLiteral("  tamanho ...... %1 bytes").arg(info.size()));
-        say(QStringLiteral("  permissões ... %1")
+        say(QStringLiteral("  duration ..... %1 s").arg(seconds, 0, 'f', 2));
+        say(QStringLiteral("  size ......... %1 bytes").arg(info.size()));
+        say(QStringLiteral("  permissions .. %1")
                 .arg(QString::number(static_cast<uint>(info.permissions()) & 0777, 8)));
-        say(QStringLiteral("  nível máximo . %1 (%2 amostras acima de zero)")
+        say(QStringLiteral("  max level ... %1 (%2 samples above zero)")
                 .arg(maxLevel, 0, 'f', 3).arg(levelTicks));
-        say(QStringLiteral("  esperado ..... %1 bytes (44 + 16000*2*duração)")
+        say(QStringLiteral("  expected ..... %1 bytes (44 + 16000*2*duration)")
                 .arg(44 + int(seconds * 32000)));
         qApp->quit();
     });
 
     QTimer::singleShot(200, [&] { recorder.start(1); });
     QTimer::singleShot(3400, [&] { recorder.stop(1); });
-    QTimer::singleShot(15'000, [] { say(QStringLiteral("tempo esgotado")); qApp->exit(2); });
+    QTimer::singleShot(15'000, [] { say(QStringLiteral("timed out")); qApp->exit(2); });
 
     return app.exec();
 }

@@ -19,8 +19,8 @@ System::Result ProcessSystem::run(const QString &program, const QStringList &arg
 {
     Result result;
     QProcess process;
-    // O pkexec já limpa o ambiente; aqui fica só o que o apt e o dpkg usam,
-    // com o idioma fixo para as mensagens que vão ao log.
+    // pkexec already cleans the environment; only what apt and dpkg use stays
+    // here, with a fixed language for the messages that go to the log.
     QProcessEnvironment env;
     env.insert(QStringLiteral("PATH"), QStringLiteral("/usr/sbin:/usr/bin:/sbin:/bin"));
     env.insert(QStringLiteral("LC_ALL"), QStringLiteral("C.UTF-8"));
@@ -28,13 +28,13 @@ System::Result ProcessSystem::run(const QString &program, const QStringList &arg
     env.insert(QStringLiteral("HOME"), QDir::homePath());
     process.setProcessEnvironment(env);
     process.setStandardInputFile(QProcess::nullDevice());
-    // Cada comando no próprio grupo de processos: no prazo, o kill vai para o
-    // grupo inteiro. Matar só o apt-get deixaria o dpkg filho órfão, segurando
-    // a trava do dpkg (achado da revisão).
+    // Each command in its own process group: at the deadline, the kill goes to
+    // the whole group. Killing only apt-get would leave the child dpkg orphaned,
+    // holding the dpkg lock (a review finding).
     process.setChildProcessModifier([] { ::setsid(); });
     process.start(program, args);
     if (!process.waitForStarted(10'000)) {
-        result.err = QByteArrayLiteral("não iniciou");
+        result.err = QByteArrayLiteral("did not start");
         return result;
     }
     if (!process.waitForFinished(timeoutMs)) {
@@ -53,7 +53,7 @@ System::Result ProcessSystem::run(const QString &program, const QStringList &arg
 
 void StdioChannel::send(const QString &line)
 {
-    // SIGPIPE ignorado no main: com o supervisor morto, a escrita só falha.
+    // SIGPIPE is ignored in main: with the supervisor dead, the write just fails.
     const QByteArray bytes = line.toUtf8() + '\n';
     std::fwrite(bytes.constData(), 1, size_t(bytes.size()), stdout);
     std::fflush(stdout);
@@ -69,7 +69,7 @@ std::optional<QString> StdioChannel::receive(int timeoutMs)
             m_buffer.remove(0, newline + 1);
             return QString::fromUtf8(line).trimmed();
         }
-        // Linha sem fim ou canal já fechado: não é o supervisor falando.
+        // A line with no end or a channel already closed: it is not the supervisor talking.
         if (m_closed || m_buffer.size() > 4096) {
             return std::nullopt;
         }
@@ -91,7 +91,7 @@ std::optional<QString> StdioChannel::receive(int timeoutMs)
             continue;
         }
         if (n <= 0) {
-            m_closed = true; // fim de arquivo: o supervisor caiu ou fechou
+            m_closed = true; // end of file: the supervisor died or closed it
             continue;
         }
         m_buffer.append(chunk, n);

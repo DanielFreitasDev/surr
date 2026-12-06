@@ -1,17 +1,18 @@
 ---
-name: AppStream: traduza cada item da lista, não a lista
-description: <ul xml:lang> é erro (description-enum-group-translated); o certo é <li xml:lang> ao lado do <li> em inglês.
+name: AppStream: translate each list item, not the list
+description: <ul xml:lang> is an error (description-enum-group-translated); the right way is <li xml:lang> next to the English <li>.
 type: project
 category: gotcha
 date: 2026-12-01
 ---
-**Problema/Contexto:** as notas da 0.2.0 no metainfo, com uma `<ul>` em inglês
-e outra `<ul xml:lang="pt_BR">`, reprovaram no `appstreamcli validate`.
+**Problem/Context:** the 0.2.0 notes in the metainfo, with one English `<ul>`
+and another `<ul xml:lang="pt_BR">`, failed `appstreamcli validate`.
 
-**Causa:** o AppStream proíbe traduzir o grupo (`description-enum-group-translated`).
+**Cause:** AppStream forbids translating the group
+(`description-enum-group-translated`).
 
-**Solução:** uma `<ul>` só, com cada `<li>` seguido do seu `<li xml:lang="pt_BR">`.
-Parágrafos (`<p xml:lang>`) podem ser traduzidos inteiros.
+**Solution:** a single `<ul>`, with each `<li>` followed by its
+`<li xml:lang="pt_BR">`. Paragraphs (`<p xml:lang>`) can be translated whole.
 
-**Evidência:** `appstreamcli validate --no-net data/br.com.cepify.Surr.metainfo.xml`
-passou (check `metainfo-valido`, F11.4).
+**Evidence:** `appstreamcli validate --no-net data/br.com.cepify.Surr.metainfo.xml`
+passed (check `metainfo-valid`, F11.4).

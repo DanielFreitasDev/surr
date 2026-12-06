@@ -1,56 +1,55 @@
 ---
-name: O disconnect nulo no fim do --preview é o Qt destruindo a janela tarde demais
-description: "QObject::disconnect: Unexpected nullptr parameter" no fim do surr --preview vem do ~QQuickWindow, depois de o aplicativo se desmontar; inofensivo. No daemon, desde a 0.9, o controlador sai antes do app (teste saida-limpa). A origem de um aviso do Qt aparece com %{backtrace}.
+name: The null disconnect at the end of --preview is Qt destroying the window too late
+description: "QObject::disconnect: Unexpected nullptr parameter" at the end of surr --preview comes from ~QQuickWindow, after the application has torn itself down; harmless. In the daemon, since 0.9, the controller leaves before the app (clean-output test). The origin of a Qt warning shows up with %{backtrace}.
 type: project
 category: gotcha
 date: 2026-12-01
 updated: 2026-12-03
 ---
-O aviso `QObject::disconnect: Unexpected nullptr parameter` que fecha o
-`surr --preview` não é defeito da cápsula. É o Qt destruindo a janela dela
-depois de o aplicativo já ter se desmontado.
+The warning `QObject::disconnect: Unexpected nullptr parameter` that closes
+`surr --preview` is not a capsule defect. It is Qt destroying its window after
+the application has already torn itself down.
 
-**Problema/Contexto:** ao atualizar a instalação para a 0.4.0, o
-`surr --preview` instalado mostrou a cápsula pelos 11,5 s de sempre, saiu com
-código 0 e deixou na saída de erro uma linha da categoria
-`qt.core.qobject.connect`. O `OverlayController` não chama `disconnect`, e o
-journal do daemon não tem a linha desde 2026-11-25 (da 0.2.1 à 0.4.0).
+**Problem/Context:** when updating the installation to 0.4.0, the installed
+`surr --preview` showed the capsule for the usual 11.5 s, exited with code 0 and
+left on standard error a line of category `qt.core.qobject.connect`.
+`OverlayController` does not call `disconnect`, and the daemon's journal has not
+had the line since 2026-11-25 (from 0.2.1 to 0.4.0).
 
-**Causa:** o rastro de chamadas é `QQuickWindow::~QQuickWindow` ←
+**Cause:** the call trace is `QQuickWindow::~QQuickWindow` ←
 `QQuickView::~QQuickView` ← surr ← `QObjectPrivate::deleteChildren` ←
-`QObject::~QObject` ← fim do `main`. Na prévia, o `OverlayController` é filho
-do `app`, e os filhos só são apagados no `~QObject`, a última etapa da
-destruição do `QApplication`, quando o `QCoreApplication` já se desmontou (o
-`qApp` já é nulo). É aí que o `~QQuickWindow` emite o aviso.
+`QObject::~QObject` ← end of `main`. In the preview, `OverlayController` is a
+child of `app`, and the children are only deleted in `~QObject`, the last step of
+`QApplication`'s destruction, when `QCoreApplication` has already torn down
+(`qApp` is already null). That is where `~QQuickWindow` emits the warning.
 
-O daemon tinha o mesmo dono (o `ApplicationController` é filho do `app`), mas
-não há tratamento de SIGTERM em `src/`: o `systemctl stop` encerra o processo
-sem rodar destrutores, e a parada não deixa nenhuma linha do surr no journal.
+The daemon had the same owner (`ApplicationController` is a child of `app`), but
+there is no SIGTERM handling in `src/`: `systemctl stop` ends the process without
+running destructors, and the stop leaves no surr line in the journal.
 
-**Atualização (2026-12-03, 0.9):** a saída para a atualização
-(`quitForUpdate`) passa pelos destrutores, e a prova humana mostrou, a cada
-atualização, este aviso e mais um: `QSqlDatabase requires a QCoreApplication`.
-O histórico, neto do `app`, também só saía depois de o Qt zerar a instância e
-não fechava o banco. Agora o `main` destrói o controlador depois do `exec` e
-antes do `app`, no daemon e na instância de teste. O teste `saida-limpa`
-sobe uma instância isolada (XDG temporário, barramento próprio sem ativação,
-offscreen), pede o `quitForUpdate` e reprova os dois avisos; foi provado
-vermelho sem a correção. O `--preview` continua como está: o aviso nele segue
-inofensivo.
+**Update (2026-12-03, 0.9):** the exit for the update (`quitForUpdate`) goes
+through the destructors, and the human proof showed, on every update, this
+warning and one more: `QSqlDatabase requires a QCoreApplication`. The history,
+a grandchild of `app`, also only left after Qt zeroed the instance and did not
+close the database. Now `main` destroys the controller after `exec` and before
+`app`, in the daemon and in the test instance. The `clean-output` test brings up
+an isolated instance (temporary XDG, own bus without activation, offscreen),
+asks for `quitForUpdate` and fails on both warnings; it was proven red without
+the fix. `--preview` stays as it is: the warning there is still harmless.
 
-**Como aplicar:** ignore esse aviso na saída do `--preview`. Para descobrir
-quem emite qualquer aviso do Qt, mesmo no build Release, rode com
+**How to apply:** ignore this warning in the `--preview` output. To find out who
+emits any Qt warning, even in the Release build, run with
 `QT_MESSAGE_PATTERN='[%{category}] %{message} || %{backtrace depth=14 separator=" <- "}'`.
-As funções do Qt aparecem com nome; as do surr, como `?surr?`. Com
-`QT_QPA_PLATFORM=offscreen` a prévia roda sem mostrar nada na tela. Objeto de peso que seja
-filho do `app` sai antes dele, à mão, depois do `exec`.
+Qt functions appear by name; surr's, as `?surr?`. With
+`QT_QPA_PLATFORM=offscreen` the preview runs without showing anything on screen.
+A heavy object that is a child of `app` leaves before it, by hand, after `exec`.
 
-Também vistos no journal, vindos do processo da janela de configurações, sem
-efeito no uso (a janela aplicou as configurações) e não rastreados:
-`Failed to open VDPAU backend libvdpau_nvidia.so` na abertura e
-`queue … destroyed while proxies still attached` logo depois do OK.
+Also seen in the journal, coming from the settings window's process, with no
+effect on use (the window applied the settings) and not traced:
+`Failed to open VDPAU backend libvdpau_nvidia.so` on opening and
+`queue … destroyed while proxies still attached` right after OK.
 
-**Evidência:** `QT_QPA_PLATFORM=offscreen QT_MESSAGE_PATTERN=… build/bin/surr --preview`
-saiu com rc 0 e esse rastro; `grep` sem `disconnect` no `OverlayController.cpp`
-e sem tratamento de sinal em `src/`; journal da unidade
-`app-br.com.cepify.Surr@autostart.service` sem a linha (2026-12-01).
+**Evidence:** `QT_QPA_PLATFORM=offscreen QT_MESSAGE_PATTERN=… build/bin/surr --preview`
+exited with rc 0 and that trace; `grep` without `disconnect` in
+`OverlayController.cpp` and without signal handling in `src/`; journal of the
+unit `app-br.com.cepify.Surr@autostart.service` without the line (2026-12-01).

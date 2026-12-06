@@ -16,18 +16,18 @@
 using namespace surr;
 
 /**
- * Servidor HTTP mínimo, só para estes testes. Atende GET com `Range`, e pode
- * ser mandado a: cair no meio, responder 416, redirecionar, ignorar o Range.
+ * Minimal HTTP server, just for these tests. Serves GET with `Range`, and can
+ * be told to: drop in the middle, answer 416, redirect, ignore the Range.
  */
 class TinyHttp : public QObject
 {
     Q_OBJECT
 public:
     QByteArray body;
-    qint64 dropAfter = -1;     ///< fecha a conexão depois de mandar N bytes do corpo
+    qint64 dropAfter = -1;     ///< closes the connection after sending N bytes of the body
     bool always416 = false;
     bool ignoreRange = false;
-    QByteArray redirectTo;     ///< responde 302 para este endereço
+    QByteArray redirectTo;     ///< answers 302 to this address
     QStringList seenRanges;
     int requests = 0;
 
@@ -41,7 +41,7 @@ public:
             }
         });
     }
-    QUrl url(const QString &path = QStringLiteral("/modelo.gguf")) const
+    QUrl url(const QString &path = QStringLiteral("/model.gguf")) const
     {
         return QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(server.serverPort()).arg(path));
     }
@@ -86,7 +86,7 @@ private:
         out += "Content-Length: " + QByteArray::number(part.size()) + "\r\nConnection: close\r\n\r\n";
         if (dropAfter >= 0) {
             out += part.left(dropAfter);
-            dropAfter = -1; // só a primeira conexão cai
+            dropAfter = -1; // only the first connection drops
             s->write(out);
             s->flush();
             s->abort();
@@ -109,8 +109,8 @@ private Q_SLOTS:
     {
         dir.reset(new QTemporaryDir);
         http.reset(new TinyHttp);
-        // 3 MB pseudo-aleatórios: grandes o bastante para chegar em vários
-        // pedaços, pequenos para o teste ser rápido.
+        // 3 MB of pseudo-random data: large enough to arrive in several chunks,
+        // small enough for the test to be fast.
         QByteArray body(3 * 1024 * 1024, Qt::Uninitialized);
         quint32 s = 7;
         for (char &c : body) {
@@ -138,17 +138,17 @@ private:
     DownloadSpec spec(const QString &sha = QString())
     {
         DownloadSpec s;
-        s.id = QStringLiteral("teste");
+        s.id = QStringLiteral("test");
         s.url = http->url();
         s.directory = dir->path();
-        s.fileName = QStringLiteral("modelo.gguf");
+        s.fileName = QStringLiteral("model.gguf");
         s.bytes = http->body.size();
         s.sha256 = sha.isEmpty()
             ? QString::fromLatin1(QCryptographicHash::hash(http->body, QCryptographicHash::Sha256).toHex())
             : sha;
         return s;
     }
-    /// Roda até terminar; devolve "ok" ou o código da falha.
+    /// Runs to completion; returns "ok" or the failure code.
     QString run(const DownloadSpec &s)
     {
         QString result;
@@ -172,10 +172,10 @@ private:
 void ModelDownloaderTest::downloadsAndVerifies()
 {
     QCOMPARE(run(spec()), QStringLiteral("ok"));
-    QFile f(dir->filePath(QStringLiteral("modelo.gguf")));
+    QFile f(dir->filePath(QStringLiteral("model.gguf")));
     QVERIFY(f.open(QIODevice::ReadOnly));
     QCOMPARE(f.readAll(), http->body);
-    QVERIFY(!QFile::exists(dir->filePath(QStringLiteral("modelo.gguf.part"))));
+    QVERIFY(!QFile::exists(dir->filePath(QStringLiteral("model.gguf.part"))));
     QCOMPARE(f.permissions() & (QFile::ReadOther | QFile::ReadGroup), QFile::Permissions());
 }
 
@@ -185,14 +185,14 @@ void ModelDownloaderTest::resumesAfterDropWithRange()
     const QString first = run(spec());
     QVERIFY2(first == QLatin1String("network") || first == QLatin1String("stalled") || first == QLatin1String("size_mismatch"),
              qPrintable(first));
-    const qint64 kept = QFileInfo(dir->filePath(QStringLiteral("modelo.gguf.part"))).size();
+    const qint64 kept = QFileInfo(dir->filePath(QStringLiteral("model.gguf.part"))).size();
     QVERIFY(kept > 0);
 
     QSignalSpy started(dl.get(), &ModelDownloader::started);
     QCOMPARE(run(spec()), QStringLiteral("ok"));
     QCOMPARE(started.first().at(1).toLongLong(), kept);
     QCOMPARE(http->seenRanges.last(), QString::number(kept));
-    QFile f(dir->filePath(QStringLiteral("modelo.gguf")));
+    QFile f(dir->filePath(QStringLiteral("model.gguf")));
     QVERIFY(f.open(QIODevice::ReadOnly));
     QCOMPARE(f.readAll(), http->body);
 }
@@ -200,24 +200,24 @@ void ModelDownloaderTest::resumesAfterDropWithRange()
 void ModelDownloaderTest::wrongHashIsRejectedAndPartRemoved()
 {
     QCOMPARE(run(spec(QString(64, QLatin1Char('a')))), QStringLiteral("hash_mismatch"));
-    QVERIFY(!QFile::exists(dir->filePath(QStringLiteral("modelo.gguf"))));
-    QVERIFY(!QFile::exists(dir->filePath(QStringLiteral("modelo.gguf.part"))));
+    QVERIFY(!QFile::exists(dir->filePath(QStringLiteral("model.gguf"))));
+    QVERIFY(!QFile::exists(dir->filePath(QStringLiteral("model.gguf.part"))));
 }
 
 void ModelDownloaderTest::http416RestartsFromZeroOnceThenFails()
 {
-    QFile part(dir->filePath(QStringLiteral("modelo.gguf.part")));
+    QFile part(dir->filePath(QStringLiteral("model.gguf.part")));
     QVERIFY(part.open(QIODevice::WriteOnly));
     part.write(http->body.left(1000));
     part.close();
     http->always416 = true;
     QCOMPARE(run(spec()), QStringLiteral("http"));
-    QCOMPARE(http->requests, 2); // a retomada e uma única tentativa do zero
+    QCOMPARE(http->requests, 2); // the resume and a single attempt from zero
 }
 
 void ModelDownloaderTest::redirectToPlainHttpIsRefused()
 {
-    http->redirectTo = "http://127.0.0.1:1/outro.gguf";
+    http->redirectTo = "http://127.0.0.1:1/other.gguf";
     QCOMPARE(run(spec()), QStringLiteral("redirect_refused"));
 }
 
@@ -226,7 +226,7 @@ void ModelDownloaderTest::httpsOnlyAndAllowedHostsOutsideTestMode()
     dl->setAllowLoopbackHttpForTesting(false);
     QCOMPARE(run(spec()), QStringLiteral("insecure"));
     DownloadSpec s = spec();
-    s.url = QUrl(QStringLiteral("https://exemplo-malicioso.com/modelo.gguf"));
+    s.url = QUrl(QStringLiteral("https://malicious-example.com/model.gguf"));
     QCOMPARE(run(s), QStringLiteral("host_not_allowed"));
     QVERIFY(ModelCatalog::hostAllowed(QStringLiteral("us.aws.cdn.hf.co"), {QStringLiteral("hf.co")}));
     QVERIFY(!ModelCatalog::hostAllowed(QStringLiteral("evilhf.co"), {QStringLiteral("hf.co")}));
@@ -234,7 +234,7 @@ void ModelDownloaderTest::httpsOnlyAndAllowedHostsOutsideTestMode()
 
 void ModelDownloaderTest::unsafeFileNameIsRefused()
 {
-    for (const char *name : {"../fora.gguf", "sub/dir.gguf", ".oculto.gguf", "nao-e-gguf.bin"}) {
+    for (const char *name : {"../outside.gguf", "sub/dir.gguf", ".hidden.gguf", "not-gguf.bin"}) {
         DownloadSpec s = spec();
         s.fileName = QString::fromLatin1(name);
         QCOMPARE(run(s), QStringLiteral("bad_request"));
@@ -243,13 +243,13 @@ void ModelDownloaderTest::unsafeFileNameIsRefused()
 
 void ModelDownloaderTest::serverIgnoringRangeStartsOver()
 {
-    QFile part(dir->filePath(QStringLiteral("modelo.gguf.part")));
+    QFile part(dir->filePath(QStringLiteral("model.gguf.part")));
     QVERIFY(part.open(QIODevice::WriteOnly));
     part.write(http->body.left(5000));
     part.close();
     http->ignoreRange = true;
     QCOMPARE(run(spec()), QStringLiteral("ok"));
-    QFile f(dir->filePath(QStringLiteral("modelo.gguf")));
+    QFile f(dir->filePath(QStringLiteral("model.gguf")));
     QVERIFY(f.open(QIODevice::ReadOnly));
     QCOMPARE(f.readAll(), http->body);
 }
@@ -268,8 +268,8 @@ void ModelDownloaderTest::cancelRemovesPart()
     QVERIFY(dl->start(spec()));
     QVERIFY(QTest::qWaitFor([&] { return !result.isEmpty(); }, 10000));
     QCOMPARE(result, QStringLiteral("cancelled"));
-    QVERIFY(!dl->isActive(QStringLiteral("teste")));
-    QVERIFY(!QFile::exists(dir->filePath(QStringLiteral("modelo.gguf.part"))));
+    QVERIFY(!dl->isActive(QStringLiteral("test")));
+    QVERIFY(!QFile::exists(dir->filePath(QStringLiteral("model.gguf.part"))));
 }
 
 void ModelDownloaderTest::catalogValidationCatchesBrokenEntries()
@@ -289,14 +289,14 @@ void ModelDownloaderTest::catalogValidationCatchesBrokenEntries()
 
 void ModelDownloaderTest::storeAcceptsCopyOnlyAfterHash()
 {
-    // Um catálogo com um modelo cujo arquivo é o corpo do servidor de teste.
+    // A catalog with a model whose file is the test server's body.
     const QString sha = QString::fromLatin1(QCryptographicHash::hash(http->body, QCryptographicHash::Sha256).toHex());
     const QByteArray json = QStringLiteral(R"({"models":[{"id":"m","default":true,"repository":"a/b",
         "revision":"5eaf945c7978e564bae5b28a5b1639dd93c2bfb1","file":"m.gguf","bytes":%1,"license":"MIT",
         "sha256":"%2"}]})").arg(http->body.size()).arg(sha).toUtf8();
     QTemporaryDir src;
-    const QString good = src.filePath(QStringLiteral("bom.gguf"));
-    const QString evil = src.filePath(QStringLiteral("ruim.gguf"));
+    const QString good = src.filePath(QStringLiteral("good.gguf"));
+    const QString evil = src.filePath(QStringLiteral("bad.gguf"));
     QFile g(good);
     QVERIFY(g.open(QIODevice::WriteOnly));
     g.write(http->body);
@@ -323,8 +323,8 @@ void ModelDownloaderTest::storeAcceptsCopyOnlyAfterHash()
     QCOMPARE(imported.last().at(1).toBool(), true);
     QCOMPARE(store.state(QStringLiteral("m")), ModelStore::State::Ready);
 
-    // Um arquivo do tamanho certo posto à mão entra em "conferindo" e, com a
-    // soma errada, vira "corrompido" — nunca "pronto".
+    // A file of the right size put there by hand enters "verifying" and, with
+    // the wrong checksum, becomes "corrupt" — never "ready".
     QVERIFY(store.remove(QStringLiteral("m")));
     QVERIFY(QFile::copy(evil, store.filePath(QStringLiteral("m"))));
     QSignalSpy changed(&store, &ModelStore::stateChanged);

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 
 project(surr
     VERSION 0.9.2
-    DESCRIPTION "Ditado por voz push-to-talk para KDE Plasma 6 / Wayland"
+    DESCRIPTION "Push-to-talk voice dictation for KDE Plasma 6 / Wayland"
     LANGUAGES CXX)
 
 set(SURR_APP_ID "br.com.cepify.Surr" CACHE STRING "Application ID (reverse-DNS)")
@@ -40,12 +40,12 @@ find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
 find_package(LayerShellQt QUIET)
 set_package_properties(LayerShellQt PROPERTIES
     TYPE RECOMMENDED
-    PURPOSE "Posiciona a cápsula de gravação sem roubar foco no Wayland")
+    PURPOSE "Positions the recording capsule on Wayland without stealing focus")
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBEI REQUIRED IMPORTED_TARGET libei-1.0)
 pkg_check_modules(XKBCOMMON REQUIRED IMPORTED_TARGET xkbcommon)
-add_feature_info(libei LIBEI_FOUND "Colagem automática via portal RemoteDesktop + EIS")
+add_feature_info(libei LIBEI_FOUND "Automatic pasting through the RemoteDesktop portal + EIS")
 
 ecm_set_disabled_deprecation_versions(QT 6.6 KF 6.0)
 
@@ -55,7 +55,7 @@ include(cmake/SurrUpdate.cmake)
 add_subdirectory(src)
 add_subdirectory(data)
 add_subdirectory(po)
-# Depois do src: usa o surr_config.h gerado lá.
+# After src: uses the surr_config.h generated there.
 add_subdirectory(helper)
 
 if(Qt6Test_FOUND)

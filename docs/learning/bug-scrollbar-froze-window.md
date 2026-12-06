@@ -1,43 +1,42 @@
 ---
-name: A barra de rolagem que aparece e some travava a janela
-description: o ScrollView do org.kde.desktop tira a largura da barra do conteúdo; com texto que quebra, a barra entrava e saía sem fim (polish infinito).
+name: The scrollbar that appears and disappears froze the window
+description: the org.kde.desktop ScrollView takes the bar's width out of the content; with wrapping text, the bar came in and out endlessly (infinite polish).
 type: project
 category: bug
 date: 2026-12-01
 ---
-Página rolável cuja barra aparece e some não pode tirar largura do conteúdo:
-a barra é sobreposição, com `leftPadding`/`rightPadding`/`bottomPadding` 0 no
-`SurrPage`.
+A scrollable page whose bar appears and disappears must not take width from the
+content: the bar is an overlay, with `leftPadding`/`rightPadding`/`bottomPadding`
+set to 0 in `SurrPage`.
 
-**Problema/Contexto:** a release 0.3.0 não gerou pacote. No teste de
-instalação do CI, o `surr-snapshot --exemplos` travou na página Aplicativo e
-foi morto 18 min depois (exit 137). Aqui, com Noto Sans, nunca acontecia; no
-contêiner do CI (DejaVu Sans, sem o tema do KDE), sempre.
+**Problem/Context:** release 0.3.0 produced no package. In the CI install test,
+`surr-snapshot --samples` hung on the App page and was killed 18 min later
+(exit 137). Here, with Noto Sans, it never happened; in the CI container
+(DejaVu Sans, no KDE theme), it always did.
 
-**Causa:** o `ScrollView` do `org.kde.desktop` põe a largura da barra no
-`rightPadding` quando ela está visível e é interativa. A barra própria
-(`ScrollBarThin`) só aparece quando o conteúdo transborda. Numa altura de
-conteúdo bem no limite, o ciclo fecha:
+**Cause:** the `org.kde.desktop` `ScrollView` puts the bar's width in
+`rightPadding` when it is visible and interactive. Our own bar
+(`ScrollBarThin`) only appears when the content overflows. With a content
+height right at the limit, the cycle closes:
 
-1. o conteúdo transborda e a barra aparece;
-2. a largura útil cai 11 px e o texto quebra em mais linhas;
-3. a altura muda e a barra some;
-4. a largura volta, e o ciclo recomeça.
+1. the content overflows and the bar appears;
+2. the usable width drops 11 px and the text wraps into more lines;
+3. the height changes and the bar disappears;
+4. the width comes back, and the cycle starts again.
 
-O `gdb` mostrou a thread principal presa em `QQuickWindowPrivate::polishItems`
-→ `QQuickLayout::updatePolish` → quebra de texto do HarfBuzz, sem fim.
+`gdb` showed the main thread stuck in `QQuickWindowPrivate::polishItems`
+→ `QQuickLayout::updatePolish` → HarfBuzz text wrapping, endlessly.
 
-**Solução:** padding 0 no `SurrPage`. A barra passa por cima da margem direita
-da coluna (1,6 gridUnit), e a largura do conteúdo não depende mais dela.
+**Solution:** padding 0 in `SurrPage`. The bar goes over the column's right
+margin (1.6 gridUnit), and the content width no longer depends on it.
 
-**Como aplicar:** em rolador com barra que aparece e some, a largura do
-conteúdo nunca pode depender da visibilidade da barra. Travamento que só
-acontece em outra máquina é métrica de fonte: reproduza com o contêiner do CI
+**How to apply:** in a scroller whose bar appears and disappears, the content
+width must never depend on the bar's visibility. A hang that only happens on
+another machine is font metrics: reproduce it with the CI container
 (`gotcha-package-test-without-kde-theme.md`).
 
-**Evidência:** `tst_components.qml`, caso `barraDeRolagemNaoRoubaLargura`.
-Sem a correção, falha com 349 contra 360. No contêiner do CI, antes, a página
-Aplicativo dava rc 124 (tempo esgotado). A bisseção tirando cada bloco da
-página fazia o travamento sumir, o que é a assinatura de um laço que depende do
-tamanho total. Depois da correção, 9 tamanhos de janela × 10 páginas, sem falha
-nem aviso.
+**Evidence:** `tst_components.qml`, case `test_scrollBarDoesNotStealWidth`.
+Without the fix, it fails with 349 versus 360. In the CI container, before, the
+App page gave rc 124 (timed out). Bisecting by removing each block from the
+page made the hang go away, which is the signature of a loop that depends on the
+total size. After the fix, 9 window sizes × 10 pages, no failure or warning.

@@ -10,10 +10,9 @@
 using namespace surr;
 
 /**
- * A lista de atalhos enviada ao portal. Cada atalho novo faz o KDE perguntar
- * ao usuário; com os opcionais desligados (o padrão), a lista tem de ser
- * exatamente a da 0.1.0, senão uma atualização abriria um diálogo sem ninguém
- * ter pedido.
+ * The shortcut list sent to the portal. Each new shortcut makes KDE ask the
+ * user; with the optional ones off (the default), the list must be exactly the
+ * 0.1.0 one, otherwise an update would open a dialog nobody asked for.
  */
 class ShortcutListTest : public QObject
 {
@@ -29,12 +28,12 @@ void ShortcutListTest::defaultListIsTheOneFrom010()
 {
     const PortalShortcutList list =
         GlobalShortcutManager::buildShortcutList(QStringLiteral("Pause"), false, false);
-    // A lista da 0.1.0, montada aqui à mão a partir do código da tag
-    // pre-plano-0.2 (GlobalShortcutManager::bindShortcuts).
+    // The 0.1.0 list, built here by hand from the code at the pre-plano-0.2
+    // tag (GlobalShortcutManager::bindShortcuts).
     QCOMPARE(list.size(), 1);
     QCOMPARE(list.first().id, QStringLiteral("dictate"));
     QVariantMap expected;
-    expected.insert(QStringLiteral("description"), QStringLiteral("Segurar para ditar"));
+    expected.insert(QStringLiteral("description"), QStringLiteral("Hold to dictate"));
     expected.insert(QStringLiteral("preferred_trigger"), QStringLiteral("Pause"));
     QCOMPARE(list.first().meta, expected);
 }
@@ -48,15 +47,15 @@ void ShortcutListTest::optionalShortcutsAppendOnlyWhenEnabled()
     const auto both = GlobalShortcutManager::buildShortcutList(QStringLiteral("Pause"), true, true);
     QCOMPARE(both.size(), 3);
     QCOMPARE(both.at(2).id, QStringLiteral("cancel"));
-    // O primeiro continua idêntico em todas as combinações.
+    // The first one stays identical in every combination.
     QCOMPARE(both.first().meta,
              GlobalShortcutManager::buildShortcutList(QStringLiteral("Pause"), false, false).first().meta);
 }
 
 void ShortcutListTest::freshSettingsGiveThe010List()
 {
-    // Os padrões de verdade, lidos de um surrrc que não existe: é o que uma
-    // atualização encontra em quem nunca abriu as opções novas.
+    // The real defaults, read from a surrrc that does not exist: it is what an
+    // update finds in someone who never opened the new options.
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     qputenv("XDG_CONFIG_HOME", QFile::encodeName(dir.path()));

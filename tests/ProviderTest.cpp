@@ -35,10 +35,10 @@ void ProviderTest::groqDefaults()
     QCOMPARE(p.id(), QStringLiteral("groq"));
     QCOMPARE(p.endpoint().toString(),
              QStringLiteral("https://api.groq.com/openai/v1/audio/transcriptions"));
-    // Sem chave não há como tentar; o erro tem que ser "não configurado",
-    // não uma requisição que volta 401.
+    // Without a key there is nothing to try; the error has to be "not
+    // configured", not a request that comes back 401.
     QVERIFY(!p.isConfigured());
-    p.setApiKey(QStringLiteral("gsk_exemplo"));
+    p.setApiKey(QStringLiteral("gsk_example"));
     QVERIFY(p.isConfigured());
 }
 
@@ -54,14 +54,14 @@ void ProviderTest::cepifyDefaults()
 {
     CepifyProvider p(&nam);
     QCOMPARE(p.id(), QStringLiteral("cepify"));
-    // Sem endereço padrão: nada configurado até o usuário informar o servidor.
+    // No default address: nothing is configured until the user enters the server.
     QVERIFY(!p.endpoint().isValid());
     QVERIFY(!p.healthUrl().isValid());
-    p.setApiKey(QStringLiteral("chave"));
+    p.setApiKey(QStringLiteral("key"));
     QVERIFY(!p.isConfigured());
-    p.setBaseUrl(QStringLiteral("https://whisper.exemplo.com.br"));
+    p.setBaseUrl(QStringLiteral("https://whisper.example.com"));
     QVERIFY(p.isConfigured());
-    QCOMPARE(p.healthUrl().toString(), QStringLiteral("https://whisper.exemplo.com.br/health"));
+    QCOMPARE(p.healthUrl().toString(), QStringLiteral("https://whisper.example.com/health"));
     QCOMPARE(p.maxUploadBytes(), 100LL * 1024 * 1024);
 }
 
@@ -70,20 +70,20 @@ void ProviderTest::cepifyNormalizesBaseUrl_data()
     QTest::addColumn<QString>("input");
     QTest::addColumn<QString>("expected");
 
-    const QString canonical = QStringLiteral("https://whisper.exemplo.com.br");
-    QTest::newRow("canônica") << canonical << canonical;
-    QTest::newRow("sem esquema") << QStringLiteral("whisper.exemplo.com.br") << canonical;
-    QTest::newRow("barra sobrando") << canonical + QStringLiteral("/") << canonical;
-    // O USO.md mostra a base com /v1; colar de lá não pode gerar /v1/v1/...
-    QTest::newRow("com /v1") << canonical + QStringLiteral("/v1") << canonical;
-    QTest::newRow("com /v1/") << canonical + QStringLiteral("/v1/") << canonical;
-    QTest::newRow("http explícito") << QStringLiteral("http://192.168.0.5:8000")
+    const QString canonical = QStringLiteral("https://whisper.example.com");
+    QTest::newRow("canonical") << canonical << canonical;
+    QTest::newRow("no scheme") << QStringLiteral("whisper.example.com") << canonical;
+    QTest::newRow("trailing slash") << canonical + QStringLiteral("/") << canonical;
+    // The server's USO.md shows the base with /v1; pasting from there must not produce /v1/v1/...
+    QTest::newRow("with /v1") << canonical + QStringLiteral("/v1") << canonical;
+    QTest::newRow("with /v1/") << canonical + QStringLiteral("/v1/") << canonical;
+    QTest::newRow("explicit http") << QStringLiteral("http://192.168.0.5:8000")
                                     << QStringLiteral("http://192.168.0.5:8000");
-    QTest::newRow("espaços") << QStringLiteral("  whisper.exemplo.com.br  ") << canonical;
-    // O próprio computador sem esquema vira http: servidor local não tem certificado.
-    QTest::newRow("localhost sem esquema") << QStringLiteral("localhost:8000")
+    QTest::newRow("spaces") << QStringLiteral("  whisper.example.com  ") << canonical;
+    // The local machine without a scheme becomes http: a local server has no certificate.
+    QTest::newRow("localhost without scheme") << QStringLiteral("localhost:8000")
                                            << QStringLiteral("http://localhost:8000");
-    QTest::newRow("loopback com /v1") << QStringLiteral("127.0.0.1:11434/v1")
+    QTest::newRow("loopback with /v1") << QStringLiteral("127.0.0.1:11434/v1")
                                       << QStringLiteral("http://127.0.0.1:11434");
 }
 
@@ -103,31 +103,31 @@ void ProviderTest::serverMessageIsExtracted_data()
     QTest::addColumn<QByteArray>("body");
     QTest::addColumn<QString>("expected");
 
-    QTest::newRow("formato openai")
+    QTest::newRow("openai format")
         << QByteArrayLiteral(R"({"error":{"message":"Invalid API Key","type":"invalid_request"}})")
         << QStringLiteral("Invalid API Key");
     QTest::newRow("error string")
         << QByteArrayLiteral(R"({"error":"boom"})") << QStringLiteral("boom");
-    QTest::newRow("message na raiz")
+    QTest::newRow("message at the root")
         << QByteArrayLiteral(R"({"message":"nope"})") << QStringLiteral("nope");
     QTest::newRow("detail (FastAPI)")
-        << QByteArrayLiteral(R"({"detail":"chave ausente"})") << QStringLiteral("chave ausente");
-    // 0.8: os provedores com formato próprio.
+        << QByteArrayLiteral(R"({"detail":"missing key"})") << QStringLiteral("missing key");
+    // 0.8: the providers with their own format.
     QTest::newRow("deepgram")
         << QByteArrayLiteral(R"({"err_code":"INVALID_AUTH","err_msg":"Invalid credentials.","request_id":"x"})")
         << QStringLiteral("Invalid credentials.");
     QTest::newRow("elevenlabs")
         << QByteArrayLiteral(R"({"detail":{"status":"invalid_api_key","message":"Invalid API key"}})")
         << QStringLiteral("Invalid API key");
-    QTest::newRow("validação do FastAPI")
+    QTest::newRow("FastAPI validation")
         << QByteArrayLiteral(R"({"detail":[{"loc":["body","model_id"],"msg":"field required"}]})")
         << QStringLiteral("field required");
-    QTest::newRow("validação vazia") << QByteArrayLiteral(R"({"detail":[]})") << QString();
-    // A Cloudflare bloqueia com texto puro curto, não JSON.
-    QTest::newRow("texto puro da cloudflare")
+    QTest::newRow("empty validation") << QByteArrayLiteral(R"({"detail":[]})") << QString();
+    // Cloudflare blocks with a short plain text, not JSON.
+    QTest::newRow("cloudflare plain text")
         << QByteArrayLiteral("Your request was blocked")
         << QStringLiteral("Your request was blocked");
-    QTest::newRow("vazio") << QByteArray() << QString();
+    QTest::newRow("empty") << QByteArray() << QString();
 }
 
 void ProviderTest::serverMessageIsExtracted()
@@ -159,7 +159,7 @@ void ProviderTest::httpStatusMapsToActionableText()
     const auto f = ProviderErrors::fromHttpStatus(status, {}, QStringLiteral("Groq"));
     QCOMPARE(f.kind, kind);
     QCOMPARE(f.httpStatus, status);
-    // Uma frase acionável nunca é só o número.
+    // An actionable sentence is never just the number.
     QVERIFY(!f.message.isEmpty());
     QVERIFY(f.message.size() > 10);
 
@@ -173,10 +173,10 @@ void ProviderTest::httpStatusMapsToActionableText()
 
 void ProviderTest::networkErrorsSeparateProxyCauses()
 {
-    // Esta máquina fica atrás de um squid obrigatório. As duas falhas de
-    // proxy pedem ações opostas, então não podem virar a mesma frase:
-    // "proxy inalcançável" manda conferir o endereço; "o proxy recusou o
-    // túnel" significa que o endereço está certo.
+    // This machine sits behind a mandatory squid. The two proxy failures call
+    // for opposite actions, so they cannot become the same sentence:
+    // "proxy unreachable" says to check the address; "the proxy refused the
+    // tunnel" means the address is right.
     const auto unreachable = ProviderErrors::fromNetworkError(
         QNetworkReply::ProxyConnectionRefusedError, QStringLiteral("refused"),
         QStringLiteral("Groq"));
@@ -202,14 +202,14 @@ void ProviderTest::networkErrorsSeparateProxyCauses()
 
 void ProviderTest::billableFailuresAreNeverRetried()
 {
-    // Um 5xx ou um timeout podem ter sido processados e cobrados do outro
-    // lado. Repetir sozinho arriscaria cobrar duas vezes pelo mesmo ditado.
+    // A 5xx or a timeout may have been processed and billed on the other
+    // side. Retrying on its own would risk billing twice for the same dictation.
     for (auto kind : {TranscriptionError::ServerError, TranscriptionError::Timeout,
                       TranscriptionError::RateLimited, TranscriptionError::Authentication,
                       TranscriptionError::PayloadTooLarge}) {
         TranscriptionFailure f;
         f.kind = kind;
-        QVERIFY2(!ProviderErrors::isRetryable(f), "falha cobrável não pode ser repetida sozinha");
+        QVERIFY2(!ProviderErrors::isRetryable(f), "a billable failure must not be retried on its own");
     }
 
     TranscriptionFailure network;

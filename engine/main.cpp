@@ -1,16 +1,16 @@
 /*
- * surr-engine — o motor de transcrição local do surr, em processo separado.
+ * surr-engine: surr's local transcription engine, in a separate process.
  *
- * Por que outro processo (decisão D2 do plano 0.2): um travamento do driver de
- * vídeo ou um assert da ggml mata só este filho, e o daemon continua segurando
- * o atalho e a sessão do portal; encerrar o processo é o único jeito garantido
- * de devolver a VRAM; e a thread principal do daemon nunca bloqueia.
+ * Why another process (decision D2 of the 0.2 plan): a video driver hang or a
+ * ggml assert kills only this child, and the daemon keeps holding the shortcut
+ * and the portal session; ending the process is the only guaranteed way to
+ * give the VRAM back; and the daemon's main thread never blocks.
  *
- * Protocolo (Apêndice C do plano): uma linha de JSON por mensagem, entrada e
- * saída padrão. O áudio vai por caminho de arquivo, nunca pelo canal. A saída
- * de erro é só log técnico — **nunca** o texto transcrito. Um pedido por vez;
- * `cancel` pode chegar a qualquer momento. O processo sai quando a entrada
- * fecha ou quando o pai morre.
+ * Protocol (Appendix C of the plan): one line of JSON per message, on standard
+ * input and output. Audio goes by file path, never through the channel. The
+ * standard error is a technical log only, **never** the transcribed text. One
+ * request at a time; `cancel` can arrive at any moment. The process exits when
+ * the input closes or when the parent dies.
  */
 
 #include "Engine.h"
@@ -67,8 +67,8 @@ void logLine(const char *level, const std::string &msg)
     std::fprintf(stderr, "surr-engine %s: %s\n", level, msg.c_str());
 }
 
-/// Só avisos e erros da biblioteca, e só a mensagem técnica: a `transcribe.cpp`
-/// não registra texto transcrito nesses níveis.
+/// Only the library's warnings and errors, and only the technical message:
+/// `transcribe.cpp` does not log transcribed text at these levels.
 void libraryLog(transcribe_log_level level, const char *msg, void *)
 {
     if ((level != TRANSCRIBE_LOG_LEVEL_WARN && level != TRANSCRIBE_LOG_LEVEL_ERROR) || !msg) {
@@ -78,7 +78,7 @@ void libraryLog(transcribe_log_level level, const char *msg, void *)
     while (!text.empty() && (text.back() == '\n' || text.back() == '\r')) {
         text.pop_back();
     }
-    logLine(level == TRANSCRIBE_LOG_LEVEL_ERROR ? "erro" : "aviso", text);
+    logLine(level == TRANSCRIBE_LOG_LEVEL_ERROR ? "error" : "warning", text);
 }
 
 std::string resolveVadModel(const std::string &fromArgs)
@@ -106,19 +106,19 @@ QJsonObject withId(QJsonObject reply, const QJsonValue &id)
     return reply;
 }
 
-/// Gera silêncio e ruído branco e confere o VAD: zero segmentos nos dois, e
-/// pelo menos um no clipe de fala, quando houver um.
+/// Generates silence and white noise and checks the VAD: zero segments in both,
+/// and at least one in the speech clip, when there is one.
 int selftest(Engine &engine, const std::string &speechWav)
 {
     const std::string dir = std::string(std::getenv("XDG_RUNTIME_DIR") ? std::getenv("XDG_RUNTIME_DIR") : "/tmp");
-    const std::string silencePath = dir + "/surr-engine-selftest-silencio-" + std::to_string(::getpid()) + ".wav";
-    const std::string noisePath = dir + "/surr-engine-selftest-ruido-" + std::to_string(::getpid()) + ".wav";
+    const std::string silencePath = dir + "/surr-engine-selftest-silence-" + std::to_string(::getpid()) + ".wav";
+    const std::string noisePath = dir + "/surr-engine-selftest-noise-" + std::to_string(::getpid()) + ".wav";
 
     std::vector<float> silence(16000 * 3, 0.0f);
     std::vector<float> noise(16000 * 3);
     uint32_t state = 12345;
     for (float &v : noise) {
-        state = state * 1664525u + 1013904223u; // gerador determinístico
+        state = state * 1664525u + 1013904223u; // deterministic generator
         v = (float((state >> 8) & 0xFFFF) / 32768.0f - 1.0f) * 0.05f;
     }
     std::string err;
@@ -129,7 +129,7 @@ int selftest(Engine &engine, const std::string &speechWav)
         QJsonObject req{{QStringLiteral("wav"), QString::fromStdString(path)}};
         const QJsonObject r = engine.vad(req);
         if (!r.value(QStringLiteral("ok")).toBool()) {
-            logLine("erro", QJsonDocument(r).toJson(QJsonDocument::Compact).toStdString());
+            logLine("error", QJsonDocument(r).toJson(QJsonDocument::Compact).toStdString());
             return -1;
         }
         return int(r.value(QStringLiteral("segments")).toArray().size());
@@ -139,15 +139,15 @@ int selftest(Engine &engine, const std::string &speechWav)
     const int n = segmentsOf(noisePath);
     ::unlink(silencePath.c_str());
     ::unlink(noisePath.c_str());
-    std::printf("silêncio: %d segmento(s)\n", s);
-    std::printf("ruído: %d segmento(s)\n", n);
+    std::printf("silence: %d segment(s)\n", s);
+    std::printf("noise: %d segment(s)\n", n);
     bool ok = s == 0 && n == 0;
     if (!speechWav.empty()) {
         const int f = segmentsOf(speechWav);
-        std::printf("fala: %d segmento(s)\n", f);
+        std::printf("speech: %d segment(s)\n", f);
         ok = ok && f >= 1;
     }
-    std::printf("%s\n", ok ? "autoteste OK" : "autoteste FALHOU");
+    std::printf("%s\n", ok ? "selftest OK" : "selftest FAILED");
     return ok ? 0 : 1;
 }
 
@@ -163,8 +163,8 @@ struct Queue {
 
 int main(int argc, char **argv)
 {
-    // Pai morreu: este processo morre junto. Sem isto, um daemon derrubado
-    // deixaria um motor órfão segurando gigabytes de VRAM.
+    // Parent died: this process dies with it. Without this, a killed daemon
+    // would leave an orphaned engine holding gigabytes of VRAM.
     ::prctl(PR_SET_PDEATHSIG, SIGTERM);
     if (::getppid() == 1) {
         return 0;
@@ -192,17 +192,17 @@ int main(int argc, char **argv)
             std::printf("surr-engine (transcribe.cpp %s)\n", transcribe_version());
             return 0;
         } else if (a == "--help" || a == "-h") {
-            std::printf("uso: surr-engine [--accelerator auto|gpu|cpu] [--vad-model <gguf>]\n"
-                        "                 [--devices] [--selftest [fala.wav]] [--version]\n"
-                        "Sem opções de modo, fala o protocolo JSON por linha na entrada e saída padrão.\n");
+            std::printf("usage: surr-engine [--accelerator auto|gpu|cpu] [--vad-model <gguf>]\n"
+                        "                  [--devices] [--selftest [speech.wav]] [--version]\n"
+                        "Without a mode option, it speaks the line-delimited JSON protocol on standard input and output.\n");
             return 0;
         } else {
-            std::fprintf(stderr, "opção desconhecida: %s\n", a.c_str());
+            std::fprintf(stderr, "unknown option: %s\n", a.c_str());
             return 2;
         }
     }
     if (accelerator != "auto" && accelerator != "gpu" && accelerator != "cpu") {
-        std::fprintf(stderr, "acelerador inválido: %s\n", accelerator.c_str());
+        std::fprintf(stderr, "invalid accelerator: %s\n", accelerator.c_str());
         return 2;
     }
 
@@ -220,8 +220,8 @@ int main(int argc, char **argv)
 
     Queue q;
 
-    // Leitura numa thread própria: assim um `cancel` chega mesmo com a
-    // transcrição em curso na thread de trabalho.
+    // Reading on its own thread: this way a `cancel` arrives even with the
+    // transcription running on the worker thread.
     std::thread reader([&] {
         std::string line;
         while (std::getline(std::cin, line)) {
@@ -231,7 +231,7 @@ int main(int argc, char **argv)
                 writeLine(QJsonObject{{QStringLiteral("ok"), false},
                                       {QStringLiteral("error"),
                                        QJsonObject{{QStringLiteral("code"), QStringLiteral("bad_request")},
-                                                   {QStringLiteral("message"), QStringLiteral("linha não é um objeto JSON")}}}});
+                                                   {QStringLiteral("message"), QStringLiteral("line is not a JSON object")}}}});
                 continue;
             }
             const QJsonObject req = doc.object();
@@ -247,15 +247,15 @@ int main(int argc, char **argv)
                 writeLine(withId(QJsonObject{{QStringLiteral("ok"), false},
                                              {QStringLiteral("error"),
                                               QJsonObject{{QStringLiteral("code"), QStringLiteral("busy")},
-                                                          {QStringLiteral("message"), QStringLiteral("um pedido por vez")}}}},
+                                                          {QStringLiteral("message"), QStringLiteral("one request at a time")}}}},
                                  req.value(QStringLiteral("id"))));
                 continue;
             }
             q.pending = req;
             q.cv.notify_one();
         }
-        // Entrada fechou: o daemon foi embora. Interrompe o que estiver em
-        // curso e encerra.
+        // Input closed: the daemon is gone. Interrupt whatever is running and
+        // shut down.
         engine.abortFlag = true;
         std::lock_guard<std::mutex> lock(q.mutex);
         q.closing = true;
@@ -290,14 +290,14 @@ int main(int argc, char **argv)
             reply = QJsonObject{{QStringLiteral("ok"), false},
                                 {QStringLiteral("error"),
                                  QJsonObject{{QStringLiteral("code"), QStringLiteral("bad_request")},
-                                             {QStringLiteral("message"), QStringLiteral("operação desconhecida")}}}};
+                                             {QStringLiteral("message"), QStringLiteral("unknown operation")}}}};
         }
         reply.insert(QStringLiteral("op"), op);
-        // Livre ANTES de responder: quem recebe a resposta pode mandar o
-        // próximo pedido na mesma hora (o LocalProvider faz load → transcribe
-        // no callback), e com a ordem inversa a leitura às vezes ainda via
-        // "ocupado" e devolvia busy (11 de 5000 no teste
-        // chainedRequestsAreNeverBusy; achado da revisão da 0.2).
+        // Free BEFORE replying: whoever receives the reply may send the next
+        // request right away (LocalProvider does load → transcribe in the
+        // callback), and with the reverse order the reader would sometimes
+        // still see "busy" and return busy (11 of 5000 in the
+        // chainedRequestsAreNeverBusy test; a finding of the 0.2 review).
         bool closing = false;
         {
             std::lock_guard<std::mutex> lock(q.mutex);
@@ -310,8 +310,8 @@ int main(int argc, char **argv)
         }
     }
 
-    // A thread de leitura pode estar parada no getline; com a entrada já
-    // fechada ela termina sozinha, senão o processo sai do mesmo jeito.
+    // The reader thread may be stuck in getline; with the input already closed
+    // it ends on its own, otherwise the process exits all the same.
     if (reader.joinable()) {
         reader.detach();
     }

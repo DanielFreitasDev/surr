@@ -1,35 +1,36 @@
 #!/usr/bin/env bash
 #
-# dictation.sh — um ciclo de ditado de ponta a ponta, sem humano e sem tocar no
-# surr do usuário (plano 0.2, decisão D12 e item F5.5).
+# dictation.sh — one dictation cycle end to end, with no human and without
+# touching the user's surr (plan 0.2, decision D12 and item F5.5).
 #
 #   tools/e2e/dictation.sh [--bin <surr>] [--clip <wav>] [--provider local|groq|cepify]
 #                       [--model <id>] [--accelerator auto|gpu|cpu] [--daemon-real]
-#                       [--post-process] [--keep] [--expect <resultado>]
-#                       [--set Grupo/chave=valor]... [--readonly-history]
-#                       [--cancel-after <segundos>]
+#                       [--post-process] [--keep] [--expect <result>]
+#                       [--set Group/key=value]... [--readonly-history]
+#                       [--cancel-after <seconds>]
 #
-# O que faz:
-#   1. monta um microfone virtual (saída falsa + monitor remapeado como fonte);
-#   2. sobe uma instância de teste (`--instance e2e`, sem portal, sem bandeja,
-#      chaves em arquivo) com XDG_CONFIG_HOME, XDG_DATA_HOME e XDG_RUNTIME_DIR
-#      isolados — os modelos do usuário entram por link simbólico, só leitura;
-#   3. `--start`, toca o clipe no microfone virtual, `--stop`;
-#   4. espera o sinal `cycleFinished` e imprime o resultado e o texto gravado
-#      no histórico da instância;
-#   5. desfaz tudo por `trap`: módulos de áudio, padrões de entrada e saída,
-#      processos, diretórios temporários.
+# What it does:
+#   1. sets up a virtual microphone (a fake sink + its monitor remapped as a
+#      source);
+#   2. starts a test instance (`--instance e2e`, no portal, no tray, keys in a
+#      file) with XDG_CONFIG_HOME, XDG_DATA_HOME and XDG_RUNTIME_DIR isolated —
+#      the user's models come in through a symbolic link, read-only;
+#   3. `--start`, plays the clip into the virtual microphone, `--stop`;
+#   4. waits for the `cycleFinished` signal and prints the result and the text
+#      saved in the instance's history;
+#   5. undoes everything through `trap`: audio modules, default input and
+#      output, processes, temporary directories.
 #
-# Com --daemon-real, os passos 2 e 5 mudam: usa o daemon instalado (o do
-# usuário), e quem cuida do surrrc é quem chama (F12.4).
+# With --daemon-real, steps 2 and 5 change: it uses the installed daemon (the
+# user's), and whoever calls takes care of the surrrc (F12.4).
 #
-# Nunca injeta teclas: a instância não tem sessão de colagem.
+# It never injects keys: the instance has no paste session.
 
 set -u -o pipefail
 
-RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-BIN="$RAIZ/build-dev/bin/surr"
-CLIP="$RAIZ/tests/fixtures/audio/fleurs-ptbr-1.wav"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+BIN="$ROOT/build-dev/bin/surr"
+CLIP="$ROOT/tests/fixtures/audio/fleurs-ptbr-1.wav"
 PROVIDER="local"
 MODEL="whisper-large-v3-turbo-q8_0"
 ACCEL="auto"
@@ -55,7 +56,7 @@ while [ $# -gt 0 ]; do
         --set) EXTRA+=("$2"); shift ;;
         --readonly-history) RO_HISTORY=1 ;;
         --cancel-after) CANCEL_AFTER="$2"; shift ;;
-        *) echo "opção desconhecida: $1" >&2; exit 2 ;;
+        *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
     shift
 done
@@ -71,7 +72,7 @@ PID_MON=""
 DEF_SINK="$(pactl get-default-sink)"
 DEF_SOURCE="$(pactl get-default-source)"
 
-limpa() {
+cleanup() {
     [ -n "$PID_MON" ] && kill "$PID_MON" 2>/dev/null
     if [ -n "$PID_SURR" ]; then
         kill -TERM "$PID_SURR" 2>/dev/null
@@ -82,22 +83,22 @@ limpa() {
     [ -n "$MOD_SINK" ] && pactl unload-module "$MOD_SINK" 2>/dev/null
     [ "$(pactl get-default-sink)" != "$DEF_SINK" ] && pactl set-default-sink "$DEF_SINK"
     [ "$(pactl get-default-source)" != "$DEF_SOURCE" ] && pactl set-default-source "$DEF_SOURCE"
-    if [ "$KEEP" -eq 0 ]; then rm -rf "$TMP"; else echo "temporários mantidos em $TMP"; fi
+    if [ "$KEEP" -eq 0 ]; then rm -rf "$TMP"; else echo "temporary files kept in $TMP"; fi
 }
-trap limpa EXIT INT TERM
+trap cleanup EXIT INT TERM
 
-# --- 1. microfone virtual -------------------------------------------------
-MOD_SINK="$(pactl load-module module-null-sink sink_name=$SINK sink_properties=device.description=surr-e2e-saida)" || exit 1
-MOD_MIC="$(pactl load-module module-remap-source master=$SINK.monitor source_name=$MIC source_properties=device.description=surr-e2e-microfone)" || exit 1
-pactl list short sources | grep -q "$MIC" || { echo "o microfone virtual não apareceu"; exit 1; }
+# --- 1. virtual microphone -------------------------------------------------
+MOD_SINK="$(pactl load-module module-null-sink sink_name=$SINK sink_properties=device.description=surr-e2e-output)" || exit 1
+MOD_MIC="$(pactl load-module module-remap-source master=$SINK.monitor source_name=$MIC source_properties=device.description=surr-e2e-microphone)" || exit 1
+pactl list short sources | grep -q "$MIC" || { echo "the virtual microphone did not show up"; exit 1; }
 
-# --- 2. instância isolada --------------------------------------------------
+# --- 2. isolated instance --------------------------------------------------
 if [ "$REAL" -eq 0 ]; then
     export XDG_CONFIG_HOME="$TMP/config" XDG_DATA_HOME="$TMP/data"
     mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME/surr/models" "$TMP/run"
     chmod 700 "$TMP/run"
-    # O áudio continua no servidor de verdade; só o diretório de runtime muda,
-    # para o WAV da instância nunca cruzar com o do daemon do usuário.
+    # Audio stays on the real server; only the runtime directory changes, so
+    # the instance's WAV never mixes with the user's daemon.
     export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
     export PIPEWIRE_RUNTIME_DIR="${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
     export XDG_RUNTIME_DIR="$TMP/run"
@@ -122,19 +123,20 @@ model=$MODEL
 language=pt
 provider=$PROVIDER
 EOF
-    # O --post-process do `surr --start` só pede o pós-processamento; sem
-    # `PostProcess/enabled=true` o daemon o pula em silêncio (o ditado sai
-    # cru, e nada no resultado acusa). Aconteceu em 2026-12-02.
+    # `surr --start`'s --post-process only asks for post-processing; without
+    # `PostProcess/enabled=true` the daemon skips it silently (the dictation
+    # comes out raw, and nothing in the result gives it away). It happened on
+    # 2026-12-02.
     if [ -n "$PP" ]; then
         printf '\n[PostProcess]\nenabled=true\n' >> "$XDG_CONFIG_HOME/surrrc"
     fi
-    # Chaves extras (--set Grupo/chave=valor), cada uma no seu grupo.
+    # Extra keys (--set Group/key=value), each in its own group.
     for kv in "${EXTRA[@]}"; do
-        grupo="${kv%%/*}"; resto="${kv#*/}"
-        printf '\n[%s]\n%s\n' "$grupo" "$resto" >> "$XDG_CONFIG_HOME/surrrc"
+        group="${kv%%/*}"; rest="${kv#*/}"
+        printf '\n[%s]\n%s\n' "$group" "$rest" >> "$XDG_CONFIG_HOME/surrrc"
     done
     if [ "$RO_HISTORY" -eq 1 ]; then
-        # Um banco que existe mas não se deixa gravar: o ditado tem de seguir.
+        # A database that exists but cannot be written: the dictation must go on.
         mkdir -p "$XDG_DATA_HOME/surr"
         touch "$XDG_DATA_HOME/surr/history.sqlite3"
         chmod 0400 "$XDG_DATA_HOME/surr/history.sqlite3"
@@ -142,66 +144,66 @@ EOF
     QT_QPA_PLATFORM=offscreen QT_LOGGING_RULES="surr.*.info=true" \
         "$BIN" --instance "$INSTANCE" --no-portal > "$TMP/surr.log" 2>&1 &
     PID_SURR=$!
-    ALVO=(--instance "$INSTANCE")
-    NOME="br.com.cepify.Surr.Instance_$INSTANCE"
+    TARGET=(--instance "$INSTANCE")
+    NAME="br.com.cepify.Surr.Instance_$INSTANCE"
 else
-    ALVO=()
-    NOME="br.com.cepify.Surr"
+    TARGET=()
+    NAME="br.com.cepify.Surr"
 fi
 
 for _ in $(seq 1 50); do
-    "$BIN" "${ALVO[@]}" --status > /dev/null 2>&1 && break
+    "$BIN" "${TARGET[@]}" --status > /dev/null 2>&1 && break
     sleep 0.2
 done
-"$BIN" "${ALVO[@]}" --status || { echo "a instância não respondeu"; cat "$TMP/surr.log" 2>/dev/null | tail -20; exit 1; }
+"$BIN" "${TARGET[@]}" --status || { echo "the instance did not respond"; cat "$TMP/surr.log" 2>/dev/null | tail -20; exit 1; }
 
-# --- 3. ditado ---------------------------------------------------------------
-gdbus monitor --session --dest "$NOME" --object-path /Control > "$TMP/sinais.log" 2>&1 &
+# --- 3. dictation ---------------------------------------------------------------
+gdbus monitor --session --dest "$NAME" --object-path /Control > "$TMP/signals.log" 2>&1 &
 PID_MON=$!
 sleep 0.3
 T0=$(date +%s.%N)
-"$BIN" "${ALVO[@]}" --start $PP || exit 1
+"$BIN" "${TARGET[@]}" --start $PP || exit 1
 for _ in $(seq 1 50); do
-    "$BIN" "${ALVO[@]}" --status 2>/dev/null | grep -q 'estado=recording' && break
+    "$BIN" "${TARGET[@]}" --status 2>/dev/null | grep -q 'state=recording' && break
     sleep 0.1
 done
-sleep 0.4   # a primeira amostra real liga o "gravando"; meio segundo de folga
+sleep 0.4   # the first real sample turns "recording" on; half a second of margin
 pw-cat --playback --target "$SINK" "$CLIP" || exit 1
 sleep 0.3
-"$BIN" "${ALVO[@]}" --stop || exit 1
-# Cancelar no meio da etapa seguinte (transcrição ou refinamento): o ciclo
-# tem de acabar "cancelled", uma vez só, sem colar e sem registro.
+"$BIN" "${TARGET[@]}" --stop || exit 1
+# Cancel in the middle of the next stage (transcription or refining): the
+# cycle must end "cancelled", only once, without pasting and without a record.
 if [ -n "$CANCEL_AFTER" ]; then
     sleep "$CANCEL_AFTER"
-    "$BIN" "${ALVO[@]}" --status 2>/dev/null | sed 's/^/estado ao cancelar: /'
-    "$BIN" "${ALVO[@]}" --cancel || exit 1
+    "$BIN" "${TARGET[@]}" --status 2>/dev/null | sed 's/^/state when cancelling: /'
+    "$BIN" "${TARGET[@]}" --cancel || exit 1
 fi
 
-# --- 4. resultado ------------------------------------------------------------
+# --- 4. result ------------------------------------------------------------
 RES=""
 for _ in $(seq 1 600); do
-    RES="$(grep -o "cycleFinished ([^)]*)" "$TMP/sinais.log" | tail -1)"
+    RES="$(grep -o "cycleFinished ([^)]*)" "$TMP/signals.log" | tail -1)"
     [ -n "$RES" ] && break
     sleep 0.1
 done
 T1=$(date +%s.%N)
-echo "sinal: ${RES:-nenhum}"
+echo "signal: ${RES:-none}"
 if [ -n "$CANCEL_AFTER" ]; then
-    sleep 2 # uma resposta atrasada do serviço não pode gerar um segundo fim
-    echo "fins de ciclo emitidos: $(grep -c "cycleFinished" "$TMP/sinais.log")"
+    sleep 2 # a late reply from the service must not produce a second end
+    echo "cycle ends emitted: $(grep -c "cycleFinished" "$TMP/signals.log")"
 fi
-LC_NUMERIC=C printf 'do --start ao fim: %.2f s (inclui tocar o clipe)\n' "$(echo "$T1 - $T0" | bc)"
+LC_NUMERIC=C printf 'from --start to the end: %.2f s (includes playing the clip)\n' "$(echo "$T1 - $T0" | bc)"
 if [ "$REAL" -eq 0 ]; then
-    grep -E "surr\.(app|engine)" "$TMP/surr.log" | grep -vE "carteira|proxy" | tail -8
-    SONDA="$(dirname "$BIN")/surr-probe-history"
-    if [ -x "$SONDA" ]; then
-        "$SONDA"
-        TEXTO="$("$SONDA" --last-text)"
-        echo "texto do histórico: $TEXTO"
+    grep -E "surr\.(app|engine)" "$TMP/surr.log" | grep -viE "wallet|proxy" | tail -8
+    PROBE="$(dirname "$BIN")/surr-probe-history"
+    if [ -x "$PROBE" ]; then
+        "$PROBE"
+        TEXT="$("$PROBE" --last-text)"
+        echo "history text: $TEXT"
         REF="$(python3 -c 'import json,sys,os; d=json.load(open(sys.argv[1])); n=os.path.basename(sys.argv[2])[:-4]; print(d.get(n,{}).get("ref",""))' \
-               "$RAIZ/tests/fixtures/audio/references.json" "$CLIP" 2>/dev/null)"
+               "$ROOT/tests/fixtures/audio/references.json" "$CLIP" 2>/dev/null)"
         if [ -n "$REF" ]; then
-            python3 - "$REF" "$TEXTO" <<'PYEOF'
+            python3 - "$REF" "$TEXT" <<'PYEOF'
 import re, sys, unicodedata
 def norm(s):
     s = unicodedata.normalize("NFC", s.lower())
@@ -215,15 +217,15 @@ for j in range(len(h) + 1):
 for i in range(1, len(r) + 1):
     for j in range(1, len(h) + 1):
         d[i][j] = min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (r[i-1] != h[j-1]))
-print("referência:", sys.argv[1])
-print("WER: %.1f%% (%d erros em %d palavras)" % (100.0 * d[-1][-1] / max(1, len(r)), d[-1][-1], len(r)))
+print("reference:", sys.argv[1])
+print("WER: %.1f%% (%d errors in %d words)" % (100.0 * d[-1][-1] / max(1, len(r)), d[-1][-1], len(r)))
 PYEOF
         fi
     fi
 fi
 if [ "$REAL" -eq 0 ]; then
-    echo "gravações guardadas: $(find "$XDG_DATA_HOME/surr/recordings" -name '*.wav' 2>/dev/null | wc -l)"
-    echo "WAV sobrando no runtime da instância: $(find "$XDG_RUNTIME_DIR" -name '*.wav' 2>/dev/null | wc -l)"
+    echo "recordings kept: $(find "$XDG_DATA_HOME/surr/recordings" -name '*.wav' 2>/dev/null | wc -l)"
+    echo "WAV left over in the instance runtime: $(find "$XDG_RUNTIME_DIR" -name '*.wav' 2>/dev/null | wc -l)"
 fi
 if [ -n "$EXPECT" ]; then
     case "$RES" in *"'$EXPECT'"*) exit 0 ;; *) exit 1 ;; esac

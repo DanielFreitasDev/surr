@@ -1,16 +1,17 @@
-# Pacote para Kubuntu
+# Kubuntu package
 
-O binário publicado atende ao Kubuntu 26.04 LTS em amd64 com KDE Plasma 6
-no Wayland. O pacote instala o aplicativo em `/usr/bin/surr`, o motor no
-`libexec` do KDE e os dados em `/usr/share/surr`. O lançador usa o caminho
-absoluto do executável para o portal reconhecer o mesmo app-id da instalação
-manual. As instruções de instalação e migração ficam no [README](../README.md).
+The published binary targets Kubuntu 26.04 LTS on amd64 with KDE Plasma 6 on
+Wayland. The package installs the application in `/usr/bin/surr`, the engine in
+KDE's `libexec` and the data in `/usr/share/surr`. The launcher uses the
+executable's absolute path so the portal recognizes the same app-id as the
+manual installation. The installation and migration instructions are in the
+[README](../README.md).
 
-## Gerar localmente
+## Build locally
 
-Use um checkout com os submódulos inicializados ou extraia o arquivo
-`surr-<versão do pacote>-fonte.tar.xz` da release. Na raiz do fonte, rode
-os comandos abaixo em um Kubuntu 26.04 de desenvolvimento.
+Use a checkout with the submodules initialized, or extract the release's
+`surr-<package version>-fonte.tar.xz` file. At the root of the source, run the
+commands below on a development Kubuntu 26.04.
 
 ```bash
 sudo apt update
@@ -19,139 +20,141 @@ sudo apt build-dep ./
 dpkg-buildpackage -b -us -uc
 ```
 
-O `.deb` sai na pasta acima do fonte. O debhelper executa os testes e usa
-`dpkg-shlibdeps` para calcular as dependências das bibliotecas ligadas aos
-binários. Os módulos QML, o driver SQLite, o KWallet e os portais são
-carregados em tempo de execução e estão declarados em [debian/control](../debian/control).
+The `.deb` lands in the folder above the source. debhelper runs the tests and
+uses `dpkg-shlibdeps` to compute the dependencies of the libraries linked into
+the binaries. The QML modules, the SQLite driver, KWallet and the portals are
+loaded at run time and are declared in [debian/control](../debian/control).
 
-O primeiro pacote é `0.2.1-1`. O número depois do hífen é a revisão do
-empacotamento. Uma correção só de distribuição incrementa essa revisão em
-`debian/changelog`. Ao mudar a versão do aplicativo, atualize também a
-versão nesse arquivo e recomece a revisão em `1`.
+The first package is `0.2.1-1`. The number after the hyphen is the packaging
+revision. A distribution-only fix increments that revision in
+`debian/changelog`. When the application version changes, also update the
+version in that file and restart the revision at `1`.
 
-## Validar e publicar
+## Validate and publish
 
-O workflow **Pacote para Kubuntu** compila o arquivo de fonte que será
-distribuído, incluindo o submódulo da transcribe.cpp. Em outra imagem Ubuntu
-26.04 limpa, instala o binário com `apt-get install --no-install-recommends`.
-O teste confere o `Exec` do lançador, compara a versão do aplicativo com a
-do pacote e faz o motor distinguir fala de silêncio usando os dados instalados.
-O `surr-snapshot` renderiza as páginas de configurações e os estados da cápsula
-com essas dependências. Por fim, o workflow testa a remoção pelo APT.
-[Teste do pacote](../debian/tests/installation) · [Workflow](../.github/workflows/deb-package.yml)
+The **Kubuntu package** workflow builds the source archive that will be
+distributed, including the transcribe.cpp submodule. On another clean Ubuntu
+26.04 image, it installs the binary with `apt-get install --no-install-recommends`.
+The test checks the launcher's `Exec`, compares the application's version with
+the package's and makes the engine tell speech from silence using the installed
+data. `surr-snapshot` renders the settings pages and the capsule states with
+those dependencies. Finally, the workflow tests removal through APT.
+[Package test](../debian/tests/installation) · [Workflow](../.github/workflows/deb-package.yml)
 
-Publicar uma nova release com a tag `v<versão do aplicativo>` aciona esse
-fluxo e anexa o `.deb`, o fonte completo, `SHA256SUMS`, o manifesto da
-atualização `surr-atualizacao.json` e as assinaturas `SHA256SUMS.sig` e
-`surr-atualizacao.json.sig`, depois da validação. Desde a 0.9.2, a release
-sai como **pré-release**, e o próprio fluxo a promove a mais nova no fim:
+Publishing a new release with the tag `v<application version>` triggers that
+flow and attaches the `.deb`, the full source, `SHA256SUMS`, the update manifest
+`surr-atualizacao.json` and the signatures `SHA256SUMS.sig` and
+`surr-atualizacao.json.sig`, after validation. Since 0.9.2, the release goes out
+as a **pre-release**, and the flow itself promotes it to newest at the end:
 
 ```bash
-gh release create v<versão> --prerelease --target <commit do merge> \
-    --title "surr <versão>" --notes-file <notas>
+gh release create v<version> --prerelease --target <merge commit> \
+    --title "surr <version>" --notes-file <notes>
 ```
 
-A pré-release fica fora do `releases/latest`, o endereço que os surrs
-instalados consultam: nenhum deles enxerga a versão nova antes do pacote, do
-manifesto e das assinaturas. O último passo do fluxo (`gh release edit
---prerelease=false --latest`) a torna a mais nova; o endereço
-`releases/latest/download/…` passa a servi-la uns 2 min depois da API (cache
-do GitHub, medido na 0.9.2) e, até lá, serve a anterior, inteira e assinada.
-Se o fluxo falhar antes disso, a release continua pré-release e as
-instalações seguem na versão anterior, sem erro; o conserto (rodar de novo,
-ou apagar a pré-release e a tag e publicar outra) não tem pressa. Se só a
-promoção falhar, rode o mesmo
-`gh release edit v<versão> --prerelease=false --latest`.
+The pre-release stays out of `releases/latest`, the address that installed surrs
+query: none of them sees the new version before the package, the manifest and
+the signatures. The flow's last step (`gh release edit
+--prerelease=false --latest`) makes it the newest; the address
+`releases/latest/download/…` starts serving it about 2 min after the API
+(GitHub's cache, measured in 0.9.2) and, until then, serves the previous one,
+whole and signed. If the flow fails before that, the release stays a
+pre-release and the installations stay on the previous version, with no error;
+the fix (running it again, or deleting the pre-release and the tag and
+publishing another) is not urgent. If only the promotion fails, run the same
+`gh release edit v<version> --prerelease=false --latest`.
 
-Até a 0.9.1, a release saía publicada direto, e o `releases/latest` apontava
-para ela 15 a 17 min antes dos arquivos. Quem procurasse versões nesse
-intervalo recebia 404: a página Aplicativo mostrava "A consulta não deu
-certo", com "A versão mais nova ainda não terminou de ser publicada.", e a
-próxima verificação vinha 2 h depois. Publicada sem o `--prerelease`, a
-release ainda passa por isso, e o fluxo avisa logo no começo.
+Up to 0.9.1, the release went out published directly, and `releases/latest`
+pointed to it 15 to 17 min before the files. Anyone looking for versions in that
+interval got a 404: the App page showed "The check did not work", with "The
+newest version has not finished being published yet.", and the next check came
+2 h later. Published without `--prerelease`, the release still goes through
+that, and the flow warns right at the start.
 
-Antes de publicar, ensaie no branch da versão, já com o commit de versão:
+Before publishing, rehearse on the version's branch, with the version commit
+already in:
 
 ```bash
 gh workflow run deb-package.yml --ref <branch>
 ```
 
-É a mesma compilação, a mesma suíte e o mesmo teste de instalação no Ubuntu
-limpo, sem publicar nada; só os passos de anexar e de promover a release
-ficam de fora. Na 0.3.0, o teste de instalação pegou um travamento só depois
-de a release estar publicada, e a versão ficou sem pacote. Na 0.4.0, o ensaio
-passou antes do merge, e a release saiu de primeira.
-Desde a 0.9, uma correção só de empacotamento sai como **release nova** (a
-versão seguinte do aplicativo), e não como revisão trocada dentro de uma
-release publicada. A atualização pelo próprio surr precisa do manifesto
-assinado da versão instalada para garantir a volta; trocar o `.deb` de uma
-release deixaria quem tem a revisão anterior sem esse manifesto, e a
-atualização seria recusada antes de começar. O workflow na `main` (**Actions →
-Pacote para Kubuntu → Run workflow**) continua servindo de ensaio: gera e
-confere tudo, mas o artefato sai sem as assinaturas, que só a release faz.
+It is the same build, the same suite and the same install test on the clean
+Ubuntu, without publishing anything; only the steps that attach and promote the
+release are left out. In 0.3.0, the install test caught a freeze only after the
+release was already published, and the version was left without a package. In
+0.4.0, the rehearsal passed before the merge, and the release went out the first
+time.
+Since 0.9, a packaging-only fix goes out as a **new release** (the application's
+next version), and not as a revision swapped inside a published release. The
+update through surr itself needs the installed version's signed manifest to
+guarantee the way back; swapping a release's `.deb` would leave whoever has the
+previous revision without that manifest, and the update would be refused before
+it starts. The workflow on `main` (**Actions → Kubuntu package → Run workflow**)
+still serves as a rehearsal: it builds and checks everything, but the artifact
+comes out without the signatures, which only the release makes.
 
-Para conferir um download, salve o `.deb` e `SHA256SUMS` na mesma pasta.
-O segundo comando confere a atestação assinada pelo GitHub Actions e mostra
-qual commit gerou o arquivo.
+To check a download, save the `.deb` and `SHA256SUMS` in the same folder. The
+second command checks the attestation signed by GitHub Actions and shows which
+commit generated the file.
 
 ```bash
 sha256sum --check --ignore-missing SHA256SUMS
 gh attestation verify surr_0.9.2-1_amd64.deb --repo DanielFreitasDev/surr
 ```
 
-## Assinatura das versões (0.9)
+## Release signing (0.9)
 
-A atualização pelo próprio surr só instala o que a chave do projeto assinou
-(desenho em [ARQUITETURA](ARCHITECTURE.md), "A atualização é uma transação").
+The update through surr itself only installs what the project's key signed
+(design in [ARCHITECTURE](ARCHITECTURE.md), "The update is a transaction").
 
-- **A chave.** OpenPGP ed25519, só de assinatura, sem validade, impressão
-  digital `5049 8349 6D58 A082 17F4  F005 8CA2 513B B2E4 2AC9`. A parte pública
-  mora em `data/keys/updates.gpg`, vai no pacote em
-  `/usr/share/surr/keys/`, e a impressão digital fica fixa no binário pelo
-  `data/keys/updates.fpr` (lido pelo `cmake/SurrUpdate.cmake`). O check
-  `atualizacao` do `verify.sh` confere que os dois dizem a mesma chave.
-- **Onde a privada mora.** No secret `SURR_CHAVE_ASSINATURA` do environment
-  `assinatura` do GitHub, cuja política de implantação só aceita tags `v*`, e
-  numa cópia de segurança do mantenedor, fora do computador. Só o job
-  `publicar` declara o environment; um workflow rodando num branch não lê o
-  secret.
-- **O que o workflow faz.** O `empacotar` gera o manifesto com o
-  `tools/update/manifest.sh` (entra no `SHA256SUMS` e na atestação) e
-  ensaia a assinatura com uma chave descartável, em toda execução. O
-  `publicar` importa a chave do secret e assina pelo
-  `tools/update/sign.sh`, que confere cada assinatura com o chaveiro e
-  a impressão digital do repositório: com outra chave no secret, a release
-  para antes de anexar qualquer arquivo.
-- **Conferir à mão** (a mesma conferência do surr):
+- **The key.** OpenPGP ed25519, signing only, no expiry, fingerprint
+  `5049 8349 6D58 A082 17F4  F005 8CA2 513B B2E4 2AC9`. The public part lives in
+  `data/keys/updates.gpg`, ships in the package in `/usr/share/surr/keys/`, and
+  the fingerprint is pinned in the binary through `data/keys/updates.fpr` (read
+  by `cmake/SurrUpdate.cmake`). The `update` check of `verify.sh` checks that
+  the two name the same key.
+- **Where the private one lives.** In the secret `SURR_CHAVE_ASSINATURA` of the
+  GitHub environment `assinatura`, whose deployment policy only accepts `v*`
+  tags, and in a backup copy of the maintainer's, off the computer. Only the
+  `publish` job declares the environment; a workflow running on a branch does
+  not read the secret.
+- **What the workflow does.** `package` generates the manifest with
+  `tools/update/manifest.sh` (it goes into `SHA256SUMS` and the attestation) and
+  rehearses the signing with a disposable key, on every run. `publish` imports
+  the key from the secret and signs through `tools/update/sign.sh`, which checks
+  each signature against the keyring and the repository's fingerprint: with
+  another key in the secret, the release stops before attaching any file.
+- **Check by hand** (the same check surr does):
 
   ```bash
   gpgv --keyring ./data/keys/updates.gpg SHA256SUMS.sig SHA256SUMS
   gpgv --keyring ./data/keys/updates.gpg surr-atualizacao.json.sig surr-atualizacao.json
   ```
 
-- **Trocar a chave** (se a privada vazar ou se perder). Gere a nova; publique
-  uma release, assinada pela chave antiga, cujo pacote traga as duas chaves em
-  `data/keys/updates.gpg` e as duas impressões digitais em
-  `updates.fpr` (a de assinar primeiro); só nas releases seguintes assine
-  com a nova e, quando ninguém mais estiver nas versões antigas, retire a
-  antiga. Se a privada se perder sem cópia, quem tem o surr instalado precisa
-  instalar à mão uma versão com a chave nova. Se ela vazar, publique a
-  revogação (`certificado-de-revogacao.rev` da cópia de segurança) e faça a
-  troca assim mesmo.
-- **Provar o ajudante root** sem tocar no sistema desta máquina:
-  `tools/update/e2e-helper.sh` (Ubuntu 26.04 descartável no Docker,
-  apt e dpkg de verdade, 16 cenários com pacotes falsos e chave descartável).
-- **Riscos aceitos** (revisão de contexto limpo de 2026-12-03):
-  - quem consegue criar uma tag `v*` no repositório (o mantenedor, ou um token
-    dele vazado) roda o workflow daquela tag com o secret e pode levar a chave.
-    É o preço da chave no GitHub Actions. A regra de tags "Tags de versão"
-    (ruleset do repositório, desde 2026-12-03) diminui o alcance: só o papel
-    de administrador cria, move ou apaga `v*`, e uma tag publicada não muda;
-  - o ajudante aceita qualquer versão assinada maior que a instalada, não só a
-    mais nova: com a senha ainda lembrada pelo polkit (5 minutos), um processo
-    da sessão poderia instalar uma versão intermediária;
-  - a recuperação que o supervisor chama na hora, se o ajudante morrer, pode
-    pedir a senha de novo; recusada, a volta fica para o boot seguinte;
-  - o boot recupera com o ajudante que estiver instalado, que pode ser o da
-    versão nova; a volta não depende da chave dele (a soma do `.deb` anterior
-    vai para o diário na conferência), mas depende de ele rodar.
+- **Rotating the key** (if the private one leaks or is lost). Generate the new
+  one; publish a release, signed by the old key, whose package carries both keys
+  in `data/keys/updates.gpg` and both fingerprints in `updates.fpr` (the signing
+  one first); only in the following releases sign with the new one and, when no
+  one is left on the old versions, drop the old one. If the private one is lost
+  with no copy, whoever has surr installed has to install a version with the new
+  key by hand. If it leaks, publish the revocation
+  (`certificado-de-revogacao.rev` from the backup copy) and do the rotation
+  anyway.
+- **Prove the root helper** without touching this machine's system:
+  `tools/update/e2e-helper.sh` (disposable Ubuntu 26.04 in Docker, real apt and
+  dpkg, 16 scenarios with fake packages and a disposable key).
+- **Accepted risks** (clean-context review of 2026-12-03):
+  - whoever can create a `v*` tag in the repository (the maintainer, or a leaked
+    token of theirs) runs that tag's workflow with the secret and can take the
+    key. It is the price of the key on GitHub Actions. The tag rule "Tags de
+    versão" (a repository ruleset, since 2026-12-03) narrows the reach: only the
+    administrator role creates, moves or deletes `v*`, and a published tag does
+    not change;
+  - the helper accepts any signed version higher than the installed one, not
+    only the newest: with the password still remembered by polkit (5 minutes), a
+    process in the session could install an intermediate version;
+  - the recovery that the supervisor calls at once, if the helper dies, may ask
+    for the password again; if refused, the rollback is left for the next boot;
+  - the boot recovers with whatever helper is installed, which may be the new
+    version's; the rollback does not depend on its key (the previous `.deb`'s sum
+    goes into the journal at the check), but it depends on it running.

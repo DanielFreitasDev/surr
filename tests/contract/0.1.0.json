@@ -1,9 +1,9 @@
 {
-  "versao": "pre-plano-0.2",
+  "version": "pre-plano-0.2",
   "surrrc": {
     "Transcription/provider": "groq",
     "Transcription/groqModel": "whisper-large-v3-turbo",
-    "Transcription/language": "pt",
+    "Transcription/language": "defaultSpeechLanguage()",
     "Transcription/cepifyBaseUrl": "",
     "Transcription/hotwords": "",
     "Transcription/replacements": "",
@@ -17,7 +17,7 @@
     "App/onboardingDone": "false",
     "App/debugKeepAudio": "false"
   },
-  "linha_de_comando": [
+  "command_line": [
     "help",
     "preview",
     "settings",
@@ -29,7 +29,7 @@
     "reloadSettings",
     "triggerDescription"
   ],
-  "testes": {
+  "tests": {
     "tests/DictationStateMachineTest.cpp": [
       "fullCycle",
       "pressWhileTranscribingIsIgnored",
@@ -103,8 +103,8 @@
       "finalizeIsIdempotent"
     ]
   },
-  "intactos": {
-    "tests/DictationStateMachineTest.cpp": "28ccfa8da20666db8a89cf71221d6cdd1970bd0b7a5634f53673e2dddfe8d73d",
-    "tests/TextReplacerTest.cpp": "360d5760f205aa06a8b79ff528a227240ccae3d4d0749be78638bd7f46327f42"
+  "untouched": {
+    "tests/DictationStateMachineTest.cpp": "aab355debfb1da06982d1136cb808d36789f08118ef3d07d380179d94de9c9ee",
+    "tests/TextReplacerTest.cpp": "d6d421d775ad6f9dff7b367ed514acf4da606c0bfb3d72c40d4f0c0f3dda32db"
   }
 }

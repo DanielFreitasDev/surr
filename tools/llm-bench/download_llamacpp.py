@@ -1,4 +1,4 @@
-"""Baixa pacotes de uma release do llama.cpp e confere o SHA-256 que o GitHub publica."""
+"""Downloads packages of a llama.cpp release and checks the SHA-256 that GitHub publishes."""
 import hashlib, json, os, sys, urllib.request
 
 tag, dest, names = sys.argv[1], sys.argv[2], sys.argv[3:]
@@ -15,6 +15,6 @@ for n in names:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     ok = a.get("digest") == "sha256:" + h.hexdigest()
-    print(n, a["size"], "OK" if ok else f"DIFERENTE: esperado {a.get('digest')}, obtido {h.hexdigest()}", flush=True)
+    print(n, a["size"], "OK" if ok else f"MISMATCH: expected {a.get('digest')}, got {h.hexdigest()}", flush=True)
     if not ok:
         sys.exit(1)

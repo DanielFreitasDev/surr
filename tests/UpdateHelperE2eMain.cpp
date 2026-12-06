@@ -1,11 +1,12 @@
-// surr-update-helper-e2e — a mesma transação do ajudante root, para a prova de
-// ponta a ponta em contêiner (tools/update/e2e-helper.sh). Só existe no
-// build de teste e nunca é instalado: o ajudante de verdade (helper/main.cpp)
-// tem a chave, a pasta e os caminhos fixos no binário, sem opção para trocar.
+// surr-update-helper-e2e — the same transaction as the root helper, for the
+// end-to-end proof in a container (tools/update/e2e-helper.sh). It only exists
+// in the test build and is never installed: the real helper (helper/main.cpp)
+// has the key, the folder and the paths fixed in the binary, with no option to
+// change them.
 //
-//   surr-update-helper-e2e apply   --state <pasta> --keyring <arquivo> --fingerprint <fpr>
-//                                  --source <pasta> --from <versão> --to <versão> [--crash-at <etapa>]
-//   surr-update-helper-e2e recover --state <pasta> --keyring <arquivo> --fingerprint <fpr>
+//   surr-update-helper-e2e apply   --state <dir> --keyring <file> --fingerprint <fpr>
+//                                  --source <dir> --from <version> --to <version> [--crash-at <step>]
+//   surr-update-helper-e2e recover --state <dir> --keyring <file> --fingerprint <fpr>
 
 #include "HelperSystem.h"
 #include "Transaction.h"
@@ -29,7 +30,7 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
     const QStringList args = QCoreApplication::arguments();
     if (args.size() < 2 || args.size() % 2 != 0) {
-        std::fprintf(stderr, "uso: veja o comentário no topo do arquivo\n");
+        std::fprintf(stderr, "usage: see the comment at the top of the file\n");
         return ExitUsage;
     }
     QHash<QString, QString> options;
@@ -54,7 +55,7 @@ int main(int argc, char **argv)
         bool ok = false;
         const uint owner = qEnvironmentVariable("PKEXEC_UID").toUInt(&ok);
         if (!ok) {
-            std::fprintf(stderr, "sem PKEXEC_UID\n");
+            std::fprintf(stderr, "no PKEXEC_UID\n");
             return ExitUsage;
         }
         ApplyRequest request;

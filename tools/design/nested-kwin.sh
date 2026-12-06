@@ -1,59 +1,63 @@
 #!/usr/bin/env bash
 #
-# nested-kwin.sh — roda um roteiro dentro de um KWin aninhado, isolado da
-# sessão do usuário: D-Bus próprio (dbus-run-session), KWin no framebuffer
-# virtual (nada aparece na tela) e XDG próprio.
+# nested-kwin.sh — runs a script inside a nested KWin, isolated from the
+# user's session: its own D-Bus (dbus-run-session), KWin on the virtual
+# framebuffer (nothing shows on screen) and its own XDG.
 #
-#   tools/design/nested-kwin.sh [--escala 2] [--tamanho 1920x1080] -- <roteiro> [args…]
+#   tools/design/nested-kwin.sh [--escala 2] [--tamanho 1920x1080] -- <script> [args…]
 #
-# Dentro do roteiro valem: WAYLAND_DISPLAY (o KWin aninhado),
-# QT_QPA_PLATFORM=wayland, DBUS_SESSION_BUS_ADDRESS (o da sessão aninhada),
-# XDG_CONFIG_HOME/XDG_DATA_HOME/XDG_CACHE_HOME temporários e KN_CAPTURA
-# (o comando que salva a tela: "$KN_CAPTURA saida.png [x y l a]").
+# (The option names --escala and --tamanho stay in Portuguese: they are the
+# interface of the design scripts.)
 #
-# Por que assim (docs/learning/gotcha-kwin-blur-behind-window.md):
-# - o caminho do socket do Wayland tem limite de 108 bytes, então o
-#   XDG_RUNTIME_DIR é curto;
-# - a captura pelo ScreenShot2 só é aceita com
-#   KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 no ambiente do PRÓPRIO kwin_wayland
-#   aninhado (nunca no da sessão do usuário). Quem lê a variável é o plugin
-#   qt6/plugins/kwin/plugins/screenshot.so (KWin 6.6.7, conferido em
-#   2026-12-02); a KWIN_WAYLAND_NO_PERMISSION_CHECKS, da libkwin, não libera a
-#   captura (recusa "The process is not authorized to take a screenshot").
-# - o --scale do kwin_wayland --virtual só multiplica o tamanho da saída: o
-#   KWin aplica na partida a configuração de saídas dele, que dá escala 1 à
-#   saída virtual (sem tamanho físico), e os clientes recebiam uma tela de
-#   2800×1800 em escala 1 (Screen.devicePixelRatio 1, medido em 2026-12-02).
-#   Com --escala diferente de 1, a escala é posta por dentro, pelo
-#   kscreen-doctor, antes do roteiro: a tela fica com --tamanho lógico.
+# Inside the script these hold: WAYLAND_DISPLAY (the nested KWin),
+# QT_QPA_PLATFORM=wayland, DBUS_SESSION_BUS_ADDRESS (the nested session's),
+# temporary XDG_CONFIG_HOME/XDG_DATA_HOME/XDG_CACHE_HOME and KN_CAPTURE
+# (the command that saves the screen: "$KN_CAPTURE out.png [x y w h]").
+#
+# Why it is like this (docs/learning/gotcha-kwin-blur-behind-window.md):
+# - the Wayland socket path has a 108-byte limit, so the XDG_RUNTIME_DIR is
+#   short;
+# - capturing through ScreenShot2 is only accepted with
+#   KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 in the environment of the nested
+#   kwin_wayland ITSELF (never in the user's session's). What reads the
+#   variable is the plugin qt6/plugins/kwin/plugins/screenshot.so (KWin
+#   6.6.7, checked on 2026-12-02); libkwin's KWIN_WAYLAND_NO_PERMISSION_CHECKS
+#   does not allow the capture (it refuses "The process is not authorized to
+#   take a screenshot").
+# - the --scale of kwin_wayland --virtual only multiplies the output size:
+#   KWin applies its own output configuration at startup, which gives scale 1
+#   to the virtual output (no physical size), and clients got a 2800×1800
+#   screen at scale 1 (Screen.devicePixelRatio 1, measured on 2026-12-02).
+#   With --escala other than 1, the scale is set from inside, through
+#   kscreen-doctor, before the script: the screen keeps the logical --tamanho.
 
 set -u -o pipefail
 
-RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-ESCALA=1
-TAMANHO=1920x1080
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCALE=1
+SIZE=1920x1080
 while [ $# -gt 0 ]; do
     case "$1" in
-        --escala) ESCALA="$2"; shift 2 ;;
-        --tamanho) TAMANHO="$2"; shift 2 ;;
+        --escala) SCALE="$2"; shift 2 ;;
+        --tamanho) SIZE="$2"; shift 2 ;;
         --) shift; break ;;
-        *) echo "opção desconhecida: $1"; exit 2 ;;
+        *) echo "unknown option: $1"; exit 2 ;;
     esac
 done
-[ $# -ge 1 ] || { echo "uso: nested-kwin.sh [--escala N] [--tamanho LxA] -- <roteiro> [args…]"; exit 2; }
+[ $# -ge 1 ] || { echo "usage: nested-kwin.sh [--escala N] [--tamanho WxH] -- <script> [args…]"; exit 2; }
 
 BASE="/run/user/$(id -u)"
 [ -d "$BASE" ] || BASE="/tmp"
 RT="$(mktemp -d "$BASE/kn.XXXX")"
 chmod 700 "$RT"
-CASA="$(mktemp -d)"
-limpar() { rm -rf "$RT" "$CASA"; }
-trap limpar EXIT
+HOME_DIR="$(mktemp -d)"
+cleanup() { rm -rf "$RT" "$HOME_DIR"; }
+trap cleanup EXIT
 
 export XDG_RUNTIME_DIR="$RT"
-export XDG_CONFIG_HOME="$CASA/config" XDG_DATA_HOME="$CASA/data" XDG_CACHE_HOME="$CASA/cache"
+export XDG_CONFIG_HOME="$HOME_DIR/config" XDG_DATA_HOME="$HOME_DIR/data" XDG_CACHE_HOME="$HOME_DIR/cache"
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
-export KN_CAPTURA="python3 -I $RAIZ/tools/design/capture.py"
+export KN_CAPTURE="python3 -I $ROOT/tools/design/capture.py"
 export KN_SOCKET="kn0"
 
 # shellcheck disable=SC2016
@@ -67,7 +71,7 @@ exec timeout 600 dbus-run-session -- bash -c '
         [ -S "$XDG_RUNTIME_DIR/$KN_SOCKET" ] && break
         sleep 0.1
     done
-    [ -S "$XDG_RUNTIME_DIR/$KN_SOCKET" ] || { echo "o KWin aninhado não abriu o socket"; cat "$XDG_RUNTIME_DIR/kwin.log"; exit 3; }
+    [ -S "$XDG_RUNTIME_DIR/$KN_SOCKET" ] || { echo "the nested KWin did not open the socket"; cat "$XDG_RUNTIME_DIR/kwin.log"; exit 3; }
     export WAYLAND_DISPLAY="$KN_SOCKET" QT_QPA_PLATFORM=wayland
     if [ "$1" != 1 ]; then
         timeout 20 kscreen-doctor "output.1.scale.$1" > "$XDG_RUNTIME_DIR/kscreen.log" 2>&1
@@ -76,7 +80,7 @@ exec timeout 600 dbus-run-session -- bash -c '
             sleep 0.1
         done
         timeout 5 kscreen-doctor -o 2>/dev/null | sed "s/\x1b\[[0-9;]*m//g" | grep -qE "Scale: $1( |\$)" || {
-            echo "o KWin aninhado não aceitou a escala $1"; cat "$XDG_RUNTIME_DIR/kscreen.log"; exit 3; }
+            echo "the nested KWin did not accept scale $1"; cat "$XDG_RUNTIME_DIR/kscreen.log"; exit 3; }
     fi
     shift 1
     "$@"
@@ -84,4 +88,4 @@ exec timeout 600 dbus-run-session -- bash -c '
     kill "$KWIN" 2>/dev/null
     wait "$KWIN" 2>/dev/null
     exit $rc
-' "$TAMANHO" "$ESCALA" "$@"
+' "$SIZE" "$SCALE" "$@"

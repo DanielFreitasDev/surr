@@ -1,28 +1,28 @@
 #!/bin/bash
-# Avalia um adaptador do treino pelos dois caminhos que importam, na CPU:
-#   1. o adaptador em tempo de execução sobre o Q4_0 oficial (llama-server
-#      --lora): a referência de qualidade;
-#   2. o Q4_0 com o ajuste gravado pelo merge_q4_0.py: o GGUF que o Ollama
-#      aceita.
+# Evaluates a training adapter through the two paths that matter, on the CPU:
+#   1. the adapter at run time on top of the official Q4_0 (llama-server
+#      --lora): the quality reference;
+#   2. the Q4_0 with the adjustment written by merge_q4_0.py: the GGUF that
+#      Ollama accepts.
 #
-#   eval_round.sh <adaptador> <rótulo> [conjunto.json...]
+#   eval_round.sh <adapter> <label> [set.json...]
 #
-# Sem conjuntos, mede ditado, ditado-dev e pos-processamento (o ditado-teste
-# fica para a medição final). SO_LORA=1 pula o passo 2 (para comparar
-# checkpoints). Saídas: gguf/<rótulo>/ e tools/finetune/out/<rótulo>-*.
+# With no sets, it measures dictation, dictation-dev and post-processing
+# (dictation-test is kept for the final measurement). LORA_ONLY=1 skips step 2
+# (to compare checkpoints). Outputs: gguf/<label>/ and tools/finetune/out/<label>-*.
 set -eu
 B=$(cd "$(dirname "$0")" && pwd)
-D=${BASE_AJUSTE:-$HOME/.local/share/surr-ajuste-fino}
-adaptador=$1 rotulo=$2
+D=${SURR_FINETUNE_HOME:-$HOME/.local/share/surr-finetune}
+adapter=$1 label=$2
 shift 2
-conjuntos=("$@")
-[ ${#conjuntos[@]} -eq 0 ] && conjuntos=("$B/../eval/dictation.json" "$B/../eval/dictation-dev.json" \
+sets=("$@")
+[ ${#sets[@]} -eq 0 ] && sets=("$B/../eval/dictation.json" "$B/../eval/dictation-dev.json" \
   "$B/../eval/post-processing.json")
-saida=$D/gguf/$rotulo
-oficial=$D/gguf/base/gemma4-e2b-qat/gemma-4-E2B_q4_0-it.gguf
-"$D/venv/bin/python" "$B/export.py" --adaptador "$adaptador" --saida "$saida"
-LORA=$saida/lora-f16.gguf "$B/measure_gguf.sh" cpu "$oficial" "$rotulo-lora-cpu" "${conjuntos[@]}"
-if [ "${SO_LORA:-0}" != 1 ]; then
-  "$D/venv/bin/python" "$B/merge_q4_0.py" --adaptador "$adaptador" --saida "$saida/modelo-Q4_0-qat.gguf"
-  "$B/measure_gguf.sh" cpu "$saida/modelo-Q4_0-qat.gguf" "$rotulo-q4qat-cpu" "${conjuntos[@]}"
+output=$D/gguf/$label
+official=$D/gguf/base/gemma4-e2b-qat/gemma-4-E2B_q4_0-it.gguf
+"$D/venv/bin/python" "$B/export.py" --adapter "$adapter" --output "$output"
+LORA=$output/lora-f16.gguf "$B/measure_gguf.sh" cpu "$official" "$label-lora-cpu" "${sets[@]}"
+if [ "${LORA_ONLY:-0}" != 1 ]; then
+  "$D/venv/bin/python" "$B/merge_q4_0.py" --adapter "$adapter" --output "$output/model-Q4_0-qat.gguf"
+  "$B/measure_gguf.sh" cpu "$output/model-Q4_0-qat.gguf" "$label-q4qat-cpu" "${sets[@]}"
 fi

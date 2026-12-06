@@ -1,23 +1,23 @@
 ---
-name: O prazo do setTransferTimeout chega como TimeoutError no Qt 6.10
-description: a resposta que estoura o setTransferTimeout termina com QNetworkReply::TimeoutError, não com OperationCanceledError; tratar só o cancelamento chama o prazo de "sem rede".
+name: setTransferTimeout's timeout arrives as TimeoutError in Qt 6.10
+description: the reply that blows setTransferTimeout ends with QNetworkReply::TimeoutError, not OperationCanceledError; handling only the cancellation calls the timeout "no network".
 type: project
 category: gotcha
 date: 2026-12-03
 ---
-Quem trata o prazo do `QNetworkRequest::setTransferTimeout` confere
-`TimeoutError` **e** `OperationCanceledError`.
+Whoever handles the timeout of `QNetworkRequest::setTransferTimeout` checks
+`TimeoutError` **and** `OperationCanceledError`.
 
-**Problema/Contexto:** o `UpdateChecker` (plano 0.9) mapeava só o
-`OperationCanceledError` para `timeout`, como em versões anteriores do Qt. No
-teste com o servidor falso demorando 3 s e prazo de 1 s, o código saiu
-`network` ("sem conexão"), a mensagem errada para a pessoa.
+**Problem/Context:** `UpdateChecker` (plan 0.9) mapped only
+`OperationCanceledError` to `timeout`, as in earlier Qt versions. In the test
+with the fake server taking 3 s and a 1 s timeout, the code came out `network`
+("no connection"), the wrong message for the person.
 
-**Como aplicar:** `reply->error() == QNetworkReply::OperationCanceledError ||
-reply->error() == QNetworkReply::TimeoutError` vira prazo; o cancelamento
-feito pelo próprio código (`abort()`) fica marcado à parte, antes, para não se
-confundir com ele.
+**How to apply:** `reply->error() == QNetworkReply::OperationCanceledError ||
+reply->error() == QNetworkReply::TimeoutError` becomes a timeout; the
+cancellation made by the code itself (`abort()`) is marked separately, before,
+so it is not confused with it.
 
-**Evidência:** `tests/UpdateCheckerTest.cpp`, caso
-`reportsNetworkProblems(demora)`: vermelho com só o cancelamento, verde com os
-dois, no Qt 6.10.2 do Kubuntu 26.04 (2026-12-03).
+**Evidence:** `tests/UpdateCheckerTest.cpp`, case
+`reportsNetworkProblems(slow)`: red with only the cancellation, green with both,
+on Qt 6.10.2 of Kubuntu 26.04 (2026-12-03).

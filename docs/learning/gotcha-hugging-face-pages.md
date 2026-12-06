@@ -1,56 +1,57 @@
 ---
-name: Páginas de modelo no Hugging Face — o que o Hub faz com o Markdown e o YAML
-description: selo sem link empilha (a imagem vira bloco); SHA-256 dentro da tabela estoura a coluna; `> [!NOTE]` vira um destaque azul; SVG pelo resolve aparece como imagem; `no` (norueguês) vira `false` no PyYAML e o validador recusa; o Ollama lê `template`, `params` e `system` do repositório.
+name: Model pages on Hugging Face — what the Hub does with Markdown and YAML
+description: a badge without a link stacks (the image becomes a block); a SHA-256 inside a table overflows the column; `> [!NOTE]` becomes a blue callout; an SVG through resolve shows up as an image; `no` (Norwegian) becomes `false` in PyYAML and the validator refuses it; Ollama reads `template`, `params` and `system` from the repository.
 type: project
 category: gotcha
 date: 2026-12-02
 ---
-O Hub desenha o Markdown e lê o YAML de um jeito próprio: uma página que fica
-certa no GitHub pode sair torta ou ser recusada. Valide no Hub antes de
-publicar e capture a página publicada depois.
+The Hub draws Markdown and reads YAML in its own way: a page that comes out right
+on GitHub may come out crooked or be refused. Validate on the Hub before
+publishing and capture the published page afterwards.
 
-**Problema/Contexto:** as páginas das cópias e do surr-ditado-e2b, em
-2026-12-02, conferidas numa captura do Chrome sem tela
-(`google-chrome --headless=new --window-size=1400,5200 --screenshot`), não só
-no Markdown. O que apareceu:
+**Problem/Context:** the pages of the copies and of surr-ditado-e2b, on
+2026-12-02, checked on a headless Chrome capture
+(`google-chrome --headless=new --window-size=1400,5200 --screenshot`), not only
+in the Markdown. What showed up:
 
-1. **Imagem solta é bloco.** Selos (`<img src="https://img.shields.io/…">`)
-   lado a lado dentro de `<p align="center">` saem um embaixo do outro; os
-   que estão dentro de `<a>` ficam na mesma linha. A página da NVIDIA contorna
-   com um `<style>img{display:inline}</style>`; aqui, todo selo tem link.
-2. **A coluna do texto é estreita** (~600 px numa janela de 1400). Um SHA-256
-   (64 caracteres) numa tabela empurra as outras colunas e quebra o nome do
-   arquivo em quatro linhas. A soma vai num bloco de código abaixo da tabela, e
-   comando longo quebra com `\`.
-3. **`> [!NOTE]` funciona:** vira um destaque azul, sem o título "Note".
-4. **SVG pelo `resolve` aparece como imagem**, inclusive animado: o CDN
-   responde `image/svg+xml` (o 307 do Hub diz `text/plain`, mas o navegador
-   segue o redirecionamento). A faixa do alto é um SVG no próprio repositório.
-5. **O YAML do alto passa por um validador** (`ModelCard(texto).validate()`,
-   o mesmo do `git push`). Lendo a página da origem com o `yaml.safe_load`
-   (YAML 1.1), o código do norueguês `no` virou `false` e o Hub recusou:
-   `"language.29" with value "false" is not valid`. A ferramenta lê com o
-   `BaseLoader` (tudo texto) e grava cada idioma entre aspas.
-6. **O Hub monta a lateral sozinho** a partir dos metadados e dos arquivos:
-   GGUF (parâmetros, arquitetura, cada quantização com o tamanho), árvore do
-   modelo (`base_model` e `base_model_relation`), coleções e o artigo citado
-   por um link do arXiv no texto.
-7. **O botão "Use this model → Ollama"** usa os arquivos `template` (Go, não
-   Jinja), `params` (JSON) e `system` do repositório, quando existem; sem
-   eles, um molde genérico. Não dá para pedir o `RENDERER` do Ollama por ali
-   ([pegadinha do Ollama](gotcha-ollama-in-postprocessing.md), item 9).
+1. **A loose image is a block.** Badges (`<img src="https://img.shields.io/…">`)
+   side by side inside `<p align="center">` come out one under the other; the
+   ones inside `<a>` stay on the same line. NVIDIA's page works around it with a
+   `<style>img{display:inline}</style>`; here, every badge has a link.
+2. **The text column is narrow** (~600 px in a 1400 window). A SHA-256 (64
+   characters) in a table pushes the other columns and breaks the file name into
+   four lines. The sum goes in a code block below the table, and a long command
+   breaks with `\`.
+3. **`> [!NOTE]` works:** it becomes a blue callout, without the "Note" title.
+4. **An SVG through `resolve` shows up as an image**, even animated: the CDN
+   answers `image/svg+xml` (the Hub's 307 says `text/plain`, but the browser
+   follows the redirect). The banner at the top is an SVG in the repository
+   itself.
+5. **The YAML at the top goes through a validator** (`ModelCard(text).validate()`,
+   the same one as `git push`). Reading the origin's page with `yaml.safe_load`
+   (YAML 1.1), the Norwegian code `no` became `false` and the Hub refused:
+   `"language.29" with value "false" is not valid`. The tool reads with
+   `BaseLoader` (everything text) and writes each language in quotes.
+6. **The Hub assembles the sidebar by itself** from the metadata and the files:
+   GGUF (parameters, architecture, each quantization with its size), the model
+   tree (`base_model` and `base_model_relation`), collections and the paper
+   cited by an arXiv link in the text.
+7. **The "Use this model → Ollama" button** uses the repository's `template` (Go,
+   not Jinja), `params` (JSON) and `system` files, when they exist; without
+   them, a generic mold. There is no way to request Ollama's `RENDERER` through
+   it ([Ollama gotcha](gotcha-ollama-in-postprocessing.md), item 9).
 
-**Por que importa:** nenhum desses defeitos dá erro no envio, menos o do
-YAML; a página só fica feia, ou some a lateral. E o Daniel pediu, para todos os
-modelos: "Bonito, estado da arte, bem bonito, moderno".
+**Why it matters:** none of these defects gives an error on upload, except the
+YAML one; the page just comes out ugly, or the sidebar disappears. And Daniel
+asked, for all the models: "Beautiful, state of the art, really beautiful,
+modern".
 
-**Como aplicar:** antes de publicar, valide no Hub; depois, capture a página
-publicada e olhe. Página nova de cópia segue o molde de
-`tools/hf-mirror/pages/`; imagem de conteúdo (gráfico, diagrama) se desenha
-para a coluna estreita, com ~880 de largura e letra de 20 ou mais.
+**How to apply:** before publishing, validate on the Hub; afterwards, capture the
+published page and look at it. A new copy page follows the template in
+`tools/hf-mirror/pages/`; a content image (chart, diagram) is drawn for the
+narrow column, ~880 wide and with lettering of 20 or more.
 
-**Evidência:** capturas de 2026-12-02 da página do
-`Daniel178452/whisper-large-v3-turbo-gguf` antes e depois dos ajustes; a
-mensagem do validador acima; documentação do Hub
-(`hub-docs/docs/hub/ollama.md` e `model-cards.md`, lidas no GitHub em
-2026-12-02).
+**Evidence:** captures of 2026-12-02 of the `Daniel178452/whisper-large-v3-turbo-gguf`
+page before and after the adjustments; the validator message above; Hub
+documentation (`hub-docs/docs/hub/ollama.md` and `model-cards.md`, read on GitHub
+on 2026-12-02).

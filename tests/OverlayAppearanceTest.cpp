@@ -1,14 +1,16 @@
-// A aparência da cápsula (grupo Capsule do surrrc) chega à janela dela:
-//  - a janela cresce com o tamanho escolhido, e a margem desconta a folga
-//    que ela tem para brilho e sombra: a cápsula fica sempre à mesma
-//    distância da borda da tela, a de antes da 0.4;
-//  - "em cima" ancora a janela na outra borda;
-//  - estilo e cor valem na hora, mas tamanho e posição esperam a cápsula
-//    sumir (recriar a superfície no meio do ditado a faria piscar);
-//  - estilo desconhecido vira a Clássica, e "system" usa a cor de destaque;
-//  - o tema da cápsula chega ao QML, e o automático relê o tema do sistema
-//    a cada gravação (trocar o tema do Plasma não pede reiniciar o daemon).
-// Sem barramento de sessão: a cápsula não pergunta nada ao KWin aqui.
+// The capsule appearance (Capsule group of surrrc) reaches its window:
+//  - the window grows with the chosen size, and the margin subtracts the
+//    slack it has for glow and shadow: the capsule always stays at the same
+//    distance from the screen edge, the one from before 0.4;
+//  - "top" anchors the window to the other edge;
+//  - style and color apply at once, but size and position wait for the capsule
+//    to disappear (recreating the surface in the middle of a dictation would
+//    make it flicker);
+//  - an unknown style becomes Classic, and "system" uses the accent color;
+//  - the capsule theme reaches QML, and automatic re-reads the system theme on
+//    each recording (switching the Plasma theme does not require restarting
+//    the daemon).
+// No session bus: the capsule does not ask KWin anything here.
 #include "OverlayController.h"
 
 #include <QFile>
@@ -29,8 +31,8 @@ using namespace surr;
 
 namespace {
 
-/// Da cápsula até a borda de baixo da tela: a janela antiga ficava a 66 px
-/// da borda, e a cápsula, 8 px dentro dela.
+/// From the capsule to the bottom edge of the screen: the old window sat 66 px
+/// from the edge, and the capsule 8 px inside it.
 constexpr int kBottomGap = 74;
 constexpr int kTopGap = 48;
 
@@ -63,7 +65,7 @@ private Q_SLOTS:
     void initTestCase()
     {
         QVERIFY(m_dir.isValid());
-        const QByteArray noBus = QByteArray("unix:path=") + QFile::encodeName(m_dir.filePath(QStringLiteral("sem-dbus")));
+        const QByteArray noBus = QByteArray("unix:path=") + QFile::encodeName(m_dir.filePath(QStringLiteral("no-dbus")));
         qputenv("DBUS_SESSION_BUS_ADDRESS", noBus);
     }
 
@@ -75,7 +77,7 @@ private Q_SLOTS:
         QVERIFY(view);
         QObject *root = view->rootObject();
         QVERIFY(root);
-        QCOMPARE(root->property("styleId").toString(), QStringLiteral("classica"));
+        QCOMPARE(root->property("styleId").toString(), QStringLiteral("classic"));
         QCOMPARE(root->property("sizeId").toString(), QStringLiteral("medium"));
         QCOMPARE(view->size(), QSize(root->property("canvasWidth").toInt(), root->property("canvasHeight").toInt()));
 #ifdef SURR_HAS_LAYERSHELL
@@ -137,20 +139,20 @@ private Q_SLOTS:
         QObject *root = view->rootObject();
         const QSize before = view->size();
 
-        // Cápsula na tela, como no meio de um ditado.
+        // Capsule on screen, as in the middle of a dictation.
         view->show();
         QVERIFY(QTest::qWaitForWindowExposed(view));
         CapsuleAppearance big = look(QStringLiteral("large"));
         big.style = QStringLiteral("aurora");
         overlay.setAppearance(big);
 
-        // O estilo já trocou; o tamanho, não.
+        // The style already changed; the size did not.
         QCOMPARE(root->property("styleId").toString(), QStringLiteral("aurora"));
         QCOMPARE(root->property("sizeId").toString(), QStringLiteral("medium"));
         QCOMPARE(view->size(), before);
 
-        // Uma segunda mudança, só de cor, ainda com a cápsula na tela: o
-        // tamanho continua esperando (antes, esta chamada o aplicava).
+        // A second change, color only, with the capsule still on screen: the
+        // size keeps waiting (before, this call applied it).
         big.color = QStringLiteral("#1fd1c1");
         overlay.setAppearance(big);
         QCOMPARE(root->property("accent").value<QColor>(), QColor(QStringLiteral("#1fd1c1")));
@@ -179,17 +181,17 @@ private Q_SLOTS:
         QVERIFY(styleItem);
         QVERIFY(QString::fromLatin1(styleItem->metaObject()->className()).startsWith(QLatin1String("CapsuleNeon")));
 
-        // Cor de destaque do Plasma: a da paleta do aplicativo.
+        // Plasma accent color: the one in the application palette.
         a.color = QStringLiteral("system");
         overlay.setAppearance(a);
         QCOMPARE(root->property("accent").value<QColor>(), QGuiApplication::palette().color(QPalette::Highlight));
 
-        // Estilo que não existe (surrrc editado à mão): a Clássica, na cor dela.
-        a.style = QStringLiteral("nao-existe");
-        a.color = QStringLiteral("cor-invalida");
+        // A style that does not exist (hand-edited surrrc): Classic, in its color.
+        a.style = QStringLiteral("does-not-exist");
+        a.color = QStringLiteral("invalid-color");
         overlay.setAppearance(a);
         const QJSValue info = root->property("styleInfo").value<QJSValue>();
-        QCOMPARE(info.property(QStringLiteral("id")).toString(), QStringLiteral("classica"));
+        QCOMPARE(info.property(QStringLiteral("id")).toString(), QStringLiteral("classic"));
         QCOMPARE(root->property("accent").value<QColor>(), QColor(QStringLiteral("#e05252")));
     }
 
@@ -208,8 +210,8 @@ private Q_SLOTS:
         QCOMPARE(root->property("themeChoice").toString(), QStringLiteral("auto"));
         QVERIFY(root->property("dark").toBool());
 
-        // O Plasma passou para o claro com o daemon de pé: vale na próxima
-        // gravação, sem reiniciar nada.
+        // Plasma switched to light with the daemon running: it applies on the
+        // next recording, without restarting anything.
         QGuiApplication::setPalette(lightPalette);
         overlay.beginRecording();
         QVERIFY(!root->property("systemDark").toBool());
@@ -219,7 +221,7 @@ private Q_SLOTS:
         QVERIFY(!styleItem->property("dark").toBool());
         overlay.dismiss();
 
-        // Fixada, a cápsula ignora o tema do sistema.
+        // Pinned, the capsule ignores the system theme.
         CapsuleAppearance a;
         a.theme = QStringLiteral("dark");
         overlay.setAppearance(a);

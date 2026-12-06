@@ -1,19 +1,32 @@
 [Global]
 IconName=br.com.cepify.Surr
 Comment=Surr
+Comment[es]=Surr
 Comment[pt_BR]=Surr
 
 [Event/notification]
-Name=Aviso
-Comment=Aviso do Surr
+Name=Notice
+Name[es]=Aviso
+Name[pt_BR]=Aviso
+Comment=Surr notice
+Comment[es]=Aviso de Surr
+Comment[pt_BR]=Aviso do Surr
 Action=Popup
 
 [Event/error]
-Name=Erro
-Comment=Falha durante o ditado
+Name=Error
+Name[es]=Error
+Name[pt_BR]=Erro
+Comment=Dictation failed
+Comment[es]=Falló el dictado
+Comment[pt_BR]=Falha durante o ditado
 Action=Popup
 
 [Event/update]
-Name=Atualização disponível
-Comment=Uma versão nova do Surr foi publicada
+Name=Update available
+Name[es]=Actualización disponible
+Name[pt_BR]=Atualização disponível
+Comment=A new version of Surr was published
+Comment[es]=Se publicó una versión nueva de Surr
+Comment[pt_BR]=Uma versão nova do Surr foi publicada
 Action=Popup

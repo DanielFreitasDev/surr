@@ -1,26 +1,26 @@
 ---
-name: Negrito de estado alarga o rótulo e empurra os vizinhos
-description: marcar uma pílula engrossava o texto e a alargava 3–4 px numa Flow, empurrando as vizinhas; o ToggleLabel reserva sempre a largura do negrito.
+name: A bold state widens the label and pushes the neighbors
+description: checking a pill thickened the text and widened it by 3–4 px in a Flow, pushing the neighbors; ToggleLabel always reserves the bold width.
 type: project
 category: gotcha
 date: 2026-12-02
 ---
-Texto que fica em negrito num estado (marcado, selecionado) muda de largura. O
-`ToggleLabel.qml` reserva sempre a largura do negrito (`TextMetrics`) e centra
-o texto nela; o controle não cresce no clique.
+Text that turns bold in a state (checked, selected) changes width.
+`ToggleLabel.qml` always reserves the bold width (`TextMetrics`) and centers the
+text in it; the control does not grow on click.
 
-**Problema/Contexto:** "Só favoritos" e os chips de fase da Cápsula ficam em
-negrito quando marcados. O negrito é 3–4 px mais largo: a pílula crescia no
-clique e, numa `Flow`, empurrava as vizinhas.
+**Problem/Context:** "Favorites only" and the Capsule's phase chips turn bold
+when checked. Bold is 3–4 px wider: the pill grew on click and, in a `Flow`,
+pushed its neighbors.
 
-**Por que importa:** salto de layout no clique parece defeito e tira o próximo
-alvo do lugar. O sistema visual (`docs/design/VISUAL-SYSTEM.md`) pede estados
-sem salto.
+**Why it matters:** a layout jump on click looks like a defect and moves the next
+target out of place. The visual system (`docs/design/VISUAL-SYSTEM.md`) asks for
+states without a jump.
 
-**Como aplicar:** controle cujo texto muda de peso por estado usa o
-`ToggleLabel`. Os negritos de estado da barra lateral, do combo, do segmentado
-e do botão ficaram como estavam: largura fixa ou fora de fluxo, não mudam a
-posição de ninguém.
+**How to apply:** a control whose text changes weight by state uses
+`ToggleLabel`. The bold states of the sidebar, the combo, the segmented control
+and the button were left as they were: fixed width or out of flow, they move
+nobody.
 
-**Evidência:** `ced617f`; teste no `tests/qml/tst_components.qml`, provado
-vermelho trocando a reserva pela largura do texto regular.
+**Evidence:** `ced617f`; test in `tests/qml/tst_components.qml`, proved red by
+swapping the reservation for the regular text's width.

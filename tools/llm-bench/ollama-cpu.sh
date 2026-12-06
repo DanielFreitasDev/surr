@@ -1,6 +1,6 @@
 #!/bin/bash
-# Segundo Ollama (0.40.19), só CPU, porta 11435, mesmos modelos do serviço.
-# A GPU fica escondida (CUDA e Vulkan) e nada é apagado da pasta de modelos.
+# Second Ollama (0.40.19), CPU only, port 11435, same models as the service.
+# The GPU is hidden (CUDA and Vulkan) and nothing is deleted from the models folder.
 B=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$B/ollama-cpu-home"
 HOME="$B/ollama-cpu-home" OLLAMA_HOST=127.0.0.1:11435 OLLAMA_MODELS=/usr/share/ollama/.ollama/models \
@@ -11,4 +11,4 @@ for _ in $(seq 1 60); do
   curl -s --noproxy '*' http://127.0.0.1:11435/api/version && exit 0
   sleep 0.5
 done
-echo "não subiu"; tail -20 "$B/out/ollama-cpu.log"; exit 1
+echo "did not start"; tail -20 "$B/out/ollama-cpu.log"; exit 1

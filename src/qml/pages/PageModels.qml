@@ -188,8 +188,10 @@ SurrPage {
                 }
                 HelpText {
                     visible: !entry.modelData.custom && entry.modelData.license !== undefined
-                    text: entry.modelData.attribution ? KI18n.i18n("License %1 · %2", entry.modelData.license, entry.modelData.attribution)
-                                                   : KI18n.i18n("License %1", entry.modelData.license)
+                    // The binding is evaluated even while hidden: a custom model has
+                    // no license, and KI18n warns about a missing argument.
+                    text: entry.modelData.attribution ? KI18n.i18n("License %1 · %2", entry.modelData.license || "", entry.modelData.attribution)
+                                                   : KI18n.i18n("License %1", entry.modelData.license || "")
                     opacity: 0.85
                 }
                 ProgressLine {

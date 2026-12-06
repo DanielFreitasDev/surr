@@ -25,7 +25,7 @@ using namespace surr::helper;
 
 namespace {
 
-/// Roda um programa até o fim; saída padrão em @p out.
+/// Runs a program to completion; standard output goes to @p out.
 int run(const QString &program, const QStringList &args, QByteArray *out = nullptr,
         const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment())
 {
@@ -42,8 +42,8 @@ int run(const QString &program, const QStringList &args, QByteArray *out = nullp
     return p.exitStatus() == QProcess::NormalExit ? p.exitCode() : -1;
 }
 
-/// O sistema do ajudante: gpgv e dpkg-deb de verdade; apt-get, dpkg e
-/// dpkg-query falsos ("fake:…"), com o pacote instalado em memória.
+/// The helper's system: real gpgv and dpkg-deb; fake apt-get, dpkg and
+/// dpkg-query ("fake:…"), with the installed package kept in memory.
 class FakeSystem : public System
 {
 public:
@@ -53,8 +53,8 @@ public:
     QString status = QStringLiteral("ii");
     bool filesMatch = true;
     int simulateExit = 0;
-    QList<Apt> aptPlan; ///< o que cada `apt-get install` faz, em ordem; vazio = Ok
-    QStringList installs; ///< os `apt-get install` de verdade (sem -s), com argumentos
+    QList<Apt> aptPlan; ///< what each `apt-get install` does, in order; empty = Ok
+    QStringList installs; ///< the real `apt-get install`s (without -s), with arguments
 
     Result run(const QString &program, const QStringList &args, int timeoutMs) override
     {
@@ -84,7 +84,7 @@ public:
                 r.exitCode = filesMatch ? 0 : 1;
             } else if (args == QStringList{QStringLiteral("--configure"), QStringLiteral("-a")}) {
                 if (status == QLatin1String("iU")) {
-                    status = QStringLiteral("ii"); // desempacotado vira configurado
+                    status = QStringLiteral("ii"); // unpacked becomes configured
                 }
             } else {
                 r.exitCode = 2;
@@ -130,7 +130,7 @@ private:
     ProcessSystem m_real;
 };
 
-/// O supervisor: respostas em ordem; vazio = fim de arquivo.
+/// The supervisor: replies in order; empty = end of file.
 class FakeChannel : public Channel
 {
 public:
@@ -144,9 +144,10 @@ public:
 } // namespace
 
 /**
- * O ajudante root: só instala o que a chave assinou, conferido do lado dele,
- * e volta à versão anterior em toda falha — inclusive depois de "morrer" em
- * qualquer etapa, pelo diário. Os casos de queda são o coração deste teste.
+ * The root helper: only installs what the key signed, checked on its own
+ * side, and goes back to the previous version on every failure — including
+ * after "dying" at any stage, through the journal. The crash cases are the
+ * heart of this test.
  */
 class UpdateHelperTest : public QObject
 {
@@ -184,7 +185,7 @@ private:
     ApplyRequest request() const;
     bool sign(const QString &file, const QString &fingerprint) const;
     QString makeDeb(const QString &version) const;
-    void stage(); ///< prepara a pasta do usuário com os seis arquivos
+    void stage(); ///< prepares the user's folder with the six files
     bool journalExists() const { return QFileInfo::exists(m_state + QStringLiteral("/transacao.json")); }
     int transactionDirs() const
     {
@@ -241,19 +242,19 @@ bool UpdateHelperTest::sign(const QString &file, const QString &fingerprint) con
 
 QString UpdateHelperTest::makeDeb(const QString &version) const
 {
-    const QString root = m_work->filePath(QStringLiteral("raiz-") + version);
+    const QString root = m_work->filePath(QStringLiteral("root-") + version);
     QDir().mkpath(root + QStringLiteral("/DEBIAN"));
-    QDir().mkpath(root + QStringLiteral("/usr/share/surr-teste"));
+    QDir().mkpath(root + QStringLiteral("/usr/share/surr-test"));
     QFile control(root + QStringLiteral("/DEBIAN/control"));
     if (!control.open(QIODevice::WriteOnly)) {
         return {};
     }
-    control.write(QStringLiteral("Package: surr\nVersion: %1\nArchitecture: amd64\nMaintainer: Teste <teste@example.invalid>\n"
-                                 "Description: pacote de teste\n")
+    control.write(QStringLiteral("Package: surr\nVersion: %1\nArchitecture: amd64\nMaintainer: Test <test@example.invalid>\n"
+                                 "Description: test package\n")
                       .arg(version)
                       .toUtf8());
     control.close();
-    QFile payload(root + QStringLiteral("/usr/share/surr-teste/versao"));
+    QFile payload(root + QStringLiteral("/usr/share/surr-test/version"));
     if (!payload.open(QIODevice::WriteOnly)) {
         return {};
     }
@@ -288,7 +289,7 @@ void UpdateHelperTest::initTestCase()
     if (QStandardPaths::findExecutable(QStringLiteral("gpg")).isEmpty()
         || QStandardPaths::findExecutable(QStringLiteral("gpgv")).isEmpty()
         || QStandardPaths::findExecutable(QStringLiteral("dpkg-deb")).isEmpty()) {
-        QSKIP("sem gpg, gpgv ou dpkg-deb nesta máquina");
+        QSKIP("no gpg, gpgv or dpkg-deb on this machine");
     }
     QVERIFY(m_keys.isValid());
     QFile::setPermissions(m_keys.path(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
@@ -310,12 +311,13 @@ void UpdateHelperTest::initTestCase()
         }
         return QString();
     };
-    m_trusted = generate(QStringLiteral("Chave do surr (teste) <surr@example.invalid>"));
-    m_other = generate(QStringLiteral("Outra chave (teste) <outra@example.invalid>"));
+    m_trusted = generate(QStringLiteral("surr key (test) <surr@example.invalid>"));
+    m_other = generate(QStringLiteral("Other key (test) <other@example.invalid>"));
     QVERIFY(!m_trusted.isEmpty() && !m_other.isEmpty());
-    // O chaveiro "instalado" tem as duas chaves: a outra assina certo, mas não
-    // está na lista fixa. É o caso de alguém pôr uma chave no chaveiro.
-    m_keyring = m_keys.filePath(QStringLiteral("chaveiro.gpg"));
+    // The "installed" keyring has both keys: the other one signs correctly,
+    // but is not in the fixed list. It is the case of someone putting a key in
+    // the keyring.
+    m_keyring = m_keys.filePath(QStringLiteral("keyring.gpg"));
     QCOMPARE(run(QStringLiteral("gpg"), {QStringLiteral("--batch"), QStringLiteral("--output"), m_keyring,
                                          QStringLiteral("--export"), m_trusted, m_other},
                  nullptr, m_gpgEnv),
@@ -331,8 +333,8 @@ void UpdateHelperTest::init()
 {
     m_work = std::make_unique<QTemporaryDir>();
     QVERIFY(m_work->isValid());
-    m_source = m_work->filePath(QStringLiteral("usuario"));
-    m_state = m_work->filePath(QStringLiteral("estado"));
+    m_source = m_work->filePath(QStringLiteral("user"));
+    m_state = m_work->filePath(QStringLiteral("state"));
     m_newDeb = makeDeb(QStringLiteral("0.9.1-1"));
     m_oldDeb = makeDeb(QStringLiteral("0.9.0-1"));
     QVERIFY(!m_newDeb.isEmpty() && !m_oldDeb.isEmpty());
@@ -354,7 +356,7 @@ void UpdateHelperTest::appliesAndCommits()
     QCOMPARE(system.installs.size(), 1);
     QVERIFY(system.installs.first().contains(QLatin1String("--no-remove")));
     QVERIFY(!system.installs.first().contains(QLatin1String("--allow-downgrades")));
-    // O que foi instalado é a cópia do root, não o arquivo da pasta do usuário.
+    // What was installed is root's copy, not the file in the user's folder.
     QVERIFY(system.installs.first().endsWith(QLatin1String("/novo.deb")));
     QVERIFY(system.installs.first().startsWith(QStringLiteral("-y")));
     QVERIFY(!system.installs.first().contains(m_source));
@@ -365,9 +367,9 @@ void UpdateHelperTest::appliesAndCommits()
 void UpdateHelperTest::cancelsWithoutTouchingThePackage_data()
 {
     QTest::addColumn<QString>("reply");
-    QTest::newRow("fim de arquivo") << QString();
+    QTest::newRow("end of file") << QString();
     QTest::newRow("cancel") << QStringLiteral("cancel");
-    QTest::newRow("outra coisa") << QStringLiteral("commit");
+    QTest::newRow("something else") << QStringLiteral("commit");
 }
 
 void UpdateHelperTest::cancelsWithoutTouchingThePackage()
@@ -392,10 +394,10 @@ void UpdateHelperTest::rollsBackWhenTheInstallFails_data()
     QTest::addColumn<int>("failure");
     QTest::addColumn<int>("installs");
 
-    // apt ocupado: nada mudou, a anterior está inteira e não se reinstala.
-    QTest::newRow("sem mexer no pacote") << int(FakeSystem::Apt::FailUnchanged) << 1;
-    QTest::newRow("pela metade") << int(FakeSystem::Apt::FailHalfInstalled) << 2;
-    QTest::newRow("arquivos diferentes") << int(FakeSystem::Apt::OkButFilesDiffer) << 2;
+    // apt busy: nothing changed, the previous one is intact and is not reinstalled.
+    QTest::newRow("without touching the package") << int(FakeSystem::Apt::FailUnchanged) << 1;
+    QTest::newRow("half installed") << int(FakeSystem::Apt::FailHalfInstalled) << 2;
+    QTest::newRow("different files") << int(FakeSystem::Apt::OkButFilesDiffer) << 2;
 }
 
 void UpdateHelperTest::rollsBackWhenTheInstallFails()
@@ -426,8 +428,8 @@ void UpdateHelperTest::rollsBackWhenTheSupervisorSaysSoOrDisappears_data()
     QTest::addColumn<QString>("verdict");
     QTest::addColumn<QString>("reason");
     QTest::newRow("rollback") << QStringLiteral("rollback") << QStringLiteral("requested");
-    QTest::newRow("sumiu") << QString() << QStringLiteral("no-answer");
-    QTest::newRow("palavra estranha") << QStringLiteral("commitar") << QStringLiteral("unexpected");
+    QTest::newRow("disappeared") << QString() << QStringLiteral("no-answer");
+    QTest::newRow("odd word") << QStringLiteral("committing") << QStringLiteral("unexpected");
 }
 
 void UpdateHelperTest::rollsBackWhenTheSupervisorSaysSoOrDisappears()
@@ -453,19 +455,19 @@ void UpdateHelperTest::refusesBeforeInstalling_data()
     QTest::addColumn<QString>("problem");
     QTest::addColumn<QString>("code");
 
-    QTest::newRow("pacote trocado") << "pacote-trocado" << "package";
-    // Mesmo tamanho, um byte trocado na parte de dados (que o dpkg-deb --show
-    // nem lê): só a soma SHA-256 pega.
-    QTest::newRow("um byte trocado") << "byte-trocado" << "package";
-    QTest::newRow("manifesto alterado") << "manifesto-alterado" << "signature";
-    QTest::newRow("chave fora da lista") << "outra-chave" << "signature";
-    QTest::newRow("sem assinatura") << "sem-assinatura" << "source";
-    QTest::newRow("versão pedida diferente") << "versao-pedida" << "manifest";
-    QTest::newRow("nova não é maior") << "nao-e-maior" << "invalid-request";
-    QTest::newRow("instalada é outra") << "instalada-outra" << "not-installed";
-    QTest::newRow("link simbólico") << "link" << "source";
-    QTest::newRow("dono diferente") << "dono" << "source";
-    QTest::newRow("apt não resolve") << "simulacao" << "simulate";
+    QTest::newRow("swapped package") << "swapped-package" << "package";
+    // Same size, one byte changed in the data part (which dpkg-deb --show
+    // does not even read): only the SHA-256 sum catches it.
+    QTest::newRow("one byte changed") << "changed-byte" << "package";
+    QTest::newRow("tampered manifest") << "tampered-manifest" << "signature";
+    QTest::newRow("key not in the list") << "other-key" << "signature";
+    QTest::newRow("no signature") << "no-signature" << "source";
+    QTest::newRow("requested version differs") << "requested-version" << "manifest";
+    QTest::newRow("new is not greater") << "not-greater" << "invalid-request";
+    QTest::newRow("installed is another") << "installed-other" << "not-installed";
+    QTest::newRow("symbolic link") << "link" << "source";
+    QTest::newRow("different owner") << "owner" << "source";
+    QTest::newRow("apt cannot resolve") << "simulation" << "simulate";
 }
 
 void UpdateHelperTest::refusesBeforeInstalling()
@@ -479,11 +481,11 @@ void UpdateHelperTest::refusesBeforeInstalling()
     const QString newDeb = m_source + QStringLiteral("/novo.deb");
     const QString newJson = m_source + QStringLiteral("/novo.json");
 
-    if (problem == QLatin1String("pacote-trocado")) {
+    if (problem == QLatin1String("swapped-package")) {
         QFile f(newDeb);
         QVERIFY(f.open(QIODevice::Append));
         f.write("x");
-    } else if (problem == QLatin1String("byte-trocado")) {
+    } else if (problem == QLatin1String("changed-byte")) {
         QFile f(newDeb);
         QVERIFY(f.open(QIODevice::ReadWrite));
         QVERIFY(f.seek(f.size() - 1));
@@ -491,29 +493,29 @@ void UpdateHelperTest::refusesBeforeInstalling()
         QVERIFY(f.getChar(&last));
         QVERIFY(f.seek(f.size() - 1));
         QVERIFY(f.putChar(char(last ^ 0x01)));
-    } else if (problem == QLatin1String("manifesto-alterado")) {
+    } else if (problem == QLatin1String("tampered-manifest")) {
         QFile f(newJson);
         QVERIFY(f.open(QIODevice::ReadWrite));
         QByteArray content = f.readAll();
         content.replace("\"bytes\": ", "\"bytes\":  ");
         f.resize(0);
         f.write(content);
-    } else if (problem == QLatin1String("outra-chave")) {
+    } else if (problem == QLatin1String("other-key")) {
         QVERIFY(sign(newJson, m_other));
-    } else if (problem == QLatin1String("sem-assinatura")) {
+    } else if (problem == QLatin1String("no-signature")) {
         QFile::remove(newJson + QStringLiteral(".sig"));
-    } else if (problem == QLatin1String("versao-pedida")) {
+    } else if (problem == QLatin1String("requested-version")) {
         r.to = QStringLiteral("0.9.2-1");
-    } else if (problem == QLatin1String("nao-e-maior")) {
+    } else if (problem == QLatin1String("not-greater")) {
         r.to = r.from;
-    } else if (problem == QLatin1String("instalada-outra")) {
+    } else if (problem == QLatin1String("installed-other")) {
         system.installed = QStringLiteral("0.8.1-1");
     } else if (problem == QLatin1String("link")) {
         QFile::remove(newDeb);
         QVERIFY(QFile::link(m_newDeb, newDeb));
-    } else if (problem == QLatin1String("dono")) {
+    } else if (problem == QLatin1String("owner")) {
         r.owner = ::getuid() + 1;
-    } else if (problem == QLatin1String("simulacao")) {
+    } else if (problem == QLatin1String("simulation")) {
         system.simulateExit = 100;
     }
 
@@ -522,7 +524,7 @@ void UpdateHelperTest::refusesBeforeInstalling()
     QVERIFY2(channel.sent.last().startsWith(QStringLiteral("error ") + code + QLatin1Char(' ')), qPrintable(channel.sent.last()));
     QVERIFY(!channel.sent.contains(QStringLiteral("ready")));
     QVERIFY(system.installs.isEmpty());
-    QCOMPARE(system.installed, problem == QLatin1String("instalada-outra") ? QStringLiteral("0.8.1-1") : QStringLiteral("0.9.0-1"));
+    QCOMPARE(system.installed, problem == QLatin1String("installed-other") ? QStringLiteral("0.8.1-1") : QStringLiteral("0.9.0-1"));
     QVERIFY(!journalExists());
     QCOMPARE(transactionDirs(), 0);
 }
@@ -545,21 +547,21 @@ void UpdateHelperTest::refusesWhenAnotherUpdateHoldsTheLock()
 void UpdateHelperTest::recoversFromACrashAtEveryStage_data()
 {
     QTest::addColumn<QString>("point");
-    QTest::addColumn<int>("apt");          ///< o que o apt-get fez antes da queda
-    QTest::addColumn<QString>("expected"); ///< versão depois do recover
+    QTest::addColumn<int>("apt");          ///< what apt-get did before the crash
+    QTest::addColumn<QString>("expected"); ///< version after the recover
 
     const int ok = int(FakeSystem::Apt::Ok);
-    QTest::newRow("preparando") << "preparing" << ok << "0.9.0-1";
-    QTest::newRow("preparado") << "prepared" << ok << "0.9.0-1";
-    // Queda durante o apt-get: o estado gravado é "installing", e o sistema
-    // pode ter ficado de qualquer jeito.
-    QTest::newRow("instalando, nada mudou") << "installing" << int(FakeSystem::Apt::FailUnchanged) << "0.9.0-1";
-    QTest::newRow("instalando, pela metade") << "installing" << int(FakeSystem::Apt::FailHalfInstalled) << "0.9.0-1";
-    QTest::newRow("instalando, já instalada") << "installing" << ok << "0.9.0-1";
-    QTest::newRow("instalação falhou") << "install-failed" << int(FakeSystem::Apt::FailHalfInstalled) << "0.9.0-1";
-    // Instalada mas não confirmada (queda durante a conferência): volta.
-    QTest::newRow("instalada") << "installed" << ok << "0.9.0-1";
-    QTest::newRow("confirmada") << "committed" << ok << "0.9.1-1";
+    QTest::newRow("preparing") << "preparing" << ok << "0.9.0-1";
+    QTest::newRow("prepared") << "prepared" << ok << "0.9.0-1";
+    // Crash during apt-get: the recorded state is "installing", and the system
+    // may have been left in any condition.
+    QTest::newRow("installing, nothing changed") << "installing" << int(FakeSystem::Apt::FailUnchanged) << "0.9.0-1";
+    QTest::newRow("installing, half installed") << "installing" << int(FakeSystem::Apt::FailHalfInstalled) << "0.9.0-1";
+    QTest::newRow("installing, already installed") << "installing" << ok << "0.9.0-1";
+    QTest::newRow("installation failed") << "install-failed" << int(FakeSystem::Apt::FailHalfInstalled) << "0.9.0-1";
+    // Installed but not confirmed (crash during the check): it goes back.
+    QTest::newRow("installed") << "installed" << ok << "0.9.0-1";
+    QTest::newRow("committed") << "committed" << ok << "0.9.1-1";
 }
 
 void UpdateHelperTest::recoversFromACrashAtEveryStage()
@@ -573,8 +575,8 @@ void UpdateHelperTest::recoversFromACrashAtEveryStage()
     Transaction t(config(), system, channel);
     t.setCrashPointForTesting(point);
     if (point == QLatin1String("installing")) {
-        // A "queda" vem logo depois de gravar "installing"; o apt-get que teria
-        // rodado deixa o sistema como a linha pede.
+        // The "crash" comes right after recording "installing"; the apt-get that
+        // would have run leaves the system as the row asks.
         QCOMPARE(t.apply(request()), int(ExitSimulatedCrash));
         QJsonObject journal;
         {
@@ -593,7 +595,7 @@ void UpdateHelperTest::recoversFromACrashAtEveryStage()
     }
     QVERIFY(journalExists());
 
-    // Outro processo (a unidade de boot) encontra o diário.
+    // Another process (the boot unit) finds the journal.
     FakeChannel bootChannel;
     Transaction boot(config(), system, bootChannel);
     QCOMPARE(boot.recover(), int(ExitDone));
@@ -602,7 +604,7 @@ void UpdateHelperTest::recoversFromACrashAtEveryStage()
     QVERIFY(system.filesMatch);
     QVERIFY(!journalExists());
     QCOMPARE(transactionDirs(), 0);
-    // E de novo: idempotente.
+    // And again: idempotent.
     QCOMPARE(boot.recover(), int(ExitDone));
 }
 
@@ -622,7 +624,7 @@ void UpdateHelperTest::keepsTheJournalWhenTheRollbackFails()
              QStringLiteral("rolling-back"));
     f.close();
 
-    // No boot seguinte, com o apt de volta ao normal, a volta termina.
+    // On the next boot, with apt back to normal, the rollback finishes.
     FakeChannel bootChannel;
     Transaction boot(config(), system, bootChannel);
     QCOMPARE(boot.recover(), int(ExitDone));
@@ -634,10 +636,10 @@ void UpdateHelperTest::keepsTheJournalWhenTheRollbackFails()
 void UpdateHelperTest::refusesToGuessFromABadJournal_data()
 {
     QTest::addColumn<QByteArray>("journal");
-    QTest::newRow("lixo") << QByteArray("{ isto não é json");
-    QTest::newRow("formato novo") << QByteArray(R"({"format": 2, "state": "installed"})");
-    QTest::newRow("pasta fora") << QByteArray(R"({"format": 1, "state": "installed", "dir": "/etc", "from": "0.9.0-1"})");
-    QTest::newRow("estado estranho") << QByteArray();
+    QTest::newRow("garbage") << QByteArray("{ this is not json");
+    QTest::newRow("new format") << QByteArray(R"({"format": 2, "state": "installed"})");
+    QTest::newRow("folder outside") << QByteArray(R"({"format": 1, "state": "installed", "dir": "/etc", "from": "0.9.0-1"})");
+    QTest::newRow("odd state") << QByteArray();
 }
 
 void UpdateHelperTest::refusesToGuessFromABadJournal()
@@ -645,7 +647,7 @@ void UpdateHelperTest::refusesToGuessFromABadJournal()
     QFETCH(QByteArray, journal);
     QDir().mkpath(m_state);
     if (journal.isEmpty()) {
-        journal = QStringLiteral(R"({"format": 1, "state": "pensando", "dir": "%1/20261203-120000-abcdef"})")
+        journal = QStringLiteral(R"({"format": 1, "state": "thinking", "dir": "%1/20261203-120000-abcdef"})")
                       .arg(m_state)
                       .toUtf8();
     }
@@ -658,7 +660,7 @@ void UpdateHelperTest::refusesToGuessFromABadJournal()
     FakeChannel channel;
     Transaction t(config(), system, channel);
     QCOMPARE(t.recover(), int(ExitRecoveryFailed));
-    QVERIFY(journalExists()); // fica para alguém olhar
+    QVERIFY(journalExists()); // stays for someone to look at
     QVERIFY(system.installs.isEmpty());
     QCOMPARE(t.apply(request()), int(ExitRecoveryFailed));
     QVERIFY(QFileInfo::exists(QStringLiteral("/etc")));
@@ -679,8 +681,8 @@ void UpdateHelperTest::finishesAPendingTransactionBeforeANewOne()
     channel.replies = {QStringLiteral("install"), QStringLiteral("commit")};
     Transaction t(config(), system, channel);
     QCOMPARE(t.apply(request()), int(ExitDone));
-    // A pendente voltou à 0.9.0 (uma instalação a mais, com --allow-downgrades)
-    // antes de a nova começar do zero.
+    // The pending one went back to 0.9.0 (one more installation, with
+    // --allow-downgrades) before the new one started from scratch.
     QCOMPARE(system.installs.size(), 3);
     QVERIFY(system.installs.at(1).contains(QLatin1String("--allow-downgrades")));
     QCOMPARE(system.installed, QStringLiteral("0.9.1-1"));
@@ -690,9 +692,10 @@ void UpdateHelperTest::finishesAPendingTransactionBeforeANewOne()
 
 void UpdateHelperTest::rollsBackEvenIfTheKeyringChanged()
 {
-    // Uma versão nova que troque a chave instala outro chaveiro. A volta (e a
-    // do boot) confere o .deb anterior pela soma do diário, não pela chave.
-    const QString keyring = m_work->filePath(QStringLiteral("chaveiro-instalado.gpg"));
+    // A new version that changes the key installs another keyring. The rollback
+    // (and the boot one) checks the previous .deb by the journal's sum, not by
+    // the key.
+    const QString keyring = m_work->filePath(QStringLiteral("installed-keyring.gpg"));
     QVERIFY(QFile::copy(m_keyring, keyring));
     Config c = config();
     c.keyring = keyring;
@@ -707,7 +710,7 @@ void UpdateHelperTest::rollsBackEvenIfTheKeyringChanged()
     {
         QFile f(keyring);
         QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
-        f.write("chaveiro da versão nova, sem a chave antiga");
+        f.write("keyring of the new version, without the old key");
     }
     FakeChannel bootChannel;
     Transaction boot(c, system, bootChannel);
@@ -719,8 +722,8 @@ void UpdateHelperTest::rollsBackEvenIfTheKeyringChanged()
 void UpdateHelperTest::abandonsTheJournalWhenThePackageChangedHands_data()
 {
     QTest::addColumn<QString>("now");
-    QTest::newRow("outra versão instalada à mão") << "0.9.5-1";
-    QTest::newRow("pacote removido") << "";
+    QTest::newRow("another version installed by hand") << "0.9.5-1";
+    QTest::newRow("package removed") << "";
 }
 
 void UpdateHelperTest::abandonsTheJournalWhenThePackageChangedHands()
@@ -734,14 +737,14 @@ void UpdateHelperTest::abandonsTheJournalWhenThePackageChangedHands()
         t.setCrashPointForTesting(QStringLiteral("installed"));
         QCOMPARE(t.apply(request()), int(ExitSimulatedCrash));
     }
-    // Depois da queda, a pessoa resolveu do jeito dela.
+    // After the crash, the person sorted it out their own way.
     system.installed = now;
     system.status = QStringLiteral("ii");
     system.installs.clear();
     FakeChannel bootChannel;
     Transaction boot(config(), system, bootChannel);
     QCOMPARE(boot.recover(), int(ExitDone));
-    QVERIFY(system.installs.isEmpty()); // não desfez a escolha dela
+    QVERIFY(system.installs.isEmpty()); // did not undo their choice
     QCOMPARE(system.installed, now);
     QVERIFY(!journalExists());
     QCOMPARE(transactionDirs(), 0);
@@ -769,14 +772,14 @@ void UpdateHelperTest::refusesARollbackPackageThatChanged()
     Transaction boot(config(), system, bootChannel);
     QCOMPARE(boot.recover(), int(ExitRollbackFailed));
     QVERIFY(system.installs.isEmpty());
-    QVERIFY(journalExists()); // fica para alguém olhar
+    QVERIFY(journalExists()); // stays for someone to look at
 }
 
 void UpdateHelperTest::timeoutKillsTheWholeProcessGroup()
 {
-    // O prazo do apt-get tem de levar junto o dpkg filho, senão ele segura a
-    // trava do dpkg. Aqui, um bash que deixa um neto rodando.
-    const QString pidFile = m_work->filePath(QStringLiteral("neto.pid"));
+    // The apt-get deadline must take the child dpkg with it, otherwise it holds
+    // the dpkg lock. Here, a bash that leaves a grandchild running.
+    const QString pidFile = m_work->filePath(QStringLiteral("grandchild.pid"));
     ProcessSystem system;
     const System::Result r = system.run(QStringLiteral("/bin/bash"),
                                         {QStringLiteral("-c"), QStringLiteral("sleep 60 & echo $! > ") + pidFile
@@ -787,7 +790,7 @@ void UpdateHelperTest::timeoutKillsTheWholeProcessGroup()
     QVERIFY(f.open(QIODevice::ReadOnly));
     const pid_t grandchild = pid_t(f.readAll().trimmed().toInt());
     QVERIFY(grandchild > 0);
-    // Morto (ou zumbi já recolhido pelo init): kill(pid, 0) falha.
+    // Dead (or a zombie already reaped by init): kill(pid, 0) fails.
     QTRY_VERIFY_WITH_TIMEOUT(::kill(grandchild, 0) != 0, 3000);
 }
 

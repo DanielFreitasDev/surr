@@ -4,7 +4,7 @@ build-*/
 .cache/
 compile_commands.json
 
-# Diretórios de trabalho do dpkg-buildpackage e do debhelper.
+# Working directories of dpkg-buildpackage and debhelper.
 /obj-*/
 /debian/.debhelper/
 /debian/debhelper-build-stamp
@@ -15,8 +15,8 @@ compile_commands.json
 /debian/surr-dbgsym/
 /debian/tmp/
 
-# Plano 0.2: nada de modelo, gravação, banco ou temporário no repositório.
-# O único modelo versionado é o do VAD, em data/models/ (ver docs/THIRD-PARTY.md).
+# Plan 0.2: no model, recording, database or temporary file in the repository.
+# The only versioned model is the VAD one, in data/models/ (see docs/THIRD-PARTY.md).
 *.gguf
 !data/models/silero-vad-v6.2-F32.gguf
 *.bin
@@ -34,8 +34,8 @@ models/
 secrets.json
 __pycache__/
 
-# Bancada do LLM (tools/llm-bench): as instâncias de teste do Ollama e os
-# binários do llama.cpp ficam ao lado dos scripts, fora do repositório.
+# LLM bench (tools/llm-bench): the Ollama test instances and the llama.cpp
+# binaries sit next to the scripts, outside the repository.
 /tools/llm-bench/*-home/
 /tools/llm-bench/ollama-0123-models/
 /tools/llm-bench/llamacpp/

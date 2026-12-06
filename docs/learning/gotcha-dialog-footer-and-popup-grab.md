@@ -1,29 +1,31 @@
 ---
-name: O rodapé do T.Dialog encosta na borda, e foto de popup espera o opened
-description: o footer do T.Dialog fica fora do padding, rente à borda de baixo; e foto tirada com espera fixa pegava o diálogo no meio da entrada (67 % dos pixels diferentes).
+name: The T.Dialog footer hugs the edge, and a popup picture waits for opened
+description: the T.Dialog footer sits outside the padding, flush with the bottom edge; and a picture taken after a fixed wait caught the dialog mid-entrance (67% of the pixels different).
 type: project
 category: gotcha
 date: 2026-12-02
 ---
-Dois fatos do `T.Dialog`: o `footer` não recebe o `padding`, fica rente à borda
-de baixo e precisa do próprio recuo; e a animação de entrada pode durar mais que
-uma espera fixa, então foto e medida esperam o `opened`.
+Two facts about `T.Dialog`: the `footer` does not receive the `padding`, sits
+flush with the bottom edge and needs its own inset; and the entrance animation
+can last longer than a fixed wait, so the picture and the measurement wait for
+`opened`.
 
-**Problema/Contexto:** no diálogo de confirmação, os botões encostavam na borda
-de baixo: 36 px de vão acima deles, −1 px abaixo (A24 do
-`docs/design/PLAN.md`). Ao medir, o laboratório de componentes fotografava o
-estado "aberto" depois de 400 ms fixos e, no Xvfb, às vezes pegava o diálogo
-entrando: duas fotos da mesma versão diferiam em 67 % dos pixels, e uma medida
-de recuo saiu errada por isso.
+**Problem/Context:** in the confirmation dialog, the buttons touched the bottom
+edge: a 36 px gap above them, −1 px below (A24 of `docs/design/PLAN.md`). When
+measuring, the component lab photographed the "open" state after a fixed 400 ms
+and, on Xvfb, sometimes caught the dialog entering: two pictures of the same
+version differed in 67% of the pixels, and an inset measurement came out wrong
+because of it.
 
-**Por que importa:** recuo medido numa foto do meio da animação é número falso,
-e decisão de desenho em cima dele também.
+**Why it matters:** an inset measured on a picture from the middle of the
+animation is a false number, and a design decision built on it is too.
 
-**Como aplicar:** o `ConfirmDialog.qml` usa um passo só (o `padding`, 22 px) no
-topo, nos lados, no vão até os botões e embaixo (`bottomPadding: padding` e o
-rodapé com `implicitHeight` de botões + `padding`). Teste ou ferramenta que
-fotografa popup: `tryCompare(popup, "opened", true)` antes da foto.
+**How to apply:** `ConfirmDialog.qml` uses a single step (the `padding`, 22 px)
+at the top, on the sides, in the gap to the buttons and at the bottom
+(`bottomPadding: padding` and the footer with an `implicitHeight` of buttons +
+`padding`). A test or tool that photographs a popup: `tryCompare(popup,
+"opened", true)` before the picture.
 
-**Evidência:** `c763d93` (teste `test_botoesDoDialogoComRecuoIgual`, vermelho na
-versão antiga: "recuo de baixo 0, o passo é 22"); `2babc96` (duas fotos
-seguidas passam a 0 pixel de diferença).
+**Evidence:** `c763d93` (test `test_dialogButtonsHaveEqualPadding`, red on the
+old version: "bottom inset 0, the step is 22"); `2babc96` (two consecutive
+pictures now differ by 0 pixels).

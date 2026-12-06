@@ -1,52 +1,53 @@
 ---
-name: Sair do processo descarta a mensagem D-Bus assíncrona
-description: NoBlock/asyncCall só enfileiram; sair logo depois perde a mensagem. Espere o QDBusPendingCallWatcher; Qt.quit() não fecha QQuickView.
+name: Exiting the process drops the async D-Bus message
+description: NoBlock/asyncCall only enqueue; exiting right after loses the message. Wait for the QDBusPendingCallWatcher; Qt.quit() does not close a QQuickView.
 type: project
 category: gotcha
 date: 2026-08-31
 ---
-<!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
+<!-- Migrated from the old LEARNING.md on 2026-11-30 (plan 0.2, F1.4), with the original text preserved below. -->
 
-### 2026-08-31 — Sair do processo descarta a mensagem D-Bus assíncrona
+### 2026-08-31 — Exiting the process drops the async D-Bus message
 
-**Categoria:** Pegadinhas de ambiente, dependências ou bibliotecas
+**Category:** Environment, dependency and library gotchas
 
-**Problema/Contexto:** Ao ligar o Aplicar/OK das configurações ao
-`reloadSettings` do daemon, o botão OK gravava o arquivo e **o daemon não
-recebia nada**. O código era o mesmo padrão do `configureShortcut`, que
-funciona:
+**Problem/Context:** When wiring the settings' Apply/OK to the daemon's
+`reloadSettings`, the OK button wrote the file and **the daemon received
+nothing**. The code was the same pattern as `configureShortcut`, which works:
 
 ```cpp
 QDBusConnection::sessionBus().call(message, QDBus::NoBlock);
 ```
 
-A diferença não estava na chamada, e sim no que vinha depois: o OK encerra o
-processo em seguida. `NoBlock` (e o `asyncCall`) só enfileiram a mensagem; quem
-a escreve no socket é a volta ao event loop. Saindo na mesma linha, ela morre
-com o processo. O `configureShortcut` nunca sofreu disso porque a janela
-continua aberta.
+The difference was not in the call, but in what came after: OK ends the process
+right away. `NoBlock` (and `asyncCall`) only enqueue the message; what writes it
+to the socket is the return to the event loop. Exiting on the same line, it dies
+with the process. `configureShortcut` never suffered from this because the
+window stays open.
 
-Medido, com o daemon logando cada reload: botão Aplicar (janela segue aberta) →
-o daemon vê o valor novo; botão OK (`apply()` + saída imediata) → nenhum reload
-no log, mas o `surrrc` gravado. Grave só metade, e o sintoma vira "às vezes
-pega, às vezes não".
+Measured, with the daemon logging each reload: the Apply button (window stays
+open) → the daemon sees the new value; the OK button (`apply()` + immediate
+exit) → no reload in the log, but the `surrrc` written. Write only half, and the
+symptom becomes "sometimes it takes, sometimes it doesn't".
 
-**Solução ou insight:** Quando a saída vem logo depois, use `asyncCall` e espere
-o `QDBusPendingCallWatcher` antes de sair — não é event loop aninhado, é o loop
-normal continuando a girar até o sinal chegar. Com um `QTimer::singleShot` de
-rede, para a janela não ficar presa se nada voltar.
+**Solution or insight:** When the exit comes right after, use `asyncCall` and
+wait for the `QDBusPendingCallWatcher` before exiting — it is not a nested event
+loop, it is the normal loop continuing to spin until the signal arrives. With a
+network `QTimer::singleShot`, so the window does not get stuck if nothing comes
+back.
 
-No caminho oposto, quando a janela **fica** aberta, o disparo e esquecer basta.
+On the opposite path, when the window **stays** open, fire and forget is enough.
 
-Junto veio outra: `Qt.quit()` no QML **não fecha** uma `QQuickView`. Ele emite
-`QQmlEngine::quit`, e a ligação com o `QCoreApplication` só é automática no
-`QQmlApplicationEngine`. Com a `QQuickView` é preciso conectar à mão:
+Another one came along: `Qt.quit()` in the QML **does not close** a
+`QQuickView`. It emits `QQmlEngine::quit`, and the link to the
+`QCoreApplication` is only automatic in `QQmlApplicationEngine`. With the
+`QQuickView` you have to connect it by hand:
 
 ```cpp
 connect(m_view->engine(), &QQmlEngine::quit, qApp, &QCoreApplication::quit);
 ```
 
-**Por que importa:** As duas falham em silêncio e do mesmo jeito — o clique
-"funciona", nada aparece no log, e o efeito simplesmente não acontece. E as
-duas só se manifestam no botão que fecha a janela, que é justamente o caminho
-que ninguém testa por último.
+**Why it matters:** Both fail silently and in the same way — the click "works",
+nothing shows in the log, and the effect simply does not happen. And both only
+show up on the button that closes the window, which is precisely the path nobody
+tests last.

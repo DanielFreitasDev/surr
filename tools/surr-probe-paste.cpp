@@ -1,15 +1,15 @@
 /**
- * Sonda de colagem — valida a cadeia inteira de entrega no ambiente real:
+ * Paste probe — validates the whole delivery chain in the real environment:
  *
  *   Registry.Register → RemoteDesktop.CreateSession → SelectDevices(teclado)
  *   → RequestClipboard → Start → ConnectToEIS → SetSelection → Ctrl+V
  *
- * A incógnita principal é a área de transferência: um cliente Wayland nativo
- * sem janela em foco não consegue definir a seleção pelo caminho comum, e a
- * falha é silenciosa. Esta sonda prova se o caminho do portal resolve.
+ * The main unknown is the clipboard: a native Wayland client with no
+ * focused window cannot set the selection through the usual path, and the
+ * failure is silent. This probe proves whether the portal path solves it.
  *
- * Uso: ./surr-probe-paste
- *      Depois abra um editor de texto e deixe o cursor num campo.
+ * Usage: ./surr-probe-paste
+ *        Then open a text editor and leave the cursor in a field.
  */
 #include "ClipboardManager.h"
 #include "EisInjector.h"
@@ -33,8 +33,9 @@ using namespace surr;
 namespace {
 void say(const QString &s) { std::printf("%s\n", qPrintable(s)); std::fflush(stdout); }
 
-/// Texto de prova: acentos, cedilha, til, emoji e múltiplas linhas — tudo
-/// que costuma quebrar quando se digita caractere a caractere.
+/// Proof text (Portuguese on purpose, it is data): accents, cedilla, tilde,
+/// emoji and multiple lines — everything that tends to break when typing
+/// character by character.
 QString proofText()
 {
     return QStringLiteral(
@@ -56,7 +57,7 @@ class PasteProbe : public QObject
 public:
     void start()
     {
-        // Registry PRECISA vir antes de qualquer outra chamada ao portal.
+        // Registry MUST come before any other call to the portal.
         QDBusMessage msg = QDBusMessage::createMethodCall(
             QStringLiteral("org.freedesktop.portal.Desktop"),
             QStringLiteral("/org/freedesktop/portal/desktop"),
@@ -86,7 +87,7 @@ private:
             const QString token = QString::fromUtf8(f.readAll()).trimmed();
             if (!token.isEmpty()) {
                 m_session->setRestoreToken(token);
-                say(QStringLiteral("[Token] restore_token existente encontrado"));
+                say(QStringLiteral("[Token] existing restore_token found"));
             }
         }
 
@@ -97,56 +98,56 @@ private:
                     if (out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
                         out.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
                         out.write(t.toUtf8());
-                        say(QStringLiteral("[Token] novo restore_token gravado "
-                                           "(uso único — sempre substituir)"));
+                        say(QStringLiteral("[Token] new restore_token saved "
+                                           "(single use — always replace)"));
                     }
                 });
 
         connect(m_session, &RemoteDesktopSession::failed, this,
                 [](const QString &m, bool cancelled) {
-                    say(QStringLiteral("[Sessão] FALHOU: %1%2")
-                            .arg(m, cancelled ? QStringLiteral(" (recusado pelo usuário)")
+                    say(QStringLiteral("[Session] FAILED: %1%2")
+                            .arg(m, cancelled ? QStringLiteral(" (refused by the user)")
                                               : QString()));
                     qApp->exit(1);
                 });
 
         connect(m_session, &RemoteDesktopSession::ready, this, &PasteProbe::onSessionReady);
 
-        say(QStringLiteral("[Sessão] abrindo (pode aparecer um diálogo do KDE)…"));
+        say(QStringLiteral("[Session] opening (a KDE dialog may appear)…"));
         m_session->open(QString(), /*interactive=*/true);
     }
 
     void onSessionReady(int eisFd)
     {
-        say(QStringLiteral("[Sessão] pronta — teclado=%1 clipboard=%2")
-                .arg(m_session->hasKeyboard() ? QStringLiteral("sim") : QStringLiteral("NÃO"),
-                     m_session->hasClipboard() ? QStringLiteral("sim") : QStringLiteral("NÃO")));
+        say(QStringLiteral("[Session] ready — keyboard=%1 clipboard=%2")
+                .arg(m_session->hasKeyboard() ? QStringLiteral("yes") : QStringLiteral("NO"),
+                     m_session->hasClipboard() ? QStringLiteral("yes") : QStringLiteral("NO")));
 
         m_clipboard = new ClipboardManager(this);
         m_clipboard->setSession(m_session->sessionHandle());
 
         m_injector = new EisInjector(this);
         connect(m_injector, &EisInjector::readyChanged, this, [this](bool ready) {
-            say(QStringLiteral("[EIS] teclado virtual %1")
-                    .arg(ready ? QStringLiteral("PRONTO") : QStringLiteral("indisponível")));
+            say(QStringLiteral("[EIS] virtual keyboard %1")
+                    .arg(ready ? QStringLiteral("READY") : QStringLiteral("unavailable")));
             if (ready && !m_armed) {
                 m_armed = true;
                 publishAndCountdown();
             }
         });
         connect(m_injector, &EisInjector::injected, this, [this](bool ok, const QString &msg) {
-            say(ok ? QStringLiteral("[EIS] Ctrl+V enviado.")
-                   : QStringLiteral("[EIS] falhou: %1").arg(msg));
+            say(ok ? QStringLiteral("[EIS] Ctrl+V sent.")
+                   : QStringLiteral("[EIS] failed: %1").arg(msg));
             say(QString());
-            say(QStringLiteral("==> Confira: o texto de prova apareceu onde o cursor estava?"));
-            say(QStringLiteral("==> E pressione Ctrl+V manualmente em outro lugar: o mesmo"));
-            say(QStringLiteral("    texto ainda deve estar na área de transferência."));
-            say(QStringLiteral("    (esta sonda fica viva 60 s servindo o clipboard)"));
+            say(QStringLiteral("==> Check: did the proof text appear where the cursor was?"));
+            say(QStringLiteral("==> And press Ctrl+V by hand somewhere else: the same"));
+            say(QStringLiteral("    text should still be on the clipboard."));
+            say(QStringLiteral("    (this probe stays alive for 60 s serving the clipboard)"));
             QTimer::singleShot(60'000, qApp, &QCoreApplication::quit);
         });
 
         if (!m_injector->attach(eisFd)) {
-            say(QStringLiteral("[EIS] não foi possível anexar o descritor"));
+            say(QStringLiteral("[EIS] could not attach the descriptor"));
             qApp->exit(1);
         }
     }
@@ -154,15 +155,15 @@ private:
     void publishAndCountdown()
     {
         connect(m_clipboard, &ClipboardManager::succeeded, this, [this] {
-            say(QStringLiteral("[Clipboard] seleção publicada pelo portal."));
+            say(QStringLiteral("[Clipboard] selection published by the portal."));
             say(QString());
-            say(QStringLiteral("==> CLIQUE AGORA num campo de texto (Kate, Konsole, "
-                               "navegador…)."));
+            say(QStringLiteral("==> CLICK NOW in a text field (Kate, Konsole, "
+                               "browser…)."));
             m_countdown = 14;
             tick();
         });
         connect(m_clipboard, &ClipboardManager::failed, this, [](const QString &m) {
-            say(QStringLiteral("[Clipboard] FALHOU: %1").arg(m));
+            say(QStringLiteral("[Clipboard] FAILED: %1").arg(m));
             qApp->exit(1);
         });
         m_clipboard->setText(proofText());
@@ -171,7 +172,7 @@ private:
     void tick()
     {
         if (--m_countdown <= 0) {
-            say(QStringLiteral("    enviando Ctrl+V…"));
+            say(QStringLiteral("    sending Ctrl+V…"));
             m_injector->sendPaste();
             return;
         }
@@ -196,7 +197,7 @@ int main(int argc, char **argv)
     probe.start();
 
     QTimer::singleShot(300'000, &app, [] {
-        say(QStringLiteral("\nTempo esgotado. Encerrando."));
+        say(QStringLiteral("\nTimed out. Quitting."));
         qApp->quit();
     });
     return app.exec();

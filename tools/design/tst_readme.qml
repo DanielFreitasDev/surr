@@ -1,20 +1,22 @@
 /*
- * As imagens do README que mostram a cápsula, desenhadas pelo QML da própria
- * cápsula (src/qml/capsules): os estados da Clássica (capsula-estados) e a
- * galeria dos dez estilos (capsulas), cada cápsula no tema escuro e no claro,
- * sobre o palco do laboratório (tools/capsules/tst_lab.qml).
+ * The README images that show the capsule, drawn by the capsule's own QML
+ * (src/qml/capsules): the Classic's states (capsule-states) and the gallery of
+ * the ten styles (capsules), each capsule in the dark and the light theme,
+ * over the capsule lab's stage (tools/capsules/tst_lab.qml).
  *
- * Roda dentro do KWin aninhado, na escala 2, pelo tools/design/readme.sh: lá o
- * texto sai em tons de cinza (a saída virtual não informa subpixel, e o README
- * é visto em qualquer tela: A06 do PLANO) e os efeitos de GPU aparecem.
+ * It runs inside the nested KWin, at scale 2, through tools/design/readme.sh:
+ * there the text comes out in shades of gray (the virtual output reports no
+ * subpixel, and the README is seen on any screen: A06 of the PLAN) and the GPU
+ * effects show up.
  *
- * Cada composição é fotografada duas vezes, sobre preto e sobre branco: o
- * readme.py tira das duas o fundo transparente exato (a borda suavizada dos
- * cartões incluída), e a imagem assenta no tema claro e no escuro do GitHub.
- * Por isso as cápsulas ficam paradas (`live: false`, o quadro da galeria das
- * Configurações): as duas fotos têm de ser iguais fora do fundo.
+ * Each composition is photographed twice, over black and over white:
+ * readme.py extracts the exact transparent background from the two (the
+ * cards' smoothed edge included), and the image sits on both the light and the
+ * dark GitHub theme. That is why the capsules stay still (`live: false`, the
+ * Settings gallery's frame): the two photos must be equal apart from the
+ * background.
  *
- * Salva na pasta atual <composição>-sobre-<preto|branco>.png.
+ * Saves <composition>-on-<black|white>.png in the current folder.
  */
 pragma ComponentBehavior: Bound
 
@@ -27,27 +29,27 @@ import "../../src/qml/capsules/Styles.js" as Styles
 Rectangle {
     id: root
 
-    /// A composição à mostra; as outras ficam escondidas (a janela tem o
-    /// tamanho da maior e não muda: redimensionar no Wayland espera o
-    /// compositor).
-    property string mostrar: "estados"
+    /// The composition on show; the others stay hidden (the window has the
+    /// size of the largest and does not change: resizing on Wayland waits for
+    /// the compositor).
+    property string show: "states"
 
-    readonly property int vao: 12
-    /// Folga em volta: a borda suavizada do cartão não encosta no corte.
-    readonly property int margem: 8
+    readonly property int gap: 12
+    /// Margin around: the card's smoothed edge does not touch the cut.
+    readonly property int margin: 8
 
     color: "#000000"
-    width: Math.max(estados.width, galeria.width)
-    height: Math.max(estados.height, galeria.height)
+    width: Math.max(states.width, gallery.width)
+    height: Math.max(states.height, gallery.height)
 
-    // O palco do laboratório (gradiente e duas manchas de cor, como num papel
-    // de parede), num cartão de cantos redondos. Cada mancha é preenchida no
-    // mesmo retângulo redondo: o cartão já sai recortado, sem máscara.
-    component Palco: Shape {
-        id: palco
+    // The lab's stage (gradient and two color blobs, like a wallpaper), on a
+    // card with rounded corners. Each blob is filled in the same rounded
+    // rectangle: the card comes out already cropped, without a mask.
+    component Stage: Shape {
+        id: stage
 
         property bool light: false
-        readonly property real raio: 14
+        readonly property real radius: 14
 
         preferredRendererType: Shape.CurveRenderer
 
@@ -56,161 +58,161 @@ Rectangle {
             fillGradient: LinearGradient {
                 x1: 0
                 y1: 0
-                x2: palco.width
+                x2: stage.width
                 y2: 0
-                GradientStop { position: 0; color: palco.light ? "#dfe6f3" : "#241b3a" }
-                GradientStop { position: 1; color: palco.light ? "#f6efe7" : "#0f1d33" }
+                GradientStop { position: 0; color: stage.light ? "#dfe6f3" : "#241b3a" }
+                GradientStop { position: 1; color: stage.light ? "#f6efe7" : "#0f1d33" }
             }
-            PathRectangle { width: palco.width; height: palco.height; radius: palco.raio }
+            PathRectangle { width: stage.width; height: stage.height; radius: stage.radius }
         }
         ShapePath {
             strokeColor: "transparent"
             fillGradient: RadialGradient {
-                centerX: palco.width * 0.22
-                centerY: palco.height * 0.3
+                centerX: stage.width * 0.22
+                centerY: stage.height * 0.3
                 centerRadius: 160
                 focalX: centerX
                 focalY: centerY
-                GradientStop { position: 0; color: Qt.alpha("#7c5cff", palco.light ? 0.28 : 0.35) }
+                GradientStop { position: 0; color: Qt.alpha("#7c5cff", stage.light ? 0.28 : 0.35) }
                 GradientStop { position: 1; color: Qt.alpha("#7c5cff", 0) }
             }
-            PathRectangle { width: palco.width; height: palco.height; radius: palco.raio }
+            PathRectangle { width: stage.width; height: stage.height; radius: stage.radius }
         }
         ShapePath {
             strokeColor: "transparent"
             fillGradient: RadialGradient {
-                centerX: palco.width * 0.8
-                centerY: palco.height * 0.75
+                centerX: stage.width * 0.8
+                centerY: stage.height * 0.75
                 centerRadius: 190
                 focalX: centerX
                 focalY: centerY
-                GradientStop { position: 0; color: Qt.alpha("#1fd1c1", palco.light ? 0.28 : 0.35) }
+                GradientStop { position: 0; color: Qt.alpha("#1fd1c1", stage.light ? 0.28 : 0.35) }
                 GradientStop { position: 1; color: Qt.alpha("#1fd1c1", 0) }
             }
-            PathRectangle { width: palco.width; height: palco.height; radius: palco.raio }
+            PathRectangle { width: stage.width; height: stage.height; radius: stage.radius }
         }
-        // Fio de contorno: o cartão claro some no branco do GitHub claro, e o
-        // escuro no fundo do GitHub escuro, sem ele.
+        // Outline: the light card vanishes into light GitHub's white, and the
+        // dark one into dark GitHub's background, without it.
         ShapePath {
             fillColor: "transparent"
             strokeWidth: 1
-            strokeColor: palco.light ? Qt.rgba(0.11, 0.09, 0.19, 0.12) : Qt.rgba(1, 1, 1, 0.10)
+            strokeColor: stage.light ? Qt.rgba(0.11, 0.09, 0.19, 0.12) : Qt.rgba(1, 1, 1, 0.10)
             PathRectangle {
                 x: 0.5
                 y: 0.5
-                width: palco.width - 1
-                height: palco.height - 1
-                radius: palco.raio - 0.5
+                width: stage.width - 1
+                height: stage.height - 1
+                radius: stage.radius - 0.5
             }
         }
     }
 
-    // Um cartão: o palco com a cápsula no meio, parada.
-    component Cartao: Item {
-        id: cartao
+    // A card: the stage with the capsule in the middle, still.
+    component Card: Item {
+        id: card
 
         property bool light: false
-        property string styleId: "classica"
-        property int fase: 2
-        property string rotulo: ""
+        property string styleId: "classic"
+        property int phase: 2
+        property string label: ""
 
         width: 560
         height: 128
-        // O brilho dos estilos se apaga em 24 px; o cartão tem folga para
-        // isso, e o corte só garante que nada sai dele.
+        // The styles' glow fades out within 24 px; the card has room for it,
+        // and the clip only guarantees that nothing leaves it.
         clip: true
 
-        Palco {
+        Stage {
             anchors.fill: parent
-            light: cartao.light
+            light: card.light
         }
 
         CapsuleView {
-            id: capsula
+            id: capsule
 
-            readonly property real alturaDoEstilo: capsula.styleItem ? capsula.styleItem.height : 0
+            readonly property real styleHeight: capsule.styleItem ? capsule.styleItem.height : 0
 
-            // Na janela do daemon a cápsula encosta embaixo (a folga do lado
-            // da tela); aqui o meio dela vai para o meio do cartão.
-            x: Math.round((cartao.width - width) / 2)
-            y: Math.round(cartao.height / 2 - (height - edgeInset - alturaDoEstilo / 2))
+            // In the daemon's window the capsule sits at the bottom (the margin on
+            // the screen side); here its middle goes to the card's middle.
+            x: Math.round((card.width - width) / 2)
+            y: Math.round(card.height / 2 - (height - edgeInset - styleHeight / 2))
             width: canvasWidth
             height: canvasHeight
-            styleId: cartao.styleId
-            themeChoice: cartao.light ? "light" : "dark"
-            systemDark: !cartao.light
+            styleId: card.styleId
+            themeChoice: card.light ? "light" : "dark"
+            systemDark: !card.light
             live: false
-            state: cartao.fase
+            state: card.phase
             level: 0.7
             seconds: 3.2
         }
 
         Text {
-            visible: cartao.rotulo !== ""
-            text: cartao.rotulo
+            visible: card.label !== ""
+            text: card.label
             x: 14
             y: 9
-            // No README a galeria aparece a ~0,63 do tamanho lógico: 18 px
-            // viram ~11 px na tela, o tamanho do rótulo da galeria da 0.4.
+            // In the README the gallery appears at ~0.63 of the logical size: 18 px
+            // become ~11 px on screen, the size of the 0.4 gallery's label.
             font.pixelSize: 18
             font.weight: Font.DemiBold
-            color: cartao.light ? "#1b1830" : "#ffffff"
+            color: card.light ? "#1b1830" : "#ffffff"
             opacity: 0.86
         }
     }
 
-    // Os estados da Clássica: gravando, transcrevendo, pronto; o tema escuro
-    // em cima, o claro embaixo.
+    // The Classic's states: recording, transcribing, done; the dark theme on
+    // top, the light one below.
     Column {
-        id: estados
-        visible: root.mostrar === "estados"
-        padding: root.margem
-        spacing: root.vao
+        id: states
+        visible: root.show === "states"
+        padding: root.margin
+        spacing: root.gap
 
         Repeater {
             model: [false, true]
             delegate: Row {
-                id: linha
+                id: line
                 required property bool modelData
-                spacing: root.vao
+                spacing: root.gap
 
                 Repeater {
                     model: [2, 3, 4]
-                    delegate: Cartao {
+                    delegate: Card {
                         required property int modelData
                         width: 400
-                        light: linha.modelData
-                        fase: modelData
+                        light: line.modelData
+                        phase: modelData
                     }
                 }
             }
         }
     }
 
-    // Galeria: um estilo por linha, o escuro à esquerda e o claro à direita
-    // (o tema é a coluna, o estilo é a linha). Com duas colunas de estilos,
-    // cada um com o escuro em cima do claro, as faixas escuras e claras se
-    // alternavam pela largura toda e o par se confundia com o vizinho
-    // (build-design/f6/readme/alternativas-galeria-720.png).
+    // Gallery: one style per row, the dark one on the left and the light one on
+    // the right (the theme is the column, the style is the row). With two
+    // columns of styles, each with the dark above the light, the dark and light
+    // bands alternated across the whole width and a pair blended with its
+    // neighbor (build-design/f6/readme/alternativas-galeria-720.png).
     Column {
-        id: galeria
-        visible: root.mostrar === "galeria"
-        padding: root.margem
-        spacing: root.vao
+        id: gallery
+        visible: root.show === "gallery"
+        padding: root.margin
+        spacing: root.gap
 
         Repeater {
             model: Styles.styles
             delegate: Row {
-                id: par
+                id: pair
                 required property var modelData
-                spacing: root.vao
+                spacing: root.gap
 
-                Cartao {
-                    styleId: par.modelData.id
-                    rotulo: par.modelData.name
+                Card {
+                    styleId: pair.modelData.id
+                    label: pair.modelData.name
                 }
-                Cartao {
-                    styleId: par.modelData.id
+                Card {
+                    styleId: pair.modelData.id
                     light: true
                 }
             }
@@ -225,23 +227,23 @@ Rectangle {
             failOnWarning(/./)
         }
 
-        function fotografar(composicao, item, nome) {
-            root.mostrar = composicao
-            // As molas de largura dos estilos assentam em menos de 1 s.
+        function shoot(composition, item, name) {
+            root.show = composition
+            // The styles' width springs settle in under 1 s.
             wait(1200)
-            for (const fundo of ["preto", "branco"]) {
-                root.color = fundo === "preto" ? "#000000" : "#ffffff"
+            for (const backdrop of ["black", "white"]) {
+                root.color = backdrop === "black" ? "#000000" : "#ffffff"
                 wait(200)
-                grabImage(item).save(nome + "-sobre-" + fundo + ".png")
+                grabImage(item).save(name + "-on-" + backdrop + ".png")
             }
         }
 
-        function test_estados() {
-            fotografar("estados", estados, "capsula-estados")
+        function test_states() {
+            shoot("states", states, "capsule-states")
         }
 
-        function test_galeria() {
-            fotografar("galeria", galeria, "capsulas")
+        function test_gallery() {
+            shoot("gallery", gallery, "capsules")
         }
     }
 }

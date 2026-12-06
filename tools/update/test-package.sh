@@ -1,52 +1,53 @@
 #!/usr/bin/env bash
-# Gera pacotes .deb DE TESTE da atualização (0.9), para a prova humana numa
-# máquina de verdade: o mesmo fonte do HEAD e o mesmo dpkg-buildpackage do CI,
-# num Ubuntu 26.04 descartável (Docker). Numa cópia do fonte, e só nela, troca:
-#   - a versão (use números abaixo da próxima release, ex.: 0.8.90, 0.8.91,
-#     para o pacote oficial entrar depois como atualização comum);
-#   - a chave (chaveiro e impressão digital de uma chave descartável);
-#   - o endereço das releases (um servidor em 127.0.0.1, ver test-release.sh).
-# Pacote de teste nunca vai para a release: ele confia só na chave de teste.
+# Generates TEST .deb packages of the update (0.9), for the human proof on a
+# real machine: the same HEAD source and the same dpkg-buildpackage as CI, on a
+# disposable Ubuntu 26.04 (Docker). On a copy of the source, and only there, it
+# swaps:
+#   - the version (use numbers below the next release, e.g. 0.8.90, 0.8.91,
+#     so the official package enters later as an ordinary update);
+#   - the key (keyring and fingerprint of a disposable key);
+#   - the releases' address (a server on 127.0.0.1, see test-release.sh).
+# A test package never goes to the release: it trusts only the test key.
 #
-# Uso: [PARALELO=N] tools/update/test-package.sh <saída> <chaveiro.gpg> <impressão digital> <porta> <versão>...
-# PARALELO: tarefas de compilação em paralelo (padrão: metade dos núcleos, que a
-# compilação inteira pesa na memória). A pasta de trabalho segue o TMPDIR:
-# aponte para o disco se o /tmp for tmpfs.
-# Ex.:  tools/update/test-package.sh /tmp/pacotes /tmp/chave/chaveiro.gpg 0123…ABCD 18780 0.8.90 0.8.91
+# Usage: [PARALLEL=N] tools/update/test-package.sh <output> <keyring.gpg> <fingerprint> <port> <version>...
+# PARALLEL: build tasks in parallel (default: half the cores, since the whole
+# build weighs on memory). The work folder follows TMPDIR: point it at the disk
+# if /tmp is tmpfs.
+# E.g.:  tools/update/test-package.sh /tmp/packages /tmp/key/keyring.gpg 0123…ABCD 18780 0.8.90 0.8.91
 set -euo pipefail
 
-saida="${1:?uso: test-package.sh <saída> <chaveiro.gpg> <impressão digital> <porta> <versão>...}"
-chaveiro="${2:?falta o chaveiro}"
-impressao="${3:?falta a impressão digital}"
-porta="${4:?falta a porta}"
+output="${1:?usage: test-package.sh <output> <keyring.gpg> <fingerprint> <port> <version>...}"
+keyring="${2:?missing the keyring}"
+fingerprint="${3:?missing the fingerprint}"
+port="${4:?missing the port}"
 shift 4
-(($# > 0)) || { echo "falta ao menos uma versão" >&2; exit 2; }
-[[ "$impressao" =~ ^[0-9A-F]{40}$ ]] || { echo "impressão digital inválida" >&2; exit 2; }
-[[ "$porta" =~ ^[0-9]+$ ]] || { echo "porta inválida" >&2; exit 2; }
+(($# > 0)) || { echo "missing at least one version" >&2; exit 2; }
+[[ "$fingerprint" =~ ^[0-9A-F]{40}$ ]] || { echo "invalid fingerprint" >&2; exit 2; }
+[[ "$port" =~ ^[0-9]+$ ]] || { echo "invalid port" >&2; exit 2; }
 for v in "$@"; do
-    [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "versão inválida: $v" >&2; exit 2; }
+    [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "invalid version: $v" >&2; exit 2; }
 done
 
-raiz=$(cd "$(dirname "$0")/../.." && pwd)
-mkdir -p "$saida"
-saida=$(cd "$saida" && pwd)
-trabalho=$(mktemp -d)
-trap 'rm -rf "$trabalho"' EXIT
+root=$(cd "$(dirname "$0")/../.." && pwd)
+mkdir -p "$output"
+output=$(cd "$output" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 
-# O fonte do HEAD, com o submódulo, como o "fonte" que o CI publica.
-(cd "$raiz" && git ls-files -z --recurse-submodules | tar --create --null -T - -f -) | (mkdir -p "$trabalho/fonte" && tar -x -C "$trabalho/fonte")
-cp "$chaveiro" "$trabalho/chaveiro.gpg"
+# The HEAD source, with the submodule, like the "source" that CI publishes.
+(cd "$root" && git ls-files -z --recurse-submodules | tar --create --null -T - -f -) | (mkdir -p "$work/source" && tar -x -C "$work/source")
+cp "$keyring" "$work/keyring.gpg"
 
-rede=()
+network=()
 if [[ -n "${https_proxy:-}" ]]; then
-    rede=(--network host -e "APT_PROXY=$https_proxy")
+    network=(--network host -e "APT_PROXY=$https_proxy")
 fi
 
-docker run --rm --init "${rede[@]}" \
-    -e DEBIAN_FRONTEND=noninteractive -e "IMPRESSAO=$impressao" -e "PORTA=$porta" -e "VERSOES=$*" \
-    -e "PARALELO=${PARALELO:-$(( $(nproc) / 2 ))}" -e "DONO=$(id -u):$(id -g)" \
+docker run --rm --init "${network[@]}" \
+    -e DEBIAN_FRONTEND=noninteractive -e "FINGERPRINT=$fingerprint" -e "PORT=$port" -e "VERSIONS=$*" \
+    -e "PARALLEL=${PARALLEL:-$(( $(nproc) / 2 ))}" -e "OWNER=$(id -u):$(id -g)" \
     -v /etc/ssl/certs/ca-certificates.crt:/surr-apt-ca.crt:ro \
-    -v "$trabalho:/trabalho" -v "$saida:/saida" \
+    -v "$work:/work" -v "$output:/output" \
     ubuntu:26.04 bash -ec '
         sed -i -E "s@http://(archive|security)\.ubuntu\.com/ubuntu/?@https://azure.archive.ubuntu.com/ubuntu/@g" /etc/apt/sources.list.d/ubuntu.sources
         printf "%s\n" "Acquire::https::CaInfo \"/surr-apt-ca.crt\";" "Acquire::Retries \"3\";" > /etc/apt/apt.conf.d/85surr
@@ -55,27 +56,27 @@ docker run --rm --init "${rede[@]}" \
         fi
         apt-get update -qq >/dev/null
         apt-get install -y -qq --no-install-recommends build-essential dpkg-dev fakeroot >/dev/null
-        cd /trabalho/fonte
+        cd /work/source
         apt-get build-dep -y -qq --no-install-recommends ./ >/dev/null
-        for v in $VERSOES; do
-            echo "== surr $v (teste)"
-            rm -rf /trabalho/copia && cp -a /trabalho/fonte /trabalho/copia && cd /trabalho/copia
+        for v in $VERSIONS; do
+            echo "== surr $v (test)"
+            rm -rf /work/copy && cp -a /work/source /work/copy && cd /work/copy
             sed -i -E "0,/^    VERSION [0-9.]+$/s//    VERSION $v/" CMakeLists.txt
             grep -q "^    VERSION $v$" CMakeLists.txt
-            sed -i "s|https://github.com/DanielFreitasDev/surr/releases|http://127.0.0.1:$PORTA/releases|" cmake/SurrUpdate.cmake
-            cp /trabalho/chaveiro.gpg data/keys/updates.gpg
-            printf "%s\n" "$IMPRESSAO" > data/keys/updates.fpr
+            sed -i "s|https://github.com/DanielFreitasDev/surr/releases|http://127.0.0.1:$PORT/releases|" cmake/SurrUpdate.cmake
+            cp /work/keyring.gpg data/keys/updates.gpg
+            printf "%s\n" "$FINGERPRINT" > data/keys/updates.fpr
             {
-                printf "surr (%s-1) resolute; urgency=medium\n\n  * Pacote de teste da atualização (chave e endereço de teste).\n\n" "$v"
-                printf " -- Teste <teste@example.invalid>  %s\n\n" "$(date -R)"
+                printf "surr (%s-1) resolute; urgency=medium\n\n  * Update test package (test key and address).\n\n" "$v"
+                printf " -- Test <test@example.invalid>  %s\n\n" "$(date -R)"
                 cat debian/changelog
-            } > /trabalho/changelog && mv /trabalho/changelog debian/changelog
-            DEB_BUILD_OPTIONS="nocheck parallel=$PARALELO" dpkg-buildpackage -b -us -uc >/trabalho/build-$v.log 2>&1 || { tail -40 /trabalho/build-$v.log; exit 1; }
-            cp ../surr_${v}-1_amd64.deb /saida/
-            cd /trabalho
+            } > /work/changelog && mv /work/changelog debian/changelog
+            DEB_BUILD_OPTIONS="nocheck parallel=$PARALLEL" dpkg-buildpackage -b -us -uc >/work/build-$v.log 2>&1 || { tail -40 /work/build-$v.log; exit 1; }
+            cp ../surr_${v}-1_amd64.deb /output/
+            cd /work
         done
-        # Tudo de volta para quem chamou: o contêiner roda como root, e a pasta
-        # de trabalho sai no fim pelo trap do lado de fora.
-        chown -R "$DONO" /trabalho /saida
+        # Everything back to whoever called: the container runs as root, and the
+        # work folder is removed at the end by the trap outside.
+        chown -R "$OWNER" /work /output
     '
-ls -la "$saida"
+ls -la "$output"

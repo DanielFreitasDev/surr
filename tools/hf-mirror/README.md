@@ -1,90 +1,90 @@
-# Cópias dos modelos no Hugging Face
+# Model copies on Hugging Face
 
-Os modelos de voz do catálogo (`src/core/catalog/models.json`) vêm de
-repositórios de terceiros (`handy-computer` no Hugging Face). Desde a 0.6, o
-surr os baixa de cópias na conta do projeto, com os mesmos arquivos e o mesmo
-SHA-256. Pedido do Daniel: se a origem sair do ar, quem instala o surr
-continua conseguindo baixar os modelos. E cada cópia tem uma página completa,
-em português, com faixa, ficha técnica, desempenho medido, licença e citação
-([plano](../../docs/plan/0.6-DOWNLOADS.md),
-[decisão](../../docs/learning/decision-model-copies-on-hugging-face.md)).
+The speech models in the catalog (`src/core/catalog/models.json`) come from
+third-party repositories (`handy-computer` on Hugging Face). Since 0.6, surr
+downloads them from copies on the project's account, with the same files and the
+same SHA-256. Daniel's request: if the origin goes offline, whoever installs surr
+can still download the models. And each copy has a complete model card, with a
+banner, technical sheet, measured performance, license and citation
+([plan](../../docs/plan/0.6-DOWNLOADS.md),
+[decision](../../docs/learning/decision-model-copies-on-hugging-face.md)).
 
-O modelo de pós-processamento (`surr-ditado-e2b`) não é cópia: é do próprio
-projeto, e a publicação dele está em
-[`tools/finetune/`](../finetune/README.md#8-publicação-no-hugging-face).
+The post-processing model (`surr-ditado-e2b`) is not a copy: it belongs to the
+project itself, and its publication is described in
+[`tools/finetune/`](../finetune/README.md#8-publishing-on-hugging-face).
 
-## Como rodar
+## How to run
 
-Precisa do `huggingface_hub` 2.x e de um login com permissão de escrita.
-O ambiente do ajuste fino já tem os dois:
+It needs `huggingface_hub` 2.x and a login with write permission. The
+fine-tuning environment already has both:
 
 ```sh
-~/.local/share/surr-finetune/venv/bin/hf auth login     # token do tipo Write, uma vez
+~/.local/share/surr-finetune/venv/bin/hf auth login     # a Write token, once
 P=~/.local/share/surr-finetune/venv/bin/python
-C=$(mktemp -d)                                             # pasta vazia para os downloads
-$P -I tools/hf-mirror/mirror.py --conta <conta> --cache "$C" --so-conferir   # sem login: só confere
-$P -I tools/hf-mirror/mirror.py --conta <conta> --cache "$C" --gravar
+C=$(mktemp -d)                                             # empty folder for the downloads
+$P -I tools/hf-mirror/mirror.py --account <account> --cache "$C" --check-only   # no login: only checks
+$P -I tools/hf-mirror/mirror.py --account <account> --cache "$C" --write
 ```
 
-Para cada repositório de origem, a ferramenta:
+For each origin repository, the tool:
 
-1. usa o arquivo que a cópia já tem, quando o Hub informa o tamanho e o
-   SHA-256 do catálogo; senão, a cópia local (a pasta de modelos do surr) ou o
-   download da origem, na revisão fixa, conferido;
-2. cria `<conta>/<nome da origem>`, público, e envia num commit os arquivos,
-   o `SHA256SUMS`, a página da origem sem alteração (`ORIGEM.md`) e a
-   `LICENSE` e o `NOTICE` da origem (da revisão mais nova: a fixa ainda não
-   os tinha);
-3. num segundo commit, a página em português (`pages/<nome>.md`) e a faixa
-   do alto (`assets/faixa.svg`, desenhada de `pages/faixa.svg` com os dados
-   de `pages/badges.json`);
-4. confere pelo próprio Hugging Face o tamanho e o SHA-256 de cada arquivo;
-5. com `--gravar`, troca no catálogo o `repository` e a `revision` pelos da
-   cópia conferida e guarda a origem no campo `origin`.
+1. uses the file the copy already has, when the Hub reports the catalog's size
+   and SHA-256; otherwise, the local copy (surr's models folder) or the
+   download from the origin, at the pinned revision, verified;
+2. creates `<account>/<origin name>`, public, and uploads in one commit the
+   files, the `SHA256SUMS`, the origin's page unchanged (`ORIGIN.md`) and the
+   origin's `LICENSE` and `NOTICE` (from the newest revision: the pinned one did
+   not have them yet);
+3. in a second commit, the model card (`pages/<name>.md`) and the banner
+   (`assets/badge.svg`, drawn from `pages/badge.svg` with the data
+   from `pages/badges.json`);
+4. checks the size and SHA-256 of each file through Hugging Face itself;
+5. with `--write`, replaces the catalog's `repository` and `revision` with those
+   of the verified copy and keeps the origin in the `origin` field.
 
-Nada é apagado. Rodar de novo só envia o que mudou: o Hub descarta arquivo
-igual e não cria commit vazio. `--so-arquivos` para depois do passo 2.
+Nothing is deleted. Running again only uploads what changed: the Hub discards an
+identical file and does not create an empty commit. `--files-only` stops after
+step 2.
 
-## As páginas
+## The pages
 
-Cada página em `pages/` é o texto inteiro, escrito à mão a partir da
-página original (a da OpenAI, da NVIDIA, da Moondream ou da Qwen) e das
-medições do surr. Os dados que precisam ser exatos entram pelos campos
-`{{…}}`, preenchidos pela ferramenta: `{{arquivos}}` (tabela e SHA-256),
-`{{aviso_copia}}`, `{{no_surr}}`, `{{baixar}}`, `{{idiomas}}` (da página da
-origem), `{{revisao_origem}}`, `{{colecao}}` e outros. Campo sem valor para a
-ferramenta.
+Each page in `pages/` is the full text, written by hand from the original page
+(OpenAI's, NVIDIA's, Moondream's or Qwen's) and from surr's measurements. The
+data that must be exact comes in through the `{{…}}` fields, filled in by the
+tool: `{{files}}` (table and SHA-256), `{{copy_notice}}`, `{{in_surr}}`,
+`{{download}}`, `{{languages}}` (from the origin's page), `{{origin_revision}}`,
+`{{collection}}` and others. A field without a value stops the tool.
 
-Antes de publicar, gere e valide no próprio Hub (o validador recusa, por
-exemplo, código de idioma que não existe):
+Before publishing, generate and validate on the Hub itself (the validator rejects,
+for example, a language code that does not exist):
 
 ```python
 from huggingface_hub import ModelCard
-ModelCard(texto).validate()
+ModelCard(text).validate()
 ```
 
-O que se aprendeu olhando as páginas publicadas está em
+What was learned by looking at the published pages is in
 [`docs/learning/gotcha-hugging-face-pages.md`](../../docs/learning/gotcha-hugging-face-pages.md):
-selo solto empilha, SHA-256 dentro da tabela estoura a coluna, `no`
-(norueguês) vira `false` no YAML, e o `> [!NOTE]` vira um destaque.
+a loose badge stacks, a SHA-256 inside the table overflows the column, `no`
+(Norwegian) becomes `false` in YAML, and `> [!NOTE]` becomes a callout.
 
-A coleção que junta os modelos do surr na conta
-([`COLECAO`](mirror.py)) foi criada pela API, com uma nota por modelo.
+The collection that gathers surr's models on the account
+([`COLLECTION`](mirror.py)) was created through the API, with a note per model.
 
-## Depois de rodar
+## After running
 
-- `./verify.sh` (o check `catalogo` confere revisão, soma e origem).
-- Baixe um modelo pelo surr, ou pelo `ModelDownloader`, num `XDG_DATA_HOME`
-  temporário, para provar o endereço novo.
-- Os links de download do README e do `docs/THIRD-PARTY.md` apontam para
-  `<conta>/<nome>`.
+- `./verify.sh` (the `catalog` check verifies revision, checksum and origin).
+- Download a model through surr, or through the `ModelDownloader`, in a
+  temporary `XDG_DATA_HOME`, to prove the new address.
+- The download links in the README and in `docs/THIRD-PARTY.md` point to
+  `<account>/<name>`.
 
-## Modelo novo no catálogo
+## A new model in the catalog
 
-Ponha a entrada com o `repository` e a `revision` da origem, escreva a página
-em `pages/<nome>.md` e a faixa em `pages/badges.json`, rode a ferramenta
-com `--gravar` e confira o diff: a entrada passa a apontar para a cópia, com a
-origem em `origin`. As licenças precisam permitir redistribuir (Apache 2.0,
-MIT, CC-BY 4.0 com atribuição): confira na página do **modelo original**, não
-só na de quem converteu
-([pegadinha](../../docs/learning/gotcha-check-license-on-original-model.md)).
+Add the entry with the origin's `repository` and `revision`, write the page in
+`pages/<name>.md` and the banner data in `pages/badges.json`, run the tool with
+`--write` and check the diff: the entry now points at the copy, with the origin in
+`origin`. The licenses must allow redistribution (Apache 2.0, MIT, CC-BY 4.0
+with attribution): check on the **original model's** page, not only on that of
+whoever converted it
+([gotcha](../../docs/learning/gotcha-check-license-on-original-model.md)).

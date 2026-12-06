@@ -1,34 +1,35 @@
 ---
-name: Modelo avulso chegava à página sem "progress" e o QML avisava
-description: o C++ montava o avulso sem os campos do catálogo; a barra escondida avisava "Unable to assign [undefined] to double" a cada abertura.
+name: A standalone model reached the page without "progress" and the QML warned
+description: the C++ built the standalone model without the catalog fields; the hidden bar warned "Unable to assign [undefined] to double" on every open.
 type: project
 category: bug
 date: 2026-12-01
 ---
-Registro que vai para o QML com propriedade tipada precisa trazer o campo,
-mesmo quando o controle que o usa está escondido: ligação avalia com o item
-invisível.
+A record that goes to the QML with a typed property must carry the field, even
+when the control that uses it is hidden: a binding is evaluated with the item
+invisible.
 
-**Problema/Contexto:** o log do surr 0.2.1 instalado mostrou
-`PageModels.qml: Unable to assign [undefined] to double` às 09:07 e às 09:28
-de 2026-12-01, sem nada errado na tela. A barra de download (`value:
-modelData.progress`) existe em todo cartão, escondida fora do download.
+**Problem/Context:** the installed surr 0.2.1's log showed
+`PageModels.qml: Unable to assign [undefined] to double` at 09:07 and 09:28 on
+2026-12-01, with nothing wrong on screen. The download bar (`value:
+modelData.progress`) exists on every card, hidden outside a download.
 
-**Causa:** `ModelsBackend::entries()` montava os modelos do catálogo com
-`progress`, mas os avulsos (um `.gguf` posto à mão na pasta de modelos) só com
-id, nome, descrição, tamanho, estado e `custom`. Os instantâneos não pegavam:
-rodam em pasta isolada, sem modelo avulso.
+**Cause:** `ModelsBackend::entries()` built the catalog models with
+`progress`, but the standalone ones (a `.gguf` placed by hand in the models
+folder) only with id, name, description, size, state and `custom`. The
+snapshots did not catch it: they run in an isolated folder, with no standalone
+model.
 
-**Solução:** o avulso sai com os mesmos campos lidos pela página (`progress`
-0, `isDefault` e `recommendedCpu` falsos). O `surr-snapshot --exemplos` passou
-a pôr um modelo avulso na pasta isolada, para o check `qml` do `verify.sh`
-pegar esse tipo de aviso dali em diante.
+**Solution:** the standalone model goes out with the same fields the page reads
+(`progress` 0, `isDefault` and `recommendedCpu` false). `surr-snapshot
+--samples` now puts a standalone model in the isolated folder, so the `qml`
+check of `verify.sh` catches this kind of warning from then on.
 
-**Como aplicar:** campo novo lido pela página entra nos dois laços de
-`entries()`. Página com caso que os exemplos do instantâneo não cobrem é ponto
-cego do check `qml`: acrescente o caso em `--exemplos`.
+**How to apply:** a new field read by the page goes into both loops of
+`entries()`. A page with a case that the snapshot's samples do not cover is a
+blind spot of the `qml` check: add the case to `--samples`.
 
-**Evidência:** `tests/ModelsPageTest.cpp` (ctest `modelspage`) falha sem a
-correção (`progress` com tipo 0, esperado 6 = double) e passa com ela;
-`surr-snapshot --exemplos --paginas modelos` saía 1 com 3 avisos e passou a
-sair 0.
+**Evidence:** `tests/ModelsPageTest.cpp` (ctest `modelspage`) fails without the
+fix (`progress` with type 0, expected 6 = double) and passes with it;
+`surr-snapshot --samples --pages models` exited 1 with 3 warnings and now exits
+0.

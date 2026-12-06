@@ -1,51 +1,49 @@
 ---
-name: O modelo ajustado se escolhe por uma regra escrita antes, e o teste cego se mede uma vez
-description: entre pontos e rodadas do ajuste fino do E2B, 1 ou 2 casos vão e voltam e a perda de validação não acompanha os acertos; o escolhido saiu de uma regra registrada antes de ver o r3, e o dictation-test.json foi medido uma vez, só nele.
+name: The fine-tuned model is chosen by a rule written beforehand, and the blind test is measured once
+description: across the checkpoints and rounds of the E2B fine-tuning, 1 or 2 cases swing back and forth and the validation loss does not follow the hits; the chosen one came from a rule recorded before seeing r3, and dictation-test.json was measured once, only on it.
 type: project
 category: decision
 date: 2026-12-02
 ---
-Escolher entre pontos de um treino pelo melhor número nos casos de avaliação
-é, em boa parte, escolher ruído. O escolhido sai de uma regra escrita antes
-de ver os números, e o conjunto cego só é medido uma vez, no escolhido. É
-isso que deixa o número publicado honesto.
+Choosing among a training's checkpoints by the best number on the evaluation
+cases is, in large part, choosing noise. The chosen one comes from a rule
+written before seeing the numbers, and the blind set is only measured once, on
+the chosen one. That is what keeps the published number honest.
 
-**Problema/Contexto:** no ajuste fino do Gemma 4 E2B (`tools/finetune/`),
-houve três rodadas, com um ponto salvo a cada 40 passos. Medido como
-adaptador, o r2 deu 52/53 e 49/50 nos passos 40 e 80, e 52/53 e 50/50 do 120
-em diante. O r3 deu 51/53, 52/53, 52/53 e 52/53 nos passos 40, 80 e 120 e no
-fim, com 48 a 50 no dev. Gravar o
-ajuste no Q4_0 com arredondamento estocástico (`merge_q4_0.py`) muda mais 0 a
-2 casos. A perda de validação também não guia: no r1, ela caiu de 0,0186 no
-passo 40 para 0,0093 no fim, e o adaptador foi de 51/53 e 48/50 para 50/53 e
-47/50. Entre rodadas ela nem se compara, porque cada uma tem o seu conjunto
-de validação.
+**Problem/Context:** in the Gemma 4 E2B fine-tuning (`tools/finetune/`), there
+were three rounds, with a checkpoint saved every 40 steps. Measured as an
+adapter, r2 gave 52/53 and 49/50 at steps 40 and 80, and 52/53 and 50/50 from
+120 on. r3 gave 51/53, 52/53, 52/53 and 52/53 at steps 40, 80 and 120 and at
+the end, with 48 to 50 on dev. Writing the tuning into Q4_0 with stochastic
+rounding (`merge_q4_0.py`) changes another 0 to 2 cases. The validation loss
+does not guide either: in r1, it fell from 0.0186 at step 40 to 0.0093 at the
+end, and the adapter went from 51/53 and 48/50 to 50/53 and 47/50. Between
+rounds it is not even comparable, because each has its own validation set.
 
-**Decisão** (diário de 2026-12-02 13:45, antes do fim do r3):
+**Decision** (diary of 2026-12-02 13:45, before the end of r3):
 
-- o candidato é o GGUF que vai para o Ollama (o Q4_0 do `merge_q4_0.py`),
-  não o adaptador;
-- ganha a maior soma de `dictation.json` + `dictation-dev.json` (103 casos);
-- no empate, decide o `post-processing.json` (26 casos), e depois o final
-  da rodada mais nova;
-- a semente da mescla não se escolhe pelos casos;
-- só o escolhido é medido no `dictation-test.json`, uma vez, e o número sai
-  como veio.
+- the candidate is the GGUF that goes to Ollama (the Q4_0 from
+  `merge_q4_0.py`), not the adapter;
+- the highest sum of `dictation.json` + `dictation-dev.json` (103 cases) wins;
+- on a tie, `post-processing.json` (26 cases) decides, and then the end of the
+  newest round;
+- the merge seed is not chosen by the cases;
+- only the chosen one is measured on `dictation-test.json`, once, and the number
+  goes out as it came.
 
-**Resultado:** venceu o r2 (52 + 49 = 101, contra 52 + 48 = 100 do r3). No
-teste cego, pelo `llama-server` na CPU, o r2 acertou 45 de 50. O Haiku 5.5
-acertou 46 e o gemma4:12b na GPU, 45. Cada um erra casos diferentes.
+**Result:** r2 won (52 + 49 = 101, against r3's 52 + 48 = 100). On the blind
+test, through `llama-server` on the CPU, r2 got 45 of 50. Haiku 5.5 got 46 and
+gemma4:12b on the GPU, 45. Each misses different cases.
 
-**Por que importa:** o `dictation-dev.json` guiou os dados das rodadas, então os
-números dele e do `dictation.json` puxam para cima. O `dictation-test.json` é o
-único número sem esse viés, e deixa de ser cego no momento em que se escolhe
-por ele.
+**Why it matters:** `dictation-dev.json` guided the rounds' data, so its numbers
+and those of `dictation.json` pull upward. `dictation-test.json` is the only
+number without that bias, and it stops being blind the moment you choose by it.
 
-**Como aplicar:** numa rodada nova, escreva a regra no diário antes de medir.
-Para comparar com este resultado, meça o novo candidato no teste uma vez.
-Se o teste passar a guiar decisões, crie outro conjunto cego. Uma diferença de
-1 ou 2 casos entre candidatos não é sinal.
+**How to apply:** in a new round, write the rule in the diary before measuring.
+To compare with this result, measure the new candidate on the test once. If the
+test starts guiding decisions, create another blind set. A difference of 1 or 2
+cases between candidates is not a signal.
 
-**Evidência:** `tools/finetune/PLAN.md` (13:45, a regra; 15:00, a
-escolha e o teste); `tools/finetune/out/r2-q4qat-cpu-*.txt`,
-`r3-q4qat-cpu-*.txt`, `r2-q4qat-cpu-ditado-teste.txt`; ACHADOS §21.
+**Evidence:** `tools/finetune/PLAN.md` (13:45, the rule; 15:00, the choice and
+the test); `tools/finetune/out/r2-q4qat-cpu-*.txt`, `r3-q4qat-cpu-*.txt`,
+`r2-q4qat-cpu-ditado-teste.txt`; ENVIRONMENT-FINDINGS §21.

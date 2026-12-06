@@ -15,13 +15,13 @@
 using namespace surr;
 
 /**
- * Cada notificação do surr acha o seu evento no notifyrc do repositório.
+ * Each surr notification finds its event in the repository's notifyrc.
  *
- * Da 0.1 à 0.8, nenhuma achava: o KNotification procurava o Surr.notifyrc (o
- * nome do app) e o arquivo é o surr.notifyrc. Sem o evento, o KDE descarta a
- * notificação sem aviso; a prova humana da atualização pegou (2026-12-03).
- * Nada aqui chega ao D-Bus: o KNotifyConfig só lê o arquivo, e o ctest aponta
- * o barramento de sessão para lugar nenhum.
+ * From 0.1 to 0.8 none did: KNotification looked for Surr.notifyrc (the app
+ * name) and the file is surr.notifyrc. Without the event, KDE silently drops
+ * the notification; the manual update check caught it (2026-12-03). Nothing
+ * here reaches D-Bus: KNotifyConfig only reads the file, and ctest points the
+ * session bus nowhere.
  */
 class NotificationsTest : public QObject
 {
@@ -40,44 +40,44 @@ private:
 void NotificationsTest::initTestCase()
 {
     QVERIFY(m_dir.isValid());
-    const QString events = m_dir.filePath(QStringLiteral("dados/knotifications6"));
+    const QString events = m_dir.filePath(QStringLiteral("data/knotifications6"));
     QVERIFY(QDir().mkpath(events));
     QVERIFY(QFile::copy(QStringLiteral(SURR_SOURCE_DIR "/data/surr.notifyrc"),
                         events + QStringLiteral("/surr.notifyrc")));
-    // Só o notifyrc do repositório conta: nem o instalado, nem uma cópia velha
-    // na pasta do usuário, nem a configuração pessoal das notificações.
-    qputenv("XDG_DATA_DIRS", m_dir.filePath(QStringLiteral("dados")).toUtf8());
-    qputenv("XDG_DATA_HOME", m_dir.filePath(QStringLiteral("usuario")).toUtf8());
+    // Only the repository's notifyrc counts: not the installed one, not an old
+    // copy in the user's folder, not the personal notification configuration.
+    qputenv("XDG_DATA_DIRS", m_dir.filePath(QStringLiteral("data")).toUtf8());
+    qputenv("XDG_DATA_HOME", m_dir.filePath(QStringLiteral("user")).toUtf8());
     qputenv("XDG_CONFIG_HOME", m_dir.filePath(QStringLiteral("config")).toUtf8());
-    // O nome do app é o do daemon e o do supervisor (monta o nome do D-Bus).
+    // The app name is the daemon's and the supervisor's (it builds the D-Bus name).
     QCoreApplication::setApplicationName(QStringLiteral("Surr"));
 }
 
 void NotificationsTest::everyEventIsFound()
 {
-    // Evento novo entra no notifyrc, no NotificationEvent e nesta lista.
+    // A new event goes into the notifyrc, into NotificationEvent and into this list.
     for (const NotificationEvent event : {NotificationEvent::Notice, NotificationEvent::Error, NotificationEvent::Update}) {
         const std::unique_ptr<KNotification> notification(newNotification(event));
         const KNotifyConfig config(notification->appName(), notification->eventId());
         QVERIFY2(config.isValid(), qPrintable(notification->appName() + QLatin1Char('/') + notification->eventId()));
         QCOMPARE(config.readEntry(QStringLiteral("Action")), QStringLiteral("Popup"));
-        // O cabeçalho da notificação mostra o ícone do app, lido do [Global].
+        // The notification header shows the app icon, read from [Global].
         QCOMPARE(config.readGlobalEntry(QStringLiteral("IconName")), QStringLiteral(SURR_APP_ID));
     }
 }
 
 void NotificationsTest::theApplicationNameAloneFindsNothing()
 {
-    // O teste distingue: pelo nome do app, como era até a 0.8, o mesmo evento
-    // não é achado.
+    // The test tells them apart: by the app name, as it was until 0.8, the
+    // same event is not found.
     QCOMPARE(QCoreApplication::applicationName(), QStringLiteral("Surr"));
     QVERIFY(!KNotifyConfig(QCoreApplication::applicationName(), QStringLiteral("update")).isValid());
 }
 
 void NotificationsTest::everyNotificationIsBornInTheHelper()
 {
-    // Um KNotification criado à mão volta a procurar o Surr.notifyrc: toda
-    // notificação passa pelo newNotification().
+    // A hand-made KNotification goes back to looking for Surr.notifyrc: every
+    // notification goes through newNotification().
     static const QRegularExpression handMade(
         QStringLiteral(R"(new\s+KNotification\b|KNotification::event\b|\bKNotification\s+\w+\s*[({])"));
     QStringList offenders;

@@ -1,203 +1,284 @@
-# surr — ditado por voz push-to-talk para o KDE Plasma 6 no Wayland
+# surr — push-to-talk voice dictation for KDE Plasma 6 on Wayland
 
-Segure a tecla (Pause), fale, solte: o áudio vai para uma transcrição (na
-Nuvem, um provedor do catálogo à escolha desde a 0.8: Groq, OpenAI,
-OpenRouter, Deepgram, um servidor próprio…; ou, desde a 0.2, um modelo local no
-`surr-engine`), o texto volta, é copiado e colado onde o cursor estava. No Wayland o compositor é dono do teclado e da área de
-transferência: o ferramental de X11 (`xdotool`, XTest, `ydotool`,
-`/dev/uinput`) **falha em silêncio**, por isso toda entrada e saída passa por
-portais XDG (`GlobalShortcuts`, `RemoteDesktop`, `Clipboard`) e pela libei.
+Hold the key (Pause), speak, release: the audio goes to a transcription (in the
+Cloud, a provider of your choice from the catalog since 0.8: Groq, OpenAI,
+OpenRouter, Deepgram, a self-hosted server…; or, since 0.2, a local model in
+`surr-engine`), the text comes back, is copied and pasted where the cursor was.
+On Wayland the compositor owns the keyboard and the clipboard: the X11 tooling
+(`xdotool`, XTest, `ydotool`, `/dev/uinput`) **fails silently**, so all input
+and output goes through XDG portals (`GlobalShortcuts`, `RemoteDesktop`,
+`Clipboard`) and libei.
 
-Leituras de apoio: `README.md` (uso, instalação), `docs/ARCHITECTURE.md` (o que
-não é óbvio, explicado por inteiro), `docs/ENVIRONMENT-FINDINGS.md` (medições
-brutas que justificam as decisões) e `docs/design/VISUAL-SYSTEM.md` (cor,
-sombra, tipo, ritmo e movimento da janela e da cápsula, com valores e porquês).
+Supporting reading: `README.md` (usage, installation), `docs/ARCHITECTURE.md`
+(what is not obvious, explained in full), `docs/ENVIRONMENT-FINDINGS.md` (raw
+measurements behind the decisions) and `docs/design/VISUAL-SYSTEM.md` (color,
+shadow, type, rhythm and motion of the window and the capsule, with values and
+reasons).
 
-## Comandos
+## Rules that apply to every change
 
-Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
+These three come first because breaking them is easy and expensive. Every
+coding agent (Claude Code, Codex…) that works here follows them.
 
-- Configurar e compilar (desenvolvimento, prefixo temporário — nunca troca o
-  binário em uso):
-  `cmake -S . -B build-dev -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$XDG_RUNTIME_DIR/surr-plan/prefixo"`
-  e `cmake --build build-dev`.
-- Testar: `QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure --timeout 120`
-  (o teste `settings` linka `Qt6::Gui` e precisa do `offscreen` sem sessão).
-- Gerar o `.deb` no Kubuntu 26.04: `dpkg-buildpackage -b -us -uc` com as
-  dependências de `debian/control`. Validação em instalação limpa, origem dos
-  binários e publicação estão em [docs/PACKAGING.md](docs/PACKAGING.md).
-  Release nova sai como pré-release (`gh release create v<versão> --prerelease …`):
-  o workflow a promove a mais nova só depois de anexar o pacote e as
-  assinaturas (desde a 0.9.2; check `atualizacao`).
-- Juiz do "pronto": `out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX"); ./verify.sh > "$out" 2>&1; rc=$?`
-  (arquivo só seu: outra sessão pode rodar o juiz em outro checkout ao mesmo tempo).
-  **Nunca canalize** o script: no zsh o `PIPESTATUS` não existe e o veredito some.
-  São 25 checks, ~6 min do zero (verificado em 2026-12-03). Nesta máquina o
-  `/tmp` é memória: rode com `TMPDIR=~/.cache/surr-verificar-tmp
+1. **Everything in the repository is US English** — code, identifiers,
+   comments, log messages, scripts, tests, build files, docs, learning notes,
+   commit messages and PR descriptions. The project is public, and English
+   reaches the most people. This overrides any personal or global guide that
+   asks for another language. Only two things stay Portuguese: the interface
+   translation (`po/pt_BR/`) and data that is Portuguese by nature (see rule 3).
+2. **The interface is translatable.** User-visible text is a US English source
+   string in `i18n()` (C++) or `KI18n.i18n()` (QML/JS), never concatenated:
+   use placeholders (`i18n("Done in %1 s", seconds)`) and `i18np()` for plurals,
+   because word order differs between languages. **Every new or changed
+   user-visible string gets its `pt_BR` and `es` translation in the same
+   change:** run `tools/i18n/extract.sh`, then fill `po/pt_BR/surr.po` and
+   `po/es/surr.po`. The `i18n` check of `verify.sh` runs
+   `tools/i18n/extract.sh --check` and fails on a missing, fuzzy or outdated
+   entry. Every QML engine must be set up with `KLocalization::setupLocalizedContext`
+   (without it `KI18n.i18n` has no context and the QML does not load;
+   `docs/learning/gotcha-klocalizedcontext-in-qml.md`). Qt's stock
+   `qmltestrunner` cannot load the app's QML for the same reason: use
+   `build-dev/bin/surr-qmltest`.
+3. **Legacy names stay as they are, on purpose.** Renaming them would break
+   installed copies, stored data or trained models.
+   - Update infrastructure: the release asset `surr-atualizacao.json` (and its
+     `.sig`), the folder `/var/lib/surr/atualizacao`, the journal
+     `transacao.json`, the `novo.*`/`anterior.*` files, the JSON key
+     `anteriorSha256`, `~/.cache/surr/atualizacao`, the polkit action
+     `br.com.cepify.surr.atualizar` (and its file), the recovery unit
+     `surr-atualizacao-recuperar.service` (and its file), the GitHub
+     environment `assinatura` and its secret `SURR_CHAVE_ASSINATURA`.
+   - Model names: `surr-ditado:e2b` (Ollama) and `surr-ditado-e2b` (Hugging
+     Face).
+   - Prompt contract: the `<transcricao>` marker and the Portuguese bodies of
+     the LLM prompts.
+   - Portuguese data: the dictation datasets and measurements
+     (`tools/eval/*.json`, `tools/llm-bench/out/`, `tools/finetune/out/`), test
+     fixtures, sample phrases and filler-word lists. Translate the code and the
+     comments around data, never the data. A script that reads Portuguese JSON
+     keys from a data file keeps those keys.
+   - **Legacy id aliases** for values already stored in users' `surrrc`
+     (migrated once by `migrateTo010` in `src/platform/Settings.cpp`, marked by
+     `App/configVersion=10`, which also pins `Transcription/language=pt` for
+     existing installs): capsule style ids `classica`→`classic`,
+     `ilha`→`island`, `onda`→`wave`, `orbe`→`orb`, `minima`→`minimal`,
+     `vidro`→`glass`, `espectro`→`spectrum` (`aurora`, `neon` and `terminal`
+     did not change; the style aliases also live in `src/qml/capsules/Styles.js`);
+     the built-in prompt id `ditado`→`dictation` (and the `[Prompt.ditado]`
+     group); the settings page ids `transcricao`→`transcription`,
+     `modelos`→`models`, `ditado`→`dictation`, `capsula`→`capsule`,
+     `vocabulario`→`vocabulary`, `pos`→`postprocess`, `historico`→`history`,
+     `arquivo`→`file`, `colagem`→`paste`, `aplicativo`→`app` (`audio` did not
+     change; the alias table is in `src/qml/Settings.qml`). Keep the aliases
+     working; a new stored id gets an English name from the start.
+
+## Commands
+
+From the repository root. Verified on 2026-11-30 unless noted.
+
+- Configure and build (development, temporary prefix — never replaces the
+  binary in use):
+  `cmake -S . -B build-dev -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$XDG_RUNTIME_DIR/surr-plan/prefix"`
+  and `cmake --build build-dev`.
+- Test: `QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure --timeout 120`
+  (the `settings` test links `Qt6::Gui` and needs `offscreen` without a
+  session).
+- Build the `.deb` on Kubuntu 26.04: `dpkg-buildpackage -b -us -uc` with the
+  dependencies from `debian/control`. Clean-install validation, where the
+  binaries come from and publishing are in [docs/PACKAGING.md](docs/PACKAGING.md).
+  A new release goes out as a pre-release (`gh release create v<version> --prerelease …`):
+  the workflow promotes it to latest only after attaching the package and the
+  signatures (since 0.9.2; `update` check).
+- The "done" judge: `out=$(mktemp "$XDG_RUNTIME_DIR/verify.XXXXXX"); ./verify.sh > "$out" 2>&1; rc=$?`
+  (a file of your own: another session may run the judge on another checkout
+  at the same time). **Never pipe** the script: in zsh `PIPESTATUS` does not
+  exist and the verdict is lost. It has 26 checks, ~6 min from scratch
+  (verified on 2026-12-03; the `i18n` check is the newest). On this machine
+  `/tmp` is memory: run with `TMPDIR=~/.cache/surr-verify-tmp
   CMAKE_BUILD_PARALLEL_LEVEL=12` (`docs/learning/gotcha-tmp-in-memory-and-parallel-build.md`).
-  Check novo se prova
-  vermelho com `tools/plan/red_checks.sh` (árvore de trabalho temporária).
-- Instantâneos da janela e da cápsula, sem tela, em XDG isolado e sem D-Bus:
-  `build-dev/bin/surr-snapshot <pasta> [--tema escuro] [--tamanho 760x520] [--paginas a,b] [--exemplos] [--capsula] [--tema-capsula claro] [--estilos a,b] [--sem-aviso] [--atalho Pause] [--segurar MS] [--surrrc ARQUIVO]`
-  (verificado em 2026-12-01; `--surrrc`, que semeia a configuração isolada com
-  uma cópia, em 2026-12-03). Sai 1 se o QML avisar qualquer coisa. Desenha por
-  software; para ver os efeitos de GPU (vidro, brilho), o mesmo comando dentro
-  de `xvfb-run -a -s "-screen 0 1920x1200x24" env QT_QPA_PLATFORM=xcb …`
-  (verificado em 2026-12-01). `--capsula` percorre todo estilo do catálogo.
-- Laboratório de estilos da cápsula, sem compilar (lê o QML do fonte, salva
-  PNG de cada fase na pasta atual, reprova qualquer aviso):
-  `QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tools/capsules/tst_lab.qml [Laboratorio::test_estilo:<id>]`
-  (verificado em 2026-12-01; GPU com o mesmo `xvfb-run … QT_QPA_PLATFORM=xcb`).
-- Experimentar um estilo na tela, sem mudar o surrrc:
+  A new check proves itself red with `tools/plan/red_checks.sh` (temporary
+  working tree).
+- Snapshots of the window and the capsule, no screen, in an isolated XDG and
+  without D-Bus:
+  `build-dev/bin/surr-snapshot <folder> [--theme dark] [--size 760x520] [--pages a,b] [--samples] [--capsule] [--capsule-theme light] [--styles a,b] [--no-notice] [--shortcut Pause] [--hold MS] [--surrrc FILE] [--language pt]`
+  (verified on 2026-12-01; `--surrrc`, which seeds the isolated configuration
+  with a copy, on 2026-12-03). Page ids are the English ones (`transcription`,
+  `models`, `dictation`, `capsule`, `vocabulary`, `postprocess`, `history`,
+  `file`, `audio`, `paste`, `app`) and so are the style ids; theme values are
+  `light|dark` (`--capsule-theme` also takes `auto`); `--capsule-size` sets the
+  capsule size. Exits 1 if the QML warns about anything. It renders in software;
+  to see GPU effects (glass, glow), run the same command inside
+  `xvfb-run -a -s "-screen 0 1920x1200x24" env QT_QPA_PLATFORM=xcb …`
+  (verified on 2026-12-01). `--capsule` goes through every style in the
+  catalog. Output file names use the English page ids and `light`/`dark`.
+- Capsule style lab, no build needed (reads the QML from the source, saves a PNG
+  of each phase in the current folder, fails on any warning):
+  `QT_QPA_PLATFORM=offscreen build-dev/bin/surr-qmltest -input tools/capsules/tst_lab.qml [Lab::test_style:<id>]`
+  (verified on 2026-12-01 with Qt's `qmltestrunner`, which `surr-qmltest`
+  replaced on 2026-12-06; GPU with the same `xvfb-run … QT_QPA_PLATFORM=xcb`).
+  `surr-qmltest` is Qt's test runner plus KI18n and takes the same arguments.
+- Try a style on screen without changing the surrrc:
   `surr --preview --capsule-style neon [--capsule-color '#1fd1c1'] [--capsule-size large] [--capsule-position top] [--capsule-theme light]`
-  (verificado no Xvfb em 2026-12-01; a pergunta ao KWin precisa do barramento
-  da sessão, sem ele a cápsula nunca aparece).
-- Ver a janela com a sombra e o desfoque do KWin sem tocar na sessão: num KWin
-  aninhado, `tools/design/nested-kwin.sh [--escala 2] -- <roteiro>`. As
-  imagens do README saem de `tools/design/readme.sh <pasta>` (os dois temas,
-  escala 2, 1 min 18 s; verificado em 2026-12-02): olhe e só então copie para
-  `docs/assets/`. Retrato, medida e mesa de luz: `tools/design/README.md`.
-- Ajudante root da atualização (0.9) de ponta a ponta, como root, num Ubuntu
-  26.04 descartável com apt e dpkg de verdade (pacotes falsos, chave
-  descartável, 16 cenários; precisa do alvo `surr-update-helper-e2e`):
-  `tools/update/e2e-helper.sh [build-dev]` (verificado em 2026-12-03).
-  Numa rede só com proxy, o contêiner sai pelo `https_proxy`
+  (verified on Xvfb on 2026-12-01; the query to KWin needs the session bus,
+  without it the capsule never appears).
+- See the window with KWin's shadow and blur without touching the session: in
+  a nested KWin, `tools/design/nested-kwin.sh [--escala 2] -- <script>`. The
+  README images come from `tools/design/readme.sh <folder>` (both themes,
+  scale 2, 1 min 18 s; verified on 2026-12-02): look at them and only then copy
+  to `docs/assets/`. Portrait, measurement and light table:
+  `tools/design/README.md`.
+- The update's root helper (0.9) end to end, as root, in a disposable Ubuntu
+  26.04 with real apt and dpkg (fake packages, disposable key, 16 scenarios;
+  needs the `surr-update-helper-e2e` target):
+  `tools/update/e2e-helper.sh [build-dev]` (verified on 2026-12-03).
+  On a proxy-only network, the container goes out through `https_proxy`
   (`docs/learning/gotcha-docker-only-reaches-internet-via-proxy.md`).
-- Ditado de ponta a ponta sem humano e sem tocar no surr em uso:
+- Dictation end to end with no human and without touching the surr in use:
   `tools/e2e/dictation.sh --bin build-dev/bin/surr --provider local --model parakeet-ultra-q8_0 --accelerator cpu`
-  (instância isolada, microfone virtual; verificado em 2026-12-01). Na nuvem,
-  sem chave nenhuma: `--provider custom --set Transcription.custom/baseUrl=http://127.0.0.1:<porta>
-  --set Transcription.custom/model=<id>` contra um servidor falso local
-  (verificado em 2026-12-03). A instância guarda chave só em arquivo próprio:
-  provedor com chave se prova pela linha de comando (item Arquivo, abaixo).
-- Botão "Baixar e instalar no Ollama" de ponta a ponta, sem tela e sem tocar
-  no Ollama em uso (Ollama e surr isolados, pedido pelo D-Bus; baixa 3,35 GB
-  do Hugging Face): `tools/e2e/post-model.sh --pasta ~/.cache [--eval]`
-  (verificado em 2026-12-02). A receita do Hub contra o `Modelfile`, 129 casos:
+  (isolated instance, virtual microphone; verified on 2026-12-01). In the
+  cloud, with no key at all: `--provider custom --set Transcription.custom/baseUrl=http://127.0.0.1:<port>
+  --set Transcription.custom/model=<id>` against a local fake server
+  (verified on 2026-12-03). The instance keeps keys only in its own file: a
+  provider that needs a key is proved from the command line (the File item,
+  below).
+- The "Download and install in Ollama" button end to end, no screen and without
+  touching the Ollama in use (isolated Ollama and surr, requested over D-Bus;
+  downloads 3.35 GB from Hugging Face): `tools/e2e/post-model.sh --pasta ~/.cache [--eval]`
+  (verified on 2026-12-02). The Hub recipe against the `Modelfile`, 129 cases:
   `tools/finetune/publication/check-ollama.sh [--hf Daniel178452/surr-ditado-e2b]`
-  (verificado em 2026-12-02). Teste de receita sempre em Ollama isolado: o
-  `ollama rm` de um nome descarrega o modelo em uso do mesmo arquivo.
-- Cópias e páginas no Hugging Face: `tools/hf-mirror/README.md`; a página do
-  modelo do surr: `tools/finetune/README.md` §8. Antes de publicar, valide
-  no Hub e capture a página (`docs/learning/gotcha-hugging-face-pages.md`).
-- Arquivo: `build-dev/bin/surr --transcribe <arquivo> [--output x.srt] [--provider local|<id do catálogo>] [--model <id>]`
-  — rode com `XDG_DATA_HOME` temporário, senão o registro vai para o histórico real.
-  Usa as chaves do KWallet, inclusive a emprestada do Pós-processamento; é o
-  jeito de provar um provedor da nuvem com chamada real, nos clipes de
-  `tests/fixtures/audio/` (verificado em 2026-12-03 na Groq e no servidor próprio).
-- Instalar de verdade (troca o daemon em uso): build próprio com
-  `-DCMAKE_INSTALL_PREFIX="$HOME/.local"`, daemon parado durante o
-  `cmake --install`. **Instalar é requisito**: o `Registry.Register` do portal só
-  resolve o app-id com o `.desktop` instalado e `Exec` absoluto.
-  Desde 2026-12-02, o daemon desta máquina vem do `.deb` (`/usr/bin/surr`):
-  atualize com `sudo apt install ./surr_<versão>-1_amd64.deb` e reinicie a
-  unidade. Um `cmake --install` em `~/.local` passaria a valer no terminal e
-  no menu, mas o autostart seguiria no pacote
-  (`docs/learning/gotcha-migrating-from-local-to-package.md`). Em 2026-12-03, o
-  daemon em uso estava de novo em `~/.local/bin/surr` (0.7.0, `cmake --install`;
-  o `.deb` não estava instalado): antes de atualizar, confira com
+  (verified on 2026-12-02). Always test a recipe on an isolated Ollama: an
+  `ollama rm` of a name unloads the model in use from the same file.
+- Copies and pages on Hugging Face: `tools/hf-mirror/README.md`; the surr model
+  page: `tools/finetune/README.md` §8. Before publishing, validate on the Hub
+  and capture the page (`docs/learning/gotcha-hugging-face-pages.md`).
+- File: `build-dev/bin/surr --transcribe <file> [--output x.srt] [--provider local|<catalog id>] [--model <id>]`
+  — run it with a temporary `XDG_DATA_HOME`, or the record goes to the real
+  history. It uses the KWallet keys, including the one borrowed from
+  Post-processing; it is the way to prove a cloud provider with a real call,
+  on the clips in `tests/fixtures/audio/` (verified on 2026-12-03 on Groq and
+  on the self-hosted server).
+- Really install (replaces the daemon in use): your own build with
+  `-DCMAKE_INSTALL_PREFIX="$HOME/.local"`, daemon stopped during
+  `cmake --install`. **Installing is a requirement**: the portal's
+  `Registry.Register` only resolves the app-id with the `.desktop` installed
+  and an absolute `Exec`. Since 2026-12-02, this machine's daemon comes from
+  the `.deb` (`/usr/bin/surr`): update with `sudo apt install ./surr_<version>-1_amd64.deb`
+  and restart the unit. A `cmake --install` into `~/.local` would take effect
+  in the terminal and the menu, but autostart would keep following the package
+  (`docs/learning/gotcha-migrating-from-local-to-package.md`). On 2026-12-03,
+  the daemon in use was again in `~/.local/bin/surr` (0.7.0, `cmake --install`;
+  the `.deb` was not installed): before updating, check with
   `readlink /proc/$(pgrep -x surr | head -1)/exe`.
-- Reiniciar o daemon: `systemctl --user restart app-br.com.cepify.Surr@autostart.service`;
+- Restart the daemon: `systemctl --user restart app-br.com.cepify.Surr@autostart.service`;
   log: `journalctl --user -u 'app-br.com.cepify.Surr@autostart.service' -n 50 -o cat`.
-  Partida saudável: `atalho registrado`, `sessão RemoteDesktop iniciada`, `EIS conectado`.
-- Depurar (não verificado nesta sessão): `QT_LOGGING_RULES="surr.*.debug=true" surr`;
-  categorias `surr.app`, `.audio`, `.net`, `.portal`, `.shortcut`, `.inject`, `.ui`.
-- Sondas (não verificadas nesta sessão): `surr --preview`, `build-dev/bin/surr-probe`,
+  Healthy start: `shortcut registered`, `RemoteDesktop session started`,
+  `EIS connected`.
+- Debug (not verified in this session): `QT_LOGGING_RULES="surr.*.debug=true" surr`;
+  categories `surr.app`, `.audio`, `.net`, `.portal`, `.shortcut`, `.inject`, `.ui`.
+- Probes (not verified in this session): `surr --preview`, `build-dev/bin/surr-probe`,
   `surr-probe-audio`, `surr-probe-transcribe <wav> [groq|cepify|local]`.
-  Verificadas em 2026-12-01: `surr-probe-models`, `surr-probe-history` (não cria
-  banco), `surr-probe-llm --provider ollama --model gemma4:12b-it-qat --text "…"`,
+  Verified on 2026-12-01: `surr-probe-models`, `surr-probe-history` (does not
+  create the database), `surr-probe-llm --provider ollama --model gemma4:12b-it-qat --text "…"`,
   `surr-engine --devices`.
-  `surr-probe-paste` **injeta teclas**: só com humano presente.
-- Medir um LLM do pós-processamento pelo caminho do surr (53 casos do Ditado
-  natural, o método da tabela do README; verificado em 2026-12-01):
-  `build-dev/bin/surr-probe-llm --provider ollama --model <modelo> --eval tools/eval/dictation.json --mostrar --esfriar --timeout 30`.
-  A campanha inteira (proxy, rodadas, ditado longo, nuvem), com scripts e
-  dados brutos: `tools/llm-bench/README.md`; a máquina, na ACHADOS §20.
-  Trocou a sugestão? `modelHint` do perfil, README e
-  `docs/learning/performance-local-llm-postprocessing.md` mudam juntos.
-- Ajuste fino do LLM do pós-processamento (Gemma 4 E2B: dados, treino na RTX
-  3060, GGUF para o Ollama, medição): `tools/finetune/README.md`
-  (verificado em 2026-12-02). Ambiente, dados e modelos ficam fora do git, em
-  `~/.local/share/surr-finetune/`; o treino tira o gemma4:12b da placa.
-  Nenhum texto do Claude entra nos dados
-  (`docs/learning/decision-finetune-without-claude-data.md`), e o
-  `tools/eval/dictation-test.json` só se mede no candidato final, uma vez.
-- Nunca use `pgrep -f`/`pkill -f`: casam o próprio shell e o matam. Use
-  `pgrep -x surr` e mate por PID. Dois processos `surr` é normal (daemon + janela).
+  `surr-probe-paste` **injects keys**: only with a human present.
+- Measure a post-processing LLM through surr's own path (53 Natural dictation
+  cases, the method behind the README table; verified on 2026-12-01):
+  `build-dev/bin/surr-probe-llm --provider ollama --model <model> --eval tools/eval/dictation.json --mostrar --esfriar --timeout 30`.
+  The whole campaign (proxy, rounds, long dictation, cloud), with scripts and
+  raw data: `tools/llm-bench/README.md`; the machine, in ENVIRONMENT-FINDINGS §20.
+  Changed the suggestion? The profile's `modelHint`, the README and
+  `docs/learning/performance-local-llm-postprocessing.md` change together.
+- Fine-tuning the post-processing LLM (Gemma 4 E2B: data, training on the RTX
+  3060, GGUF for Ollama, measurement): `tools/finetune/README.md` (verified on
+  2026-12-02). Environment, data and models stay outside git, in
+  `~/.local/share/surr-finetune/`; training takes the gemma4:12b off the card.
+  No Claude text enters the data
+  (`docs/learning/decision-finetune-without-claude-data.md`), and
+  `tools/eval/dictation-test.json` is measured only on the final candidate,
+  once.
+- Never use `pgrep -f`/`pkill -f`: they match your own shell and kill it. Use
+  `pgrep -x surr` and kill by PID. Two `surr` processes is normal (daemon +
+  window).
 
-## Convenções e restrições
+## Conventions and constraints
 
-- **Language: English everywhere, by the owner's decision (2026-12-06).**
-  surr is a public project aimed at an international audience, and English
-  reaches the most people. Code, identifiers, comments, log messages, scripts,
-  tests, build files, docs, commit messages and PR descriptions are written in
-  US English. User-facing text is the only planned exception: it becomes
-  translatable. Data that is Portuguese by nature stays as is: the pt-BR
-  dictation datasets and measurements in `tools/eval/`, `tools/llm-bench/`
-  and `tests/fixtures/`.
-- O comentário explica o **porquê**, citando a medição que o motivou. Descobriu
-  o motivo de algo: comentário junto do código e tópico em `docs/learning/`.
-- Namespace `surr::`; PIMPL (`struct Private`) nas classes de peso;
+- **Language: US English everywhere** — see rule 1 above. Data that is
+  Portuguese by nature stays as is: the pt-BR dictation datasets and
+  measurements in `tools/eval/`, `tools/llm-bench/` and `tests/fixtures/`.
+- The comment explains the **why**, citing the measurement that motivated it.
+  Found out why something is the way it is: a comment next to the code and a
+  topic in `docs/learning/`.
+- Namespace `surr::`; PIMPL (`struct Private`) on the heavier classes;
   `Q_SIGNALS`/`Q_SLOTS` (`QT_NO_KEYWORDS`); `QStringLiteral`/`QLatin1String`,
-  nunca literal cru (`QT_NO_CAST_FROM_ASCII`).
-- `Settings` lê e grava pelas macros `SURR_GET`/`SURR_SET`; chave nova precisa de
-  padrão utilizável sem abrir as configurações. Nenhuma chave existente é
-  renomeada ou removida (check `contrato-preservado`).
-- **Camadas impostas pelo linker:** `surr_core` linka só `Qt6::Core` e
-  `Qt6::Network`; `surr_store` (histórico), só `Qt6::Core` e `Qt6::Sql`; o
-  motor (`engine/`, processo `surr-engine`) mora fora de `src/` e não linka GUI
-  nem D-Bus (checks `camadas` e `motor-isolado`). Não puxe DBus, Gui ou Multimedia para ela "para resolver um
-  include": é o que mantém a suíte rodando sem sessão gráfica.
-- **Nenhum event loop aninhado na thread principal do daemon.** Portal e KWallet
-  são assíncronos; um bloqueio reordena `Activated`/`Deactivated` e quebra o
-  push-to-talk. Exceção única: o `Registry.Register` do `main.cpp`.
-- **`restore_token` é de uso único** e mora no KWallet; cada `Start` devolve um
-  novo, que precisa ser gravado.
-- **Dois processos de propósito:** daemon (cápsula em layer-shell, bandeja) e
-  `surr --settings`, falando por D-Bus em `/Control`. `useLayerShell()` é variável
-  de ambiente: o `--settings` faz `qunsetenv`.
-- **A janela de configurações não tem a moldura do sistema:** a faixa de título,
-  os botões de janela e as bordas de redimensionar são do QML (`Settings.qml`);
-  a sombra e o desfoque da barra lateral, do KWin (`SettingsWindow`). O visual é
-  próprio (`src/qml/components`, paleta em `Brand.js`), nos temas claro e escuro.
-- **Configuração não atravessa os processos sozinha:** a janela grava no
-  Aplicar/OK e chama `reloadSettings`; valor que alguma peça guarde em cópia entra
-  em `applyLiveSettings()` (ou `applySecrets()`, se for credencial).
-- **A máquina de estados não conhece áudio, rede nem UI:** política vai nela; o
-  `ApplicationController` liga peças e reporta.
-- **Enum que cruza para o QML** (`OverlayController::State`): valor novo só no fim,
-  e os dois lados mudam juntos (check `qml-enum`). O inteiro vira fase só no
-  `capsules/CapsuleView.qml`; estilo lê a fase, nunca o inteiro.
-- **Estilo novo da cápsula:** um arquivo `src/qml/capsules/Capsule<Nome>.qml`
-  que herda o contrato do `CapsuleStyle.qml` (leia as regras lá: cabe em
-  512 × 96, brilho se apaga em 24 px, anima só com `animating`, texto fora de
-  `layer`), uma entrada no `Styles.js` e uma linha no `src/CMakeLists.txt`.
-  Prove no laboratório, na GPU e por software, nos dois fundos e nos dois temas
-  (versão clara e escura desenhadas, medidas por `px()`), e meça o contraste
-  com `tools/capsules/tst_contrast.qml`.
-- **Provedor novo da nuvem:** uma entrada em `src/core/catalog/transcription.json`,
-  conferida na documentação oficial do provedor (só campos documentados: um
-  campo a mais pode fazer o pedido inteiro voltar recusado), e uma linha no
-  `requestShapePerProvider` de `tests/CloudProviderTest.cpp`. Código novo só para
-  um formato que não seja o multipart da OpenAI nem o da Deepgram. O catálogo
-  nunca vem da rede, e a chave só viaja por https ou para o próprio computador.
-- **Privacidade:** o log nunca registra texto transcrito, áudio, prompt, resposta
-  de LLM, chave ou token — só tamanhos, durações e códigos. Chave só no KWallet.
-- **Nenhuma falha vira texto colado**, e nenhuma transcrição se perde: se a
-  colagem falhar, o texto fica na área de transferência e no histórico.
-- **Atualização (0.9):** o ajudante root (`helper/`) linka só `Qt6::Core` e,
-  do surr, compila só o `ReleaseManifest.cpp` (check `ajudante-isolado`). A
-  chave, a impressão digital e o endereço das releases só mudam como manda o
-  `docs/PACKAGING.md` (check `atualizacao`); pacote de teste troca isso
-  numa cópia do fonte, nunca num commit. Nada roda como root fora de
-  contêiner sem humano presente, e a troca do daemon pelo supervisor só muda
-  com teste humano presente.
-- **A cadeia de entrega** (`DeliveryCoordinator`, `ClipboardManager`,
-  `EisInjector`, `RemoteDesktopSession`) só muda com teste humano presente.
-- Teste com o daemon real: `autoPaste=false`, sem `authorizePaste` nem
-  `configureShortcut` (abrem diálogo do sistema).
-- O repositório é **público**: nada de chave, endereço do servidor próprio,
-  modelo, gravação, banco ou caminho com nome de usuário versionado.
+  never a raw literal (`QT_NO_CAST_FROM_ASCII`).
+- **User-visible strings** follow rule 2: English source in `i18n()`, both
+  catalogs updated in the same change. A string that is not text for the person
+  (a log line, a D-Bus state name, a settings key) is not translated.
+- `Settings` reads and writes through the `SURR_GET`/`SURR_SET` macros; a new
+  key needs a default that is usable without opening the settings. No existing
+  key is renamed or removed (check `contract-preserved`); a stored value that
+  changes name gets a legacy alias (rule 3).
+- **Layers enforced by the linker:** `surr_core` links only `Qt6::Core` and
+  `Qt6::Network`; `surr_store` (history), only `Qt6::Core` and `Qt6::Sql`; the
+  engine (`engine/`, process `surr-engine`) lives outside `src/` and links
+  neither GUI nor D-Bus (checks `layers` and `engine-isolated`). Do not pull
+  DBus, Gui or Multimedia into it "to fix an include": that is what keeps the
+  suite running without a graphical session.
+- **No nested event loop on the daemon's main thread.** The portal and KWallet
+  are asynchronous; a block reorders `Activated`/`Deactivated` and breaks
+  push-to-talk. The only exception: `Registry.Register` in `main.cpp`.
+- **`restore_token` is single-use** and lives in KWallet; each `Start` returns
+  a new one, which must be saved.
+- **Two processes on purpose:** daemon (capsule on layer-shell, tray) and
+  `surr --settings`, talking over D-Bus at `/Control`. `useLayerShell()` is an
+  environment variable: `--settings` does `qunsetenv`.
+- **The settings window has no system frame:** the title strip, the window
+  buttons and the resize edges are QML (`Settings.qml`); the sidebar's shadow
+  and blur come from KWin (`SettingsWindow`). The look is its own
+  (`src/qml/components`, palette in `Brand.js`), in light and dark themes.
+- **Configuration does not cross the processes by itself:** the window writes on
+  Apply/OK and calls `reloadSettings`; a value that some part keeps a copy of
+  goes into `applyLiveSettings()` (or `applySecrets()`, if it is a credential).
+- **The state machine knows nothing about audio, network or UI:** policy goes
+  there; the `ApplicationController` wires the parts together and reports.
+- **An enum that crosses into QML** (`OverlayController::State`): a new value
+  goes only at the end, and both sides change together (check `qml-enum`). The
+  integer becomes a phase only in `capsules/CapsuleView.qml`; a style reads
+  the phase, never the integer.
+- **New capsule style:** a file `src/qml/capsules/Capsule<Name>.qml` that
+  inherits the contract of `CapsuleStyle.qml` (read the rules there: fits in
+  512 × 96, glow fades out within 24 px, animates only with `animating`, text
+  outside `layer`), an entry in `Styles.js` and a line in `src/CMakeLists.txt`.
+  Prove it in the lab, on GPU and in software, on both backgrounds and both
+  themes (light and dark versions drawn, measured by `px()`), and measure the
+  contrast with `tools/capsules/tst_contrast.qml`. Its stored id is English.
+- **New cloud provider:** an entry in `src/core/catalog/transcription.json`,
+  checked against the provider's official documentation (documented fields
+  only: an extra field can make the whole request come back refused), and a
+  line in `requestShapePerProvider` in `tests/CloudProviderTest.cpp`. New code
+  only for a format that is neither OpenAI's multipart nor Deepgram's. The
+  catalog never comes from the network, and the key only travels over https or
+  to the computer itself. The catalog's display texts are translated at
+  runtime (`tools/i18n/catalog_strings.py` extracts them).
+- **Privacy:** the log never records transcribed text, audio, prompt, LLM
+  response, key or token — only sizes, durations and codes. Keys only in
+  KWallet.
+- **No failure becomes pasted text**, and no transcription is lost: if the
+  paste fails, the text stays on the clipboard and in the history.
+- **Update (0.9):** the root helper (`helper/`) links only `Qt6::Core` and, from
+  surr, compiles only `ReleaseManifest.cpp` (check `helper-isolated`). The key,
+  the fingerprint and the releases address only change as `docs/PACKAGING.md`
+  says (check `update`); a test package swaps them in a copy of the source,
+  never in a commit. Nothing runs as root outside a container without a human
+  present, and replacing the daemon through the supervisor only changes with a
+  human-present test.
+- **The delivery chain** (`DeliveryCoordinator`, `ClipboardManager`,
+  `EisInjector`, `RemoteDesktopSession`) only changes with a human-present
+  test.
+- Test with the real daemon: `autoPaste=false`, no `authorizePaste` or
+  `configureShortcut` (they open a system dialog).
+- The repository is **public**: no key, self-hosted server address, model,
+  recording, database or path with a user name under version control.
 
 ## Commits
 
@@ -210,43 +291,53 @@ Na raiz do repositório. Verificados em 2026-11-30 salvo indicação.
 - No AI attribution trailer. Never `git add -A` blindly, never `--force`,
   `--no-verify` or `--amend` on a pushed commit.
 
-## Como o Daniel quer que se trabalhe aqui
+## How Daniel wants the work done here
 
-- **Acrescentar, nunca remover:** o surr é usado todo dia e funciona bem.
-- **Dizer o óbvio e não adivinhar:** o que não está escrito se verifica no código
-  ou na máquina; suposição inevitável fica registrada.
-- **Só parar com tudo entregue:** testado, em commit, enviado e, havendo versão,
-  publicado. Item só é dado por feito depois da prova executada.
-- **Fazer melhor que a referência** (o Handy), não só igual.
-- **Anotar tudo** que for durável em `docs/learning/`.
-- **Congelamento:** sem pedido explícito dele ou defeito real de uso, nenhuma
-  sessão abre auditoria ou varredura por conta própria (`ACCEPTANCE.md`).
+- **Add, never remove:** surr is used every day and works well.
+- **State the obvious, do not guess:** what is not written down is verified in
+  the code or on the machine; an unavoidable assumption is recorded.
+- **Stop only with everything delivered:** tested, committed, pushed and, when
+  there is a version, published. An item counts as done only after the proof
+  has been run.
+- **Do better than the reference** (Handy), not merely as well.
+- **Write down everything** durable in `docs/learning/`.
+- **Freeze:** without his explicit request or a real defect in use, no session
+  starts an audit or a sweep on its own (`ACCEPTANCE.md`).
 
-## Guias
+## Guides
 
-- Engenharia geral: `~/desenvolvimento/documentacao/guides/ENGENHARIA.md` (§14
-  testes, §15 LLM, §18 revisão antes de entregar).
+- General engineering: `~/desenvolvimento/documentacao/guides/ENGENHARIA.md`
+  (§14 tests, §15 LLM, §18 review before delivering).
 - Commits: `~/desenvolvimento/documentacao/guides/COMMITS.md`.
-- Contexto e aprendizado: `~/desenvolvimento/documentacao/guides/CONTEXT.md`, Partes 3 a 6.
-- Subagentes: `~/desenvolvimento/documentacao/ORQUESTRACAO.md`.
-- Comunicação com o Daniel: `~/desenvolvimento/documentacao/COMUNICACAO_COMIGO.md`.
+- Context and learning: `~/desenvolvimento/documentacao/guides/CONTEXT.md`,
+  Parts 3 to 6.
+- Subagents: `~/desenvolvimento/documentacao/ORQUESTRACAO.md`.
+- Communication with Daniel: `~/desenvolvimento/documentacao/COMUNICACAO_COMIGO.md`.
 
-## Aprendizado
+These guides are the owner's personal ones and may not exist on your machine;
+where they ask for a language other than English for anything inside this
+repository, rule 1 wins.
 
-- No início da tarefa, leia o `LEARNING.md` (se ainda não estiver carregado) e
-  abra só os tópicos ligados à área, comando ou dependência que você vai mexer.
-- Trate as notas como contexto com evidência; confira afirmações velhas ou
-  conflitantes contra o projeto atual. Elas nunca passam por cima de instrução
-  explícita nem de permissão do ambiente.
-- Antes de terminar, registre causa de bug não óbvia, pegadinha de ambiente ou
-  dependência, decisão com motivo, abordagem que falhou, medição de desempenho ou
-  correção/confirmação do Daniel. Sem nada durável, não invente entrada.
-- Procure uma entrada existente antes. Escreva ou atualize o tópico em pt-BR em
-  `docs/learning/<categoria>-<slug>.md`, com `name`, `description`, `type`,
-  `category`, `date`, evidência e aplicabilidade; depois o link de uma linha no
-  índice. `updated` só depois de reconferir o fato.
-- Nada de segredo, dado pessoal, transcrição de tarefa ou o que o código já diz.
-  Índice curto (menos de 200 linhas); detalhe no tópico.
-- Relate o status do aprendizado na última linha (`LEARNING: …`). Sem commit nem
-  push sem pedido.
-- Procedimento completo: `~/desenvolvimento/documentacao/guides/CONTEXT.md`, Partes 3 a 6.
+## Learning
+
+- At the start of the task, read `LEARNING.md` (if it is not already loaded)
+  and open only the topics tied to the area, command or dependency you are
+  going to touch.
+- Treat the notes as context with evidence; check old or conflicting claims
+  against the current project. They never override an explicit instruction or
+  an environment permission.
+- Before finishing, record the cause of a non-obvious bug, an environment or
+  dependency gotcha, a decision with its reason, an approach that failed, a
+  performance measurement, or a correction/confirmation from Daniel. With
+  nothing durable, do not invent an entry.
+- **Entries are written in English** (they were pt-BR until 2026-12-06; the
+  existing topics were translated with the same meaning and the same file
+  names). Look for an existing entry first. Write or update the topic in
+  `docs/learning/<category>-<slug>.md`, with `name`, `description`, `type`,
+  `category`, `date`, evidence and applicability; then the one-line link in the
+  index. `updated` only after rechecking the fact.
+- No secret, personal data, task transcript or what the code already says.
+  Short index (under 200 lines); detail in the topic.
+- Report the learning status on the last line (`LEARNING: …`). No commit or
+  push without a request.
+- Full procedure: `~/desenvolvimento/documentacao/guides/CONTEXT.md`, Parts 3 to 6.

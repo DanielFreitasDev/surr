@@ -4,8 +4,8 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
 
-  <!-- Domínio e desenvolvedor derivados do app-id escolhido para o projeto
-       (br.com.cepify.Surr). Ajuste se o projeto ganhar outra casa. -->
+  <!-- Domain and developer derived from the app-id chosen for the project
+       (br.com.cepify.Surr). Adjust if the project gets another home. -->
   <url type="homepage">https://cepify.com.br</url>
 
   <developer id="br.com.cepify">
@@ -14,8 +14,10 @@
 
   <name>Surr</name>
   <name xml:lang="pt_BR">Surr</name>
+  <name xml:lang="es">Surr</name>
   <summary>Push-to-talk voice dictation for KDE Plasma</summary>
   <summary xml:lang="pt_BR">Ditado por voz push-to-talk para o KDE Plasma</summary>
+  <summary xml:lang="es">Dictado por voz push-to-talk para KDE Plasma</summary>
 
   <description>
     <p>
@@ -30,6 +32,7 @@
       atalho global, a área de transferência e a colagem, sem privilégios
       elevados e sem gambiarras de X11 no Wayland.
     </p>
+    <p xml:lang="es">Mantén pulsada una tecla, habla y suéltala: la transcripción aparece donde ya estaba el cursor. Surr se queda en la bandeja del sistema y usa los portales XDG para el atajo global, el portapapeles y el pegado, sin privilegios elevados y sin parches de X11 en Wayland.</p>
     <p>
       Transcription runs on Groq, on a self-hosted Whisper-compatible server,
       or entirely on this computer with a local model (Whisper or Parakeet, on
@@ -40,6 +43,7 @@
       computador, com um modelo local (Whisper ou Parakeet, na placa de vídeo
       pelo Vulkan ou no processador).
     </p>
+    <p xml:lang="es">La transcripción se ejecuta en Groq, en un servidor propio compatible con Whisper o por completo en este equipo, con un modelo local (Whisper o Parakeet, en la tarjeta gráfica mediante Vulkan o en el procesador).</p>
     <p>
       A small capsule shows each step of the dictation on screen, without
       taking the keyboard focus, in ten styles, light or dark with the Plasma
@@ -50,12 +54,20 @@
       foco do teclado, em dez estilos, clara ou escura como o tema do Plasma,
       com a sua cor e o seu tamanho.
     </p>
+    <p xml:lang="es">Una cápsula pequeña muestra cada etapa del dictado en pantalla, sin quitar el foco del teclado, en diez estilos, clara u oscura según el tema de Plasma, con tu color y tu tamaño.</p>
     <p>
       Optionally, a language model fixes punctuation, capitalization and false
       starts before pasting, on a cloud provider or on this computer through
       Ollama or llama.cpp, with a suggested model measured for graphics cards
       and for processors.
     </p>
+    <p xml:lang="pt_BR">
+      Se você quiser, um modelo de linguagem arruma pontuação, maiúsculas e
+      tropeços antes de colar, num provedor na nuvem ou neste computador pelo
+      Ollama ou pelo llama.cpp, com um modelo sugerido e medido para placa de
+      vídeo e para processador.
+    </p>
+    <p xml:lang="es">Si lo deseas, un modelo de lenguaje corrige la puntuación, las mayúsculas y los tropiezos antes de pegar, en un proveedor en la nube o en este equipo mediante Ollama o llama.cpp, con un modelo sugerido y medido para tarjeta gráfica y para procesador.</p>
     <p>
       A small model trained for Surr is installed in Ollama with one button,
       and every model is downloaded from the project's own copies.
@@ -64,12 +76,7 @@
       Um modelo pequeno treinado para o Surr se instala no Ollama com um
       botão, e todo modelo é baixado das cópias do próprio projeto.
     </p>
-    <p xml:lang="pt_BR">
-      Se você quiser, um modelo de linguagem arruma pontuação, maiúsculas e
-      tropeços antes de colar, num provedor na nuvem ou neste computador pelo
-      Ollama ou pelo llama.cpp, com um modelo sugerido e medido para placa de
-      vídeo e para processador.
-    </p>
+    <p xml:lang="es">Un modelo pequeño entrenado para Surr se instala en Ollama con un botón, y todo modelo se descarga de las copias del propio proyecto.</p>
   </description>
 
   <launchable type="desktop-id">br.com.cepify.Surr.desktop</launchable>
@@ -83,7 +90,9 @@
     <keyword>speech</keyword>
     <keyword>whisper</keyword>
     <keyword xml:lang="pt_BR">ditado</keyword>
+    <keyword xml:lang="es">dictado</keyword>
     <keyword xml:lang="pt_BR">voz</keyword>
+    <keyword xml:lang="es">voz</keyword>
   </keywords>
 
   <provides><binary>surr</binary></provides>
@@ -94,9 +103,11 @@
       <description>
         <p>Release publishing fix for the update.</p>
         <p xml:lang="pt_BR">Correção da publicação das versões.</p>
+        <p xml:lang="es">Corrección de la publicación de las versiones.</p>
         <ul>
           <li>A new version is only offered once its package, manifest and signatures are attached: each release goes out as a pre-release and is promoted at the end, so the check no longer says, for 15 to 17 minutes after each release, that the newest version has not finished publishing</li>
           <li xml:lang="pt_BR">A versão nova só é oferecida com o pacote, o manifesto e as assinaturas já anexados: cada release sai como pré-release e é promovida no fim, e a consulta não diz mais, por 15 a 17 minutos depois de cada publicação, que a versão mais nova ainda não terminou de ser publicada</li>
+          <li xml:lang="es">Una versión nueva solo se ofrece cuando su paquete, su manifiesto y sus firmas ya están adjuntos: cada versión sale como prelanzamiento y se promueve al final, y la consulta ya no dice, durante 15 a 17 minutos después de cada publicación, que la versión más reciente aún no terminó de publicarse</li>
         </ul>
       </description>
     </release>
@@ -104,9 +115,11 @@
       <description>
         <p>Packaging fix for the update.</p>
         <p xml:lang="pt_BR">Correção de empacotamento da atualização.</p>
+        <p xml:lang="es">Corrección de empaquetado de la actualización.</p>
         <ul>
           <li>The package reloads systemd after replacing the unit that undoes an interrupted update at boot, so the next update no longer warns that the unit changed on disk</li>
           <li xml:lang="pt_BR">O pacote recarrega o systemd depois de trocar a unidade que desfaz no boot uma atualização interrompida, e a atualização seguinte não avisa mais que a unidade mudou no disco</li>
+          <li xml:lang="es">El paquete recarga systemd después de reemplazar la unidad que deshace en el arranque una actualización interrumpida, y la actualización siguiente ya no avisa de que la unidad cambió en el disco</li>
         </ul>
       </description>
     </release>
@@ -114,15 +127,20 @@
       <description>
         <p>Updates from Surr itself, safely and only when you ask.</p>
         <p xml:lang="pt_BR">Atualização pelo próprio Surr, com segurança e só quando você pedir.</p>
+        <p xml:lang="es">Actualización desde el propio Surr, con seguridad y solo cuando lo pidas.</p>
         <ul>
           <li>Checks the project releases every hour and notifies a new version at most twice a day, with Update, See what's new and Skip this version; Update installs the newest version published at that moment, and the check can be turned off in Settings → Application</li>
           <li xml:lang="pt_BR">Procura versões novas a cada hora nas releases do projeto e avisa a mesma versão no máximo duas vezes por dia, com Atualizar, Ver novidades e Pular esta versão; o Atualizar instala a mais nova publicada naquele instante, e a verificação pode ser desligada em Configurações → Aplicativo</li>
+          <li xml:lang="es">Busca versiones nuevas cada hora en las versiones publicadas del proyecto y avisa de la misma versión como máximo dos veces al día, con Actualizar, Ver novedades y Omitir esta versión; Actualizar instala la más nueva publicada en ese instante, y la comprobación se puede desactivar en Configuración → Aplicación</li>
           <li>Installs only what the project key signed, after the administrator password, and confirms the update only once the new version is up and running</li>
           <li xml:lang="pt_BR">Instala só o que a chave do projeto assinou, depois da senha de administrador, e só confirma a atualização com a versão nova de pé e funcionando</li>
+          <li xml:lang="es">Instala solo lo que firmó la clave del proyecto, después de la contraseña de administrador, y solo confirma la actualización cuando la versión nueva está en marcha y funcionando</li>
           <li>Any failure goes back to the previous version on its own, with the reason; an update interrupted by a power cut is undone at the next boot</li>
           <li xml:lang="pt_BR">Qualquer falha volta sozinha para a versão anterior, dizendo o motivo; uma atualização interrompida por queda de energia é desfeita no boot seguinte</li>
+          <li xml:lang="es">Cualquier fallo vuelve solo a la versión anterior, indicando el motivo; una actualización interrumpida por un corte de energía se deshace en el siguiente arranque</li>
           <li>Surr notifications now appear: since 0.1 none did, because KDE looked for the event settings under the wrong name and dropped them without a word</li>
           <li xml:lang="pt_BR">As notificações do Surr passam a aparecer: desde a 0.1 nenhuma aparecia, porque o KDE procurava a configuração dos eventos com o nome errado e as descartava sem aviso</li>
+          <li xml:lang="es">Las notificaciones de Surr vuelven a aparecer: desde la 0.1 ninguna aparecía, porque KDE buscaba la configuración de los eventos con el nombre equivocado y la descartaba sin avisar</li>
         </ul>
       </description>
     </release>
@@ -130,9 +148,11 @@
       <description>
         <p>Fix for the Post-processing model field.</p>
         <p xml:lang="pt_BR">Correção no campo Modelo do Pós-processamento.</p>
+        <p xml:lang="es">Corrección en el campo Modelo del Posprocesamiento.</p>
         <ul>
           <li>Fetching the model list no longer replaces the chosen model with the first one on the list: the model is a text field, and the list beside it only fills it in, as on the Transcription page</li>
           <li xml:lang="pt_BR">Buscar a lista de modelos não troca mais o modelo escolhido pelo primeiro da lista: o modelo é um campo de texto, e a lista ao lado só o preenche, como na página Transcrição</li>
+          <li xml:lang="es">Obtener la lista de modelos ya no reemplaza el modelo elegido por el primero de la lista: el modelo es un campo de texto, y la lista de al lado solo lo rellena, como en la página Transcripción</li>
         </ul>
       </description>
     </release>
@@ -140,15 +160,20 @@
       <description>
         <p>Cloud transcription with the provider of your choice: pick the provider, paste the key and choose the model.</p>
         <p xml:lang="pt_BR">Transcrição na nuvem com o provedor que você escolher: escolha o provedor, cole a chave e escolha o modelo.</p>
+        <p xml:lang="es">Transcripción en la nube con el proveedor que elijas: elige el proveedor, pega la clave y elige el modelo.</p>
         <ul>
           <li>The Transcription page has two modes, Local and Cloud. Cloud offers Groq, OpenAI, OpenRouter, Mistral, xAI, Together, DeepInfra, Deepgram, ElevenLabs, your own Whisper server and any OpenAI-compatible server, including one running on this computer</li>
           <li xml:lang="pt_BR">A página Transcrição tem duas modalidades, Local e Nuvem. A Nuvem oferece Groq, OpenAI, OpenRouter, Mistral, xAI, Together, DeepInfra, Deepgram, ElevenLabs, o seu servidor Whisper e qualquer servidor compatível com a OpenAI, inclusive um rodando neste computador</li>
+          <li xml:lang="es">La página Transcripción tiene dos modalidades, Local y Nube. La Nube ofrece Groq, OpenAI, OpenRouter, Mistral, xAI, Together, DeepInfra, Deepgram, ElevenLabs, tu propio servidor Whisper y cualquier servidor compatible con OpenAI, incluso uno que se ejecute en este equipo</li>
           <li>One key per provider: a key saved for post-processing also works for transcription, and vice versa, on the provider's official address; save another one to keep them apart</li>
           <li xml:lang="pt_BR">Uma chave por provedor: a chave salva no Pós-processamento vale na Transcrição, e vice-versa, no endereço oficial do provedor; salve outra para separar</li>
+          <li xml:lang="es">Una clave por proveedor: la clave guardada en el Posprocesamiento sirve en la Transcripción, y viceversa, en la dirección oficial del proveedor; guarda otra para separarlas</li>
           <li>The model list comes from the provider itself, any model name works, and models with an announced shutdown date show a warning</li>
           <li xml:lang="pt_BR">A lista de modelos vem do próprio provedor, qualquer nome de modelo funciona, e modelo com desligamento anunciado mostra aviso</li>
+          <li xml:lang="es">La lista de modelos viene del propio proveedor, cualquier nombre de modelo funciona, y los modelos con una fecha de cierre anunciada muestran un aviso</li>
           <li>API keys only travel encrypted: a self-hosted server on the local network over plain http stops receiving the key until it moves to https. File transcription uses the chosen model and vocabulary</li>
           <li xml:lang="pt_BR">A chave só viaja cifrada: um servidor próprio na rede local em http para de receber a chave até passar para https. A transcrição de arquivos usa o modelo e o Vocabulário escolhidos</li>
+          <li xml:lang="es">La clave solo viaja cifrada: un servidor propio en la red local por http plano deja de recibir la clave hasta que pase a https. La transcripción de archivos usa el modelo y el Vocabulario elegidos</li>
         </ul>
       </description>
     </release>
@@ -156,15 +181,20 @@
       <description>
         <p>Visual refinement: the capsule follows the light or dark Plasma theme, and the capsule and the settings window are sharp at every size.</p>
         <p xml:lang="pt_BR">Refino visual: a cápsula segue o tema claro ou escuro do Plasma, e a cápsula e a janela de configurações ficam nítidas em todo tamanho.</p>
+        <p xml:lang="es">Refinamiento visual: la cápsula sigue el tema claro u oscuro de Plasma, y la cápsula y la ventana de configuración se ven nítidas en todos los tamaños.</p>
         <ul>
           <li>The capsule follows the Plasma theme and switches on the next dictation; the new Theme row on the Capsule page pins it to light or dark. All ten styles have a designed light and dark version, and the capsule state colors are kin to the window's</li>
           <li xml:lang="pt_BR">A cápsula segue o tema do Plasma e troca no ditado seguinte; a nova linha Tema da página Cápsula fixa a clara ou a escura. Os dez estilos têm versão clara e escura desenhadas, e as cores de estado da cápsula são parentes das da janela</li>
+          <li xml:lang="es">La cápsula sigue el tema de Plasma y cambia en el siguiente dictado; la nueva fila Tema de la página Cápsula fija la clara o la oscura. Los diez estilos tienen una versión clara y una oscura diseñadas, y los colores de estado de la cápsula son afines a los de la ventana</li>
           <li>No more blurry scaling: every capsule style draws itself at the Small and Large sizes and in the thumbnails, on whole pixels</li>
           <li xml:lang="pt_BR">Sem pixelamento: cada estilo da cápsula se desenha nos tamanhos Pequena e Grande e nas miniaturas, em pixels inteiros</li>
+          <li xml:lang="es">Sin escalado borroso: cada estilo de cápsula se dibuja en los tamaños Pequeña y Grande y en las miniaturas, en píxeles enteros</li>
           <li>Settings window: readable contrast for every text and control in both themes, a two-layer shadow in the theme color, one type scale, and the open window follows a Plasma theme change</li>
           <li xml:lang="pt_BR">Janela de configurações: contraste de leitura em todo texto e controle nos dois temas, sombra em duas camadas na cor do tema, uma escala de texto só, e a janela aberta acompanha a troca de tema do Plasma</li>
+          <li xml:lang="es">Ventana de configuración: contraste legible en todo texto y control en ambos temas, una sombra de dos capas en el color del tema, una sola escala de texto, y la ventana abierta acompaña el cambio de tema de Plasma</li>
           <li>New app icon: the Surr mark, drawn for each size</li>
           <li xml:lang="pt_BR">Ícone novo: a marca do Surr, desenhada para cada tamanho</li>
+          <li xml:lang="es">Icono nuevo: la marca de Surr, dibujada para cada tamaño</li>
         </ul>
       </description>
     </release>
@@ -172,13 +202,17 @@
       <description>
         <p>A model trained for Surr, installed with one button, and downloads that no longer depend on third parties.</p>
         <p xml:lang="pt_BR">Um modelo treinado para o Surr, instalado com um botão, e downloads que não dependem mais de terceiros.</p>
+        <p xml:lang="es">Un modelo entrenado para Surr, instalado con un botón, y descargas que ya no dependen de terceros.</p>
         <ul>
           <li>The Post-processing page downloads a Gemma 4 E2B tuned for Surr's prompts and installs it in Ollama: as accurate as gemma4:12b with a fifth of the memory, on a graphics card or the processor alone</li>
           <li xml:lang="pt_BR">A página Pós-processamento baixa um Gemma 4 E2B ajustado para os prompts do Surr e o instala no Ollama: acerta como o gemma4:12b com um quinto da memória, na placa de vídeo ou só no processador</li>
+          <li xml:lang="es">La página Posprocesamiento descarga un Gemma 4 E2B ajustado a los prompts de Surr y lo instala en Ollama: acierta como gemma4:12b con una quinta parte de la memoria, en la tarjeta gráfica o solo en el procesador</li>
           <li>Speech models come from the project's own copies on Hugging Face, with the same files and checksums as the originals</li>
           <li xml:lang="pt_BR">Os modelos de voz vêm das cópias do próprio projeto no Hugging Face, com os mesmos arquivos e somas dos originais</li>
+          <li xml:lang="es">Los modelos de voz vienen de las copias del propio proyecto en Hugging Face, con los mismos archivos y sumas de verificación que los originales</li>
           <li>The Whisper Large v3 Turbo license now reads MIT, as OpenAI publishes it, and the Parakeet Ultra credit names Moondream</li>
           <li xml:lang="pt_BR">A licença do Whisper Large v3 Turbo passa a dizer MIT, como a OpenAI o publica, e o crédito do Parakeet Ultra cita a Moondream</li>
+          <li xml:lang="es">La licencia de Whisper Large v3 Turbo ahora dice MIT, como la publica OpenAI, y el crédito de Parakeet Ultra cita a Moondream</li>
         </ul>
       </description>
     </release>
@@ -186,11 +220,14 @@
       <description>
         <p>Local post-processing, measured: the settings suggest the best small local model for your computer.</p>
         <p xml:lang="pt_BR">Pós-processamento local medido: as configurações sugerem o melhor modelo local pequeno para o seu computador.</p>
+        <p xml:lang="es">Posprocesamiento local medido: la configuración sugiere el mejor modelo local pequeño para tu equipo.</p>
         <ul>
           <li>With Ollama chosen, the Post-processing page suggests gemma4:12b with a graphics card and nemotron-3.5-bolt on the processor alone, picked from 21 models tested through Surr</li>
           <li xml:lang="pt_BR">Com o Ollama escolhido, a página Pós-processamento sugere o gemma4:12b com placa de vídeo e o nemotron-3.5-bolt só no processador, escolhidos entre 21 modelos testados com o Surr</li>
+          <li xml:lang="es">Con Ollama elegido, la página Posprocesamiento sugiere gemma4:12b con tarjeta gráfica y nemotron-3.5-bolt solo en el procesador, escogidos entre 21 modelos probados con Surr</li>
           <li>Ollama and llama.cpp models no longer "think" before answering and use temperature 0: under a second per dictation on a graphics card, with fewer changed words</li>
           <li xml:lang="pt_BR">Os modelos do Ollama e do llama.cpp não "pensam" mais antes de responder e usam temperatura 0: menos de um segundo por ditado na placa de vídeo, com menos palavras trocadas</li>
+          <li xml:lang="es">Los modelos de Ollama y llama.cpp ya no «piensan» antes de responder y usan temperatura 0: menos de un segundo por dictado en la tarjeta gráfica, con menos palabras cambiadas</li>
         </ul>
       </description>
     </release>
@@ -198,17 +235,23 @@
       <description>
         <p>The capsule your way: ten styles, your color, three sizes and two positions.</p>
         <p xml:lang="pt_BR">A cápsula do seu jeito: dez estilos, a sua cor, três tamanhos e duas posições.</p>
+        <p xml:lang="es">La cápsula a tu manera: diez estilos, tu color, tres tamaños y dos posiciones.</p>
         <ul>
           <li>Ten capsule styles: Classic (still the default), Aurora, Island, Wave, Orb, Minimal, Neon, Light glass, Terminal and Spectrum</li>
           <li xml:lang="pt_BR">Dez estilos de cápsula: Clássica (continua a padrão), Aurora, Ilha, Onda, Orbe, Mínima, Neon, Vidro claro, Terminal e Espectro</li>
+          <li xml:lang="es">Diez estilos de cápsula: Clásica (sigue siendo la predeterminada), Aurora, Isla, Onda, Orbe, Mínima, Neón, Cristal claro, Terminal y Espectro</li>
           <li>The capsule color follows the style, the Plasma accent color, one of ten presets or any color you pick</li>
           <li xml:lang="pt_BR">A cor da cápsula segue o estilo, a cor de destaque do Plasma, uma de dez prontas ou qualquer outra escolhida</li>
+          <li xml:lang="es">El color de la cápsula sigue el estilo, el color de acento de Plasma, uno de diez predefinidos o cualquier otro que elijas</li>
           <li>Small, medium or large, at the bottom or the top of the screen, always at the same distance from the edge</li>
           <li xml:lang="pt_BR">Pequena, média ou grande, embaixo ou em cima da tela, sempre à mesma distância da borda</li>
-          <li>A new Capsule page shows the real capsule going through every step, and "Show on screen" puts it in place before applying</li>
+          <li xml:lang="es">Pequeña, mediana o grande, abajo o arriba de la pantalla, siempre a la misma distancia del borde</li>
+          <li>A new Capsule page shows the real capsule going through every step, and "View on screen" puts it in place before applying</li>
           <li xml:lang="pt_BR">A nova página Cápsula mostra a cápsula de verdade passando por todas as etapas, e o "Ver na tela" a põe no lugar real antes de aplicar</li>
+          <li xml:lang="es">La nueva página Cápsula muestra la cápsula real pasando por todas las etapas, y «Ver en pantalla» la coloca en su lugar real antes de aplicar</li>
           <li>The glow that follows the mouse on the choice cards no longer shows a square edge</li>
           <li xml:lang="pt_BR">O brilho que segue o mouse nos cartões de escolha não mostra mais uma borda quadrada</li>
+          <li xml:lang="es">El brillo que sigue al ratón en las tarjetas de elección ya no muestra un borde cuadrado</li>
         </ul>
       </description>
     </release>
@@ -216,11 +259,14 @@
       <description>
         <p>Fixes a freeze of the settings window with some fonts and window sizes.</p>
         <p xml:lang="pt_BR">Corrige um travamento da janela de configurações com algumas fontes e tamanhos de janela.</p>
+        <p xml:lang="es">Corrige un bloqueo de la ventana de configuración con algunas fuentes y tamaños de ventana.</p>
         <ul>
           <li>The page scroll bar no longer takes width from the content, which could make it appear and disappear endlessly</li>
           <li xml:lang="pt_BR">A barra de rolagem da página não tira mais largura do conteúdo, o que podia fazê-la aparecer e sumir sem fim</li>
+          <li xml:lang="es">La barra de desplazamiento de la página ya no quita ancho al contenido, lo que podía hacerla aparecer y desaparecer sin fin</li>
           <li>The History search shortcut works with every key the system assigns to Find</li>
           <li xml:lang="pt_BR">O atalho da busca do Histórico vale para todas as teclas que o sistema atribui a Buscar</li>
+          <li xml:lang="es">El atajo de búsqueda del Historial vale para todas las teclas que el sistema asigna a Buscar</li>
         </ul>
       </description>
     </release>
@@ -228,15 +274,20 @@
       <description>
         <p>A redesigned settings window, without the system title bar.</p>
         <p xml:lang="pt_BR">A janela de configurações redesenhada, sem a barra de título do sistema.</p>
+        <p xml:lang="es">La ventana de configuración rediseñada, sin la barra de título del sistema.</p>
         <ul>
           <li>New look with the surr identity: grouped sidebar with a sliding indicator, colors for each page, choice cards and segmented controls, in light and dark</li>
           <li xml:lang="pt_BR">Visual novo com a identidade do surr: barra lateral em grupos com indicador que desliza, cores para cada página, cartões de escolha e controles segmentados, nos temas claro e escuro</li>
+          <li xml:lang="es">Aspecto nuevo con la identidad de surr: barra lateral en grupos con un indicador que se desliza, colores para cada página, tarjetas de elección y controles segmentados, en temas claro y oscuro</li>
           <li>The window has its own title area, buttons, rounded corners and shadow, and a translucent sidebar over the blurred wallpaper when KWin's blur effect is on</li>
           <li xml:lang="pt_BR">A janela tem faixa de título, botões, cantos arredondados e sombra próprios, e barra lateral translúcida sobre o papel de parede desfocado quando o efeito de desfoque do KWin está ligado</li>
+          <li xml:lang="es">La ventana tiene su propia franja de título, botones, esquinas redondeadas y sombra, y una barra lateral translúcida sobre el fondo de pantalla desenfocado cuando el efecto de desenfoque de KWin está activado</li>
           <li>The registered dictation key is drawn as a key, and the mouse wheel scrolls the page over lists and numbers</li>
           <li xml:lang="pt_BR">A tecla do atalho registrada aparece desenhada, e a roda do mouse rola a página por cima de listas e números</li>
+          <li xml:lang="es">La tecla del atajo registrada aparece dibujada como una tecla, y la rueda del ratón desplaza la página por encima de listas y números</li>
           <li>Models placed by hand in the models folder no longer log a warning</li>
           <li xml:lang="pt_BR">Modelos postos à mão na pasta de modelos não geram mais aviso no log</li>
+          <li xml:lang="es">Los modelos colocados a mano en la carpeta de modelos ya no generan un aviso en el registro</li>
         </ul>
       </description>
     </release>
@@ -244,13 +295,17 @@
       <description>
         <p>A smarter default post-processing prompt and text boxes that grow with their content.</p>
         <p xml:lang="pt_BR">Um prompt de pós-processamento padrão mais esperto e caixas de texto que crescem com o conteúdo.</p>
+        <p xml:lang="es">Un prompt de posprocesamiento predeterminado más listo y cuadros de texto que crecen con el contenido.</p>
         <ul>
           <li>New default prompt "Natural dictation": keeps your own words, understands self-corrections, spoken lists, numbers, dates and punctuation commands, and leaves code untouched</li>
           <li xml:lang="pt_BR">Prompt padrão novo, "Ditado natural": mantém as suas palavras, entende autocorreção, listas faladas, números, datas e comandos de pontuação, e deixa código intacto</li>
+          <li xml:lang="es">Nuevo prompt predeterminado «Dictado natural»: conserva tus palabras, entiende autocorrecciones, listas habladas, números, fechas y comandos de puntuación, y deja el código intacto</li>
           <li>Vocabulary, custom words and replacements reach the LLM, and custom words run again on its answer</li>
           <li xml:lang="pt_BR">O Vocabulário, as palavras personalizadas e as substituições chegam ao LLM, e as palavras personalizadas rodam de novo sobre a resposta dele</li>
+          <li xml:lang="es">El Vocabulario, las palabras personalizadas y los reemplazos llegan al LLM, y las palabras personalizadas se aplican de nuevo sobre su respuesta</li>
           <li>Custom words, replacements and prompt boxes grow with the text instead of hiding the last lines</li>
           <li xml:lang="pt_BR">As caixas de palavras personalizadas, substituições e prompt crescem com o texto em vez de esconder as últimas linhas</li>
+          <li xml:lang="es">Los cuadros de palabras personalizadas, reemplazos y prompt crecen con el texto en lugar de ocultar las últimas líneas</li>
         </ul>
       </description>
     </release>
@@ -258,24 +313,35 @@
       <description>
         <p>Local transcription, history with audio, file transcription and post-processing.</p>
         <p xml:lang="pt_BR">Transcrição local, histórico com áudio, transcrição de arquivo e pós-processamento.</p>
+        <p xml:lang="es">Transcripción local, historial con audio, transcripción de archivos y posprocesamiento.</p>
         <ul>
           <li>Local models (Whisper Large v3 Turbo, Parakeet) on the GPU or CPU, downloaded and verified inside the app</li>
           <li xml:lang="pt_BR">Modelos locais (Whisper Large v3 Turbo, Parakeet) na placa de vídeo ou no processador, baixados e conferidos pelo próprio app</li>
+          <li xml:lang="es">Modelos locales (Whisper Large v3 Turbo, Parakeet) en la tarjeta gráfica o en el procesador, descargados y verificados desde la propia aplicación</li>
           <li>Voice activity detection: a silent recording is dropped before any service is called</li>
           <li xml:lang="pt_BR">Detecção de fala: gravação sem fala é descartada antes de chamar qualquer serviço</li>
+          <li xml:lang="es">Detección de voz: una grabación sin voz se descarta antes de llamar a cualquier servicio</li>
           <li>History with search, favorites, playback and re-transcription</li>
           <li xml:lang="pt_BR">Histórico com busca, favoritos, reprodução e retranscrição</li>
+          <li xml:lang="es">Historial con búsqueda, favoritos, reproducción y retranscripción</li>
           <li>Audio and video file transcription, also from the command line, to txt, md, srt or vtt</li>
           <li xml:lang="pt_BR">Transcrição de arquivos de áudio e vídeo, também pela linha de comando, em txt, md, srt ou vtt</li>
+          <li xml:lang="es">Transcripción de archivos de audio y vídeo, también desde la línea de comandos, a txt, md, srt o vtt</li>
           <li>Custom words, filler removal and optional post-processing by any LLM, local or cloud</li>
           <li xml:lang="pt_BR">Palavras personalizadas, remoção de hesitações e pós-processamento opcional por qualquer LLM, local ou na nuvem</li>
+          <li xml:lang="es">Palabras personalizadas, eliminación de muletillas y posprocesamiento opcional con cualquier LLM, local o en la nube</li>
           <li>Toggle and hybrid key modes, cancel, external control, sounds and a new settings window</li>
           <li xml:lang="pt_BR">Modos de tecla alternar e híbrido, cancelar, controle externo, sons e uma janela de configurações nova</li>
+          <li xml:lang="es">Modos de tecla alternar e híbrido, cancelar, control externo, sonidos y una ventana de configuración nueva</li>
         </ul>
       </description>
     </release>
     <release version="0.1.0" date="2026-08-31">
-      <description><p>First working release.</p></description>
+      <description>
+        <p>First working release.</p>
+        <p xml:lang="pt_BR">Primeira versão funcional.</p>
+        <p xml:lang="es">Primera versión funcional.</p>
+      </description>
     </release>
   </releases>
 </component>

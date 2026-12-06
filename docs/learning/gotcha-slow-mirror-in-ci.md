@@ -1,27 +1,27 @@
 ---
-name: O espelho do Ubuntu às vezes fica lento no CI
-description: as dependências de compilação (338 MB) levaram 55 min a 101 kB/s num ensaio e 6 min no do mesmo dia; com o limite de 60 min, o job foi cancelado compilando. O job tem 120 min; ensaio cancelado assim se roda de novo.
+name: The Ubuntu mirror sometimes gets slow in CI
+description: the build dependencies (338 MB) took 55 min at 101 kB/s in one dry run and 6 min in another on the same day; with the 60 min limit, the job was canceled while compiling. The job now has 120 min; a dry run canceled like this is run again.
 type: project
 category: gotcha
 date: 2026-12-03
 ---
-Ensaio do pacote cancelado pelo limite de tempo, ainda compilando, é sinal de
-espelho lento, não de teste travado: confira o "Fetched … in …" do apt no
-log antes de mexer no código.
+A package dry run canceled by the time limit, still compiling, is a sign of a
+slow mirror, not of a hung test: check apt's "Fetched … in …" in the log before
+touching the code.
 
-**Problema/Contexto:** o workflow `deb-package.yml` instala as dependências
-de compilação num Ubuntu 26.04 limpo pelo `azure.archive.ubuntu.com`. Em
-2026-12-03, o ensaio da 0.9.0 baixou os 338 MB a 101 kB/s (55 min 49 s); o
-ensaio verde do mesmo dia levou 6 min 37 s. Com o `timeout-minutes: 60`, o
-job foi cancelado no passo 198 de 518 dos shaders do motor.
+**Problem/Context:** the `deb-package.yml` workflow installs the build
+dependencies on a clean Ubuntu 26.04 through `azure.archive.ubuntu.com`. On
+2026-12-03, the 0.9.0 dry run downloaded the 338 MB at 101 kB/s (55 min 49 s);
+the green dry run of the same day took 6 min 37 s. With `timeout-minutes: 60`,
+the job was canceled at step 198 of 518 of the engine shaders.
 
-**Por que importa:** a release roda o mesmo workflow. Um espelho lento na
-hora de publicar deixaria a versão sem pacote, como na 0.3.0.
+**Why it matters:** the release runs the same workflow. A slow mirror at
+publishing time would leave the version without a package, as in 0.3.0.
 
-**Como aplicar:** o job tem `timeout-minutes: 120` (o ensaio verde leva
-cerca de 26 min). Se cancelar de novo, leia os marcos do log
-(`gh run view <id> --log | grep -E "Fetched|dpkg-buildpackage|\[1/"`) e
-rode o ensaio outra vez.
+**How to apply:** the job has `timeout-minutes: 120` (the green dry run takes
+about 26 min). If it cancels again, read the log's milestones
+(`gh run view <id> --log | grep -E "Fetched|dpkg-buildpackage|\[1/"`) and run the
+dry run once more.
 
-**Evidência:** execuções 47193136252 (cancelada) e 47204089541 (verde, com
-120 min), em 2026-12-03.
+**Evidence:** runs 47193136252 (canceled) and 47204089541 (green, with 120 min),
+on 2026-12-03.

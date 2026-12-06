@@ -1,40 +1,38 @@
 ---
-name: O dh_installsystemd --no-start não recarrega o systemd
-description: com --no-start, o postinst gerado não tem daemon-reload, e o systemd do Ubuntu 26.04 não tem gatilho do dpkg para /usr/lib/systemd/system; a unidade trocada numa atualização fica velha na memória do systemd até o boot ("changed on disk"). O debian/surr.postinst recarrega.
+name: dh_installsystemd --no-start does not reload systemd
+description: with --no-start, the generated postinst has no daemon-reload, and Ubuntu 26.04's systemd has no dpkg trigger for /usr/lib/systemd/system; a unit replaced in an update stays stale in systemd's memory until boot ("changed on disk"). debian/surr.postinst reloads.
 type: project
 category: gotcha
 date: 2026-12-03
 updated: 2026-12-04
 ---
-Unidade do systemd instalada com `dh_installsystemd --no-start` precisa de um
-`systemctl --system daemon-reload` explícito no postinst, depois do
-`#DEBHELPER#`.
+A systemd unit installed with `dh_installsystemd --no-start` needs an explicit
+`systemctl --system daemon-reload` in the postinst, after the `#DEBHELPER#`.
 
-**Problema/Contexto:** a unidade `surr-atualizacao-recuperar.service` não
-pode rodar na instalação (o postinst da versão nova dispararia uma
-recuperação em paralelo com o ajudante que está instalando), por isso o
-`debian/rules` usa `--no-start`. Com ele, o debhelper (compat 13) gera no
-postinst só o `deb-systemd-helper enable`/`update-state`, sem
-`daemon-reload`; o reload vem junto do trecho de início, que o `--no-start`
-tira. E o `systemd.triggers` do Ubuntu 26.04 só se interessa por
-`catalog`, `binfmt.d` e `sysctl.d`, não por `/usr/lib/systemd/system`.
+**Problem/Context:** the `surr-atualizacao-recuperar.service` unit must not run
+at install time (the new version's postinst would trigger a recovery in parallel
+with the helper that is installing), so `debian/rules` uses `--no-start`. With
+it, debhelper (compat 13) generates in the postinst only the
+`deb-systemd-helper enable`/`update-state`, with no `daemon-reload`; the reload
+comes with the start snippet, which `--no-start` removes. And Ubuntu 26.04's
+`systemd.triggers` is only interested in `catalog`, `binfmt.d` and `sysctl.d`,
+not in `/usr/lib/systemd/system`.
 
-**Por que importa:** depois de instalar a 0.9.0 por cima da 0.8.99 de
-teste, o `systemctl show -p NeedDaemonReload surr-atualizacao-recuperar.service`
-dava `yes`, e o `preinst` da atualização seguinte (o
-`deb-systemd-invoke stop`) avisava na tela "changed on disk. Run 'systemctl
-daemon-reload'". A recuperação em si não sofria: ela só roda no boot, quando
-o systemd lê as unidades do disco.
+**Why it matters:** after installing 0.9.0 on top of the test 0.8.99,
+`systemctl show -p NeedDaemonReload surr-atualizacao-recuperar.service` gave
+`yes`, and the next update's `preinst` (the `deb-systemd-invoke stop`) warned on
+screen "changed on disk. Run 'systemctl daemon-reload'". The recovery itself did
+not suffer: it only runs at boot, when systemd reads the units from disk.
 
-**Como aplicar:** o `debian/surr.postinst` recarrega no `configure`, só com
-o systemd rodando e fora de `DPKG_ROOT`. O teste de instalação do pacote
-confere o postinst instalado, e o check `atualizacao` confere o fonte
-(defeito plantado no `red_checks.sh`). Para ver os trechos que o debhelper
-gerou: `dpkg-deb -e <pacote>.deb <pasta>`.
+**How to apply:** `debian/surr.postinst` reloads on `configure`, only with
+systemd running and outside `DPKG_ROOT`. The package's install test checks the
+installed postinst, and the `update` check checks the source (a defect planted
+in `red_checks.sh`). To see the snippets debhelper generated:
+`dpkg-deb -e <package>.deb <folder>`.
 
-**Evidência:** `dpkg-deb -e` da 0.9.0 (postinst só com o
-`deb-systemd-helper`), `/var/lib/dpkg/info/systemd.triggers` e o aviso do
-`apt install` da 0.9.0, em 2026-12-03. Corrigido na 0.9.1: na atualização
-0.9.0 → 0.9.1 pelo próprio surr, em 2026-12-04, o log do sistema mostra o
-`Reloading...` do `systemctl` do postinst, e o `NeedDaemonReload` passou de
-`yes` a `no`.
+**Evidence:** `dpkg-deb -e` of 0.9.0 (postinst with only the
+`deb-systemd-helper`), `/var/lib/dpkg/info/systemd.triggers` and the
+`apt install` warning of 0.9.0, on 2026-12-03. Fixed in 0.9.1: in the 0.9.0 →
+0.9.1 update through surr itself, on 2026-12-04, the system log shows the
+`Reloading...` from the postinst's `systemctl`, and `NeedDaemonReload` went from
+`yes` to `no`.

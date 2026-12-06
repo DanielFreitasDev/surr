@@ -1,5 +1,5 @@
-// Sons gerados (F10.1): duração, volume, sem estalo nas pontas e distintos
-// entre si. A medição de vazamento para a gravação é do e2e.
+// Generated sounds (F10.1): duration, volume, no click at the ends and distinct
+// from each other. Measuring leakage into the recording belongs to the e2e.
 #include "FeedbackSounds.h"
 
 #include <QTest>
@@ -36,10 +36,10 @@ private Q_SLOTS:
         for (auto k : {FeedbackSounds::Kind::Start, FeedbackSounds::Kind::Stop, FeedbackSounds::Kind::Error}) {
             const auto s = samples(FeedbackSounds::synthesize(k, 1.0));
             QCOMPARE(s.size(), FeedbackSounds::kSampleRate * FeedbackSounds::durationMs(k) / 1000);
-            // Curtos: nenhum passa de 300 ms.
+            // Short: none goes over 300 ms.
             QVERIFY(FeedbackSounds::durationMs(k) <= 300);
         }
-        // A guarda do início cobre o som inteiro com folga.
+        // The start guard covers the whole sound with room to spare.
         QVERIFY(FeedbackSounds::startSoundGuardMs() >= FeedbackSounds::durationMs(FeedbackSounds::Kind::Start) + 200);
     }
 
@@ -47,7 +47,7 @@ private Q_SLOTS:
     {
         const int full = peak(samples(FeedbackSounds::synthesize(FeedbackSounds::Kind::Start, 1.0)));
         const int half = peak(samples(FeedbackSounds::synthesize(FeedbackSounds::Kind::Start, 0.5)));
-        QVERIFY(full > 10'000 && full < 12'000); // 35% da escala: discreto
+        QVERIFY(full > 10'000 && full < 12'000); // 35% of full scale: discreet
         QVERIFY(std::abs(half * 2 - full) < 50);
         QCOMPARE(peak(samples(FeedbackSounds::synthesize(FeedbackSounds::Kind::Start, 0.0))), 0);
     }
@@ -70,8 +70,8 @@ private Q_SLOTS:
     void disabledPlaysNothing()
     {
         FeedbackSounds s;
-        QVERIFY(!s.isEnabled()); // desligado por padrão
-        s.play(FeedbackSounds::Kind::Start); // não toca, não trava
+        QVERIFY(!s.isEnabled()); // off by default
+        s.play(FeedbackSounds::Kind::Start); // does not play, does not hang
     }
 };
 

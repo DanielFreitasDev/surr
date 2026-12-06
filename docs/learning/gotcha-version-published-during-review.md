@@ -1,44 +1,43 @@
 ---
-name: A versão pode sair do main enquanto o branch está em revisão
-description: outra sessão publicou a 0.6.0 durante o refino visual; antes do PR, confira o main e o gh release list; a versão do branch vira a próxima menor, e changelog, metainfo, ACEITACAO, menções e imagens do README mudam juntos.
+name: The version can leave main while the branch is under review
+description: another session published 0.6.0 during the visual refinement; before the PR, check main and gh release list; the branch's version becomes the next minor, and the changelog, metainfo, ACCEPTANCE, mentions and README images change together.
 type: project
 category: gotcha
 date: 2026-12-02
 ---
-O Daniel trabalha em várias sessões ao mesmo tempo, em checkouts diferentes.
-Uma delas pode publicar uma versão do `main` enquanto outro branch, que
-reservou o mesmo número, ainda está em revisão.
+Daniel works in several sessions at the same time, in different checkouts. One of
+them may publish a version from `main` while another branch, which reserved the
+same number, is still under review.
 
-**Problema/Contexto:** o refino visual subiu a versão para 0.6.0 no branch.
-Antes do PR, o `main` tinha publicado a v0.6.0 (PR #15, downloads próprios),
-com o próprio `chore(versao): publica a 0.6.0`. O merge do `main` deu conflito
-no changelog, no metainfo, no ACEITACAO e no índice do LEARNING.
+**Problem/Context:** the visual refinement raised the version to 0.6.0 on the
+branch. Before the PR, `main` had published v0.6.0 (PR #15, own downloads), with
+its own `chore(versao): publica a 0.6.0`. Merging `main` gave conflicts in the
+changelog, the metainfo, ACCEPTANCE and the LEARNING index.
 
-**Solução:** a regra do pedido (a próxima versão menor) decidiu sem perguntar:
-o refino saiu como 0.7.0.
+**Solution:** the request's rule (the next minor version) decided without asking:
+the refinement went out as 0.7.0.
 
-- Nos conflitos, a versão publicada fica intacta, e a do branch entra por
-  cima: uma entrada nova no changelog, uma `<release>` nova no metainfo e o
-  parágrafo e a seção da versão nova no ACEITACAO.
-- Depois do merge, um commit de versão: o CMake, os links do `.deb` no
-  README, o exemplo do EMPACOTAMENTO e toda menção do trabalho à versão
-  antiga.
-- As imagens do README são geradas de novo, porque a barra lateral da janela
-  mostra a versão.
-- Por último, ensaio do pacote de novo sobre o commit final.
+- In the conflicts, the published version stays intact, and the branch's goes on
+  top: a new changelog entry, a new `<release>` in the metainfo and the paragraph
+  and section of the new version in ACCEPTANCE.
+- After the merge, a version commit: CMake, the `.deb` links in the README, the
+  PACKAGING example and every mention in the work of the old version.
+- The README images are generated again, because the window's sidebar shows the
+  version.
+- Last, a package dry run again on the final commit.
 
-**Como aplicar:**
+**How to apply:**
 
-- Antes de abrir o PR de uma versão, `git fetch` e `gh release list`; repita
-  antes do merge, porque o `main` pode andar de novo (aqui andou três vezes).
-- Para achar as menções, procure a versão perto das palavras que a citam
-  ("da", "na", "desde", "antes da", "versão") e confira de quem é cada linha
-  com o `git blame`: muda só o que o branch escreveu.
-- Frase que ficou verdadeira com a versão publicada fica. Aqui, "os chips
-  sumiram da 0.4 à 0.6" passou a valer ao pé da letra.
-- Rode o `verify.sh` num arquivo próprio
-  (`out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX")`), como diz o
-  AGENTS.md: a outra sessão pode estar rodando o mesmo juiz.
+- Before opening the PR for a version, `git fetch` and `gh release list`; repeat
+  before the merge, because `main` may move again (here it moved three times).
+- To find the mentions, search for the version near the words that cite it
+  ("from", "in", "since", "before", "version") and check whose each line is with
+  `git blame`: change only what the branch wrote.
+- A sentence that became true with the published version stays. Here, "the chips
+  disappeared from 0.4 to 0.6" came to hold to the letter.
+- Run `verify.sh` on a file of your own
+  (`out=$(mktemp "$XDG_RUNTIME_DIR/verify.XXXXXX")`), as AGENTS.md says: the
+  other session may be running the same judge.
 
-**Evidência:** `2eef133` (merge do `main` da 0.6.0), `e5e9b9c` (versão
-0.7.0), `c762e65` (imagens do README), PR #17 e release v0.7.0 (2026-12-02).
+**Evidence:** `2eef133` (merge of 0.6.0's `main`), `e5e9b9c` (version 0.7.0),
+`c762e65` (README images), PR #17 and release v0.7.0 (2026-12-02).

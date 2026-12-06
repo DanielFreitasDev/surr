@@ -1,100 +1,100 @@
 #!/usr/bin/env bash
 #
-# revert.sh — devolve a instalação do surr à 0.1.0 guardada no backup.
+# revert.sh — puts the surr installation back to the 0.1.0 kept in the backup.
 #
-# Uso:
-#   tools/plan/revert.sh --simular        mostra o que faria, sem mudar nada
-#   tools/plan/revert.sh                  reverte o binário e os arquivos instalados
-#   tools/plan/revert.sh --com-surrrc     também devolve o ~/.config/surrrc antigo
+# Usage:
+#   tools/plan/revert.sh --dry-run        shows what it would do, changes nothing
+#   tools/plan/revert.sh                  reverts the binary and the installed files
+#   tools/plan/revert.sh --with-surrrc    also restores the old ~/.config/surrrc
 #
-# O backup mora em ~/.local/share/surr-backup/0.1.0/ (criado no plano 0.2, F0.4),
-# com os caminhos relativos ao $HOME e um SHA256SUMS. Nada é restaurado se as
-# somas não baterem: um backup corrompido trocaria um problema por outro.
+# The backup lives in ~/.local/share/surr-backup/0.1.0/ (created in plan 0.2,
+# F0.4), with paths relative to $HOME and a SHA256SUMS. Nothing is restored if
+# the sums do not match: a corrupted backup would trade one problem for another.
 #
-# O surrrc fica de fora por padrão: um surrrc gravado pela 0.2 funciona na
-# 0.1.0 (ela ignora chave desconhecida e cai na Groq se o serviço for `local`),
-# e devolver o antigo descartaria o que o usuário tiver mudado depois.
+# The surrrc is left out by default: a surrrc written by 0.2 works in 0.1.0
+# (it ignores unknown keys and falls back to Groq if the service is `local`),
+# and restoring the old one would discard whatever the user changed since.
 #
-# Os dados do usuário (~/.local/share/surr: histórico, gravações e modelos)
-# nunca são apagados por este script.
+# The user's data (~/.local/share/surr: history, recordings and models) is
+# never deleted by this script.
 
 set -u -o pipefail
 
 BACKUP="${SURR_BACKUP_DIR:-$HOME/.local/share/surr-backup/0.1.0}"
-UNIDADE="app-br.com.cepify.Surr@autostart.service"
-SIMULAR=0
-COM_SURRRC=0
+UNIT="app-br.com.cepify.Surr@autostart.service"
+DRY_RUN=0
+WITH_SURRRC=0
 
 for arg in "$@"; do
     case "$arg" in
-        --simular) SIMULAR=1 ;;
-        --com-surrrc) COM_SURRRC=1 ;;
+        --dry-run) DRY_RUN=1 ;;
+        --with-surrrc) WITH_SURRRC=1 ;;
         -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
-        *) echo "opção desconhecida: $arg" >&2; exit 2 ;;
+        *) echo "unknown option: $arg" >&2; exit 2 ;;
     esac
 done
 
-faz() {
-    if [ "$SIMULAR" -eq 1 ]; then
-        printf '[simular] %s\n' "$*"
+run() {
+    if [ "$DRY_RUN" -eq 1 ]; then
+        printf '[dry run] %s\n' "$*"
     else
         printf '%s\n' "$*"
         "$@"
     fi
 }
 
-[ -d "$BACKUP" ] || { echo "backup não encontrado: $BACKUP" >&2; exit 1; }
+[ -d "$BACKUP" ] || { echo "backup not found: $BACKUP" >&2; exit 1; }
 
-echo "== conferindo o backup em $BACKUP"
+echo "== checking the backup in $BACKUP"
 ( cd "$BACKUP" && sha256sum --quiet -c SHA256SUMS ) || {
-    echo "as somas do backup não batem; nada foi alterado" >&2
+    echo "the backup sums do not match; nothing was changed" >&2
     exit 1
 }
-echo "   somas OK"
+echo "   sums OK"
 
-# Arquivos que só existem a partir da 0.2. Saem para a 0.1.0 não conviver com
-# um motor que ela não conhece. A lista vem do manifesto da instalação da 0.2,
-# quando existir, mais os caminhos conhecidos.
-NOVOS=(
+# Files that only exist from 0.2 on. They go away so 0.1.0 does not live next
+# to an engine it does not know. The list comes from the 0.2 installation
+# manifest, when there is one, plus the known paths.
+NEW_FILES=(
     "$HOME/.local/bin/surr-engine"
     "$HOME/.local/libexec/surr-engine"
     "$HOME/.local/share/surr-engine"
 )
-for manifesto in build-install/install_manifest.txt; do
-    if [ -f "$manifesto" ]; then
-        while IFS= read -r caminho; do
-            rel="${caminho#"$HOME"/}"
-            [ -e "$BACKUP/$rel" ] || NOVOS+=("$caminho")
-        done < "$manifesto"
+for manifest in build-install/install_manifest.txt; do
+    if [ -f "$manifest" ]; then
+        while IFS= read -r path; do
+            rel="${path#"$HOME"/}"
+            [ -e "$BACKUP/$rel" ] || NEW_FILES+=("$path")
+        done < "$manifest"
     fi
 done
 
-echo "== parando o daemon ($UNIDADE)"
-faz systemctl --user stop "$UNIDADE"
+echo "== stopping the daemon ($UNIT)"
+run systemctl --user stop "$UNIT"
 
-echo "== removendo o que é só da 0.2"
-for f in "${NOVOS[@]}"; do
+echo "== removing what is only from 0.2"
+for f in "${NEW_FILES[@]}"; do
     case "$f" in
-        "$HOME"/.local/share/surr|"$HOME"/.local/share/surr/*) continue ;;  # dados do usuário
+        "$HOME"/.local/share/surr|"$HOME"/.local/share/surr/*) continue ;;  # user data
     esac
-    [ -e "$f" ] && faz rm -rf -- "$f"
+    [ -e "$f" ] && run rm -rf -- "$f"
 done
 
-echo "== restaurando os arquivos da 0.1.0"
-while read -r _soma rel; do
+echo "== restoring the 0.1.0 files"
+while read -r _sum rel; do
     [ "$rel" = "SHA256SUMS" ] && continue
-    if [ "$rel" = ".config/surrrc" ] && [ "$COM_SURRRC" -eq 0 ]; then
-        echo "   (surrrc mantido; use --com-surrrc para devolver o antigo)"
+    if [ "$rel" = ".config/surrrc" ] && [ "$WITH_SURRRC" -eq 0 ]; then
+        echo "   (surrrc kept; use --with-surrrc to restore the old one)"
         continue
     fi
-    faz install -D -p -m "$(stat -c %a "$BACKUP/$rel")" "$BACKUP/$rel" "$HOME/$rel"
+    run install -D -p -m "$(stat -c %a "$BACKUP/$rel")" "$BACKUP/$rel" "$HOME/$rel"
 done < "$BACKUP/SHA256SUMS"
 
-echo "== iniciando o daemon"
-faz systemctl --user start "$UNIDADE"
+echo "== starting the daemon"
+run systemctl --user start "$UNIT"
 
-if [ "$SIMULAR" -eq 0 ]; then
-    echo "== versão instalada agora"
+if [ "$DRY_RUN" -eq 0 ]; then
+    echo "== installed version now"
     "$HOME/.local/bin/surr" --version 2>/dev/null || true
 fi
-echo "pronto"
+echo "done"

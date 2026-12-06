@@ -1,10 +1,10 @@
-# surr-engine — projeto CMake à parte, de propósito (decisão D3 do plano 0.2).
+# surr-engine: a separate CMake project, on purpose (decision D3 of the 0.2 plan).
 #
-# O build do surr inclui o KDECompilerSettings, que desliga exceções, esconde
-# símbolos e transforma avisos em erro. Código de terceiros (a transcribe.cpp e
-# a ggml) não foi escrito para isso e não pode herdar essas flags. Por isso o
-# motor é configurado como projeto próprio, chamado pelo build principal via
-# ExternalProject, com as flags padrão do CMake.
+# The surr build includes KDECompilerSettings, which disables exceptions, hides
+# symbols and turns warnings into errors. Third-party code (transcribe.cpp and
+# ggml) was not written for that and must not inherit those flags. So the
+# engine is configured as its own project, called by the main build through
+# ExternalProject, with CMake's default flags.
 cmake_minimum_required(VERSION 3.22)
 project(surr_engine LANGUAGES C CXX)
 
@@ -15,18 +15,18 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 set(SURR_TRANSCRIBE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/transcribe.cpp"
-    CACHE PATH "Fonte da transcribe.cpp (submódulo)")
-option(SURR_ENGINE_VULKAN "Compila o backend Vulkan da ggml" ON)
-set(SURR_ENGINE_VAD_MODEL "" CACHE FILEPATH "Caminho instalado do modelo do VAD")
+    CACHE PATH "transcribe.cpp source (submodule)")
+option(SURR_ENGINE_VULKAN "Build ggml's Vulkan backend" ON)
+set(SURR_ENGINE_VAD_MODEL "" CACHE FILEPATH "Installed path of the VAD model")
 set(SURR_ENGINE_VAD_MODEL_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/../data/models/silero-vad-v6.2-F32.gguf"
-    CACHE FILEPATH "Modelo do VAD na árvore de fontes (recuo para testes)")
+    CACHE FILEPATH "VAD model in the source tree (fallback for tests)")
 
 if(NOT EXISTS "${SURR_TRANSCRIBE_DIR}/CMakeLists.txt")
-    message(FATAL_ERROR "A transcribe.cpp não está em ${SURR_TRANSCRIBE_DIR}. "
-                        "Rode: git submodule update --init third_party/transcribe.cpp")
+    message(FATAL_ERROR "transcribe.cpp is not in ${SURR_TRANSCRIBE_DIR}. "
+                        "Run: git submodule update --init third_party/transcribe.cpp")
 endif()
 
-# Só a biblioteca: nem testes, nem exemplos, nem regras de instalação dela.
+# Only the library: no tests, no examples, no install rules for it.
 set(TRANSCRIBE_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(TRANSCRIBE_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(TRANSCRIBE_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
@@ -34,9 +34,9 @@ set(TRANSCRIBE_INSTALL OFF CACHE BOOL "" FORCE)
 set(TRANSCRIBE_VULKAN ${SURR_ENGINE_VULKAN} CACHE BOOL "" FORCE)
 set(TRANSCRIBE_CUDA OFF CACHE BOOL "" FORCE)
 add_subdirectory("${SURR_TRANSCRIBE_DIR}" transcribe EXCLUDE_FROM_ALL)
-# A transcribe.cpp monta o caminho dos cabeçalhos com CMAKE_SOURCE_DIR, que só
-# está certo quando ela é o projeto de topo. Como subprojeto, o caminho é
-# reposto aqui (medido: sem isto, "transcribe.h: arquivo inexistente").
+# transcribe.cpp builds the header path from CMAKE_SOURCE_DIR, which is only
+# right when it is the top-level project. As a subproject, the path is set
+# here (measured: without this, "transcribe.h: No such file or directory").
 target_include_directories(transcribe PUBLIC "${SURR_TRANSCRIBE_DIR}/include")
 
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core)

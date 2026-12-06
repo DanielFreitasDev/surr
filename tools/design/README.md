@@ -1,262 +1,276 @@
-# tools/design — fotografar, medir e comparar a interface
+# tools/design — photograph, measure and compare the interface
 
-Ferramentas do refino visual (pedido em `docs/design/REQUEST.md`, plano em
-`docs/design/PLAN.md`, sistema visual em `docs/design/VISUAL-SYSTEM.md`).
-Servem para que nenhuma decisão de 1 px ou de contraste seja tomada "a olho":
-o olho decide, a medida confirma.
+Tools for the visual refinement (requested in `docs/design/REQUEST.md`, planned
+in `docs/design/PLAN.md`, visual system in `docs/design/VISUAL-SYSTEM.md`). They
+exist so that no decision about 1 px or contrast is made "by eye": the eye
+decides, the measurement confirms.
 
-As imagens de trabalho ficam em `build-design/` (fora do git, coberto pelo
-`build-*/` do `.gitignore`). O retrato `build-design/antes/` é o estado antes
-do refino e **nunca é sobrescrito**.
+The working images live in `build-design/` (outside git, covered by the
+`.gitignore`'s `build-*/`). The portrait `build-design/before/` is the state
+before the refinement and is **never overwritten**.
 
-## portrait.sh — a matriz inteira
+The options and subcommands of these tools (`--escala`, `--tamanho`, `--fonte`,
+`--binario`, `lupa`, `contraste`, `croma`…) keep their original Portuguese
+names: they are the tools' interface, quoted in the design plan and in the
+learning notes.
+
+The QML labs run on the project's own test runner, `build-dev/bin/surr-qmltest`
+(Qt's `qmltestrunner` plus KI18n): Qt's stock runner cannot load the app's QML.
+In the examples below, `$BUILD` is the build directory (`build-dev`).
+
+## portrait.sh — the whole matrix
 
 ```sh
-tools/design/portrait.sh build-design/depois            # tudo
-tools/design/portrait.sh build-design/depois capsula lab  # só algumas partes
-ESCALAS="1" tools/design/portrait.sh build-design/rapido janela
+tools/design/portrait.sh build-design/after                 # everything
+tools/design/portrait.sh build-design/after capsule lab     # only some parts
+SCALES="1" tools/design/portrait.sh build-design/quick window
 ```
 
-Partes: `janela` (11 páginas × claro/escuro × 760×520, 980×700 e 1440×960 ×
-software/GPU × escala 1 e 2), `janela-robustez` (escalas 1,25 e 1,5),
-`capsula` (todo estilo × as 8 fases, como o daemon a cria), `lab` (o
-laboratório `tools/capsules/tst_lab.qml`), `componentes` (o
-laboratório de estados `tools/design/tst_components_lab.qml`) e `icones`
-(o ícone do app rasterizado e a folha do `icons.sh`, nas escalas 1 e 2).
+Parts: `window` (11 pages × light/dark × 760×520, 980×700 and 1440×960 ×
+software/GPU × scale 1 and 2), `window-robustness` (scales 1.25 and 1.5),
+`capsule` (every style × the 8 phases, the way the daemon creates it), `lab`
+(the lab `tools/capsules/tst_lab.qml`), `components` (the state lab
+`tools/design/tst_components_lab.qml`) and `icons` (the app icon rasterized and
+`icons.sh`'s sheet, at scales 1 and 2).
 
-- **Software** é o renderizador do Qt Quick sem GPU (`QT_QPA_PLATFORM=offscreen`):
-  o do `verify.sh` e o do teste do pacote. `MultiEffect` e shaders somem nele
-  sem aviso (`docs/learning/gotcha-snapshot-without-gpu.md`).
-- **GPU** é o Xvfb com OpenGL por software (llvmpipe), o mesmo caminho de RHI
-  da sessão real.
-- **Escala** vem de `QT_SCALE_FACTOR`: o PNG sai em pixels de dispositivo
-  (980×700 na escala 2 vira 1960×1400; verificado em 2026-12-02). Nos dois
-  laboratórios, a foto passa pelo `capture.js`: por software em escala 2, o
-  `grabImage` do QtTest sozinho guardava só o quarto de cima à esquerda
+- **Software** is Qt Quick's renderer without a GPU (`QT_QPA_PLATFORM=offscreen`):
+  the one in `verify.sh` and in the package test. `MultiEffect` and shaders
+  vanish in it without a warning (`docs/learning/gotcha-snapshot-without-gpu.md`).
+- **GPU** is Xvfb with software OpenGL (llvmpipe), the same RHI path as the
+  real session.
+- **Scale** comes from `QT_SCALE_FACTOR`: the PNG comes out in device pixels
+  (980×700 at scale 2 becomes 1960×1400; verified on 2026-12-02). In both labs,
+  the shot goes through `capture.js`: in software at scale 2, QtTest's
+  `grabImage` alone kept only the top-left quarter
   (`docs/learning/gotcha-grabimage-software-scale-2.md`).
-- Tudo roda isolado: o `surr-snapshot` usa XDG temporário e não fala D-Bus;
-  nada toca o `surrrc` nem o daemon em uso.
+- Everything runs isolated: `surr-snapshot` uses a temporary XDG and does not
+  speak D-Bus; nothing touches the `surrrc` or the daemon in use.
 
-O relatório fica em `<pasta>/retrato.log`; o script sai 1 se alguma parte
-falhar (inclusive por aviso do QML).
+The report goes to `<folder>/portrait.log`; the script exits 1 if any part
+fails (including on a QML warning).
 
-## desk.py — a mesa de luz
+## desk.py — the light table
 
 ```sh
-python3 -I tools/design/desk.py build-design/mesa/index.html \
-    antes=build-design/antes depois=build-design/depois --diff
+python3 -I tools/design/desk.py build-design/desk/index.html \
+    before=build-design/before after=build-design/after --diff
 python3 -m http.server --bind 127.0.0.1 8765 --directory build-design &
-# abra http://127.0.0.1:8765/mesa/ ; depois, mate o servidor pelo PID
+# open http://127.0.0.1:8765/desk/ ; afterwards, kill the server by PID
 ```
 
-Uma linha por imagem; na mesma linha, cada retrato (antes, depois) no claro e
-no escuro, lado a lado. Ampliação de 1× a 8× sem interpolar
-(`image-rendering: pixelated`), troca do fundo sob a cápsula transparente
-(xadrez, papel de parede claro, escuro, movimentado, branco, preto), filtro
-por texto e "só o que mudou" (com `--diff`, a diferença de pixels entre o
-primeiro e o último retrato vira uma coluna).
+One row per image; on the same row, each portrait (before, after) in light and
+dark, side by side. Zoom from 1× to 8× without interpolation
+(`image-rendering: pixelated`), swapping the background under the transparent
+capsule (checkerboard, light wallpaper, dark, busy, white, black), text filter
+and "only what changed" (with `--diff`, the pixel difference between the first
+and the last portrait becomes a column).
 
-O Playwright recusa `file://`: sirva por HTTP, e o Playwright nunca abre o
-surr em si, só a mesa.
+Playwright refuses `file://`: serve over HTTP, and Playwright never opens surr
+itself, only the desk.
 
-## measure.py — os números
+## measure.py — the numbers
 
 ```sh
 M() { python3 -I tools/design/measure.py "$@"; }
-M lupa captura.png 450 220 160 80 -z 8 -o lupa.png   # ampliar sem interpolar
-M pixel captura.png 12 34                            # cor de um pixel
-M contraste '#5c5873' '#ffffff'                      # razão WCAG 2.2
-M contraste '#ffffff99' '#121120'                    # frente com alfa, composta
-M croma captura.png 296 314 250 18                   # franja colorida no texto
-M corrida captura.png --linha 257 --limiar 60        # larguras e passos (barras)
-M coluna captura.png --x 300 --y0 10 --y1 80         # o mesmo na vertical
-M oklch '#7c5cff' '#a48bff'                          # L, C, H perceptuais
-M dooklch 0.62 0.20 290                              # um ponto OKLCH em hex
-M mistura '#e05252' '#ffffff' 0.3                    # mistura OKLab × sRGB
-M diferenca antes.png depois.png -o mascara.png      # pixels que mudam
-M lente captura.png -o lente.png                     # 25 % e desfocado
-M lente captura.png -o cinza.png --cinza             # só valores
+M lupa capture.png 450 220 160 80 -z 8 -o lupa.png   # magnify without interpolation
+M pixel capture.png 12 34                            # color of a pixel
+M contraste '#5c5873' '#ffffff'                      # WCAG 2.2 ratio
+M contraste '#ffffff99' '#121120'                    # front with alpha, composited
+M croma capture.png 296 314 250 18                   # colored fringe on text
+M corrida capture.png --linha 257 --limiar 60        # widths and steps (bars)
+M coluna capture.png --x 300 --y0 10 --y1 80         # the same vertically
+M oklch '#7c5cff' '#a48bff'                          # perceptual L, C, H
+M dooklch 0.62 0.20 290                              # an OKLCH point as hex
+M mistura '#e05252' '#ffffff' 0.3                    # OKLab × sRGB mix
+M diferenca before.png after.png -o mask.png         # pixels that change
+M lente capture.png -o lens.png                      # 25 % and blurred
+M lente capture.png -o gray.png --cinza              # values only
 ```
 
-- `croma` separa os pixels de texto (os que fogem da cor de fundo) e conta
-  quantos têm cor própria. Texto cinza com suavização em tons de cinza tem
-  croma perto de zero; a suavização subpixel (RGB) deixa |R−B| alto nas bordas
-  das hastes.
-- `corrida` mede marcas ao longo de uma linha: com barras na grade, larguras e
-  passos são constantes; fora da grade, alternam (5, 5, 6, 5…) e as bordas
-  mudam de cor de uma barra para a outra (`--perfil` mostra).
-- Cores de 8 dígitos são `#rrggbbaa` (CSS); com `--qml`, `#aarrggbb` (QML).
-- Só depende de Pillow e numpy. Rode com `python3 -I`.
+- `croma` separates the text pixels (those that stand out from the background
+  color) and counts how many have a color of their own. Gray text with
+  grayscale smoothing has chroma near zero; subpixel (RGB) smoothing leaves |R−B|
+  high on the stems' edges.
+- `corrida` measures marks along a line: with bars on the grid, widths and
+  steps are constant; off the grid, they alternate (5, 5, 6, 5…) and the edges
+  change color from one bar to the next (`--perfil` shows it).
+- 8-digit colors are `#rrggbbaa` (CSS); with `--qml`, `#aarrggbb` (QML).
+- Depends only on Pillow and numpy. Run with `python3 -I`.
 
-## tokens.py — o contraste dos tokens
+## tokens.py — the tokens' contrast
 
 ```sh
-python3 -I tools/design/tokens.py            # matriz de contraste, sai 1 se algo reprova
-python3 -I tools/design/tokens.py --tabela   # cada token em hex e OKLCH, nos dois temas
-python3 -I tools/design/tokens.py --falhas   # só o que fica abaixo do mínimo
+python3 -I tools/design/tokens.py            # contrast matrix, exits 1 if anything fails
+python3 -I tools/design/tokens.py --tabela   # each token in hex and OKLCH, in both themes
+python3 -I tools/design/tokens.py --falhas   # only what falls below the minimum
 ```
 
-Lê as funções `d ? escuro : claro` do `Brand.js` (e sai 1 se aparecer uma forma
-que não sabe ler) e mede cada par "o que se lê sobre o quê": texto ≥ 4,5:1,
-componente ≥ 3:1 (WCAG 2.2). Cor com alfa é composta sobre a superfície.
+Reads the `d ? dark : light` functions of `Brand.js` (and exits 1 if a form it
+cannot read shows up) and measures each "what is read over what" pair: text ≥
+4.5:1, component ≥ 3:1 (WCAG 2.2). A color with alpha is composited over the
+surface.
 
-## sheet.py — folhas de contato
+## sheet.py — contact sheets
 
 ```sh
-python3 -I tools/design/sheet.py folha.png a.png b.png -- c.png d.png \
-    --colunas 6 --zoom 2 --recorte auto --titulo "Botão principal"
+python3 -I tools/design/sheet.py sheet.png a.png b.png -- c.png d.png \
+    --colunas 6 --zoom 2 --recorte auto --titulo "Primary button"
 ```
 
-Junta capturas lado a lado, com o nome de cada uma. `--recorte auto` corta o
-laboratório de componentes em volta do controle; `--` começa outra linha.
+Joins captures side by side, with each one's name. `--recorte auto` crops the
+component lab around the control; `--` starts another row.
 
-## tst_contrast.qml — o contraste de cada estilo da cápsula
+## tst_contrast.qml — the contrast of each capsule style
 
 ```sh
-cd build-design/x && QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
-    -input ../../tools/capsules/tst_contrast.qml [Contraste::test_estilo:terminal]
+cd build-design/x && QT_QPA_PLATFORM=offscreen "$BUILD/bin/surr-qmltest" \
+    -input ../../tools/capsules/tst_contrast.qml [Contrast::test_style:terminal]
 ```
 
-Cada estilo × tema (claro, escuro) × papel de parede (o escuro e o claro do
-laboratório, preto e branco puros) × fase com texto. A cor do texto é a
-declarada (com a opacidade); o fundo é o desenhado de verdade atrás das
-letras, fileira por fileira (vidro sobre o papel de parede e listras do
-Terminal incluídos). Texto pede 4,5:1; sinal de 1 ou 2 caracteres (✓, i),
-3:1. Cada medida sai numa linha `CONTRASTE` (estilo, tema, fundo, fase, o
-tamanho do texto, as duas cores e a razão); a reprovação salva a cena em PNG.
-~3 min por renderizador; com GPU, dentro do `xvfb-run` como o laboratório.
+Each style × theme (light, dark) × wallpaper (the lab's dark and light, pure
+black and white) × phase with text. The text color is the declared one (with
+its opacity); the background is what is really drawn behind the letters, row
+by row (glass over the wallpaper and the Terminal's stripes included). Text
+needs 4.5:1; a sign of 1 or 2 characters (✓, i), 3:1. Each measurement comes
+out on a `CONTRAST` line (style, theme, backdrop, phase, the text size, the two
+colors and the ratio); a failure saves the scene as a PNG. ~3 min per renderer;
+with a GPU, inside `xvfb-run` like the lab.
 
-## tst_components_lab.qml — os estados de cada componente
+## tst_components_lab.qml — the states of each component
 
 ```sh
-cd build-design/x && QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
-    -input ../../tools/design/tst_components_lab.qml [Componentes::test_estado:lista]
+cd build-design/x && QT_QPA_PLATFORM=offscreen "$BUILD/bin/surr-qmltest" \
+    -input ../../tools/design/tst_components_lab.qml [Components::test_state:select]
 ```
 
-Cada componente de `src/qml/components` sobre um cartão da janela, em cada
-estado que ele tem (repouso, hover, pressionado, foco por teclado, desligado,
-selecionado, aberto), nos dois temas: `<componente>-<estado>-tema-<tema>.png`.
+Each component of `src/qml/components` on a window card, in every state it has
+(rest, hover, pressed, keyboard focus, disabled, selected, open), in both
+themes: `<component>-<state>-theme-<theme>.png`.
 
-## nested-kwin.sh, capture.py e wallpaper.qml — o compositor de verdade
+## nested-kwin.sh, capture.py and wallpaper.qml — the real compositor
 
-Sombra e desfoque do KWin, e o texto como o Wayland o desenha, só aparecem
-com um compositor. O `nested-kwin.sh` sobe um KWin no framebuffer virtual
-(nada aparece na tela), com D-Bus e XDG próprios, e roda um roteiro lá dentro:
+KWin's shadow and blur, and the text the way Wayland draws it, only show up
+with a compositor. `nested-kwin.sh` starts a KWin on the virtual framebuffer
+(nothing shows on screen), with its own D-Bus and XDG, and runs a script inside:
 
 ```sh
-tools/design/nested-kwin.sh [--escala 2] [--tamanho 1400x900] -- ./meu-roteiro.sh saida/
-# dentro do roteiro:
-( /usr/lib/qt6/bin/qmltestrunner -input tools/design/wallpaper.qml Papel::test_claro ) &
+tools/design/nested-kwin.sh [--escala 2] [--tamanho 1400x900] -- ./my-script.sh out/
+# inside the script:
+( "$BUILD/bin/surr-qmltest" -input tools/design/wallpaper.qml Wallpaper::test_light ) &
 build-dev/bin/surr --preview --capsule-style aurora &
-sleep 2.4; $KN_CAPTURA saida/aurora.png      # a tela inteira, em PNG
+sleep 2.4; $KN_CAPTURE out/aurora.png        # the whole screen, as a PNG
 ```
 
-- A captura usa o `ScreenShot2` do KWin, liberada por
-  `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1` no ambiente do **próprio** KWin
-  aninhado (o script cuida disso; nunca ponha isso na sessão do usuário).
-- O `wallpaper.qml` põe um fundo claro, escuro ou movimentado em tela
-  cheia por 45 s, para a cápsula ter o que cobrir. Os modos `palco_claro` e
-  `palco_escuro` são o palco do laboratório da cápsula em tela cheia, com as
-  manchas em gradiente radial (sem o contorno de círculo dos outros): o fundo
-  das imagens do README.
-- `--escala 2` dá escala 2 de verdade aos clientes: o `--scale` do
-  `kwin_wayland --virtual` só aumentava a saída (2800×1800 em escala 1,
-  `Screen.devicePixelRatio` 1, medido em 2026-12-02), e o script aplica a
-  escala por dentro, com o `kscreen-doctor`, antes do roteiro. O `--tamanho` é
-  o da tela lógica.
-- A saída virtual do KWin não informa subpixel: o texto sai em tons de cinza,
-  o que serve às imagens do README (ficam limpas em qualquer tela). A franja
-  RGB da tela do Daniel não se reproduz aqui (medido em 2026-12-02).
-- A janela de Configurações precisa do tema do KDE no XDG temporário
-  (`kdeglobals` com o esquema de cor e `QT_QPA_PLATFORMTHEME=kde`, como faz o
-  `surr-snapshot`); sem isso, sai sem ícones e com fontes desencontradas.
+- The capture uses KWin's `ScreenShot2`, allowed by
+  `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1` in the environment of the nested
+  KWin **itself** (the script takes care of it; never put it in the user's
+  session).
+- `wallpaper.qml` puts a light, dark or busy background fullscreen for 45 s,
+  so the capsule has something to cover. The `stage_light` and `stage_dark`
+  modes are the capsule lab's stage in fullscreen, with the blobs as radial
+  gradients (without the circle outline of the others): the background of the
+  README images.
+- `--escala 2` gives the clients a real scale of 2: the `--scale` of
+  `kwin_wayland --virtual` only enlarged the output (2800×1800 at scale 1,
+  `Screen.devicePixelRatio` 1, measured on 2026-12-02), and the script applies
+  the scale from inside, with `kscreen-doctor`, before the script. The
+  `--tamanho` is that of the logical screen.
+- KWin's virtual output reports no subpixel: the text comes out in shades of
+  gray, which suits the README images (they stay clean on any screen). The RGB
+  fringe of the owner's screen does not reproduce here (measured on 2026-12-02).
+- The Settings window needs the KDE theme in the temporary XDG (`kdeglobals`
+  with the color scheme and `QT_QPA_PLATFORMTHEME=kde`, as `surr-snapshot`
+  does); without it, it comes out without icons and with mismatched fonts.
 
-## kwin-window.sh — a janela de Configurações no compositor
+## kwin-window.sh — the Settings window in the compositor
 
-Roteiro para o `nested-kwin.sh`: abre a janela de um build num tema, sobre um
-papel de parede, e salva a tela. É a foto que mostra a sombra da janela
-(KWindowShadow) e o desfoque da barra lateral.
+A script for `nested-kwin.sh`: opens a build's window in a theme, over a
+wallpaper, and saves the screen. It is the shot that shows the window's shadow
+(KWindowShadow) and the sidebar's blur.
 
 ```sh
 tools/design/nested-kwin.sh --tamanho 1400x900 -- tools/design/kwin-window.sh \
-    saida/claro.png claro [--binario build-dev/bin/surr] [--pagina historico] \
-    [--papel escuro] [--trocar-tema saida/trocado.png]
+    out/light.png light [--binario build-dev/bin/surr] [--pagina history] \
+    [--papel dark] [--trocar-tema out/switched.png]
 ```
 
-- A janela fala com um barramento D-Bus só dela, sem ativação de serviços:
-  KWallet, portal e daemon falham na hora (o aviso do KWallet aparece na foto).
-- `--trocar-tema` troca o esquema de cores ao vivo como o painel do Plasma
-  (`kdeglobals` + `KGlobalSettings.notifyChange(0, 0)`) e tira a segunda foto.
-- Com 1400 × 900 a janela (980 × 700) fica em (210, 100). Para medir a sombra,
-  capture também o papel sem janela e compare pixel a pixel (queda de L em
-  OKLab); a referência de peso é uma janela comum do Breeze no mesmo KWin.
+- The window talks to a D-Bus bus of its own, with no service activation:
+  KWallet, the portal and the daemon fail at once (KWallet's notice shows up in
+  the shot).
+- `--trocar-tema` switches the color scheme live like Plasma's panel
+  (`kdeglobals` + `KGlobalSettings.notifyChange(0, 0)`) and takes the second shot.
+- At 1400 × 900 the window (980 × 700) sits at (210, 100). To measure the
+  shadow, also capture the wallpaper without the window and compare pixel by
+  pixel (drop in L in OKLab); the weight reference is an ordinary Breeze
+  window in the same KWin.
 
-## icon.py — o ícone do aplicativo, na grade de cada tamanho
+## icon.py — the app icon, on each size's grid
 
 ```sh
 python3 -I tools/design/icon.py data/icons
 ```
 
-Gera o ícone do app (a marca: o quadrado violeta com o microfone branco) em
-um SVG por tamanho em que o Plasma o pede, 16, 22, 24 e 32 (`data/icons/<N>x<N>/`),
-e o escalável de 48 (`data/icons/`). Cada tamanho tem as medidas inteiras
-dele, e o gerador recusa borda reta fora do pixel inteiro. O
-`data/icons/` versionado é a saída: o check `icone` do `verify.sh` gera de
-novo e compara. Para mudar o desenho, mude a tabela `TAMANHOS` e gere.
+Generates the app icon (the mark: the violet square with the white microphone)
+as one SVG per size at which Plasma asks for it, 16, 22, 24 and 32
+(`data/icons/<N>x<N>/`), and the scalable 48 (`data/icons/`). Each size has its
+own whole measures, and the generator refuses a straight edge off a whole
+pixel. The versioned `data/icons/` is the output: `verify.sh`'s `icon` check
+generates it again and compares. To change the drawing, change the `SIZES`
+table and generate.
 
-## icons.sh e tst_icons.qml — os ícones como o Plasma os mostra
+## icons.sh and tst_icons.qml — the icons the way Plasma shows them
 
 ```sh
-tools/design/icons.sh saida/ [--fonte <árvore de outro commit>] [--escala 2]
+tools/design/icons.sh out/ [--fonte <tree of another commit>] [--escala 2]
 ```
 
-Folha com o ícone do app e os quatro da bandeja (pronto, gravando,
-transcrevendo, erro) em 16, 22, 24, 32 e 48 px, sobre a cor de fundo de cada
-tema (`icones-tema-claro.png`, `icones-tema-escuro.png`). Carrega pelo tema
-de plataforma do KDE, como o menu e o painel: escolhe o arquivo do tamanho e
-pinta as classes `ColorScheme-*`. O `XDG_DATA_HOME` também é temporário,
-senão o ícone instalado na máquina (pacote ou `~/.local`) vence o da árvore.
-O `portrait.sh` (parte `icones`) chama este roteiro.
+A sheet with the app icon and the four tray ones (done, recording,
+transcribing, error) at 16, 22, 24, 32 and 48 px, over each theme's background
+color (`icons-theme-light.png`, `icons-theme-dark.png`). It loads through the
+KDE platform theme, like the menu and the panel: it picks the file of the size
+and paints the `ColorScheme-*` classes. `XDG_DATA_HOME` is temporary too,
+otherwise the icon installed on the machine (package or `~/.local`) beats the
+tree's. `portrait.sh` (the `icons` part) calls this script.
 
-## readme.sh, readme.py e tst_readme.qml — as imagens do README
+## readme.sh, readme.py and tst_readme.qml — the README images
 
 ```sh
 tools/design/readme.sh build-design/readme [--binario build-dev/bin/surr-snapshot]
-# olhe as imagens; depois: cp build-design/readme/*.png docs/assets/
+# look at the images; then: cp build-design/readme/*.png docs/assets/
 ```
 
-Gera as cinco imagens do README de uma vez, na escala 2, dentro do KWin
-aninhado (1 min 18 s nesta máquina, medido em 2026-12-02): o texto sai em
-tons de cinza, porque a saída virtual não informa subpixel, e fica limpo em
-qualquer tela. Duas rodadas dão a mesma cápsula (no máximo 1 nível de
-diferença); na janela, mudam a hora dos registros de exemplo e a onda do
-cartão do atalho.
+Generates the five README images at once, at scale 2, inside the nested KWin
+(1 min 18 s on this machine, measured on 2026-12-02): the text comes out in
+shades of gray, because the virtual output reports no subpixel, and stays clean
+on any screen. Two runs give the same capsule (1 level of difference at most);
+in the window, the time of the sample records and the shortcut card's wave
+change.
 
-- `capsule-states.png` e `capsules.png` saem do `tst_readme.qml`: o QML da
-  própria cápsula em cartões com o palco do laboratório, o tema escuro e o
-  claro de cada estilo. Cada composição é fotografada sobre preto e sobre
-  branco, e o `readme.py fundo` tira dali o fundo transparente exato (recusa
-  se as duas fotos diferem além do fundo); por isso as cápsulas ficam paradas
-  (`live: false`, o quadro da galeria das Configurações).
-- `settings.png`, `capsule-page.png` e `history.png` são a janela do
-  `surr-snapshot --exemplos --sem-aviso --atalho Pause` (dados inventados),
-  segurada na tela pelo `--segurar` enquanto o KWin fotografa: com a sombra e
-  o desfoque do compositor, sobre o palco. O `readme.py confere` prova que a
-  janela está onde o recorte espera (a faixa do título comparada com a foto
-  que a janela tira de si), e o `readme.py cartao` recorta o cartão de cantos
-  redondos, com o mesmo raio e o mesmo fio dos cartões da cápsula. A janela
-  leva o próprio fundo porque a barra lateral é translúcida: sem ele, a página
-  do GitHub apareceria através dela.
-- A tabela `JANELAS` do script diz qual página e qual tema vai para cada
-  arquivo; as três páginas nos dois temas ficam em `<pasta>/janelas/`.
-- `readme.py vitrine saida.png imagem.png…` põe cada imagem sobre o fundo do
-  GitHub claro e do escuro, lado a lado.
+- `capsule-states.png` and `capsules.png` come out of `tst_readme.qml`: the
+  capsule's own QML on cards with the lab's stage, the dark and the light theme
+  of each style. Each composition is photographed over black and over white,
+  and `readme.py background` extracts the exact transparent background from
+  them (it refuses if the two photos differ beyond the background); that is why
+  the capsules stay still (`live: false`, the Settings gallery's frame).
+- `settings.png`, `capsule-page.png` and `history.png` are the window from
+  `surr-snapshot --samples --no-notice --shortcut Pause` (made-up data), held
+  on screen by `--hold` while KWin photographs: with the compositor's shadow
+  and blur, over the stage. `readme.py check` proves the window is where the
+  crop expects it (the title strip compared with the shot the window takes of
+  itself), and `readme.py card` crops the card with rounded corners, with the
+  same radius and the same outline as the capsule cards. The window brings its
+  own background because the sidebar is translucent: without it, the GitHub
+  page would show through.
+- The script's `WINDOWS` table says which page and which theme goes to each
+  file; the three pages in both themes stay in `<folder>/windows/`.
+- `readme.py showcase out.png image.png…` puts each image over light and dark
+  GitHub's background, side by side.
 
-## O que medir em cada captura (seção 4 do pedido)
+## What to measure in each capture (section 4 of the request)
 
-1. O que salta primeiro é o que mais importa? (lente de 25 %)
-2. Bordas alinham, e a mesma relação tem a mesma distância? (`corrida`/`coluna`)
-3. Quantas cores competem; o acento está só em ação ou estado? (lente cinza)
-4. A sombra conta uma luz só, de cima?
-5. Ampliado, toda borda, linha, ícone e letra está limpa? (`lupa`, `croma`)
-6. Claro e escuro são o mesmo desenho, com o mesmo peso? (mesa, lado a lado)
+1. Is what jumps out first what matters most? (25 % lens)
+2. Do edges align, and does the same relation have the same distance? (`corrida`/`coluna`)
+3. How many colors compete; is the accent only on action or state? (gray lens)
+4. Does the shadow tell a single light, from above?
+5. Magnified, is every edge, line, icon and letter clean? (`lupa`, `croma`)
+6. Are light and dark the same drawing, with the same weight? (desk, side by side)

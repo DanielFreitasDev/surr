@@ -1,70 +1,69 @@
 ---
-name: PIPESTATUS é do bash; no zsh o veredito do verify.sh some
-description: no zsh o array é pipestatus; canalizar o verify.sh perde o rc. Redirecione para um arquivo só seu (mktemp) e leia o $? da chamada: o caminho fixo no $XDG_RUNTIME_DIR é dividido com outras sessões.
+name: PIPESTATUS is bash's; in zsh the verify.sh verdict vanishes
+description: in zsh the array is pipestatus; piping verify.sh loses the rc. Redirect to a file of your own (mktemp) and read the $? of the call: the fixed path in $XDG_RUNTIME_DIR is shared with other sessions.
 type: project
 category: gotcha
 date: 2026-08-31
 updated: 2026-12-02
 ---
-<!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
+<!-- Migrated from the old LEARNING.md on 2026-11-30 (plan 0.2, F1.4), with the original text preserved below. -->
 
-### 2026-08-31 — `PIPESTATUS` é do bash; no zsh o veredito do `verify.sh` some
+### 2026-08-31 — `PIPESTATUS` is bash's; in zsh the `verify.sh` verdict vanishes
 
-**Categoria:** Pegadinhas de ambiente, dependências ou bibliotecas
+**Category:** Environment, dependency or library gotchas
 
-**Problema/Contexto:** O contrato do `ACCEPTANCE.md` diz que "pronto" é o
-**código de saída** do `verify.sh`. Numa rodada de verificação, o script foi
-executado assim, para ver a saída e guardar o log ao mesmo tempo:
+**Problem/Context:** The `ACCEPTANCE.md` contract says "done" is the **exit
+code** of `verify.sh`. In one verification round, the script was run like this,
+to see the output and keep the log at the same time:
 
 ```
-$ ./verify.sh 2>&1 | tee rodada.txt; echo "rc=${PIPESTATUS[0]}"
+$ ./verify.sh 2>&1 | tee run.txt; echo "rc=${PIPESTATUS[0]}"
 [...]
-PASSOU — 12 de 12 checks
+PASSED — 12 of 12 checks
 rc=
 ```
 
-Os 12 checks passaram, mas o `rc` voltou **vazio**. O shell padrão desta máquina
-é o zsh, e no zsh o array se chama `pipestatus` (minúsculo); `PIPESTATUS` não
-existe e, sem `set -u`, expande para nada. O `$?` puro também não serviria: num
-pipe ele é o status do `tee`, que é sempre 0.
+All 12 checks passed, but the `rc` came back **empty**. This machine's default
+shell is zsh, and in zsh the array is called `pipestatus` (lowercase);
+`PIPESTATUS` does not exist and, without `set -u`, expands to nothing. A plain
+`$?` would not do either: in a pipe it is `tee`'s status, which is always 0.
 
-**Solução ou insight:** Numa rodada de verificação, **não canalize o
-`verify.sh`**. Redirecione para arquivo e leia o `$?` da própria chamada:
+**Solution or insight:** In a verification round, **do not pipe `verify.sh`**.
+Redirect to a file and read the `$?` of the call itself:
 
 ```bash
-./verify.sh > rodada.txt 2>&1
+./verify.sh > run.txt 2>&1
 rc=$?
-cat rodada.txt
+cat run.txt
 echo "rc=$rc"
 ```
 
-O script já imprime `PASSOU`/`FALHOU` na última linha, mas o texto é
-confirmação — quem decide é o `rc`.
+The script already prints `PASSED`/`FAILED` on the last line, but the text is
+confirmation — the `rc` is what decides.
 
-**Por que importa:** É a única forma de a mecânica do contrato falhar em
-silêncio. Um `rc` vazio se parece com sucesso: ninguém vê `✘`, a última linha
-diz `PASSOU`, e a rodada seria dada por boa sem nunca ter lido o veredito. O
-projeto inteiro trocou "opinião" por "código de saída" justamente para não
-depender de leitura — perder esse número no pipe desfaz a troca.
+**Why it matters:** It is the only way for the contract's mechanics to fail
+silently. An empty `rc` looks like success: nobody sees `✘`, the last line says
+`PASSED`, and the round would be taken as good without ever having read the
+verdict. The whole project swapped "opinion" for "exit code" precisely so as not
+to depend on reading — losing that number in the pipe undoes the swap.
 
-### 2026-12-02 — o arquivo de saída fixo é dividido com outras sessões
+### 2026-12-02 — the fixed output file is shared with other sessions
 
-**Problema/Contexto:** o comando do `AGENTS.md` gravava a saída em
-`$XDG_RUNTIME_DIR/verificar.txt`, um caminho igual para todo processo do
-usuário. Duas sessões do Claude, em dois checkouts do surr
-(`~/desenvolvimento/projetos/cpp/surr` e um temporário), rodaram o juiz ao
-mesmo tempo, e as saídas se misturaram: o arquivo terminou com o cabeçalho da
-outra sessão (`raiz:` do outro checkout) e a lista de checks dela, com o
-começo apagado. O `rc` de cada uma continuou certo, porque é do próprio
-processo.
+**Problem/Context:** the `AGENTS.md` command wrote the output to
+`$XDG_RUNTIME_DIR/verificar.txt`, a path equal for every process of the user.
+Two Claude sessions, in two surr checkouts
+(`~/desenvolvimento/projetos/cpp/surr` and a temporary one), ran the judge at
+the same time, and the outputs got mixed: the file ended up with the other
+session's header (`root:` of the other checkout) and its list of checks, with
+the beginning erased. Each one's `rc` stayed right, because it belongs to the
+process itself.
 
-**Como aplicar:** grave a saída num arquivo só seu e confira, no topo dele, a
-linha `raiz:`:
+**How to apply:** write the output to a file of your own and check, at the top
+of it, the `root:` line:
 
 ```bash
-out=$(mktemp "$XDG_RUNTIME_DIR/verificar.XXXXXX"); ./verify.sh > "$out" 2>&1; rc=$?
+out=$(mktemp "$XDG_RUNTIME_DIR/verify.XXXXXX"); ./verify.sh > "$out" 2>&1; rc=$?
 ```
 
-**Evidência:** rodada de 2026-12-02 por volta das 17:55: a saída lida trazia
-`raiz: /home/…/temporarios/surr`, e o `rc=0` era o do processo desta sessão.
-
+**Evidence:** round of 2026-12-02 around 17:55: the output read carried
+`root: /home/…/temporarios/surr`, and the `rc=0` was this session's process's.

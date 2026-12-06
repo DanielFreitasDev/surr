@@ -1,18 +1,18 @@
 /*
- * Laboratório de estados dos componentes da janela de Configurações.
+ * State lab for the Settings window's components.
  *
- * Renderiza cada componente de src/qml/components, sobre um cartão da janela,
- * em cada estado que ele tem: repouso, hover, pressionado, foco por teclado,
- * desligado, selecionado e aberto (lista, diálogo, aviso). Nos dois temas.
- * Lê o QML direto do fonte, sem compilar nada.
+ * Renders each component of src/qml/components, on a window card, in every
+ * state it has: rest, hover, pressed, keyboard focus, disabled, selected and
+ * open (list, dialog, toast). In both themes. Reads the QML straight from the
+ * source, nothing to build beyond the runner.
  *
- *   cd <pasta-de-saída>
- *   QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
- *       -input <repo>/tools/design/tst_components_lab.qml [Componentes::test_estado:<id>]
+ *   cd <output-dir>
+ *   QT_QPA_PLATFORM=offscreen "${BUILD:-build-dev}/bin/surr-qmltest" \
+ *       -input <repo>/tools/design/tst_components_lab.qml [Components::test_state:<id>]
  *
- * Os arquivos saem na pasta atual: <componente>-<estado>-tema-<claro|escuro>.png.
- * Qualquer aviso do QML reprova. Para os efeitos de GPU, o mesmo comando dentro
- * de xvfb-run … env QT_QPA_PLATFORM=xcb (ver tools/design/README.md).
+ * The files go to the current folder: <component>-<state>-theme-<light|dark>.png.
+ * Any QML warning fails. For the GPU effects, the same command inside
+ * xvfb-run … env QT_QPA_PLATFORM=xcb (see tools/design/README.md).
  */
 import QtQuick
 import QtQuick.Controls as QQC2
@@ -20,7 +20,7 @@ import QtTest
 import org.kde.kirigami as Kirigami
 import "../../src/qml/components"
 import "../../src/qml/components/Brand.js" as Brand
-import "capture.js" as Captura
+import "capture.js" as Capture
 
 Item {
     id: lab
@@ -47,22 +47,22 @@ Item {
         }
     }
 
-    // ---- Espécimes ----------------------------------------------------------
-    Component { id: cPrimary; ActionButton { tone: "primary"; text: "Salvar"; icon.name: "document-save-symbolic" } }
-    Component { id: cSecondary; ActionButton { tone: "secondary"; text: "Testar a conexão"; icon.name: "network-connect-symbolic" } }
-    Component { id: cGhost; ActionButton { tone: "ghost"; text: "Copiar"; icon.name: "edit-copy-symbolic" } }
-    Component { id: cDanger; ActionButton { tone: "danger"; text: "Apagar"; icon.name: "edit-delete-symbolic" } }
-    Component { id: cDangerQuiet; ActionButton { tone: "dangerQuiet"; text: "Apagar"; icon.name: "edit-delete-symbolic" } }
-    Component { id: cIcon; IconButton { icon.name: "weather-clear-symbolic"; tip: "Ver sobre papel de parede claro" } }
-    Component { id: cWinClose; WindowButton { kind: "close"; tip: "Fechar" } }
-    Component { id: cWinMin; WindowButton { kind: "minimize"; tip: "Minimizar" } }
-    Component { id: cWinMax; WindowButton { kind: "maximize"; tip: "Maximizar" } }
+    // ---- Specimens ----------------------------------------------------------
+    Component { id: cPrimary; ActionButton { tone: "primary"; text: "Save"; icon.name: "document-save-symbolic" } }
+    Component { id: cSecondary; ActionButton { tone: "secondary"; text: "Test connection"; icon.name: "network-connect-symbolic" } }
+    Component { id: cGhost; ActionButton { tone: "ghost"; text: "Copy"; icon.name: "edit-copy-symbolic" } }
+    Component { id: cDanger; ActionButton { tone: "danger"; text: "Delete"; icon.name: "edit-delete-symbolic" } }
+    Component { id: cDangerQuiet; ActionButton { tone: "dangerQuiet"; text: "Delete"; icon.name: "edit-delete-symbolic" } }
+    Component { id: cIcon; IconButton { icon.name: "weather-clear-symbolic"; tip: "View over a light wallpaper" } }
+    Component { id: cWinClose; WindowButton { kind: "close"; tip: "Close" } }
+    Component { id: cWinMin; WindowButton { kind: "minimize"; tip: "Minimize" } }
+    Component { id: cWinMax; WindowButton { kind: "maximize"; tip: "Maximize" } }
     Component {
         id: cChoice
         ChoiceCard {
             width: 300
             text: "Groq"
-            description: "Na nuvem: rápido e gratuito, com uma chave de API."
+            description: "In the cloud: fast and free, with an API key."
             iconName: "cloud-upload-symbolic"
             hue: Brand.hue(0)
         }
@@ -75,51 +75,51 @@ Item {
         id: cSegmented
         Segmented {
             width: 320
-            options: [{ value: "small", label: "Pequena" }, { value: "medium", label: "Média" },
-                      { value: "large", label: "Grande" }]
+            options: [{ value: "small", label: "Small" }, { value: "medium", label: "Medium" },
+                      { value: "large", label: "Large" }]
             value: "medium"
         }
     }
-    Component { id: cSelect; Select { width: 280; model: ["Groq", "Servidor Whisper próprio", "Local"] } }
-    Component { id: cField; Field { width: 320; placeholderText: "Endereço do servidor" } }
-    Component { id: cPassword; PasswordField { width: 320; text: "segredo-de-exemplo" } }
-    Component { id: cSearch; SearchBox { width: 320; placeholderText: "Buscar no que foi ditado" } }
+    Component { id: cSelect; Select { width: 280; model: ["Groq", "Custom Whisper server", "Local"] } }
+    Component { id: cField; Field { width: 320; placeholderText: "Server address" } }
+    Component { id: cPassword; PasswordField { width: 320; text: "example-secret" } }
+    Component { id: cSearch; SearchBox { width: 320; placeholderText: "Search what was dictated" } }
     Component {
         id: cSwitch
         SwitchRow {
             width: 520
-            text: "Colar sozinho"
-            description: "Cola o texto onde o cursor estava, assim que a transcrição chega."
+            text: "Paste automatically"
+            description: "Pastes the text where the cursor was, as soon as the transcription arrives."
             iconName: "edit-paste-symbolic"
             tint: Brand.hue(9)[0]
         }
     }
     Component { id: cSlider; SliderControl { width: 300; from: 0; to: 100; value: 40 } }
-    Component { id: cStepper; Stepper { from: 0; to: 60; value: 30; unit: "s"; accessibleName: "Tempo" } }
-    Component { id: cChipAccent; Chip { text: "Ativo"; tone: "accent"; dot: true } }
-    Component { id: cChipSuccess; Chip { text: "Pronto"; tone: "success"; iconName: "checkmark-symbolic" } }
-    Component { id: cChipWarning; Chip { text: "sem fala"; tone: "warning" } }
-    Component { id: cChipDanger; Chip { text: "falhou"; tone: "danger" } }
-    Component { id: cBannerAccent; Banner { width: 520; tone: "accent"; text: "O modelo local roda neste computador, sem internet."; iconName: "documentinfo-symbolic" } }
-    Component { id: cBannerDanger; Banner { width: 520; tone: "danger"; text: "A Groq recusou a chave de API."; iconName: "dialog-error-symbolic" } }
-    Component { id: cBannerGhost; Banner { width: 520; tone: "ghost"; text: "Nada a aplicar."; iconName: "dialog-information-symbolic" } }
+    Component { id: cStepper; Stepper { from: 0; to: 60; value: 30; unit: "s"; accessibleName: "Time" } }
+    Component { id: cChipAccent; Chip { text: "Active"; tone: "accent"; dot: true } }
+    Component { id: cChipSuccess; Chip { text: "Done"; tone: "success"; iconName: "checkmark-symbolic" } }
+    Component { id: cChipWarning; Chip { text: "no speech"; tone: "warning" } }
+    Component { id: cChipDanger; Chip { text: "failed"; tone: "danger" } }
+    Component { id: cBannerAccent; Banner { width: 520; tone: "accent"; text: "The local model runs on this computer, with no internet."; iconName: "documentinfo-symbolic" } }
+    Component { id: cBannerDanger; Banner { width: 520; tone: "danger"; text: "Groq rejected the API key."; iconName: "dialog-error-symbolic" } }
+    Component { id: cBannerGhost; Banner { width: 520; tone: "ghost"; text: "Nothing to apply."; iconName: "dialog-information-symbolic" } }
     Component { id: cToast; Toast { maximumWidth: 520 } }
     Component {
         id: cDialog
         ConfirmDialog {
-            title: "Apagar todo o histórico?"
-            message: "Os textos e as gravações somem deste computador. Não há como desfazer."
+            title: "Delete the whole history?"
+            message: "The texts and the recordings disappear from this computer. This cannot be undone."
             iconName: "edit-delete-symbolic"
-            confirmText: "Apagar tudo"
+            confirmText: "Delete everything"
             confirmTone: "danger"
         }
     }
     Component {
         id: cDialogFill
-        // O de verdade do Histórico: o tom padrão, o vermelho cheio.
+        // The real History one: the default tone, solid red.
         ConfirmDialog {
-            title: "Apagar este registro?"
-            message: "O texto e a gravação saem do disco. Não dá para desfazer."
+            title: "Delete this record?"
+            message: "The text and the recording are removed from the disk. This cannot be undone."
         }
     }
     Component { id: cPicker; ColorPicker { value: "#7c5cff" } }
@@ -133,8 +133,8 @@ Item {
         id: cActionRow
         ActionRow {
             width: 520
-            text: "Abrir a pasta das gravações"
-            description: "Os arquivos ficam só neste computador."
+            text: "Open the recordings folder"
+            description: "The files stay only on this computer."
             iconName: "folder-open-symbolic"
             tint: Brand.hue(6)[0]
             showChevron: true
@@ -144,80 +144,80 @@ Item {
         id: cEmpty
         EmptyState {
             width: 520
-            title: "Nada ditado ainda"
-            explanation: "Segure a tecla, fale e solte: o texto aparece aqui."
+            title: "Nothing dictated yet"
+            explanation: "Hold the key, speak and release: the text shows up here."
             iconName: "view-history"
             hue: Brand.hue(6)
         }
     }
-    Component { id: cSection; SectionTitle { width: 520; title: "Estilo" } }
+    Component { id: cSection; SectionTitle { width: 520; title: "Style" } }
     Component {
         id: cScroll
         ScrollBarThin { height: 200; orientation: Qt.Vertical; size: 0.3; position: 0.2; active: true; policy: QQC2.ScrollBar.AlwaysOn }
     }
 
-    // ---- Estados --------------------------------------------------------------
+    // ---- States --------------------------------------------------------------
     TestCase {
         id: test
-        name: "Componentes"
+        name: "Components"
         when: windowShown
 
-        // estados: r repouso, h hover, p pressionado, f foco, d desligado,
-        // s selecionado, a aberto; "sel" diz qual propriedade liga o
-        // selecionado; "abre" abre o que se abre.
+        // states: r rest, h hover, p pressed, f focus, d disabled,
+        // s selected, a open; "sel" says which property turns the
+        // selected state on; "open" opens whatever can be opened.
         readonly property var specimens: [
-            { id: "botao-primario", c: cPrimary, st: "rhpfd" },
-            { id: "botao-secundario", c: cSecondary, st: "rhpfd" },
-            { id: "botao-fantasma", c: cGhost, st: "rhpfd" },
-            { id: "botao-perigo", c: cDanger, st: "rhpfd" },
-            { id: "botao-perigo-discreto", c: cDangerQuiet, st: "rhpfd" },
-            { id: "botao-icone", c: cIcon, st: "rhpfds", sel: "active" },
-            { id: "janela-fechar", c: cWinClose, st: "rhpf" },
-            { id: "janela-minimizar", c: cWinMin, st: "rhpf" },
-            { id: "janela-maximizar", c: cWinMax, st: "rhpf" },
-            { id: "escolha", c: cChoice, st: "rhpfds", sel: "selected" },
-            { id: "cor", c: cSwatch, st: "rhfs", sel: "selected" },
-            { id: "cor-automatica", c: cSwatchAuto, st: "rhfs", sel: "selected" },
-            { id: "cor-do-sistema", c: cSwatchSystem, st: "rhfs", sel: "selected" },
-            { id: "cor-propria", c: cSwatchCustom, st: "rhfs", sel: "selected" },
-            { id: "segmentado", c: cSegmented, st: "rhfd" },
-            { id: "lista", c: cSelect, st: "rhfda" },
-            { id: "campo", c: cField, st: "rhfd" },
-            { id: "senha", c: cPassword, st: "rfds", sel: "revealed" },
-            { id: "busca", c: cSearch, st: "rhf" },
-            { id: "interruptor", c: cSwitch, st: "rhpfds", sel: "checked" },
-            { id: "deslizante", c: cSlider, st: "rhpfd" },
-            { id: "passo", c: cStepper, st: "rfd" },
-            { id: "chip-acento", c: cChipAccent, st: "r" },
-            { id: "chip-sucesso", c: cChipSuccess, st: "r" },
-            { id: "chip-alerta", c: cChipWarning, st: "r" },
-            { id: "chip-perigo", c: cChipDanger, st: "r" },
-            { id: "faixa-acento", c: cBannerAccent, st: "r" },
-            { id: "faixa-perigo", c: cBannerDanger, st: "r" },
-            { id: "faixa-neutra", c: cBannerGhost, st: "r" },
-            { id: "aviso", c: cToast, st: "a" },
-            { id: "dialogo", c: cDialog, st: "a" },
-            { id: "dialogo-apagar", c: cDialogFill, st: "a" },
-            { id: "seletor-de-cor", c: cPicker, st: "r" },
-            { id: "atalho", c: cKeys, st: "r" },
-            { id: "tecla", c: cKeycap, st: "r" },
-            { id: "progresso", c: cProgress, st: "rd" },
-            { id: "progresso-indeterminado", c: cProgressBusy, st: "r" },
-            { id: "carregando", c: cSpinner, st: "r" },
-            { id: "onda", c: cWave, st: "r", semTema: true },
-            { id: "linha-de-acao", c: cActionRow, st: "rhpfd" },
-            { id: "vazio", c: cEmpty, st: "r" },
-            { id: "titulo-de-secao", c: cSection, st: "r" },
-            { id: "rolagem", c: cScroll, st: "rhp" }
+            { id: "button-primary", c: cPrimary, st: "rhpfd" },
+            { id: "button-secondary", c: cSecondary, st: "rhpfd" },
+            { id: "button-ghost", c: cGhost, st: "rhpfd" },
+            { id: "button-danger", c: cDanger, st: "rhpfd" },
+            { id: "button-danger-quiet", c: cDangerQuiet, st: "rhpfd" },
+            { id: "button-icon", c: cIcon, st: "rhpfds", sel: "active" },
+            { id: "window-close", c: cWinClose, st: "rhpf" },
+            { id: "window-minimize", c: cWinMin, st: "rhpf" },
+            { id: "window-maximize", c: cWinMax, st: "rhpf" },
+            { id: "choice", c: cChoice, st: "rhpfds", sel: "selected" },
+            { id: "color", c: cSwatch, st: "rhfs", sel: "selected" },
+            { id: "color-auto", c: cSwatchAuto, st: "rhfs", sel: "selected" },
+            { id: "color-system", c: cSwatchSystem, st: "rhfs", sel: "selected" },
+            { id: "color-custom", c: cSwatchCustom, st: "rhfs", sel: "selected" },
+            { id: "segmented", c: cSegmented, st: "rhfd" },
+            { id: "select", c: cSelect, st: "rhfda" },
+            { id: "field", c: cField, st: "rhfd" },
+            { id: "password", c: cPassword, st: "rfds", sel: "revealed" },
+            { id: "search", c: cSearch, st: "rhf" },
+            { id: "switch", c: cSwitch, st: "rhpfds", sel: "checked" },
+            { id: "slider", c: cSlider, st: "rhpfd" },
+            { id: "stepper", c: cStepper, st: "rfd" },
+            { id: "chip-accent", c: cChipAccent, st: "r" },
+            { id: "chip-success", c: cChipSuccess, st: "r" },
+            { id: "chip-warning", c: cChipWarning, st: "r" },
+            { id: "chip-danger", c: cChipDanger, st: "r" },
+            { id: "banner-accent", c: cBannerAccent, st: "r" },
+            { id: "banner-danger", c: cBannerDanger, st: "r" },
+            { id: "banner-neutral", c: cBannerGhost, st: "r" },
+            { id: "toast", c: cToast, st: "a" },
+            { id: "dialog", c: cDialog, st: "a" },
+            { id: "dialog-delete", c: cDialogFill, st: "a" },
+            { id: "color-picker", c: cPicker, st: "r" },
+            { id: "shortcut", c: cKeys, st: "r" },
+            { id: "keycap", c: cKeycap, st: "r" },
+            { id: "progress", c: cProgress, st: "rd" },
+            { id: "progress-indeterminate", c: cProgressBusy, st: "r" },
+            { id: "spinner", c: cSpinner, st: "r" },
+            { id: "waveform", c: cWave, st: "r", noTheme: true },
+            { id: "action-row", c: cActionRow, st: "rhpfd" },
+            { id: "empty", c: cEmpty, st: "r" },
+            { id: "section-title", c: cSection, st: "r" },
+            { id: "scrollbar", c: cScroll, st: "rhp" }
         ]
-        readonly property var names: ({ r: "repouso", h: "hover", p: "pressionado", f: "foco",
-                                        d: "desligado", s: "selecionado", a: "aberto" })
+        readonly property var names: ({ r: "rest", h: "hover", p: "pressed", f: "focus",
+                                        d: "disabled", s: "selected", a: "open" })
 
         function init() {
             failOnWarning(/./)
         }
 
-        function test_estado_data() {
+        function test_state_data() {
             return specimens.map(s => ({ tag: s.id, spec: s }))
         }
 
@@ -226,7 +226,7 @@ Item {
             obj.y = Math.round((slot.height - obj.height) / 2)
         }
 
-        // A opção marcada do Segmented (o botão que recebe o Tab).
+        // The Segmented's marked option (the button that receives the Tab).
         function markedOption(seg) {
             for (const child of seg.children) {
                 for (const option of child.children) {
@@ -239,11 +239,12 @@ Item {
         }
 
         function enterState(obj, spec, code) {
-            // No segmentado, o meio é a opção marcada, que não ganha fundo de
-            // hover (de propósito); o hover vai na primeira, que não está
-            // marcada. E o foco do Tab é do botão da opção marcada, não da
-            // raiz: forçar o foco na raiz não acende o anel de nada.
-            const segmented = spec.id === "segmentado"
+            // In the segmented control, the middle is the marked option, which gets
+            // no hover background (on purpose); the hover goes on the first one,
+            // which is not marked. And the Tab focus belongs to the marked
+            // option's button, not the root: forcing focus on the root lights up
+            // no ring at all.
+            const segmented = spec.id === "segmented"
             const cx = segmented && code === "h" ? obj.width / 6 : obj.width / 2
             const cy = obj.height / 2
             if (code === "h") {
@@ -258,9 +259,9 @@ Item {
             } else if (code === "s") {
                 obj[spec.sel] = true
             } else if (code === "a") {
-                if (spec.id === "aviso") {
-                    obj.text = "Configurações salvas"
-                } else if (spec.id === "lista") {
+                if (spec.id === "toast") {
+                    obj.text = "Settings saved"
+                } else if (spec.id === "select") {
                     obj.popup.open()
                 } else {
                     obj.open()
@@ -275,30 +276,30 @@ Item {
             mouseMove(lab, 1, 1)
         }
 
-        function test_estado(row) {
+        function test_state(row) {
             const spec = row.spec
             for (const dark of [false, true]) {
                 lab.dark = dark
                 for (const code of spec.st.split("")) {
-                    // A Waveform não tem tema: as cores são as do banner nos dois.
-                    const obj = createTemporaryObject(spec.c, slot, spec.semTema ? {} : { dark: dark })
-                    verify(obj, spec.id + " carregou")
+                    // The Waveform has no theme: the colors are the banner's in both.
+                    const obj = createTemporaryObject(spec.c, slot, spec.noTheme ? {} : { dark: dark })
+                    verify(obj, spec.id + " loaded")
                     place(obj)
                     wait(50)
                     enterState(obj, spec, code)
-                    // Diálogo e lista: a foto só depois de a entrada terminar
-                    // (opened). No Xvfb, os 400 ms fixos às vezes pegavam o
-                    // diálogo ainda crescendo e meio transparente, e duas fotos
-                    // da mesma versão diferiam em 67 % dos pixels.
-                    const popup = code === "a" ? (spec.id === "lista" ? obj.popup : (obj.opened !== undefined ? obj : null)) : null
+                    // Dialog and list: the shot only after the entrance finishes
+                    // (opened). On Xvfb, the fixed 400 ms sometimes caught the
+                    // dialog still growing and half transparent, and two shots of
+                    // the same version differed in 67 % of the pixels.
+                    const popup = code === "a" ? (spec.id === "select" ? obj.popup : (obj.opened !== undefined ? obj : null)) : null
                     if (popup) {
                         tryCompare(popup, "opened", true, 5000)
                     }
-                    // Os Behaviors de cor e de sombra (e o escurecido do fundo)
-                    // levam até ~250 ms.
+                    // The color and shadow Behaviors (and the background dimming) take
+                    // up to ~250 ms.
                     wait(400)
                     const target = lab.Window.contentItem ? lab.Window.contentItem : lab
-                    Captura.whole(test, target, pixelFrame, Screen.devicePixelRatio).save(spec.id + "-" + names[code] + "-tema-" + (dark ? "escuro" : "claro") + ".png")
+                    Capture.whole(test, target, pixelFrame, Screen.devicePixelRatio).save(spec.id + "-" + names[code] + "-theme-" + (dark ? "dark" : "light") + ".png")
                     leaveState(obj, code)
                     obj.destroy()
                     wait(30)
@@ -308,6 +309,6 @@ Item {
         }
     }
 
-    // A moldura da foto inteira (capture.js): vazia, não desenha nada.
+    // The frame of the whole shot (capture.js): empty, draws nothing.
     Item { id: pixelFrame }
 }

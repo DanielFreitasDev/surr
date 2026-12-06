@@ -1,184 +1,182 @@
 #!/usr/bin/env bash
 #
-# portrait.sh — fotografa a matriz do refino visual (docs/design/REQUEST.md §4):
-# a janela de Configurações, a cápsula pelo daemon e pelo laboratório, e os
-# componentes, por software e por GPU, nas escalas pedidas.
+# portrait.sh — photographs the visual-refinement matrix (docs/design/REQUEST.md §4):
+# the Settings window, the capsule through the daemon and through the lab, and
+# the components, in software and on the GPU, at the requested scales.
 #
-#   tools/design/portrait.sh <pasta> [partes…]
+#   tools/design/portrait.sh <folder> [parts…]
 #
-# Partes (sem nenhuma, todas): janela, janela-robustez, capsula, lab,
-# componentes, icones. Cada uma roda isolada (XDG temporário, sem D-Bus: é o
-# que o surr-snapshot já faz) e com prazo; o que falha fica no relatório
-# <pasta>/retrato.log e o resto continua.
+# Parts (with none, all): window, window-robustness, capsule, lab,
+# components, icons. Each one runs isolated (temporary XDG, no D-Bus: which is
+# what surr-snapshot already does) and with a deadline; what fails goes into the
+# report <folder>/portrait.log and the rest carries on.
 #
-# Variáveis: BIN (padrão build-dev/bin), FONTE (de onde os laboratórios e o
-# ícone leem o QML e o SVG; padrão a raiz do repositório: para congelar um
-# retrato, aponte BIN para uma cópia do binário e FONTE para um
-# `git archive` do mesmo commit), ESCALAS (padrão "1 2"),
-# TEMAS_CAPSULA (padrão "claro escuro": só valem depois que a cápsula conhece
-# o tema; antes disso as duas saem iguais).
+# Variables: BIN (default build-dev/bin), SOURCE (where the labs and the icon
+# read the QML and the SVG from; default the repository root: to freeze a
+# portrait, point BIN at a copy of the binaries and SOURCE at a
+# `git archive` of the same commit), SCALES (default "1 2"),
+# CAPSULE_THEMES (default "light dark": they only matter once the capsule knows
+# the theme; before that the two come out the same).
 #
-# Por GPU quer dizer: Xvfb com OpenGL por software (llvmpipe), o mesmo
-# caminho de RHI da sessão; o "sw" é o renderizador por software do Qt Quick,
-# o do verify.sh e do teste do pacote (gotcha-snapshot-without-gpu.md).
+# On the GPU means: Xvfb with software OpenGL (llvmpipe), the same RHI path as
+# the session; "sw" is Qt Quick's software renderer, the one in verify.sh and in
+# the package test (gotcha-snapshot-without-gpu.md). The labs run on the
+# project's own runner, BIN/surr-qmltest (Qt's stock qmltestrunner cannot load
+# the app's QML).
 
 set -u -o pipefail
 
-RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-SAIDA="${1:?uso: portrait.sh <pasta> [partes…]}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+OUT="${1:?usage: portrait.sh <folder> [parts…]}"
 shift
-PARTES=("$@")
-[ ${#PARTES[@]} -eq 0 ] && PARTES=(janela janela-robustez capsula lab componentes icones)
-BIN="${BIN:-$RAIZ/build-dev/bin}"
-FONTE="${FONTE:-$RAIZ}"
-ESCALAS="${ESCALAS:-1 2}"
-TEMAS_CAPSULA="${TEMAS_CAPSULA:-claro escuro}"
-QMLTEST=/usr/lib/qt6/bin/qmltestrunner
-mkdir -p "$SAIDA"
-SAIDA="$(cd "$SAIDA" && pwd)"
-LOG="$SAIDA/retrato.log"
+PARTS=("$@")
+[ ${#PARTS[@]} -eq 0 ] && PARTS=(window window-robustness capsule lab components icons)
+BIN="${BIN:-$ROOT/build-dev/bin}"
+SOURCE="${SOURCE:-$ROOT}"
+SCALES="${SCALES:-1 2}"
+CAPSULE_THEMES="${CAPSULE_THEMES:-light dark}"
+QMLTEST="$BIN/surr-qmltest"
+mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"
+LOG="$OUT/portrait.log"
 : > "$LOG"
-falhas=0
+failures=0
 
-quer() {
+wants() {
     local p
-    for p in "${PARTES[@]}"; do [ "$p" = "$1" ] && return 0; done
+    for p in "${PARTS[@]}"; do [ "$p" = "$1" ] && return 0; done
     return 1
 }
 
-# Roda um comando com prazo, por software ou por GPU (Xvfb + xcb).
-roda() {
-    local render="$1" prazo="$2"
+# Runs a command with a deadline, in software or on the GPU (Xvfb + xcb).
+run() {
+    local render="$1" deadline="$2"
     shift 2
     if [ "$render" = gpu ]; then
-        timeout "$prazo" xvfb-run -a -s "-screen 0 3840x2400x24" \
+        timeout "$deadline" xvfb-run -a -s "-screen 0 3840x2400x24" \
             env QT_QPA_PLATFORM=xcb "$@"
     else
-        timeout "$prazo" env QT_QPA_PLATFORM=offscreen "$@"
+        timeout "$deadline" env QT_QPA_PLATFORM=offscreen "$@"
     fi
 }
 
-registra() {
-    local rc="$1" nome="$2" saida="$3"
+record() {
+    local rc="$1" name="$2" output="$3"
     if [ "$rc" -eq 0 ]; then
-        echo "ok    $nome" >> "$LOG"
+        echo "ok    $name" >> "$LOG"
     else
-        echo "FALHA $nome (rc $rc): $saida" >> "$LOG"
-        falhas=$((falhas + 1))
+        echo "FAIL  $name (rc $rc): $output" >> "$LOG"
+        failures=$((failures + 1))
     fi
 }
 
-# ---- Janela: 11 páginas × tema × tamanho × renderizador × escala ----------
-janela() {
-    local render escala tema tam pasta
+# ---- Window: 11 pages × theme × size × renderer × scale --------------------
+window() {
+    local render scale theme size dir
     for render in sw gpu; do
-        for escala in $ESCALAS; do
-            for tema in claro escuro; do
-                for tam in 760x520 980x700 1440x960; do
-                    pasta="$SAIDA/janela/$render-x$escala"
-                    mkdir -p "$pasta"
-                    QT_SCALE_FACTOR="$escala" roda "$render" 240 "$BIN/surr-snapshot" "$pasta" \
-                        --tema "$tema" --tamanho "$tam" --exemplos --sem-aviso --atalho Pause \
-                        > "$pasta/$tema-$tam.log" 2>&1
-                    registra $? "janela $render x$escala $tema $tam" "$pasta/$tema-$tam.log"
+        for scale in $SCALES; do
+            for theme in light dark; do
+                for size in 760x520 980x700 1440x960; do
+                    dir="$OUT/window/$render-x$scale"
+                    mkdir -p "$dir"
+                    QT_SCALE_FACTOR="$scale" run "$render" 240 "$BIN/surr-snapshot" "$dir" \
+                        --theme "$theme" --size "$size" --samples --no-notice --shortcut Pause \
+                        > "$dir/$theme-$size.log" 2>&1
+                    record $? "window $render x$scale $theme $size" "$dir/$theme-$size.log"
                 done
             done
         done
     done
 }
 
-# ---- Janela nas escalas fracionárias (robustez) ------------------------------
-janela_robustez() {
-    local escala tema pasta
-    for escala in 1.25 1.5; do
-        for tema in claro escuro; do
-            pasta="$SAIDA/janela/sw-x$escala"
-            mkdir -p "$pasta"
-            QT_SCALE_FACTOR="$escala" roda sw 240 "$BIN/surr-snapshot" "$pasta" \
-                --tema "$tema" --tamanho 980x700 --exemplos --sem-aviso --atalho Pause \
-                > "$pasta/$tema.log" 2>&1
-            registra $? "janela sw x$escala $tema" "$pasta/$tema.log"
+# ---- Window at fractional scales (robustness) --------------------------------
+window_robustness() {
+    local scale theme dir
+    for scale in 1.25 1.5; do
+        for theme in light dark; do
+            dir="$OUT/window/sw-x$scale"
+            mkdir -p "$dir"
+            QT_SCALE_FACTOR="$scale" run sw 240 "$BIN/surr-snapshot" "$dir" \
+                --theme "$theme" --size 980x700 --samples --no-notice --shortcut Pause \
+                > "$dir/$theme.log" 2>&1
+            record $? "window sw x$scale $theme" "$dir/$theme.log"
         done
     done
 }
 
-# ---- Cápsula como o daemon a cria (OverlayController), PNG transparente -----
-capsula() {
-    local render escala tema pasta extra
+# ---- Capsule the way the daemon creates it (OverlayController), transparent PNG
+capsule() {
+    local render scale theme dir
     for render in sw gpu; do
-        for escala in $ESCALAS 1.25 1.5; do
-            # As fracionárias só por software: robustez, não a matriz inteira.
-            if [ "$render" = gpu ] && [ "$escala" != 1 ] && [ "$escala" != 2 ]; then
+        for scale in $SCALES 1.25 1.5; do
+            # Fractional ones only in software: robustness, not the whole matrix.
+            if [ "$render" = gpu ] && [ "$scale" != 1 ] && [ "$scale" != 2 ]; then
                 continue
             fi
-            for tema in $TEMAS_CAPSULA; do
-                pasta="$SAIDA/capsula/$render-x$escala/$tema"
-                mkdir -p "$pasta"
-                # O surr-snapshot não tem --help (o primeiro argumento é a
-                # pasta); a opção nova se descobre pelos textos do binário.
-                extra=()
-                grep -aq -- '--tema-capsula' "$BIN/surr-snapshot" && extra=(--tema-capsula "$tema")
-                QT_SCALE_FACTOR="$escala" roda "$render" 300 "$BIN/surr-snapshot" "$pasta" \
-                    --capsula --tema "$tema" "${extra[@]}" > "$pasta/capsula.log" 2>&1
-                registra $? "cápsula $render x$escala $tema" "$pasta/capsula.log"
+            for theme in $CAPSULE_THEMES; do
+                dir="$OUT/capsule/$render-x$scale/$theme"
+                mkdir -p "$dir"
+                QT_SCALE_FACTOR="$scale" run "$render" 300 "$BIN/surr-snapshot" "$dir" \
+                    --capsule --theme "$theme" --capsule-theme "$theme" > "$dir/capsule.log" 2>&1
+                record $? "capsule $render x$scale $theme" "$dir/capsule.log"
             done
         done
     done
 }
 
-# ---- Laboratório: fases × fundo (× tema, quando houver), tamanhos, posição ----
+# ---- Lab: phases × backdrop (× theme), sizes, position -------------------------
 lab() {
-    local render escala pasta
+    local render scale dir
     for render in sw gpu; do
-        for escala in $ESCALAS; do
-            pasta="$SAIDA/lab/$render-x$escala"
-            mkdir -p "$pasta"
-            (cd "$pasta" && QT_SCALE_FACTOR="$escala" roda "$render" 900 "$QMLTEST" \
-                -input "$FONTE/tools/capsules/tst_lab.qml") > "$pasta/lab.log" 2>&1
-            registra $? "laboratório $render x$escala" "$pasta/lab.log"
+        for scale in $SCALES; do
+            dir="$OUT/lab/$render-x$scale"
+            mkdir -p "$dir"
+            (cd "$dir" && QT_SCALE_FACTOR="$scale" run "$render" 900 "$QMLTEST" \
+                -input "$SOURCE/tools/capsules/tst_lab.qml") > "$dir/lab.log" 2>&1
+            record $? "lab $render x$scale" "$dir/lab.log"
         done
     done
 }
 
-# ---- Componentes: estados de cada controle, nos dois temas -------------------
-componentes() {
-    local render escala pasta
-    [ -f "$FONTE/tools/design/tst_components_lab.qml" ] || { echo "pulado componentes (sem laboratório)" >> "$LOG"; return; }
+# ---- Components: the states of each control, in both themes ------------------
+components() {
+    local render scale dir
+    [ -f "$SOURCE/tools/design/tst_components_lab.qml" ] || { echo "skipped components (no lab)" >> "$LOG"; return; }
     for render in sw gpu; do
-        for escala in $ESCALAS; do
-            pasta="$SAIDA/componentes/$render-x$escala"
-            mkdir -p "$pasta"
-            (cd "$pasta" && QT_SCALE_FACTOR="$escala" roda "$render" 600 "$QMLTEST" \
-                -input "$FONTE/tools/design/tst_components_lab.qml") > "$pasta/componentes.log" 2>&1
-            registra $? "componentes $render x$escala" "$pasta/componentes.log"
+        for scale in $SCALES; do
+            dir="$OUT/components/$render-x$scale"
+            mkdir -p "$dir"
+            (cd "$dir" && QT_SCALE_FACTOR="$scale" run "$render" 600 "$QMLTEST" \
+                -input "$SOURCE/tools/design/tst_components_lab.qml") > "$dir/components.log" 2>&1
+            record $? "components $render x$scale" "$dir/components.log"
         done
     done
 }
 
-# ---- Ícones: o do aplicativo nos tamanhos em que o Plasma o pede -------------
-icones() {
-    local pasta="$SAIDA/icones" t e
-    mkdir -p "$pasta"
+# ---- Icons: the app's at the sizes Plasma asks for it ------------------------
+icons() {
+    local dir="$OUT/icons" t e
+    mkdir -p "$dir"
     for t in 16 22 24 32 48 64 128 256; do
-        magick -background none -density 384 "$FONTE/data/icons/br.com.cepify.Surr.svg" \
-            -resize "${t}x${t}" "$pasta/app-$t.png" 2>> "$LOG"
-        registra $? "ícone $t" "$LOG"
+        magick -background none -density 384 "$SOURCE/data/icons/br.com.cepify.Surr.svg" \
+            -resize "${t}x${t}" "$dir/app-$t.png" 2>> "$LOG"
+        record $? "icon $t" "$LOG"
     done
-    # Como o Plasma os mostra: pelo tema de plataforma do KDE, com o arquivo de
-    # cada tamanho, sobre a cor do tema, com os ícones da bandeja ao lado.
+    # The way Plasma shows them: through the KDE platform theme, with the file
+    # of each size, over the theme's color, with the tray icons beside it.
     for e in 1 2; do
-        "$RAIZ/tools/design/icons.sh" "$pasta/plasma-x$e" --fonte "$FONTE" --escala "$e" >> "$LOG" 2>&1
-        registra $? "ícones no Plasma x$e" "$LOG"
+        "$ROOT/tools/design/icons.sh" "$dir/plasma-x$e" --fonte "$SOURCE" --escala "$e" >> "$LOG" 2>&1
+        record $? "icons in Plasma x$e" "$LOG"
     done
 }
 
-quer janela && janela
-quer janela-robustez && janela_robustez
-quer capsula && capsula
-quer lab && lab
-quer componentes && componentes
-quer icones && icones
+wants window && window
+wants window-robustness && window_robustness
+wants capsule && capsule
+wants lab && lab
+wants components && components
+wants icons && icons
 
-echo "falhas: $falhas" >> "$LOG"
+echo "failures: $failures" >> "$LOG"
 cat "$LOG"
-[ "$falhas" -eq 0 ]
+[ "$failures" -eq 0 ]

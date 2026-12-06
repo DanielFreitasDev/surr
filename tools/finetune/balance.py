@@ -1,37 +1,42 @@
-"""Confere o tamanho e o equilíbrio de um conjunto de treino antes de treinar.
+"""Checks the size and balance of a training set before training.
 
-    python3 -I balance.py <pasta do conjunto ou treino.jsonl> [mais conjuntos...]
+    python3 -I balance.py <set folder or train.jsonl> [more sets...]
 
-Para os exemplos do prompt "ditado", mostra:
+For the examples of the "dictation" prompt, it shows:
 
-- o tamanho da fala (mediana de palavras e fração com até 12), ao lado do
-  tamanho das entradas de `tools/eval/dictation.json` e `dictation-dev.json`. O
-  `dictation-test.json` fica de fora de propósito: ninguém olha para ele antes
-  da medição final;
-- para cada comando falado, quantos exemplos o convertem (a expressão está
-  na fala e o sinal, na saída) e quantos falam do sinal como palavra (o nome
-  dele está na saída: "ponto de exclamação", "aspas", "parênteses"; o texto
-  que fala de parênteses diz "parênteses demais", sem o "abre").
+- the size of the speech (median word count and the share with at most 12),
+  next to the size of the inputs in `tools/eval/dictation.json` and
+  `dictation-dev.json`. `dictation-test.json` is left out on purpose: nobody
+  looks at it before the final measurement;
+- for each spoken command, how many examples convert it (the expression is in
+  the speech and the symbol is in the output) and how many talk about the
+  symbol as a word (its name is in the output: "ponto de exclamação",
+  "aspas", "parênteses"; text about parentheses says "parênteses demais",
+  without the "abre").
 
-A perda de validação não acusa nenhum dos dois desequilíbrios, porque é
-medida sobre dados com o mesmo desequilíbrio. No r2, a fala tinha mediana de
-36 palavras contra 9 nos casos, e "ponto de exclamação" ficou como palavra
-em 162 exemplos e virou "!" em só 73
-(docs/learning/gotcha-training-data-balance.md).
+The validation loss flags neither imbalance, because it is measured on data
+with the same imbalance. In r2, the speech had a median of 36 words against 9
+in the cases, and "ponto de exclamação" stayed a word in 162 examples and
+became "!" in only 73 (docs/learning/gotcha-training-data-balance.md).
 
-As contagens são aproximadas: a saída pode ter o sinal por outro motivo
-(uma lista tem quebras de linha sem "nova linha" ditado). Nenhum limite de
-proporção é imposto, porque as rodadas não mostraram um: o r2 acertou
-parênteses com 70 comandos contra 119 palavras.
+The counts are approximate: the output may have the symbol for another reason
+(a list has line breaks without a spoken "nova linha"). No ratio limit is
+enforced, because the rounds did not show one: r2 got parentheses right with
+70 commands against 119 words.
+
+The stored examples keep their Portuguese keys (`prompt`, `entrada`, `saida`),
+and the commands below are the Portuguese expressions people dictate.
 """
 import json
 import pathlib
 import statistics
 import sys
 
-RAIZ = pathlib.Path(__file__).resolve().parents[2]
-# (o que se dita, o sinal que vira, o nome do sinal quando ele é assunto)
-COMANDOS = (
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import surr_common as sc  # noqa: E402
+
+# (what is dictated, the symbol it becomes, the symbol's name when it is the subject)
+COMMANDS = (
     ("ponto de interrogação", "?", "ponto de interrogação"),
     ("ponto de exclamação", "!", "ponto de exclamação"),
     ("abre aspas", '"', "aspas"),
@@ -40,34 +45,34 @@ COMANDOS = (
 )
 
 
-def tamanho(palavras):
-    curtos = sum(n <= 12 for n in palavras)
-    return (f"mediana de {statistics.median(palavras):g} palavras, "
-            f"{curtos} de {len(palavras)} ({100 * curtos / len(palavras):.1f}%) com até 12")
+def size_summary(word_counts):
+    short = sum(n <= 12 for n in word_counts)
+    return (f"median of {statistics.median(word_counts):g} words, "
+            f"{short} of {len(word_counts)} ({100 * short / len(word_counts):.1f}%) with up to 12")
 
 
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
         sys.exit(2)
-    casos = []
-    for nome in ("dictation.json", "dictation-dev.json"):
-        dados = json.load(open(RAIZ / "tools/eval" / nome, encoding="utf-8"))
-        casos += [len(c["input"].split()) for c in dados["cases"]]
-    print(f"casos de dictation.json + dictation-dev.json: {tamanho(casos)}")
+    case_sizes = []
+    for name in ("dictation.json", "dictation-dev.json"):
+        data = json.load(open(sc.ROOT / "tools/eval" / name, encoding="utf-8"))
+        case_sizes += [len(c["input"].split()) for c in data["cases"]]
+    print(f"cases of dictation.json + dictation-dev.json: {size_summary(case_sizes)}")
     for arg in sys.argv[1:]:
-        p = pathlib.Path(arg)
-        if p.is_dir():
-            p = p / "treino.jsonl"
-        exemplos = [json.loads(linha) for linha in open(p, encoding="utf-8")]
-        ditado = [e for e in exemplos if e["prompt"] == "ditado"]
-        print(f"\n{p}: {len(exemplos)} exemplos, {len(ditado)} do prompt ditado")
-        print(f"  fala: {tamanho([len(e['entrada'].split()) for e in ditado])}")
-        for expr, sinal, nome in COMANDOS:
-            comando = sum(expr in e["entrada"].lower() and sinal in e["saida"] for e in ditado)
-            palavra = sum(nome in e["saida"].lower() for e in ditado)
-            razao = f"{comando / palavra:.1f} para 1" if palavra else "sem exemplo como palavra"
-            print(f"  {expr}: vira {sinal!r} em {comando}; \"{nome}\" como palavra em {palavra} ({razao})")
+        path = pathlib.Path(arg)
+        if path.is_dir():
+            path = path / "treino.jsonl"
+        examples = [json.loads(line) for line in open(path, encoding="utf-8")]
+        dictation = [e for e in examples if sc.canonical_prompt_id(e["prompt"]) == "dictation"]
+        print(f"\n{path}: {len(examples)} examples, {len(dictation)} of the dictation prompt")
+        print(f"  speech: {size_summary([len(e['entrada'].split()) for e in dictation])}")
+        for expr, symbol, name in COMMANDS:
+            as_command = sum(expr in e["entrada"].lower() and symbol in e["saida"] for e in dictation)
+            as_word = sum(name in e["saida"].lower() for e in dictation)
+            ratio = f"{as_command / as_word:.1f} to 1" if as_word else "no example as a word"
+            print(f"  {expr}: becomes {symbol!r} in {as_command}; \"{name}\" as a word in {as_word} ({ratio})")
 
 
 if __name__ == "__main__":

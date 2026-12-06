@@ -30,7 +30,7 @@ bool readWav(const std::string &path, Pcm16k &out, std::string &error)
 {
     FILE *f = std::fopen(path.c_str(), "rb");
     if (!f) {
-        error = "não foi possível abrir o WAV";
+        error = "could not open the WAV";
         return false;
     }
     std::vector<unsigned char> data;
@@ -43,7 +43,7 @@ bool readWav(const std::string &path, Pcm16k &out, std::string &error)
 
     if (data.size() < 12 || std::memcmp(data.data(), "RIFF", 4) != 0
         || std::memcmp(data.data() + 8, "WAVE", 4) != 0) {
-        error = "arquivo não é WAV";
+        error = "file is not a WAV";
         return false;
     }
 
@@ -66,8 +66,8 @@ bool readWav(const std::string &path, Pcm16k &out, std::string &error)
             }
         } else if (std::memcmp(chunk, "data", 4) == 0) {
             pcm = data.data() + body;
-            // Gravação interrompida pode deixar o tamanho zerado ou maior que
-            // o arquivo: vale o que realmente existe.
+            // An interrupted recording can leave the size zeroed or larger than
+            // the file: what actually exists is what counts.
             pcmBytes = (size == 0 || body + size > data.size()) ? data.size() - body : size;
             break;
         }
@@ -75,11 +75,11 @@ bool readWav(const std::string &path, Pcm16k &out, std::string &error)
     }
 
     if (!pcm) {
-        error = "WAV sem bloco de dados";
+        error = "WAV without a data chunk";
         return false;
     }
     if (rate != 16000 || channels != 1) {
-        error = "o WAV precisa ser 16 kHz mono";
+        error = "the WAV must be 16 kHz mono";
         return false;
     }
 
@@ -100,7 +100,7 @@ bool readWav(const std::string &path, Pcm16k &out, std::string &error)
             out.samples[i] = std::isfinite(v) ? v : 0.0f;
         }
     } else {
-        error = "formato de amostra não suportado (use PCM 16 bits ou float 32)";
+        error = "unsupported sample format (use 16-bit PCM or 32-bit float)";
         return false;
     }
     return true;
@@ -110,7 +110,7 @@ bool writeWav(const std::string &path, const float *samples, size_t count, std::
 {
     const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
     if (fd < 0) {
-        error = "não foi possível criar o WAV";
+        error = "could not create the WAV";
         return false;
     }
     std::vector<unsigned char> bytes(44 + count * 2);
@@ -137,7 +137,7 @@ bool writeWav(const std::string &path, const float *samples, size_t count, std::
         const ssize_t w = ::write(fd, bytes.data() + done, bytes.size() - done);
         if (w <= 0) {
             ::close(fd);
-            error = "falha ao gravar o WAV";
+            error = "failed to write the WAV";
             return false;
         }
         done += size_t(w);

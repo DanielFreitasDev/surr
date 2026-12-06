@@ -1,37 +1,39 @@
 ---
-name: O combo editável do Qt troca o texto pelo item da lista
-description: ComboBox editable reescreve editText com o item atual ao terminar de carregar e a cada troca de modelo; o valor posto no onCompleted some, e um onEditTextChanged que grava salva o item errado.
+name: Qt's editable combo replaces the text with the list item
+description: an editable ComboBox rewrites editText with the current item when it finishes loading and on every model change; the value set in onCompleted vanishes, and an onEditTextChanged that saves stores the wrong item.
 type: project
 category: gotcha
 date: 2026-12-03
 updated: 2026-12-03
 ---
-No `ComboBox` editável do Qt Quick (e no `Select`, que herda dele), o
-`editText` é reescrito com o texto do item atual sempre que a lista muda e
-logo depois de carregar. O que se põe no `Component.onCompleted` não fica: com
-lista, vira o primeiro item; com lista vazia, vira "".
+In Qt Quick's editable `ComboBox` (and in `Select`, which inherits from it),
+`editText` is rewritten with the current item's text whenever the list changes
+and right after loading. What you set in `Component.onCompleted` does not stay:
+with a list, it becomes the first item; with an empty list, it becomes "".
 
-**Problema/Contexto:** na página de Transcrição da 0.8, o campo Modelo (combo
-editável com as sugestões do catálogo) abria com `gpt-transcribe` para quem
-tinha `whisper-1` gravado, e vazio no Personalizado. Um teste mínimo com o
-`qmltestrunner`, fora do projeto, mostrou o mesmo: `editText = "whisper-1"` no
-`onCompleted` → `gpt-transcribe`, índice 0; lista vazia → ""; trocar a lista →
-o primeiro item da nova; pôr `currentIndex` no item certo → o texto certo.
+**Problem/Context:** on the Transcription page in 0.8, the Model field (an
+editable combo with the catalog's suggestions) opened with `gpt-transcribe` for
+someone with `whisper-1` stored, and empty on Custom. A minimal test with
+`qmltestrunner`, outside the project, showed the same: `editText = "whisper-1"`
+in `onCompleted` → `gpt-transcribe`, index 0; empty list → ""; swapping the list
+→ the new one's first item; setting `currentIndex` to the right item → the right
+text.
 
-**Por que importa:** com um `onEditTextChanged` que grava no rascunho, o valor
-trocado vai para o `surrrc` sem a pessoa mexer, e o Aplicar acende sozinho.
+**Why it matters:** with an `onEditTextChanged` that writes to the draft, the
+swapped value goes to the `surrrc` without the person touching anything, and
+Apply lights up by itself.
 
-**Como aplicar:** campo de texto (`Field`) para o valor e uma lista separada
-que só preenche o campo, como a Transcrição faz desde a 0.8.0 e o
-Pós-processamento desde a 0.8.1; ou manter o `currentIndex` no item igual ao
-valor, com o valor dentro da lista. No Pós-processamento, o defeito era real:
-"Buscar a lista de modelos" trocava o modelo escolhido pelo primeiro da lista e
-o gravava no rascunho. Ao abrir, a página funcionava, porque a lista do C++
-começa vazia; com uma lista em JavaScript, até abrir apagava o modelo.
+**How to apply:** a text field (`Field`) for the value and a separate list that
+only fills the field, as Transcription does since 0.8.0 and Post-processing
+since 0.8.1; or keep `currentIndex` on the item equal to the value, with the
+value inside the list. In Post-processing, the defect was real: "Fetch the model
+list" swapped the chosen model for the first one in the list and wrote it to the
+draft. On opening, the page worked, because the C++ list starts empty; with a
+JavaScript list, even opening erased the model.
 
-**Evidência:** `tst_combo.qml` no scratchpad da sessão de 2026-12-03
-(`lista: gpt-transcribe indice: 0`, `vazio:  indice: -1`, `depois de trocar a
-lista: outro`, `com o índice certo: whisper-1`); instantâneos da página com
-`--surrrc` antes e depois da troca para `Field`; `tests/qml/tst_postprocess.qml`,
-vermelho na página da 0.8.0 (o modelo virou `gemma4:12b-it-qat`, o primeiro da
-lista) e verde na 0.8.1.
+**Evidence:** `tst_combo.qml` in the scratchpad of the 2026-12-03 session
+(`list: gpt-transcribe index: 0`, `empty:  index: -1`, `after swapping the
+list: other`, `with the right index: whisper-1`); snapshots of the page with
+`--surrrc` before and after the switch to `Field`; `tests/qml/tst_postprocess.qml`,
+red on the 0.8.0 page (the model became `gemma4:12b-it-qat`, the first in the
+list) and green on 0.8.1.

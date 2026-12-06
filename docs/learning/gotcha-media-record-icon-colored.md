@@ -1,26 +1,26 @@
 ---
-name: O media-record-symbolic do Breeze é colorido e não segue o tema por software
-description: é um link para o media-record vermelho, sem classe ColorScheme; só o tingimento por shader o recolore, que o renderizador por software não tem. O PageGlyph desenha o disco.
+name: Breeze's media-record-symbolic is colored and does not follow the theme in software
+description: it is a link to the red media-record, without a ColorScheme class; only tinting by shader recolors it, which the software renderer does not have. PageGlyph draws the disc.
 type: project
 category: gotcha
 date: 2026-12-02
 ---
-O `media-record-symbolic` do Breeze não é recolorido ao rasterizar: é um link
-para o `media-record.svg`, com o vermelho `#da4453` gravado e sem a classe de
-cor do tema. O `Kirigami.Icon` com `color` só o tinge por shader (`isMask`),
-que o renderizador por software não tem.
+Breeze's `media-record-symbolic` is not recolored when rasterized: it is a link
+to `media-record.svg`, with the red `#da4453` baked in and without the theme
+color class. `Kirigami.Icon` with `color` only tints it by shader (`isMask`),
+which the software renderer does not have.
 
-**Problema/Contexto:** o ponto da página Cápsula (barra lateral e cabeçalho)
-saía vermelho por software, e vermelho sobre laranja no quadrado do cabeçalho
-(A14 do `docs/design/PLAN.md`). Na GPU parecia certo.
+**Problem/Context:** the dot of the Capsule page (sidebar and header) came out
+red in software, and red on orange in the header square (A14 of
+`docs/design/PLAN.md`). On the GPU it looked right.
 
-**Por que importa:** o `surr-snapshot`, o `verify.sh` e o teste do pacote
-desenham por software; um ícone que só fica certo na GPU engana a prova.
+**Why it matters:** `surr-snapshot`, `verify.sh` and the package test draw in
+software; an icon that is only right on the GPU fools the proof.
 
-**Como aplicar:** o `PageGlyph.qml` usa o ícone do tema e, para esse ponto,
-desenha o mesmo disco (raio 6 em 16, diâmetro par) na cor pedida. Ícone novo de
-página ou de linha se confere por software e na GPU
-(`tools/design/portrait.sh`); ícone colorido do tema passa pelo `PageGlyph`.
+**How to apply:** `PageGlyph.qml` uses the theme icon and, for this dot, draws
+the same disc (radius 6 in 16, even diameter) in the requested color. A new page
+or row icon is checked in software and on the GPU (`tools/design/portrait.sh`);
+a colored theme icon goes through `PageGlyph`.
 
-**Evidência:** `5458fd6`; `ls -la /usr/share/icons/breeze/actions/16/media-record-symbolic.svg`
-→ `media-record.svg` (Breeze desta máquina, 2026-12-02).
+**Evidence:** `5458fd6`; `ls -la /usr/share/icons/breeze/actions/16/media-record-symbolic.svg`
+→ `media-record.svg` (this machine's Breeze, 2026-12-02).

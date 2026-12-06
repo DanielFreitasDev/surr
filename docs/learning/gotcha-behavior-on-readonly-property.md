@@ -1,31 +1,31 @@
 ---
-name: Behavior em propriedade readonly derruba o componente inteiro
-description: "Invalid property assignment … read-only" em tempo de execução; o tipo vira "unavailable" em quem o usa, e o qmllint não acusa.
+name: A Behavior on a readonly property takes the whole component down
+description: "Invalid property assignment … read-only" at runtime; the type becomes "unavailable" for whoever uses it, and qmllint does not flag it.
 type: project
 category: gotcha
 date: 2026-12-01
 ---
-`Behavior on x` exige que `x` seja gravável. Numa propriedade `readonly`, o QML
-recusa ao carregar — e quem paga é toda página que usa o componente.
+`Behavior on x` requires `x` to be writable. On a `readonly` property, QML
+refuses when loading — and every page that uses the component pays for it.
 
-**Problema/Contexto:** o puxador do `SliderControl` tinha
-`readonly property real size: …` e `Behavior on size { … }`. O `qmllint -W 0`
-passou limpo; o `surr-snapshot` acusou
+**Problem/Context:** the `SliderControl`'s handle had
+`readonly property real size: …` and `Behavior on size { … }`. `qmllint -W 0`
+passed clean; `surr-snapshot` flagged
 `SliderControl.qml:68:9: Invalid property assignment: "size" is a read-only
-property` e, nas páginas, `Type SliderControl unavailable`: Vocabulário e Áudio
-sem o controle.
+property` and, on the pages, `Type SliderControl unavailable`: Vocabulary and
+Audio without the control.
 
-**Por que importa:** o lint não pega, e o sintoma aparece longe da causa (na
-página, como tipo indisponível). Sem o check `qml` (instantâneos sem aviso), a
-página sairia quebrada.
+**Why it matters:** the lint does not catch it, and the symptom shows up far from
+the cause (on the page, as an unavailable type). Without the `qml` check
+(snapshots with no warning), the page would have come out broken.
 
-**Como aplicar:** propriedade animada por `Behavior` é `property`, nunca
-`readonly property`. Componente novo só se dá por pronto depois do
-`surr-snapshot` sem aviso, não só do lint.
+**How to apply:** a property animated by a `Behavior` is a `property`, never a
+`readonly property`. A new component is only considered done after
+`surr-snapshot` with no warning, not just the lint.
 
-**Evidência:** `surr-snapshot --exemplos` falhou com os 4 avisos acima em
-2026-12-01; passou depois de trocar para `property real knobSize`. Reprodução
-mínima no `qmltestrunner` (Qt 6.10.2): `readonly property real size` + `Behavior
-on size` → `compile()` falha com a mesma mensagem; `property real size` (o mesmo
-nome, gravável) + `Behavior` carrega e anima — o problema é o `readonly`, não o
-nome.
+**Evidence:** `surr-snapshot --samples` failed with the 4 warnings above on
+2026-12-01; it passed after switching to `property real knobSize`. Minimal
+reproduction in `qmltestrunner` (Qt 6.10.2): `readonly property real size` +
+`Behavior on size` → `compile()` fails with the same message;
+`property real size` (the same name, writable) + `Behavior` loads and animates
+— the problem is the `readonly`, not the name.

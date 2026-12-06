@@ -1,12 +1,12 @@
-// A sombra da janela de Configurações (0.6), que o KWin desenha com os
-// ladrilhos do WindowShadow:
-//  - os números e as cores são os do degrau "window" do Brand.js;
-//  - os oito ladrilhos, montados como o KWin monta, refazem a sombra inteira
-//    de uma janela grande, sem degrau nas laterais;
-//  - por baixo da janela não há sombra (a barra lateral é translúcida, e o
-//    canto de baixo mostrava um quadrado escuro através dela);
-//  - a luz vem de cima, e a cor é a tinta do tema, não cinza.
-// Sem compositor: só imagens.
+// The Settings window shadow (0.6), which KWin draws with the WindowShadow
+// tiles:
+//  - the numbers and colors are those of the "window" step in Brand.js;
+//  - the eight tiles, assembled the way KWin does, rebuild the whole shadow of
+//    a large window, with no step on the sides;
+//  - there is no shadow under the window (the sidebar is translucent, and the
+//    bottom corner showed a dark square through it);
+//  - the light comes from above, and the color is the theme tint, not gray.
+// No compositor: images only.
 #include "WindowShadow.h"
 
 #include <QFile>
@@ -19,17 +19,17 @@ using namespace surr;
 
 namespace {
 
-constexpr int kRadius = 12; // o windowRadius do Settings.qml
+constexpr int kRadius = 12; // the windowRadius of Settings.qml
 
-/// O pixel (premultiplicado) da imagem, em pixels físicos.
+/// The (premultiplied) pixel of the image, in physical pixels.
 QRgb at(const QImage &image, int x, int y)
 {
     return reinterpret_cast<const QRgb *>(image.constScanLine(y))[x];
 }
 
-/// Monta os ladrilhos em volta de uma janela de `window` px lógicos como o
-/// KWin: cantos no tamanho deles, encostados nos cantos da área da sombra;
-/// lados esticados entre os cantos.
+/// Assembles the tiles around a window of `window` logical px the way KWin
+/// does: corners at their own size, against the corners of the shadow area;
+/// sides stretched between the corners.
 QImage assemble(const WindowShadowTiles &t, QSize window, qreal dpr)
 {
     const QMargins pad = windowShadowPadding();
@@ -91,7 +91,7 @@ private Q_SLOTS:
         QFile file(QStringLiteral(SURR_SOURCE_DIR "/src/qml/components/Brand.js"));
         QVERIFY(file.open(QIODevice::ReadOnly));
         QString code = QString::fromUtf8(file.readAll());
-        // Diretiva do QML, não JavaScript.
+        // A QML directive, not JavaScript.
         code.remove(QStringLiteral(".pragma library"));
         QJSEngine js;
         const QJSValue result = js.evaluate(code);
@@ -111,7 +111,7 @@ private Q_SLOTS:
         QCOMPARE(num("alphaDark", 0), kWindowContact.alphaDark);
         QCOMPARE(num("alphaDark", 1), kWindowAmbient.alphaDark);
 
-        // A tinta: o Brand.js devolve "#aarrggbb"; o rgb tem de ser o mesmo.
+        // The tint: Brand.js returns "#aarrggbb"; the rgb must be the same.
         const QJSValue tint = js.globalObject().property(QStringLiteral("shadowTint"));
         auto rgbOf = [&](bool dark) {
             const QString hex = tint.call({QStringLiteral("window"), QStringLiteral("contact"), dark}).toString();
@@ -125,18 +125,18 @@ private Q_SLOTS:
     {
         QTest::addColumn<qreal>("dpr");
         QTest::addColumn<bool>("dark");
-        QTest::newRow("escala 1, claro") << 1.0 << false;
-        QTest::newRow("escala 1, escuro") << 1.0 << true;
-        QTest::newRow("escala 2, claro") << 2.0 << false;
-        QTest::newRow("escala 2, escuro") << 2.0 << true;
+        QTest::newRow("scale 1, light") << 1.0 << false;
+        QTest::newRow("scale 1, dark") << 1.0 << true;
+        QTest::newRow("scale 2, light") << 2.0 << false;
+        QTest::newRow("scale 2, dark") << 2.0 << true;
     }
 
     void tilesRebuildTheWholeShadow()
     {
-        // Uma janela de verdade é muito maior que a dos ladrilhos: o KWin
-        // estica os do meio. Se a linha que vira lateral saísse do arco de
-        // cima, a lateral ficaria mais clara que o certo e engrossaria de
-        // repente perto do canto de baixo.
+        // A real window is much larger than the tiles: KWin stretches the
+        // middle ones. If the row that becomes a side came from the top arc,
+        // the side would be lighter than it should be and would suddenly
+        // thicken near the bottom corner.
         QFETCH(qreal, dpr);
         QFETCH(bool, dark);
         const QSize window(300, 200);
@@ -145,7 +145,7 @@ private Q_SLOTS:
         QCOMPARE(tiled.size(), direct.size());
         QPoint where;
         const int diff = maxChannelDiff(tiled, direct, &where);
-        QVERIFY2(diff <= 1, qPrintable(QStringLiteral("diferença de %1 níveis em (%2, %3)").arg(diff).arg(where.x()).arg(where.y())));
+        QVERIFY2(diff <= 1, qPrintable(QStringLiteral("difference of %1 levels at (%2, %3)").arg(diff).arg(where.x()).arg(where.y())));
     }
 
     void nothingUnderTheWindow()
@@ -155,7 +155,7 @@ private Q_SLOTS:
             const QImage image = windowShadowImage(window, kRadius, dpr, false);
             const QMargins pad = windowShadowPadding();
             const QRectF frame(pad.left(), pad.top(), window.width(), window.height());
-            // Todo pixel físico inteiro dentro da forma arredondada: alfa 0.
+            // Every physical pixel fully inside the rounded shape: alpha 0.
             int checked = 0;
             for (int py = 0; py < image.height(); ++py) {
                 for (int px = 0; px < image.width(); ++px) {
@@ -167,7 +167,7 @@ private Q_SLOTS:
                     if (d * dpr <= -0.5) {
                         ++checked;
                         QVERIFY2(qAlpha(at(image, px, py)) == 0,
-                                 qPrintable(QStringLiteral("sombra por baixo da janela em (%1, %2), escala %3").arg(px).arg(py).arg(dpr)));
+                                 qPrintable(QStringLiteral("shadow under the window at (%1, %2), scale %3").arg(px).arg(py).arg(dpr)));
                     }
                 }
             }
@@ -184,11 +184,11 @@ private Q_SLOTS:
             const int middle = pad.left() + window.width() / 2;
             const int below = qAlpha(at(image, middle, pad.top() + window.height() + 10));
             const int above = qAlpha(at(image, middle, pad.top() - 1 - 10));
-            QVERIFY2(below > above, qPrintable(QStringLiteral("embaixo %1, em cima %2").arg(below).arg(above)));
-            // Esquerda e direita iguais: a luz não vem de lado.
+            QVERIFY2(below > above, qPrintable(QStringLiteral("below %1, above %2").arg(below).arg(above)));
+            // Left and right equal: the light does not come from the side.
             const int row = pad.top() + window.height() / 2;
             QCOMPARE(qAlpha(at(image, pad.left() - 1 - 6, row)), qAlpha(at(image, pad.left() + window.width() + 6, row)));
-            // A cor, sem o alfa, é a tinta do tema (violeta quase preto), não cinza.
+            // The color, without alpha, is the theme tint (almost black violet), not gray.
             const QColor color = QColor::fromRgba(qUnpremultiply(at(image, middle, pad.top() + window.height() + 2)));
             const QColor tint = QColor::fromRgb(dark ? kShadowTintDark : kShadowTintLight);
             QVERIFY(std::abs(color.red() - tint.red()) <= 2);

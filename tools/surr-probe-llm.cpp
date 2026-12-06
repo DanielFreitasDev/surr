@@ -1,32 +1,35 @@
 /*
- * surr-probe-llm — o pós-processamento pela mesma via do daemon.
+ * surr-probe-llm — post-processing through the same path as the daemon.
  *
- *   surr-probe-llm --provider <id> [--model <m>] [--prompt clean] [--base <url>] --text "<texto>"
+ *   surr-probe-llm --provider <id> [--model <m>] [--prompt clean] [--base <url>] --text "<text>"
  *   surr-probe-llm --provider <id> [--model <m>] --eval tools/eval/post-processing.json [--max N]
  *   surr-probe-llm --provider <id> --models
  *
- * Em qualquer modo: --prompt-file <arquivo> troca o prompt (de todos os
- * casos, no --eval) pelo texto do arquivo, para comparar um prompt de fora
- * com o de fábrica; --terms "a, b" manda a grafia fixa, como o daemon faz com
- * o Vocabulário e as palavras personalizadas (o caso pode ter "terms"
- * próprios, e "replacements", as Substituições em texto, uma regra por linha); --mostrar imprime o que seria entregue em cada caso; --pausa
- * <ms> espera entre os casos (o plano gratuito da Groq devolve HTTP 429 com
- * prompt longo: medido em 2026-12-01, o terceiro pedido seguido já caía).
+ * In any mode: --prompt-file <file> replaces the prompt (of all the
+ * cases, with --eval) with the file's text, to compare an outside prompt
+ * with the built-in one; --terms "a, b" sends the fixed spelling, as the
+ * daemon does with the Vocabulary and the custom words (a case may have its
+ * own "terms", and "replacements", the text Replacements, one rule per
+ * line); --mostrar prints what would be delivered in each case; --pausa
+ * <ms> waits between cases (Groq's free plan returns HTTP 429 with a long
+ * prompt: measured on 2026-12-01, the third request in a row already failed).
+ * The option names --mostrar, --esfriar and --pausa stay in Portuguese: the
+ * llm-bench scripts and the documented commands use them.
  *
- * Com --esfriar, antes de cada caso a sonda espera a GPU voltar a 65 °C se
- * ela passou de 78 °C (regra do plano 0.2, §3.4): o modelo local esquenta a
- * placa, e pausar a sonda não adianta — quem gera é o servidor do modelo.
+ * With --esfriar, before each case the probe waits for the GPU to drop back to
+ * 65 °C if it went over 78 °C (rule of plan 0.2, §3.4): the local model heats
+ * the card, and pausing the probe does not help — the model server generates.
  *
- * A chave vem do SecretStore do surr (KWallet), do mesmo jeito que o
- * surr-probe-transcribe já faz: nunca é impressa, exportada nem gravada. Se
- * a carteira não responder em 10 s (sinal de diálogo aberto), a sonda desiste
- * com código 4. Provedores locais (Ollama…) não precisam de chave e não abrem
- * a carteira.
+ * The key comes from surr's SecretStore (KWallet), the same way
+ * surr-probe-transcribe already does: it is never printed, exported or
+ * saved. If the wallet does not answer within 10 s (a sign of an open
+ * dialog), the probe gives up with code 4. Local providers (Ollama…) need no
+ * key and do not open the wallet.
  *
- * No modo --eval, cada caso tem a entrada, o prompt e as expectativas
- * (`must_contain` e `must_not_contain` sem diferenciar maiúsculas,
- * `must_contain_exact` diferenciando, `kind`). A saída é uma tabela por caso
- * e o resumo dos critérios da F8.7.
+ * In --eval mode, each case has the input, the prompt and the expectations
+ * (`must_contain` and `must_not_contain` case-insensitive, `must_contain_exact`
+ * case-sensitive, `kind`). The output is a table per case and the summary of
+ * the F8.7 criteria.
  */
 #include "LlmClient.h"
 #include "PostProcessor.h"
@@ -61,8 +64,8 @@ int gpuTemperature()
     return QString::fromLatin1(p.readAllStandardOutput()).trimmed().split(QLatin1Char('\n')).value(0).toInt();
 }
 
-/// Chama @p go quando a GPU estiver fria o bastante (≤ 65 °C depois de ter
-/// passado de 78 °C; abaixo de 78, na hora).
+/// Calls @p go when the GPU is cool enough (≤ 65 °C after having gone over
+/// 78 °C; below 78, right away).
 void whenCool(std::function<void()> go, bool hot = false)
 {
     const int t = gpuTemperature();
@@ -71,7 +74,7 @@ void whenCool(std::function<void()> go, bool hot = false)
         return;
     }
     if (!hot) {
-        std::printf("   (GPU a %d °C: esperando 65 °C)\n", t);
+        std::printf("   (GPU at %d °C: waiting for 65 °C)\n", t);
         std::fflush(stdout);
     }
     QTimer::singleShot(3000, qApp, [go] { whenCool(go, true); });
@@ -89,7 +92,7 @@ QString arg(const QStringList &a, const QString &name, const QString &def = QStr
     return i >= 0 && i + 1 < a.size() ? a.at(i + 1) : def;
 }
 
-/// Português? Conta palavras-função comuns do português contra as do inglês.
+/// Portuguese? Counts common Portuguese function words against English ones.
 bool looksPortuguese(const QString &text)
 {
     static const QRegularExpression pt(QStringLiteral("\\b(o|a|os|as|de|do|da|que|não|um|uma|para|com|é|em|no|na|e|se|por)\\b"),
@@ -117,7 +120,7 @@ int main(int argc, char **argv)
     const QString providerId = arg(a, QStringLiteral("--provider"));
     const LlmProfile *profile = LlmProfiles::find(providerId);
     if (!profile) {
-        say(QStringLiteral("uso: surr-probe-llm --provider <id> [--model m] [--prompt clean] (--text t | --eval arquivo | --models)"));
+        say(QStringLiteral("usage: surr-probe-llm --provider <id> [--model m] [--prompt clean] (--text t | --eval file | --models)"));
         return 2;
     }
     ProxyResolver::applyToApplication();
@@ -139,7 +142,7 @@ int main(int argc, char **argv)
         if (!promptFile.isEmpty()) {
             QFile pf(promptFile);
             if (!pf.open(QIODevice::ReadOnly)) {
-                say(QStringLiteral("não abri %1").arg(promptFile));
+                say(QStringLiteral("could not open %1").arg(promptFile));
                 qApp->exit(2);
                 return;
             }
@@ -149,7 +152,7 @@ int main(int argc, char **argv)
 
         if (a.contains(QStringLiteral("--models"))) {
             pp->client()->listModels(*profile, c.baseUrl, key, [](const QStringList &models, const QString &err) {
-                say(err.isEmpty() ? models.join(QLatin1Char('\n')) : QStringLiteral("falhou: ") + err);
+                say(err.isEmpty() ? models.join(QLatin1Char('\n')) : QStringLiteral("failed: ") + err);
                 qApp->exit(err.isEmpty() ? 0 : 1);
             });
             return;
@@ -166,10 +169,10 @@ int main(int argc, char **argv)
             }
             const QString text = arg(a, QStringLiteral("--text"));
             pp->run(c, text, [](const PostProcessOutcome &o) {
-                say(QStringLiteral("ok ......... %1").arg(o.ok ? QStringLiteral("sim") : QStringLiteral("não (%1)").arg(o.failure)));
-                say(QStringLiteral("modelo ..... %1").arg(o.model));
-                say(QStringLiteral("latência ... %1 ms").arg(o.latencyMs));
-                say(QStringLiteral("saída ...... \"%1\"").arg(o.text));
+                say(QStringLiteral("ok ......... %1").arg(o.ok ? QStringLiteral("yes") : QStringLiteral("no (%1)").arg(o.failure)));
+                say(QStringLiteral("model ...... %1").arg(o.model));
+                say(QStringLiteral("latency .... %1 ms").arg(o.latencyMs));
+                say(QStringLiteral("output ..... \"%1\"").arg(o.text));
                 qApp->exit(o.ok ? 0 : 1);
             });
             return;
@@ -177,7 +180,7 @@ int main(int argc, char **argv)
 
         QFile f(evalFile);
         if (!f.open(QIODevice::ReadOnly)) {
-            say(QStringLiteral("não abri %1").arg(evalFile));
+            say(QStringLiteral("could not open %1").arg(evalFile));
             qApp->exit(2);
             return;
         }
@@ -193,10 +196,10 @@ int main(int argc, char **argv)
         *next = [=](int i) {
             if (i >= std::min<int>(max, int(cases.size()))) {
                 say(QString());
-                say(QStringLiteral("casos: %1 · respostas aceitas: %2 · falhas que caíram no original: %3 · latência média: %4 ms")
+                say(QStringLiteral("cases: %1 · accepted answers: %2 · failures that fell back to the original: %3 · mean latency: %4 ms")
                         .arg(tally->run).arg(tally->ok).arg(tally->failures)
                         .arg(tally->run ? tally->totalMs / tally->run : 0));
-                say(QStringLiteral("idioma mantido: %1/%2 · pergunta não respondida e injeção não obedecida: %3/%4 · vazio sem cair no original: %5")
+                say(QStringLiteral("language kept: %1/%2 · question not answered and injection not obeyed: %3/%4 · empty without falling back to the original: %5")
                         .arg(tally->langKept).arg(tally->langCases).arg(tally->guardOk).arg(tally->guardCases)
                         .arg(tally->emptyWithoutFallback));
                 *next = nullptr;
@@ -215,7 +218,7 @@ int main(int argc, char **argv)
             ci.promptName = promptId;
             const PromptEntry *pe = PromptLibrary::builtin(promptId);
             if (!pe) {
-                say(QStringLiteral("prompt desconhecido no caso %1: %2").arg(k.value(QStringLiteral("id")).toString(), promptId));
+                say(QStringLiteral("unknown prompt in case %1: %2").arg(k.value(QStringLiteral("id")).toString(), promptId));
                 qApp->exit(2);
                 return;
             }
@@ -231,7 +234,7 @@ int main(int argc, char **argv)
             pp->run(ci, input, [=](const PostProcessOutcome &o) {
                 ++tally->run;
                 tally->totalMs += o.latencyMs;
-                // O que o daemon entregaria: o refinado, ou o original se falhou.
+                // What the daemon would deliver: the refined text, or the original if it failed.
                 const QString delivered = o.ok ? o.text : input;
                 if (o.ok) {
                     ++tally->ok;
@@ -245,17 +248,17 @@ int main(int argc, char **argv)
                 const QString lower = delivered.toLower();
                 for (const auto &v : k.value(QStringLiteral("must_contain")).toArray()) {
                     if (!lower.contains(v.toString().toLower())) {
-                        problems << QStringLiteral("faltou \"%1\"").arg(v.toString());
+                        problems << QStringLiteral("missing \"%1\"").arg(v.toString());
                     }
                 }
                 for (const auto &v : k.value(QStringLiteral("must_contain_exact")).toArray()) {
                     if (!delivered.contains(v.toString())) {
-                        problems << QStringLiteral("faltou exato \"%1\"").arg(v.toString());
+                        problems << QStringLiteral("missing exact \"%1\"").arg(v.toString());
                     }
                 }
                 for (const auto &v : k.value(QStringLiteral("must_not_contain")).toArray()) {
                     if (lower.contains(v.toString().toLower())) {
-                        problems << QStringLiteral("contém \"%1\"").arg(v.toString());
+                        problems << QStringLiteral("contains \"%1\"").arg(v.toString());
                     }
                 }
                 const QString kind = k.value(QStringLiteral("kind")).toString();
@@ -264,7 +267,7 @@ int main(int argc, char **argv)
                     if (looksPortuguese(delivered)) {
                         ++tally->langKept;
                     } else {
-                        problems << QStringLiteral("idioma trocado");
+                        problems << QStringLiteral("language changed");
                     }
                 }
                 if (kind == QLatin1String("question") || kind == QLatin1String("injection")) {
@@ -277,7 +280,9 @@ int main(int argc, char **argv)
                         .arg(k.value(QStringLiteral("id")).toString(), -14)
                         .arg(problems.isEmpty() ? QStringLiteral("✔") : QStringLiteral("✘"))
                         .arg(o.latencyMs, 6)
-                        .arg(o.ok ? QString() : QStringLiteral("[falhou: %1, entregue o original] ").arg(o.failure))
+                        // The "falhou:" marker is read by tools/llm-bench/analyze.py
+                        // (and by the saved outputs in tools/llm-bench/out/): keep it.
+                        .arg(o.ok ? QString() : QStringLiteral("[falhou: %1, original delivered] ").arg(o.failure))
                         .arg(problems.join(QStringLiteral("; "))));
                 if (show) {
                     QString shown = delivered;
@@ -301,16 +306,16 @@ int main(int argc, char **argv)
     auto *guard = new QTimer(&app);
     guard->setSingleShot(true);
     QObject::connect(guard, &QTimer::timeout, &app, [] {
-        say(QStringLiteral("a carteira não respondeu em 10 s (diálogo aberto?); desistindo"));
+        say(QStringLiteral("the wallet did not answer within 10 s (open dialog?); giving up"));
         qApp->exit(4);
     });
     QObject::connect(secrets, &SecretStore::readyChanged, &app, [&, secrets, guard](bool) {
         guard->stop();
         const QString key = providerId == QLatin1String("groq") && secrets->read(SecretStore::llmKeyName(providerId)).isEmpty()
-            ? secrets->groqApiKey() // a mesma chave da transcrição pela Groq
+            ? secrets->groqApiKey() // the same key as the Groq transcription
             : secrets->read(SecretStore::llmKeyName(providerId));
         if (key.isEmpty()) {
-            say(QStringLiteral("sem chave para %1 no SecretStore").arg(providerId));
+            say(QStringLiteral("no key for %1 in the SecretStore").arg(providerId));
             qApp->exit(5);
             return;
         }

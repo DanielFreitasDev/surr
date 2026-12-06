@@ -1,159 +1,163 @@
 surr (0.9.2-1) resolute; urgency=medium
 
-  * A versão nova só aparece para os Surrs instalados depois de o pacote, o
-    manifesto e as assinaturas estarem anexados: a release sai como
-    pré-release, e o CI a promove no fim. Antes, por 15 a 17 minutos depois
-    de cada publicação, quem procurasse versões via "A versão mais nova ainda
-    não terminou de ser publicada." e só tentava de novo 2 h depois.
+  * The new version only shows up for installed copies of Surr after the
+    package, the manifest and the signatures are attached: the release goes
+    out as a pre-release, and CI promotes it at the end. Before, for 15 to
+    17 minutes after each publication, anyone checking for versions saw "The
+    newest version has not finished being published yet." and only tried
+    again 2 h later.
 
  -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Fri, 04 Dec 2026 08:53:43 -0300
 
 surr (0.9.1-1) resolute; urgency=medium
 
-  * O pacote recarrega o systemd depois de trocar a unidade que desfaz no
-    boot uma atualização interrompida: sem isso, a atualização seguinte
-    avisava "changed on disk; run systemctl daemon-reload". A recuperação
-    não era afetada.
+  * The package reloads systemd after replacing the unit that rolls back an
+    interrupted update at boot: without it, the next update warned
+    "changed on disk; run systemctl daemon-reload". The recovery itself was
+    not affected.
 
  -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Thu, 03 Dec 2026 18:53:47 -0300
 
 surr (0.9.0-1) resolute; urgency=medium
 
-  * Atualização pelo próprio Surr: procura versões novas a cada hora nas
-    releases do projeto e avisa a mesma versão no máximo duas vezes por
-    dia, com Atualizar, Ver novidades e Pular esta versão. O Atualizar
-    instala a mais nova publicada naquele instante, e a verificação pode
-    ser desligada em Configurações → Aplicativo.
-  * Instala só o que a chave do projeto assinou, depois da senha de
-    administrador, por um ajudante root mínimo (surr-update-helper, pelo
-    pkexec); só confirma com a versão nova de pé e volta sozinha à
-    anterior em qualquer falha, inclusive depois de uma queda de energia
-    (surr-atualizacao-recuperar.service, no boot).
-  * As notificações do Surr passam a aparecer: desde a 0.1, o KDE não
-    achava a configuração dos eventos e as descartava sem aviso.
-  * Dependências novas: gpgv e pkexec.
+  * Updates from Surr itself: checks the project releases every hour and
+    notifies the same version at most twice a day, with Update, What's new
+    and Skip this version. Update installs the newest version published at
+    that moment, and the check can be turned off in Settings → Application.
+  * Installs only what the project key signed, after the administrator
+    password, through a minimal root helper (surr-update-helper, via
+    pkexec); it only confirms once the new version is up and rolls back on
+    its own to the previous one on any failure, including after a power cut
+    (surr-atualizacao-recuperar.service, at boot).
+  * Surr notifications now appear: since 0.1, KDE could not find the event
+    settings and dropped them without a word.
+  * New dependencies: gpgv and pkexec.
 
  -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Thu, 03 Dec 2026 16:16:26 -0300
 
 surr (0.8.1-1) resolute; urgency=medium
 
-  * Corrige o campo Modelo do Pós-processamento: "Buscar a lista de
-    modelos" trocava o modelo escolhido pelo primeiro da lista e o
-    gravava. O modelo passa a ser um campo de texto, e a lista ao lado
-    só o preenche, como na Transcrição.
+  * Fixes the Model field of Post-processing: "Fetch the model list"
+    replaced the chosen model with the first one on the list and saved it.
+    The model becomes a text field, and the list beside it only fills it
+    in, as on Transcription.
 
  -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Thu, 03 Dec 2026 11:37:23 -0300
 
 surr (0.8.0-1) resolute; urgency=medium
 
-  * Transcrição na nuvem com o provedor à escolha: a página Transcrição
-    tem duas modalidades, Local e Nuvem. A Nuvem oferece Groq, OpenAI,
+  * Cloud transcription with the provider of your choice: the Transcription
+    page has two modes, Local and Cloud. Cloud offers Groq, OpenAI,
     OpenRouter, Mistral, xAI, Together, DeepInfra, Deepgram, ElevenLabs,
-    o servidor Whisper próprio e qualquer servidor compatível com a
-    OpenAI, inclusive um rodando neste computador.
-  * Uma chave por provedor: a chave salva no Pós-processamento vale na
-    Transcrição, e vice-versa, só no endereço oficial do provedor;
-    salvar outra numa tela separa as duas.
-  * Modelo à escolha, da lista do próprio provedor ou digitado; modelo
-    com desligamento anunciado mostra aviso.
-  * A chave só viaja cifrada: https, ou http para o próprio computador.
-    Um servidor próprio na rede local em http com chave para de receber a
-    chave até passar para https (antes, ela ia aberta pela rede).
-  * A transcrição de arquivos e a retranscrição do Histórico passam a
-    usar o modelo e o Vocabulário escolhidos na página Transcrição.
+    your own Whisper server and any OpenAI-compatible server, including one
+    running on this computer.
+  * One key per provider: a key saved in Post-processing also works in
+    Transcription, and vice versa, only on the provider's official address;
+    saving another one on one page separates the two.
+  * Model of your choice, from the provider's own list or typed in; a model
+    with an announced shutdown shows a warning.
+  * The key only travels encrypted: https, or http to the computer itself.
+    A self-hosted server on the local network over http with a key stops
+    receiving the key until it moves to https (before, it went in the open
+    over the network).
+  * File transcription and History re-transcription now use the model and
+    the Vocabulary chosen on the Transcription page.
 
  -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Thu, 03 Dec 2026 10:42:14 -0300
 
 surr (0.7.0-1) resolute; urgency=medium
 
-  * A cápsula segue o tema do Plasma: clara no tema claro, escura no
-    escuro, e troca no ditado seguinte, sem reiniciar. Em Configurações →
-    Cápsula, a nova linha Tema fixa a clara ou a escura. Os dez estilos
-    ganharam a versão que faltava, desenhada, e as cores de estado da
-    cápsula passam a ser parentes das da janela.
-  * Sem pixelamento: nos tamanhos Pequena e Grande e nas miniaturas, cada
-    estilo se desenha no próprio tamanho, em pixels inteiros, em vez de
-    ampliar o desenho médio. Os dez estilos se movem pela mesma tabela,
-    na velocidade de animação do Plasma.
-  * Janela de configurações refinada: todo texto com contraste de leitura
-    e todo controle visível nos dois temas, sombra em duas camadas na cor
-    do tema e uma escala de texto só. Os chips "Fixar uma fase" da página
-    Cápsula voltam a aparecer, o botão do diálogo não encosta mais na
-    borda, e a janela aberta acompanha a troca de tema do Plasma.
-  * Ícone novo: a marca do surr (o microfone branco no quadrado violeta),
-    desenhada para cada tamanho; a barra de tarefas mostra o ícone do
-    surr, não mais o microfone do Breeze.
-  * README com imagens novas, nos dois temas e em alta resolução.
+  * The capsule follows the Plasma theme: light on the light theme, dark on
+    the dark one, and switches on the next dictation, without restarting. In
+    Settings → Capsule, the new Theme row pins the light or the dark one.
+    All ten styles got the version they were missing, designed, and the
+    capsule state colors are now kin to the window's.
+  * No more blurry scaling: at the Small and Large sizes and in the
+    thumbnails, each style draws itself at its own size, on whole pixels,
+    instead of enlarging the medium drawing. All ten styles move through
+    the same table, at Plasma's animation speed.
+  * Refined settings window: every text has readable contrast and every
+    control is visible in both themes, a two-layer shadow in the theme
+    color and a single type scale. The "Pin a phase" chips of the Capsule
+    page show up again, the dialog button no longer touches the edge, and
+    the open window follows a Plasma theme change.
+  * New app icon: the surr mark (the white microphone on the violet
+    square), drawn for each size; the task bar shows the surr icon, no
+    longer the Breeze microphone.
+  * README with new images, in both themes and in high resolution.
 
  -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Wed, 02 Dec 2026 18:38:26 -0300
 
 surr (0.6.0-1) resolute; urgency=medium
 
-  * Modelo treinado para o surr: um Gemma 4 E2B ajustado para os prompts
-    do surr acerta como o gemma4:12b com um quinto da memória, na placa
-    de vídeo ou só no processador. A página Pós-processamento o baixa e o
-    instala no Ollama com um botão, já com a receita medida.
-  * Downloads próprios: os modelos de voz vêm de cópias na conta do
-    projeto no Hugging Face, com os mesmos arquivos e o mesmo SHA-256 da
-    origem. Se a origem sair do ar, o download continua.
-  * A sugestão da página começa pelo modelo do surr; o gemma4:12b e o
-    nemotron-3.5-bolt seguem como modelos gerais.
-  * O crédito do Parakeet Ultra cita a Moondream, autora do ajuste, e a
-    licença do Whisper Large v3 Turbo passa a dizer MIT, a da OpenAI (o
-    surr dizia Apache 2.0, como a conversão dizia na revisão copiada).
-  * Cada modelo tem página completa em português no Hugging Face, com a
-    licença, a origem e, no modelo do surr, a receita do Ollama.
+  * Model trained for surr: a Gemma 4 E2B tuned for surr's prompts is as
+    accurate as gemma4:12b with a fifth of the memory, on a graphics card or
+    on the processor alone. The Post-processing page downloads it and
+    installs it in Ollama with one button, with the measured recipe already
+    applied.
+  * Own downloads: the speech models come from copies on the project's
+    Hugging Face account, with the same files and the same SHA-256 as the
+    source. If the source goes offline, the download keeps working.
+  * The page's suggestion starts with the surr model; gemma4:12b and
+    nemotron-3.5-bolt remain as general models.
+  * The Parakeet Ultra credit names Moondream, author of the tuning, and
+    the Whisper Large v3 Turbo license now reads MIT, OpenAI's (surr said
+    Apache 2.0, as the conversion said in the copied revision).
+  * Each model has a complete page in Portuguese on Hugging Face, with the
+    license, the source and, for the surr model, the Ollama recipe.
 
  -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Wed, 02 Dec 2026 17:53:38 -0300
 
 surr (0.5.0-1) resolute; urgency=medium
 
-  * Pós-processamento local medido: com o Ollama escolhido, a página
-    sugere o gemma4:12b com placa de vídeo e o nemotron-3.5-bolt só no
-    processador, escolhidos entre 21 modelos testados com o surr.
-  * Ollama e llama.cpp: o surr pede que o modelo não "pense" antes de
-    responder e use temperatura 0. Os que pensavam por padrão (gemma4:12b,
-    qwen3.5, granite4.2…) caem de até 60 s para menos de 1 s por ditado na
-    placa de vídeo, e trocam menos palavras. O Ollama de 0.11.5 a 0.12.3,
-    que recusa esse pedido, recebe o de antes.
-  * README: qual modelo local usar, ditado longo e uso só com o
-    processador.
+  * Measured local post-processing: with Ollama chosen, the page suggests
+    gemma4:12b with a graphics card and nemotron-3.5-bolt on the processor
+    alone, picked from 21 models tested with surr.
+  * Ollama and llama.cpp: surr asks the model not to "think" before
+    answering and to use temperature 0. Those that thought by default
+    (gemma4:12b, qwen3.5, granite4.2…) drop from up to 60 s to under 1 s
+    per dictation on a graphics card, and change fewer words. Ollama from
+    0.11.5 to 0.12.3, which refuses that request, gets the previous one.
+  * README: which local model to use, long dictation and processor-only
+    use.
 
  -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Tue, 01 Dec 2026 22:50:26 -0300
 
 surr (0.4.0-1) resolute; urgency=medium
 
-  * Cápsula do seu jeito: dez estilos (a Clássica de sempre continua a
-    padrão), cor do estilo, do Plasma ou escolhida, três tamanhos e
-    posição embaixo ou em cima, na nova página Cápsula das Configurações.
-  * A página mostra a cápsula de verdade passando pelas fases, e o "Ver
-    na tela" a põe no lugar real antes de aplicar.
-  * O brilho que segue o mouse nos cartões não aparece mais num quadrado.
+  * The capsule your way: ten styles (the usual Classic remains the
+    default), color from the style, from Plasma or chosen, three sizes and
+    a position at the bottom or the top, on the new Capsule page of
+    Settings.
+  * The page shows the real capsule going through the phases, and "View on
+    screen" puts it in the real place before applying.
+  * The glow that follows the mouse on the cards no longer shows up in a
+    square.
 
  -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Tue, 01 Dec 2026 18:12:00 -0300
 
 surr (0.3.1-1) resolute; urgency=medium
 
-  * Corrige o travamento da janela de configurações com algumas fontes e
-    tamanhos de janela: a barra de rolagem não tira mais largura da página.
-  * O atalho da busca do Histórico vale para todas as teclas de Buscar.
+  * Fixes the settings window freeze with some fonts and window sizes: the
+    scroll bar no longer takes width from the page.
+  * The History search shortcut works with every Find key.
 
  -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Tue, 01 Dec 2026 15:53:00 -0300
 
 surr (0.3.0-1) resolute; urgency=medium
 
-  * Janela de configurações redesenhada, com visual próprio, sem a barra
-    de título do sistema e com a tecla do atalho desenhada.
-  * Modelos postos à mão na pasta de modelos não geram mais aviso no log.
-  * Dependências: entram qml6-module-qtquick-shapes e
-    qml6-module-qtquick-templates; sai
-    qml6-module-org-kde-kirigamiaddons-formcard.
+  * Redesigned settings window, with its own look, without the system title
+    bar and with the shortcut key drawn.
+  * Models placed by hand in the models folder no longer log a warning.
+  * Dependencies: qml6-module-qtquick-shapes and
+    qml6-module-qtquick-templates come in;
+    qml6-module-org-kde-kirigamiaddons-formcard goes out.
 
  -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Tue, 01 Dec 2026 15:01:02 -0300
 
 surr (0.2.1-1) resolute; urgency=medium
 
-  * Primeiro pacote para Kubuntu 26.04, com motor local, detector de fala
-    e integração com o KDE Plasma 6 no Wayland.
+  * First package for Kubuntu 26.04, with the local engine, the speech
+    detector and integration with KDE Plasma 6 on Wayland.
 
  -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Tue, 01 Dec 2026 11:00:00 -0300

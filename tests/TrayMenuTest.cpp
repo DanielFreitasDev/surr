@@ -37,7 +37,7 @@ private Q_SLOTS:
     void oldItemsStay()
     {
         TrayIcon tray(nullptr, false);
-        // Os da 0.1.0 continuam lá.
+        // The 0.1.0 ones are still there.
         for (const char *t : {"Settings…", "Authorize automatic paste…", "Start with the session", "Quit"}) {
             QVERIFY2(find(tray.menu(), QString::fromUtf8(t)), t);
         }
@@ -53,7 +53,7 @@ private Q_SLOTS:
 
         QAction *copyAction = find(tray.menu(), QStringLiteral("Copy last transcription"));
         QVERIFY(copyAction);
-        // Sem transcrição ainda, o item fica apagado.
+        // With no transcription yet, the item is grayed out.
         QVERIFY(!copyAction->isEnabled());
         tray.setLastTranscriptionAvailable(true);
         QVERIFY(copyAction->isEnabled());
@@ -70,7 +70,7 @@ private Q_SLOTS:
         pauseAction->trigger();
         QCOMPARE(pause.count(), 1);
         QCOMPARE(pause.at(0).at(0).toBool(), true);
-        // Refletir o estado vindo de fora não dispara o sinal de novo.
+        // Reflecting a state that comes from outside does not fire the signal again.
         tray.setHistoryPaused(false);
         QVERIFY(!pauseAction->isChecked());
         QCOMPARE(pause.count(), 1);

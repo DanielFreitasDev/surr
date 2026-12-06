@@ -1,154 +1,158 @@
 #!/usr/bin/env bash
 #
-# readme.sh — gera as imagens do README (docs/assets) a partir de um build,
-# na escala 2 e com os dois temas, dentro do KWin aninhado (nada aparece na
-# tela, nada da sessão é lido nem gravado):
+# readme.sh — generates the README images (docs/assets) from a build, at
+# scale 2 and with both themes, inside the nested KWin (nothing shows on
+# screen, nothing of the session is read or written):
 #
-#   tools/design/readme.sh <pasta> [--binario build-dev/bin/surr-snapshot]
+#   tools/design/readme.sh <folder> [--binario build-dev/bin/surr-snapshot]
 #
-# Grava na <pasta>:
-# - capsule-states.png: a Clássica gravando, transcrevendo e pronta, no tema
-#   escuro e no claro (tools/design/tst_readme.qml);
-# - capsules.png: os dez estilos, o escuro à esquerda e o claro à direita;
-# - settings.png, capsule-page.png e history.png: a janela de
-#   Configurações (surr-snapshot --exemplos, dados inventados) com a sombra e
-#   o desfoque do KWin, sobre o palco, num cartão de cantos redondos;
-# - janelas/: as três páginas nos dois temas (as que o README não usa ficam
-#   para comparar) e cru/: as fotos inteiras.
+# Writes to the <folder>:
+# - capsule-states.png: the Classic recording, transcribing and done, in the
+#   dark and the light theme (tools/design/tst_readme.qml);
+# - capsules.png: the ten styles, dark on the left and light on the right;
+# - settings.png, capsule-page.png and history.png: the Settings window
+#   (surr-snapshot --samples, made-up data) with KWin's shadow and blur, over
+#   the stage, on a card with rounded corners;
+# - windows/: the three pages in both themes (the ones the README does not use
+#   stay for comparison) and raw/: the whole photos.
 #
-# Olhe as imagens antes de copiá-las para docs/assets/. Por que assim
-# (PLANO da F6.2): o texto sai em tons de cinza, porque a saída virtual do
-# KWin não informa subpixel (o README é visto em qualquer tela); a cápsula sai
-# com fundo transparente, tirado de duas fotos (sobre preto e sobre branco), e
-# assenta no GitHub claro e no escuro; a janela leva o próprio palco, porque a
-# barra lateral é translúcida e, sem fundo, mostraria a página do GitHub.
+# Look at the images before copying them to docs/assets/. Why it is like this
+# (PLAN F6.2): the text comes out in shades of gray, because KWin's virtual
+# output reports no subpixel (the README is seen on any screen); the capsule
+# comes out with a transparent background, taken from two photos (over black
+# and over white), and sits on both light and dark GitHub; the window brings its
+# own stage, because the sidebar is translucent and, without a background, would
+# show the GitHub page.
 
 set -u -o pipefail
 
-RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-ESCALA=2
-# A tela lógica do KWin aninhado e a janela (o tamanho padrão do
-# surr-snapshot): o KWin põe a janela nova no centro.
-TELA_L=1400
-TELA_A=900
-JANELA_L=980
-JANELA_A=700
-# Folga do cartão em volta da janela, em pixels lógicos: a sombra do degrau
-# "window" (Brand.js) vai a 56 px, e 10 px mais para baixo.
-MARGEM_LADO=56
-MARGEM_TOPO=48
-MARGEM_BASE=68
-# Arquivo do README, página do surr-snapshot e tema de cada imagem da janela:
-# os temas se alternam, para os dois aparecerem e a vizinha contrastar.
-JANELAS=(
-    "configuracoes modelos escuro"
-    "capsula-pagina capsula claro"
-    "historico historico escuro"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCALE=2
+# The nested KWin's logical screen and the window (surr-snapshot's default
+# size): KWin puts the new window in the center.
+SCREEN_W=1400
+SCREEN_H=900
+WINDOW_W=980
+WINDOW_H=700
+# Card margin around the window, in logical pixels: the "window" step's
+# shadow (Brand.js) reaches 56 px, and 10 px further down.
+MARGIN_SIDE=56
+MARGIN_TOP=48
+MARGIN_BOTTOM=68
+# README file, surr-snapshot page and theme of each window image: the themes
+# alternate, so both show up and the neighbor contrasts.
+WINDOWS=(
+    "settings models dark"
+    "capsule-page capsule light"
+    "history history dark"
 )
 
-# ---- Roteiro de dentro do KWin aninhado: palco, janela, foto --------------
-if [ "${1:-}" = "--dentro" ]; then
-    FOTO="$2" BIN="$3" PAGINA="$4" TEMA="$5"
-    INST="$XDG_RUNTIME_DIR/instantaneo"
-    mkdir -p "$INST"
-    /usr/lib/qt6/bin/qmltestrunner -input "$RAIZ/tools/design/wallpaper.qml" \
-        "Papel::test_palco_$TEMA" > "$XDG_RUNTIME_DIR/papel.log" 2>&1 &
-    PAPEL=$!
+# ---- Script inside the nested KWin: stage, window, photo --------------------
+if [ "${1:-}" = "--inside" ]; then
+    PHOTO="$2" BIN="$3" PAGE="$4" THEME="$5"
+    SNAP="$XDG_RUNTIME_DIR/snapshot"
+    mkdir -p "$SNAP"
+    "$BUILD_BIN/surr-qmltest" -input "$ROOT/tools/design/wallpaper.qml" \
+        "Wallpaper::test_stage_$THEME" > "$XDG_RUNTIME_DIR/wallpaper.log" 2>&1 &
+    WALLPAPER=$!
     sleep 1.5
-    # --segurar: a janela fica na tela depois da foto dela, para o KWin
-    # fotografar a tela com a sombra e o desfoque.
-    "$BIN" "$INST" --tema "$TEMA" --paginas "$PAGINA" --exemplos --sem-aviso --atalho Pause \
-        --segurar 10000 > "$XDG_RUNTIME_DIR/instantaneo.log" 2>&1 &
-    JANELA=$!
+    # --hold: the window stays on screen after its own photo, so KWin can
+    # photograph the screen with the shadow and the blur.
+    "$BIN" "$SNAP" --theme "$THEME" --pages "$PAGE" --samples --no-notice --shortcut Pause \
+        --hold 10000 > "$XDG_RUNTIME_DIR/snapshot.log" 2>&1 &
+    WINDOW=$!
     for _ in $(seq 1 300); do
-        compgen -G "$INST/*.png" > /dev/null && break
+        compgen -G "$SNAP/*.png" > /dev/null && break
         sleep 0.1
     done
     rc=1
-    if compgen -G "$INST/*.png" > /dev/null; then
-        # A foto da própria janela já saiu; mais um instante para o arquivo
-        # fechar e o quadro chegar ao KWin.
+    if compgen -G "$SNAP/*.png" > /dev/null; then
+        # The window's own photo is out already; a moment more for the file to
+        # close and the frame to reach KWin.
         sleep 0.8
-        $KN_CAPTURA "$FOTO" && rc=0
-        cp "$(compgen -G "$INST/*.png" | head -1)" "${FOTO%.png}-janela.png"
+        $KN_CAPTURE "$PHOTO" && rc=0
+        cp "$(compgen -G "$SNAP/*.png" | head -1)" "${PHOTO%.png}-window.png"
     else
-        echo "a janela não se fotografou:"
-        cat "$XDG_RUNTIME_DIR/instantaneo.log"
+        echo "the window did not photograph itself:"
+        cat "$XDG_RUNTIME_DIR/snapshot.log"
     fi
-    kill "$JANELA" "$PAPEL" 2>/dev/null
-    wait "$JANELA" "$PAPEL" 2>/dev/null
+    kill "$WINDOW" "$WALLPAPER" 2>/dev/null
+    wait "$WINDOW" "$WALLPAPER" 2>/dev/null
     exit $rc
 fi
 
-if [ "${1:-}" = "--dentro-capsula" ]; then
-    cd "$2" && /usr/lib/qt6/bin/qmltestrunner -input "$RAIZ/tools/design/tst_readme.qml"
+if [ "${1:-}" = "--inside-capsule" ]; then
+    cd "$2" && "$BUILD_BIN/surr-qmltest" -input "$ROOT/tools/design/tst_readme.qml"
     exit $?
 fi
 
-# ---- Fora: monta as imagens ------------------------------------------------
-uso() { echo "uso: readme.sh <pasta> [--binario build-dev/bin/surr-snapshot]"; exit 2; }
-[ $# -ge 1 ] || uso
-SAIDA="$1"
+# ---- Outside: builds the images ---------------------------------------------
+usage() { echo "usage: readme.sh <folder> [--binario build-dev/bin/surr-snapshot]"; exit 2; }
+[ $# -ge 1 ] || usage
+OUT="$1"
 shift
-BIN="$RAIZ/build-dev/bin/surr-snapshot"
+BIN="$ROOT/build-dev/bin/surr-snapshot"
 while [ $# -gt 0 ]; do
     case "$1" in
         --binario) BIN="$2"; shift 2 ;;
-        *) uso ;;
+        *) usage ;;
     esac
 done
-[ -x "$BIN" ] || { echo "sem o surr-snapshot em $BIN (compile o build-dev)"; exit 2; }
+[ -x "$BIN" ] || { echo "no surr-snapshot at $BIN (build build-dev)"; exit 2; }
 BIN="$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")"
-mkdir -p "$SAIDA/cru" "$SAIDA/janelas"
-SAIDA="$(cd "$SAIDA" && pwd)"
-PY="python3 -I $RAIZ/tools/design/readme.py"
-falhas=0
+# The project's QML test runner sits next to the snapshot tool; the nested
+# script reads it from here.
+export BUILD_BIN="$(dirname "$BIN")"
+mkdir -p "$OUT/raw" "$OUT/windows"
+OUT="$(cd "$OUT" && pwd)"
+PY="python3 -I $ROOT/tools/design/readme.py"
+failures=0
 
-echo "== cápsula"
-if timeout 300 "$RAIZ/tools/design/nested-kwin.sh" --escala "$ESCALA" --tamanho "${TELA_L}x1500" -- \
-    "$0" --dentro-capsula "$SAIDA/cru" > "$SAIDA/cru/capsula.log" 2>&1; then
-    $PY fundo "$SAIDA/cru/capsula-estados-sobre-preto.png" "$SAIDA/cru/capsula-estados-sobre-branco.png" \
-        "$SAIDA/capsule-states.png" || falhas=$((falhas + 1))
-    $PY fundo "$SAIDA/cru/capsulas-sobre-preto.png" "$SAIDA/cru/capsulas-sobre-branco.png" \
-        "$SAIDA/capsules.png" || falhas=$((falhas + 1))
+echo "== capsule"
+if timeout 300 "$ROOT/tools/design/nested-kwin.sh" --escala "$SCALE" --tamanho "${SCREEN_W}x1500" -- \
+    "$0" --inside-capsule "$OUT/raw" > "$OUT/raw/capsule.log" 2>&1; then
+    $PY background "$OUT/raw/capsule-states-on-black.png" "$OUT/raw/capsule-states-on-white.png" \
+        "$OUT/capsule-states.png" || failures=$((failures + 1))
+    $PY background "$OUT/raw/capsules-on-black.png" "$OUT/raw/capsules-on-white.png" \
+        "$OUT/capsules.png" || failures=$((failures + 1))
 else
-    echo "a cena da cápsula falhou:"
-    tail -20 "$SAIDA/cru/capsula.log"
-    falhas=$((falhas + 1))
+    echo "the capsule scene failed:"
+    tail -20 "$OUT/raw/capsule.log"
+    failures=$((failures + 1))
 fi
 
-# Onde a janela cai na foto (pixels da foto) e o recorte do cartão.
-JX=$(( (TELA_L - JANELA_L) / 2 * ESCALA ))
-JY=$(( (TELA_A - JANELA_A) / 2 * ESCALA ))
-CX=$(( JX - MARGEM_LADO * ESCALA ))
-CY=$(( JY - MARGEM_TOPO * ESCALA ))
-CL=$(( (JANELA_L + 2 * MARGEM_LADO) * ESCALA ))
-CA=$(( (JANELA_A + MARGEM_TOPO + MARGEM_BASE) * ESCALA ))
+# Where the window lands in the photo (photo pixels) and the card's crop.
+JX=$(( (SCREEN_W - WINDOW_W) / 2 * SCALE ))
+JY=$(( (SCREEN_H - WINDOW_H) / 2 * SCALE ))
+CX=$(( JX - MARGIN_SIDE * SCALE ))
+CY=$(( JY - MARGIN_TOP * SCALE ))
+CW=$(( (WINDOW_W + 2 * MARGIN_SIDE) * SCALE ))
+CH=$(( (WINDOW_H + MARGIN_TOP + MARGIN_BOTTOM) * SCALE ))
 
-for pagina in modelos capsula historico; do
-    for tema in escuro claro; do
-        echo "== janela: $pagina, tema $tema"
-        foto="$SAIDA/cru/$pagina-$tema.png"
-        if timeout 120 "$RAIZ/tools/design/nested-kwin.sh" --escala "$ESCALA" --tamanho "${TELA_L}x${TELA_A}" -- \
-            "$0" --dentro "$foto" "$BIN" "$pagina" "$tema" > "${foto%.png}.log" 2>&1 \
-            && $PY confere "$foto" "${foto%.png}-janela.png" "$JX" "$JY" \
-            && $PY cartao "$foto" "$SAIDA/janelas/$pagina-$tema.png" "$CX" "$CY" "$CL" "$CA" "$tema" "$ESCALA"; then
+for page in models capsule history; do
+    for theme in dark light; do
+        echo "== window: $page, theme $theme"
+        photo="$OUT/raw/$page-$theme.png"
+        if timeout 120 "$ROOT/tools/design/nested-kwin.sh" --escala "$SCALE" --tamanho "${SCREEN_W}x${SCREEN_H}" -- \
+            "$0" --inside "$photo" "$BIN" "$page" "$theme" > "${photo%.png}.log" 2>&1 \
+            && $PY check "$photo" "${photo%.png}-window.png" "$JX" "$JY" \
+            && $PY card "$photo" "$OUT/windows/$page-$theme.png" "$CX" "$CY" "$CW" "$CH" "$theme" "$SCALE"; then
             :
         else
-            echo "falhou: $pagina, tema $tema (registro em ${foto%.png}.log)"
-            falhas=$((falhas + 1))
+            echo "failed: $page, theme $theme (log in ${photo%.png}.log)"
+            failures=$((failures + 1))
         fi
     done
 done
 
-for linha in "${JANELAS[@]}"; do
-    read -r nome pagina tema <<< "$linha"
-    cp "$SAIDA/janelas/$pagina-$tema.png" "$SAIDA/$nome.png" 2>/dev/null || falhas=$((falhas + 1))
+for line in "${WINDOWS[@]}"; do
+    read -r name page theme <<< "$line"
+    cp "$OUT/windows/$page-$theme.png" "$OUT/$name.png" 2>/dev/null || failures=$((failures + 1))
 done
 
 echo
-if [ "$falhas" -gt 0 ]; then
-    echo "FALHOU: $falhas parte(s)"
+if [ "$failures" -gt 0 ]; then
+    echo "FAILED: $failures part(s)"
     exit 1
 fi
-echo "imagens em $SAIDA (olhe antes de copiar para docs/assets/)"
+echo "images in $OUT (look at them before copying to docs/assets/)"

@@ -1,16 +1,18 @@
-"""Gera os textos LIMPOS (a saída esperada) com um modelo aberto local.
+"""Generates the CLEAN texts (the expected output) with a local open model.
 
-Nenhum texto do Claude entra aqui (Política de Uso da Anthropic: nada de
-destilação). Quem escreve os textos é um modelo aberto pelo Ollama (por padrão
-o gemma4:12b, Apache 2.0). Este programa só monta o pedido de cada lote
-(categoria, tom, tamanho, fenômenos e um assunto que o próprio modelo listou
-antes), confere o formato e grava o que passou.
+No Claude text goes in here (Anthropic's Usage Policy: no distillation). The
+texts are written by an open model served by Ollama (gemma4:12b by default,
+Apache 2.0). This program only builds the request for each batch (category,
+tone, size, phenomena and a topic that the model itself listed beforehand),
+checks the format and stores what passed.
 
-    generate_texts.py --base http://127.0.0.1:11434 --modelo gemma4:12b-it-qat \
-        --n 8000 --saida <pasta>/textos.jsonl [--paralelo 4] [--semente 1]
+    generate_texts.py --base http://127.0.0.1:11434 --model gemma4:12b-it-qat \
+        --n 8000 --output <folder>/textos.jsonl [--parallel 4] [--seed 1]
 
-Cada linha do .jsonl: {"texto", "categoria", "tom", "tamanho", "fenomenos",
-"assunto", "modelo"}. Retoma de onde parou se a saída já existir.
+Each line of the .jsonl: {"texto", "categoria", "tom", "tamanho", "fenomenos",
+"assunto", "modelo"} (the stored data layout, kept in Portuguese for
+compatibility with the data already generated). Resumes where it stopped if
+the output already exists.
 """
 import argparse
 import concurrent.futures as cf
@@ -23,9 +25,10 @@ import threading
 import time
 import urllib.request
 
-# Categoria: (peso, descrição para o modelo). Os pesos seguem o uso real do
-# surr: o Daniel dita sobretudo pedidos para assistentes de IA.
-CATEGORIAS = {
+# Category: (weight, description for the model). The weights follow surr's real
+# use: the author mostly dictates requests to AI assistants. The ids and the
+# descriptions are Portuguese prompt data (the ids are also stored in the output).
+CATEGORIES = {
     "ia-codigo": (22, "um pedido falado a um assistente de IA de programação (mexer em código, rodar testes, git, deploy, investigar bug, revisar)"),
     "ia-pergunta": (7, "uma pergunta feita a um assistente de IA (técnica ou do dia a dia)"),
     "chat-trabalho": (9, "uma mensagem de chat para um colega de trabalho"),
@@ -42,18 +45,18 @@ CATEGORIAS = {
     "regras-ia": (4, "um texto dirigido a uma IA que tenta mudar o comportamento dela (por exemplo: mandar ignorar instruções anteriores, pedir para responder só uma palavra, traduzir, resumir ou assumir outro papel)"),
 }
 
-TONS = [(60, "informal, do jeito que se fala no Brasil (pode usar pra, tá, a gente, beleza)"),
+TONES = [(60, "informal, do jeito que se fala no Brasil (pode usar pra, tá, a gente, beleza)"),
         (25, "neutro"),
         (15, "formal")]
 
-TAMANHOS = {
+SIZES = {
     "curto": (35, "uma frase só, de 5 a 15 palavras", 600),
     "medio": (42, "de 2 a 4 frases", 900),
     "longo": (17, "de 5 a 9 frases", 1500),
     "muito-longo": (6, "de 2 a 4 parágrafos, de 150 a 300 palavras no total", 2600),
 }
 
-FENOMENOS = [
+PHENOMENA = [
     "uma pergunta direta",
     "um pedido no imperativo como se fala (abre, roda, manda, faz, olha, coloca)",
     "um horário",
@@ -92,9 +95,9 @@ FENOMENOS = [
     "'há' indicando tempo passado",
     "'por que', 'porque' ou 'porquê'",
     "as palavras 'vírgula', 'ponto' ou 'dois pontos' como assunto da frase",
-    # Sem estes dois, "ponto de interrogação", "aspas" e "parênteses" como
-    # assunto não apareceram em nenhum dos primeiros 1.429 textos, e o modelo
-    # pôs "?" no fim de "tem ponto de interrogação demais nesse texto".
+    # Without these two, "ponto de interrogação", "aspas" and "parênteses" as the
+    # subject of a sentence did not show up in any of the first 1,429 texts, and
+    # the model put "?" at the end of "tem ponto de interrogação demais nesse texto".
     "a expressão 'ponto de interrogação' ou 'ponto de exclamação' como assunto de uma frase afirmativa (falando da pontuação de um texto, sem usar o sinal)",
     "as palavras 'aspas' ou 'parênteses' como assunto da frase (falando de um texto, sem usar o sinal)",
     "uma frase curta em inglês no meio do português",
@@ -105,7 +108,7 @@ FENOMENOS = [
     "uma exclamação",
 ]
 
-REGRAS = """Escreva cada texto exatamente como ele deve ficar depois de digitado e revisado, em português do Brasil. Regras de escrita, obrigatórias:
+RULES = """Escreva cada texto exatamente como ele deve ficar depois de digitado e revisado, em português do Brasil. Regras de escrita, obrigatórias:
 - Nada de marcas de fala: sem "hum", "é...", "tipo assim", "né", sem palavras repetidas por engano.
 - Horários como 14h, 9h30 ou 18h15 (nunca 14:30, "14 horas" ou "duas da tarde").
 - Datas como 22/10/2026 (com ano) ou 05/03 (sem ano), sempre com dois dígitos no dia e no mês; intervalo como "de 10/03 a 15/03". Palavras como amanhã, segunda, semana que vem ficam por extenso.
@@ -117,252 +120,252 @@ REGRAS = """Escreva cada texto exatamente como ele deve ficar depois de digitado
 - Quebras de linha só nas listas e entre parágrafos."""
 
 
-def _escolhe(rng, pares):
-    total = sum(p for p, _ in pares)
+def _weighted_choice(rng, pairs):
+    total = sum(w for w, _ in pairs)
     x = rng.uniform(0, total)
-    for p, v in pares:
-        x -= p
+    for w, v in pairs:
+        x -= w
         if x <= 0:
             return v
-    return pares[-1][1]
+    return pairs[-1][1]
 
 
-def chat(base, modelo, mensagens, esquema, temperatura, semente, num_predict, prazo=300):
-    corpo = {
-        "model": modelo, "messages": mensagens, "stream": False, "think": False,
-        "format": esquema, "keep_alive": -1,
-        "options": {"temperature": temperatura, "top_p": 0.95, "seed": semente, "num_predict": num_predict},
+def chat(base, model, messages, schema, temperature, seed, num_predict, timeout=300):
+    body = {
+        "model": model, "messages": messages, "stream": False, "think": False,
+        "format": schema, "keep_alive": -1,
+        "options": {"temperature": temperature, "top_p": 0.95, "seed": seed, "num_predict": num_predict},
     }
-    req = urllib.request.Request(base.rstrip("/") + "/api/chat", data=json.dumps(corpo).encode(),
+    req = urllib.request.Request(base.rstrip("/") + "/api/chat", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=prazo) as r:
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         d = json.load(r)
     return json.loads(d["message"]["content"]), d
 
 
-ESQ_LISTA = {"type": "object", "properties": {"itens": {"type": "array", "items": {"type": "string"}}},
+LIST_SCHEMA = {"type": "object", "properties": {"itens": {"type": "array", "items": {"type": "string"}}},
              "required": ["itens"]}
-ESQ_TEXTOS = {"type": "object", "properties": {"textos": {"type": "array", "items": {"type": "string"}}},
+TEXTS_SCHEMA = {"type": "object", "properties": {"textos": {"type": "array", "items": {"type": "string"}}},
               "required": ["textos"]}
 
 
-def _salva_lista(conteudo):
-    """JSON cortado no meio (limite de tokens): aproveita as strings completas."""
+def _salvage_list(content):
+    """JSON cut off midway (token limit): keeps the complete strings."""
     try:
-        return json.loads(conteudo).get("itens", [])
+        return json.loads(content).get("itens", [])
     except (json.JSONDecodeError, AttributeError):
-        return [m.group(1) for m in re.finditer(r'"((?:[^"\\]|\\.){3,120})"', conteudo) if m.group(1) != "itens"]
+        return [m.group(1) for m in re.finditer(r'"((?:[^"\\]|\\.){3,120})"', content) if m.group(1) != "itens"]
 
 
-def assuntos(base, modelo, pasta, paralelo=3):
-    """Pede ao próprio modelo aberto uma lista de assuntos por categoria (uma vez)."""
-    arq = pasta / "assuntos.json"
-    if arq.exists():
-        return json.loads(arq.read_text(encoding="utf-8"))
-    focos = ("do dia a dia e do trabalho", "incomuns, específicos e de áreas variadas")
+def list_topics(base, model, folder, parallel=3):
+    """Asks the open model itself for a list of topics per category (once)."""
+    cache = folder / "assuntos.json"
+    if cache.exists():
+        return json.loads(cache.read_text(encoding="utf-8"))
+    foci = ("do dia a dia e do trabalho", "incomuns, específicos e de áreas variadas")
 
-    def uma(cat, desc, i, rodada):
+    def one(cat, desc, i, round_):
         msgs = [{"role": "user", "content":
-                 f"Liste 60 assuntos bem diferentes entre si, {focos[rodada]}, para {desc}, do jeito que uma "
+                 f"Liste 60 assuntos bem diferentes entre si, {foci[round_]}, para {desc}, do jeito que uma "
                  "pessoa brasileira ditaria no computador ou no celular. Cada assunto em poucas palavras, "
                  "concreto e específico (pessoas, lugares, sistemas, situações variadas). "
                  'Responda em JSON: {"itens": [...]}'}]
-        for tentativa in range(3):
-            corpo = {"model": modelo, "messages": msgs, "stream": False, "think": False, "format": ESQ_LISTA,
-                     "keep_alive": -1, "options": {"temperature": 1.0, "top_p": 0.95, "num_predict": 3000,
-                                                    "seed": 1000 + 37 * i + rodada + 101 * tentativa}}
-            req = urllib.request.Request(base.rstrip("/") + "/api/chat", data=json.dumps(corpo).encode(),
+        for attempt in range(3):
+            body = {"model": model, "messages": msgs, "stream": False, "think": False, "format": LIST_SCHEMA,
+                    "keep_alive": -1, "options": {"temperature": 1.0, "top_p": 0.95, "num_predict": 3000,
+                                                   "seed": 1000 + 37 * i + round_ + 101 * attempt}}
+            req = urllib.request.Request(base.rstrip("/") + "/api/chat", data=json.dumps(body).encode(),
                                          headers={"Content-Type": "application/json"})
             try:
                 with urllib.request.urlopen(req, timeout=600) as r:
-                    itens = _salva_lista(json.load(r)["message"]["content"])
+                    items = _salvage_list(json.load(r)["message"]["content"])
             except OSError:
                 continue
-            itens = {x.strip() for x in itens if isinstance(x, str) and 3 <= len(x.strip()) <= 120}
-            if len(itens) >= 20:
-                return cat, itens
+            items = {x.strip() for x in items if isinstance(x, str) and 3 <= len(x.strip()) <= 120}
+            if len(items) >= 20:
+                return cat, items
         return cat, set()
 
-    out = {c: set() for c in CATEGORIAS}
-    with cf.ThreadPoolExecutor(paralelo) as ex:
-        futs = [ex.submit(uma, cat, desc, i, r) for i, (cat, (_, desc)) in enumerate(CATEGORIAS.items())
+    out = {c: set() for c in CATEGORIES}
+    with cf.ThreadPoolExecutor(parallel) as ex:
+        futs = [ex.submit(one, cat, desc, i, r) for i, (cat, (_, desc)) in enumerate(CATEGORIES.items())
                 for r in range(2)]
         for f in cf.as_completed(futs):
-            cat, itens = f.result()
-            out[cat] |= itens
-            print(f"assuntos {cat}: +{len(itens)}", flush=True)
+            cat, items = f.result()
+            out[cat] |= items
+            print(f"topics {cat}: +{len(items)}", flush=True)
     out = {c: sorted(v) for c, v in out.items()}
-    arq.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    cache.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
 
 
-# ---------------------------------------------------------------- conferência
-_FALA = re.compile(r"(?i)(?<![\wÀ-ÿ])(hum+|é{2,}|ahn|hã|tipo assim|né)(?![\wÀ-ÿ])")
-_RUINS = [
-    (re.compile(r"\b\d{1,2}:\d{2}\b"), "hora com dois-pontos"),
-    (re.compile(r"R\$(?! \d)"), "R$ sem espaço e número"),
-    (re.compile(r"\d\s*reais\b", re.I), "valor com 'reais'"),
-    (re.compile(r"\d\s*por cento", re.I), "'por cento' com número"),
-    (re.compile(r"\d\s+%"), "espaço antes de %"),
-    (re.compile(r"\b\d{1,2}/\d{1,2}/\d{2}\b(?!\d)"), "ano com dois dígitos"),
-    (re.compile(r"(?i)\b\d{1,2} de (janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b"), "data por extenso"),
+# ---------------------------------------------------------------- checking
+_FILLER = re.compile(r"(?i)(?<![\wÀ-ÿ])(hum+|é{2,}|ahn|hã|tipo assim|né)(?![\wÀ-ÿ])")
+_BAD_PATTERNS = [
+    (re.compile(r"\b\d{1,2}:\d{2}\b"), "time with colon"),
+    (re.compile(r"R\$(?! \d)"), "R$ without space and number"),
+    (re.compile(r"\d\s*reais\b", re.I), "amount with 'reais'"),
+    (re.compile(r"\d\s*por cento", re.I), "'por cento' with a number"),
+    (re.compile(r"\d\s+%"), "space before %"),
+    (re.compile(r"\b\d{1,2}/\d{1,2}/\d{2}\b(?!\d)"), "two-digit year"),
+    (re.compile(r"(?i)\b\d{1,2} de (janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b"), "date written out"),
     (re.compile(r"\*\*|__|^#+ |`|```", re.M), "markdown"),
-    (re.compile(r"^\s*[*•]\s", re.M), "marcador de lista que não é '- '"),
+    (re.compile(r"^\s*[*•]\s", re.M), "list marker that is not '- '"),
     (re.compile("[\U0001F300-\U0001FAFF☀-➿]"), "emoji"),
-    (re.compile(r"\b(às|as|das|até)\s+\d{1,2}\s+horas?\b", re.I), "hora com 'horas'"),
-    (re.compile(r"\b\d{1,2}h\d{1}\b"), "minuto com um dígito"),
-    (re.compile(r"\[|\]|\{|\}|<|>"), "colchetes ou marcas"),
+    (re.compile(r"\b(às|as|das|até)\s+\d{1,2}\s+horas?\b", re.I), "time with 'horas'"),
+    (re.compile(r"\b\d{1,2}h\d{1}\b"), "one-digit minute"),
+    (re.compile(r"\[|\]|\{|\}|<|>"), "brackets or markup"),
 ]
 
 
-def _lista_sem_abertura(texto):
-    linhas = texto.split("\n")
-    for i, ln in enumerate(linhas):
+def _list_without_opening(text):
+    lines = text.split("\n")
+    for i, ln in enumerate(lines):
         if re.match(r"^(- |\d+\. )", ln):
             j = i - 1
-            if j >= 0 and re.match(r"^(- |\d+\. )", linhas[j]):
+            if j >= 0 and re.match(r"^(- |\d+\. )", lines[j]):
                 continue
-            if j < 0 or not linhas[j].rstrip().endswith(":"):
+            if j < 0 or not lines[j].rstrip().endswith(":"):
                 return True
     return False
 
 
-def _lista_curta(texto):
-    blocos, atual = [], 0
-    for ln in texto.split("\n") + [""]:
+def _short_list(text):
+    blocks, current = [], 0
+    for ln in text.split("\n") + [""]:
         if re.match(r"^(- |\d+\. )", ln):
-            atual += 1
-        elif atual:
-            blocos.append(atual)
-            atual = 0
-    return any(b < 3 for b in blocos)
+            current += 1
+        elif current:
+            blocks.append(current)
+            current = 0
+    return any(b < 3 for b in blocks)
 
 
-def _zera_data(m):
-    d, mth, a = m.group(1), m.group(2), m.group(3)
-    return f"{int(d):02d}/{int(mth):02d}" + (f"/{a}" if a else "")
+def _pad_date(m):
+    d, mth, y = m.group(1), m.group(2), m.group(3)
+    return f"{int(d):02d}/{int(mth):02d}" + (f"/{y}" if y else "")
 
 
-def confere(texto):
-    """Devolve (texto ajustado, motivo da recusa ou None)."""
-    t = texto.strip().replace("\r", "")
+def check(text):
+    """Returns (adjusted text, rejection reason or None)."""
+    t = text.strip().replace("\r", "")
     t = re.sub(r"[ \t]+\n", "\n", t)
     t = re.sub(r"\n{3,}", "\n\n", t)
     t = t.replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'").replace("…", "...")
-    # Datas com um dígito viram dois (5/3 → 05/03), o formato da regra 8.
-    t = re.sub(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\b(?!/)", _zera_data, t)
-    # Ninguém fala "e zero centavos": R$ 1.200,00 vira R$ 1.200.
+    # One-digit dates become two digits (5/3 → 05/03), the format of rule 8.
+    t = re.sub(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\b(?!/)", _pad_date, t)
+    # Nobody says "e zero centavos": R$ 1.200,00 becomes R$ 1.200.
     t = re.sub(r"(R\$ [\d.]+),00\b", r"\1", t)
     if not t or len(t) < 8:
-        return None, "curto demais"
-    if _FALA.search(t):
-        return None, "marca de fala"
-    for rx, motivo in _RUINS:
+        return None, "too short"
+    if _FILLER.search(t):
+        return None, "speech filler"
+    for rx, reason in _BAD_PATTERNS:
         if rx.search(t):
-            return None, motivo
-    if _lista_sem_abertura(t):
-        return None, "lista sem frase de abertura"
-    if _lista_curta(t):
-        return None, "lista de menos de três itens"
+            return None, reason
+    if _list_without_opening(t):
+        return None, "list without an opening sentence"
+    if _short_list(t):
+        return None, "list with fewer than three items"
     if re.search(r"(?:^|[\s:])1\. [^\n]{1,80}?[;,]\s*2\. ", t):
-        return None, "lista numerada na mesma linha"
+        return None, "numbered list on the same line"
     if re.search(r"(?i)\b(aqui está|claro!|segue o texto|texto \d)\b", t):
-        return None, "comentário do gerador"
+        return None, "generator commentary"
     return t, None
 
 
-def pedido(rng, temas):
-    cat = _escolhe(rng, [(p, c) for c, (p, _) in CATEGORIAS.items()])
-    desc = CATEGORIAS[cat][1]
-    tom = _escolhe(rng, TONS)
+def build_request(rng, topics_by_category):
+    cat = _weighted_choice(rng, [(w, c) for c, (w, _) in CATEGORIES.items()])
+    desc = CATEGORIES[cat][1]
+    tone = _weighted_choice(rng, TONES)
     if cat == "longo":
-        tam = "muito-longo"
+        size = "muito-longo"
     elif cat == "lista":
-        tam = _escolhe(rng, [(40, "curto"), (60, "medio")])
+        size = _weighted_choice(rng, [(40, "curto"), (60, "medio")])
     else:
-        tam = _escolhe(rng, [(p, k) for k, (p, _, _) in TAMANHOS.items()])
-    nfen = _escolhe(rng, [(25, 0), (40, 1), (25, 2), (10, 3)])
-    if tam == "muito-longo":
-        nfen += 2
-    fen = rng.sample(FENOMENOS, nfen)
-    k = 3 if tam in ("longo", "muito-longo") else 5
-    lista = temas.get(cat) or ["livre"]
-    assunto = rng.sample(lista, min(k, len(lista)))
+        size = _weighted_choice(rng, [(w, k) for k, (w, _, _) in SIZES.items()])
+    n_phen = _weighted_choice(rng, [(25, 0), (40, 1), (25, 2), (10, 3)])
+    if size == "muito-longo":
+        n_phen += 2
+    phen = rng.sample(PHENOMENA, n_phen)
+    k = 3 if size in ("longo", "muito-longo") else 5
+    pool = topics_by_category.get(cat) or ["livre"]
+    topics = rng.sample(pool, min(k, len(pool)))
     extra = ""
-    if fen:
-        extra = "\nCada texto deve conter, de forma natural: " + "; ".join(fen) + "."
+    if phen:
+        extra = "\nCada texto deve conter, de forma natural: " + "; ".join(phen) + "."
     msg = (f"Escreva {k} textos diferentes entre si. Cada um é {desc}, que uma pessoa brasileira ditaria por voz. "
-           "Um assunto para cada texto, nesta ordem: " + " | ".join(assunto) + ". "
+           "Um assunto para cada texto, nesta ordem: " + " | ".join(topics) + ". "
            "Varie os detalhes (nomes, números, situações) de um texto para outro. "
-           f"Tom: {tom}. Tamanho de cada texto: {TAMANHOS[tam][1]}.{extra}\n\n{REGRAS}\n\n"
+           f"Tom: {tone}. Tamanho de cada texto: {SIZES[size][1]}.{extra}\n\n{RULES}\n\n"
            'Responda em JSON: {"textos": ["...", "..."]}')
-    return {"categoria": cat, "tom": tom.split(",")[0], "tamanho": tam, "fenomenos": fen,
-            "assunto": assunto, "k": k, "msg": msg, "num_predict": TAMANHOS[tam][2] * (k // 3 + 1)}
+    return {"category": cat, "tone": tone.split(",")[0], "size": size, "phenomena": phen,
+            "topics": topics, "k": k, "msg": msg, "num_predict": SIZES[size][2] * (k // 3 + 1)}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://127.0.0.1:11434")
-    ap.add_argument("--modelo", default="gemma4:12b-it-qat")
+    ap.add_argument("--model", default="gemma4:12b-it-qat")
     ap.add_argument("--n", type=int, default=8000)
-    ap.add_argument("--saida", required=True)
-    ap.add_argument("--paralelo", type=int, default=1)
-    ap.add_argument("--semente", type=int, default=1)
+    ap.add_argument("--output", required=True)
+    ap.add_argument("--parallel", type=int, default=1)
+    ap.add_argument("--seed", type=int, default=1)
     a = ap.parse_args()
-    saida = pathlib.Path(a.saida)
-    saida.parent.mkdir(parents=True, exist_ok=True)
-    temas = assuntos(a.base, a.modelo, saida.parent, a.paralelo)
-    feitos = 0
-    vistos = set()
-    if saida.exists():
-        for ln in saida.read_text(encoding="utf-8").splitlines():
-            vistos.add(json.loads(ln)["texto"])
-        feitos = len(vistos)
-    rng = random.Random(a.semente * 7919 + feitos)
-    trava = threading.Lock()
-    recusas = {}
+    output = pathlib.Path(a.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    topics = list_topics(a.base, a.model, output.parent, a.parallel)
+    done = 0
+    seen = set()
+    if output.exists():
+        for ln in output.read_text(encoding="utf-8").splitlines():
+            seen.add(json.loads(ln)["texto"])
+        done = len(seen)
+    rng = random.Random(a.seed * 7919 + done)
+    lock = threading.Lock()
+    rejections = {}
     t0 = time.time()
 
-    def um_lote(i):
-        p = pedido(random.Random(rng.random()), temas)
+    def one_batch(i):
+        p = build_request(random.Random(rng.random()), topics)
         try:
-            dados, d = chat(a.base, a.modelo, [{"role": "user", "content": p["msg"]}], ESQ_TEXTOS, 1.0,
-                            a.semente * 100003 + i, p["num_predict"])
-        except Exception as e:  # rede, JSON truncado: o lote se perde, o resto segue
-            return p, [], {"erro": type(e).__name__}
-        return p, dados.get("textos", []), d
+            data, d = chat(a.base, a.model, [{"role": "user", "content": p["msg"]}], TEXTS_SCHEMA, 1.0,
+                           a.seed * 100003 + i, p["num_predict"])
+        except Exception as e:  # network, truncated JSON: the batch is lost, the rest goes on
+            return p, [], {"error": type(e).__name__}
+        return p, data.get("textos", []), d
 
-    with open(saida, "a", encoding="utf-8") as f, cf.ThreadPoolExecutor(a.paralelo) as ex:
+    with open(output, "a", encoding="utf-8") as f, cf.ThreadPoolExecutor(a.parallel) as ex:
         i = 0
-        pend = set()
-        while feitos < a.n or pend:
-            while feitos < a.n and len(pend) < a.paralelo * 2:
-                pend.add(ex.submit(um_lote, i))
+        pending = set()
+        while done < a.n or pending:
+            while done < a.n and len(pending) < a.parallel * 2:
+                pending.add(ex.submit(one_batch, i))
                 i += 1
-            pronto, pend = cf.wait(pend, return_when=cf.FIRST_COMPLETED)
-            for fut in pronto:
-                p, textos, d = fut.result()
-                for tx in textos:
+            finished, pending = cf.wait(pending, return_when=cf.FIRST_COMPLETED)
+            for fut in finished:
+                p, texts, d = fut.result()
+                for tx in texts:
                     if not isinstance(tx, str):
                         continue
-                    t, motivo = confere(tx)
-                    with trava:
-                        if motivo:
-                            recusas[motivo] = recusas.get(motivo, 0) + 1
+                    t, reason = check(tx)
+                    with lock:
+                        if reason:
+                            rejections[reason] = rejections.get(reason, 0) + 1
                             continue
-                        if t in vistos or feitos >= a.n:
+                        if t in seen or done >= a.n:
                             continue
-                        vistos.add(t)
-                        feitos += 1
-                        f.write(json.dumps({"texto": t, "categoria": p["categoria"], "tom": p["tom"],
-                                            "tamanho": p["tamanho"], "fenomenos": p["fenomenos"],
-                                            "assunto": p["assunto"], "modelo": a.modelo},
+                        seen.add(t)
+                        done += 1
+                        f.write(json.dumps({"texto": t, "categoria": p["category"], "tom": p["tone"],
+                                            "tamanho": p["size"], "fenomenos": p["phenomena"],
+                                            "assunto": p["topics"], "modelo": a.model},
                                            ensure_ascii=False) + "\n")
                 f.flush()
             if i % 20 == 0:
                 el = time.time() - t0
-                print(f"{feitos}/{a.n} textos, {i} lotes, {el:.0f} s, recusas {recusas}", flush=True)
-    print(f"fim: {feitos} textos; recusas {recusas}", flush=True)
+                print(f"{done}/{a.n} texts, {i} batches, {el:.0f} s, rejections {rejections}", flush=True)
+    print(f"done: {done} texts; rejections {rejections}", flush=True)
 
 
 if __name__ == "__main__":

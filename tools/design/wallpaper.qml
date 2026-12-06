@@ -1,15 +1,15 @@
 /*
- * Papel de parede para o KWin aninhado (tools/design/nested-kwin.sh): uma
- * janela em tela cheia, clara ou escura, com duas manchas de cor como as de
- * um papel de parede, para a cápsula e a janela serem vistas por cima de
- * algo. Fica de pé o tempo do caso de teste (o roteiro captura nesse meio).
+ * Wallpaper for the nested KWin (tools/design/nested-kwin.sh): a fullscreen
+ * window, light or dark, with two color blobs like a wallpaper's, so the
+ * capsule and the window are seen over something. It stays up for the length
+ * of the test case (the script captures in the middle of it).
  *
- *   /usr/lib/qt6/bin/qmltestrunner -input tools/design/wallpaper.qml Papel::test_escuro
- *   /usr/lib/qt6/bin/qmltestrunner -input tools/design/wallpaper.qml Papel::test_claro
- *   (… Papel::test_movimentado: metade clara, metade escura, com faixas)
- *   (… Papel::test_palco_claro e Papel::test_palco_escuro: o palco do
- *    laboratório da cápsula em tela cheia, com as manchas em gradiente radial,
- *    sem borda; é o fundo das imagens do README, tools/design/readme.sh)
+ *   /usr/lib/qt6/bin/qmltestrunner -input tools/design/wallpaper.qml Wallpaper::test_dark
+ *   /usr/lib/qt6/bin/qmltestrunner -input tools/design/wallpaper.qml Wallpaper::test_light
+ *   (… Wallpaper::test_busy: half light, half dark, with stripes)
+ *   (… Wallpaper::test_stage_light and Wallpaper::test_stage_dark: the capsule
+ *    lab's stage in fullscreen, with the blobs as radial gradients, borderless;
+ *    it is the background of the README images, tools/design/readme.sh)
  */
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -22,9 +22,9 @@ Item {
     width: 64
     height: 64
 
-    property string kind: "escuro"
-    readonly property bool light: kind === "claro" || kind === "palco-claro"
-    readonly property bool palco: kind === "palco-claro" || kind === "palco-escuro"
+    property string kind: "dark"
+    readonly property bool light: kind === "light" || kind === "stage-light"
+    readonly property bool stage: kind === "stage-light" || kind === "stage-dark"
 
     Window {
         id: wall
@@ -35,7 +35,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            visible: root.kind === "claro" || root.kind === "escuro"
+            visible: root.kind === "light" || root.kind === "dark"
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0; color: root.light ? "#dfe6f3" : "#241b3a" }
@@ -60,13 +60,14 @@ Item {
                 }
             }
         }
-        // Palco: as cores e as manchas do laboratório da cápsula
-        // (tools/capsules/tst_lab.qml) e dos cartões do README, com o
-        // raio proporcional à altura da tela. O gradiente radial apaga a
-        // mancha até a borda, sem o contorno do círculo dos modos acima.
+        // Stage: the colors and blobs of the capsule lab
+        // (tools/capsules/tst_lab.qml) and of the README cards, with the
+        // radius proportional to the screen height. The radial gradient fades
+        // the blob out to the edge, without the circle outline of the modes
+        // above.
         Shape {
             anchors.fill: parent
-            visible: root.palco
+            visible: root.stage
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeColor: "transparent"
@@ -80,8 +81,8 @@ Item {
                 }
                 PathRectangle { width: wall.width; height: wall.height }
             }
-            // Um ShapePath não é item: o Repeater não o cria, e as duas
-            // manchas vão escritas.
+            // A ShapePath is not an item: a Repeater does not create it, so
+            // the two blobs are written out.
             ShapePath {
                 strokeColor: "transparent"
                 fillGradient: RadialGradient {
@@ -109,11 +110,11 @@ Item {
                 PathRectangle { width: wall.width; height: wall.height }
             }
         }
-        // Movimentado: faixas claras e escuras sob onde a cápsula aparece,
-        // o pior caso para a legibilidade.
+        // Busy: light and dark stripes under where the capsule appears, the
+        // worst case for legibility.
         Row {
             anchors.fill: parent
-            visible: root.kind === "movimentado"
+            visible: root.kind === "busy"
             Repeater {
                 model: 24
                 delegate: Rectangle {
@@ -127,12 +128,12 @@ Item {
     }
 
     TestCase {
-        name: "Papel"
+        name: "Wallpaper"
         when: windowShown
-        function test_escuro() { root.kind = "escuro"; wait(45000) }
-        function test_claro() { root.kind = "claro"; wait(45000) }
-        function test_movimentado() { root.kind = "movimentado"; wait(45000) }
-        function test_palco_claro() { root.kind = "palco-claro"; wait(45000) }
-        function test_palco_escuro() { root.kind = "palco-escuro"; wait(45000) }
+        function test_dark() { root.kind = "dark"; wait(45000) }
+        function test_light() { root.kind = "light"; wait(45000) }
+        function test_busy() { root.kind = "busy"; wait(45000) }
+        function test_stage_light() { root.kind = "stage-light"; wait(45000) }
+        function test_stage_dark() { root.kind = "stage-dark"; wait(45000) }
     }
 }

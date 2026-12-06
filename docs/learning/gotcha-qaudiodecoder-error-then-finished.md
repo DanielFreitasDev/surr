@@ -1,23 +1,23 @@
 ---
-name: O QAudioDecoder pode avisar erro e depois "terminou" do mesmo arquivo
-description: os dois sinais disparavam o plano B (ffmpeg) duas vezes e o segundo matava o primeiro processo.
+name: QAudioDecoder can report an error and then "finished" for the same file
+description: the two signals fired plan B (ffmpeg) twice and the second killed the first process.
 type: project
 category: gotcha
 date: 2026-12-01
 ---
-**Problema/Contexto:** transcrever um `.mp3` que não era áudio imprimia
-`QProcess: Destroyed while process ("/usr/bin/ffmpeg") is still running` e
-saía com código 0.
+**Problem/Context:** transcribing an `.mp3` that was not audio printed
+`QProcess: Destroyed while process ("/usr/bin/ffmpeg") is still running` and
+exited with code 0.
 
-**Causa:** com o backend FFmpeg do Qt Multimedia, o `QAudioDecoder` emite
-`error` e, em seguida, `finished` para o mesmo arquivo. Os dois caminhos
-chamavam o plano B, e o segundo apagava o `QProcess` do primeiro.
+**Cause:** with Qt Multimedia's FFmpeg backend, `QAudioDecoder` emits `error`
+and then `finished` for the same file. Both paths called plan B, and the second
+destroyed the first's `QProcess`.
 
-**Solução:** ao entrar no plano B, o decoder é desconectado e parado, e um
-`ffmpeg` já rodando não é substituído (`AudioFileDecoder::runFfmpeg`).
+**Solution:** on entering plan B, the decoder is disconnected and stopped, and an
+`ffmpeg` already running is not replaced (`AudioFileDecoder::runFfmpeg`).
 
-**Como aplicar:** com o `QAudioDecoder`, trate `error` e `finished` como
-mutuamente exclusivos por conta própria.
+**How to apply:** with `QAudioDecoder`, treat `error` and `finished` as mutually
+exclusive on your own.
 
-**Evidência:** `surr --transcribe lixo.mp3` passou a sair 1 com "Não foi
-possível ler o áudio deste arquivo." (F9.5).
+**Evidence:** `surr --transcribe junk.mp3` now exits 1 with "Could not read the
+audio from this file." (F9.5).

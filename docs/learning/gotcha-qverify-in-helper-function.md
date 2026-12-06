@@ -1,34 +1,35 @@
 ---
-name: QVERIFY dentro de função auxiliar só sai dela
-description: a falha num QVERIFY/QCOMPARE de uma função auxiliar do teste não encerra o caso; um laço que esperava o efeito girou sem fim e o log encheu o /tmp (tmpfs de 7,7 GB) com 7,4 GB.
+name: QVERIFY inside a helper function only leaves it
+description: a failure in a QVERIFY/QCOMPARE of a test's helper function does not end the case; a loop that waited for the effect spun forever and the log filled /tmp (7.7 GB tmpfs) with 7.4 GB.
 type: project
 category: gotcha
 date: 2026-12-03
 ---
-No QtTest, `QVERIFY`, `QCOMPARE` e `QTRY_*` falham com um `return` na função
-em que estão. Numa função auxiliar (`runUntilInstalled()`), o caso de teste
-segue em frente, num estado que não é o que ele supõe.
+In QtTest, `QVERIFY`, `QCOMPARE` and `QTRY_*` fail with a `return` in the
+function they are in. In a helper function (`runUntilInstalled()`), the test case
+goes on, in a state that is not what it assumes.
 
-**Problema/Contexto:** na prova de vermelho do `updatesupervisor` (plano 0.9),
-um defeito plantado fez falhar uma conferência dentro de uma auxiliar. O caso
-continuou num `while (!acoes.contains("write rollback")) answerHealth({});`,
-cada volta imprimiu uma falha, e em 120 s (até o `timeout`) o log tinha
-7,4 GB. Ele estava no rascunho da sessão, que mora no `/tmp`, um tmpfs de
-7,7 GB nesta máquina: a memória do sistema acabou junto com o espaço.
+**Problem/Context:** in the red proof of `updatesupervisor` (plan 0.9), a planted
+defect made a check inside a helper fail. The case went on into a
+`while (!actions.contains("write rollback")) answerHealth({});`, every turn
+printed a failure, and in 120 s (up to the `timeout`) the log had 7.4 GB. It was
+in the session scratchpad, which lives in `/tmp`, a 7.7 GB tmpfs on this
+machine: the system memory ran out along with the space.
 
-**Por que importa:** o sintoma aparece longe da causa ("disco cheio"), e só
-nas provas de vermelho, quando a auxiliar falha de propósito.
+**Why it matters:** the symptom appears far from the cause ("disk full"), and
+only in red proofs, when the helper fails on purpose.
 
-**Como aplicar:**
-- Depois de cada auxiliar, saia do caso se ela falhou: `if
-  (QTest::currentTestFailed()) return;`. O `tests/UpdateSupervisorTest.cpp`
-  faz isso com a macro `SURR_STEP(chamada)`.
-- Laço que espera um efeito tem limite de voltas e confere o efeito depois.
-- Prova de vermelho de teste novo roda com teto de arquivo, num subshell:
-  `(ulimit -f 20480; QT_QPA_PLATFORM=offscreen timeout 120 build-dev/bin/teste > log 2>&1)`.
-  Na suíte inteira, não: o `mediadecode` e o `modelspage` criam arquivos
-  grandes de propósito e morrem com `SIGXFSZ`.
+**How to apply:**
+- After every helper, leave the case if it failed: `if
+  (QTest::currentTestFailed()) return;`. `tests/UpdateSupervisorTest.cpp` does
+  this with the `SURR_STEP(call)` macro.
+- A loop that waits for an effect has a turn limit and checks the effect
+  afterwards.
+- The red proof of a new test runs with a file cap, in a subshell:
+  `(ulimit -f 20480; QT_QPA_PLATFORM=offscreen timeout 120 build-dev/bin/test > log 2>&1)`.
+  Not on the whole suite: `mediadecode` and `modelspage` create large files on
+  purpose and die with `SIGXFSZ`.
 
-**Evidência:** `updatesupervisor-vermelho.log` com 7.400.271.872 bytes e o
-`/tmp` em 100 % (2026-12-03). Com o `SURR_STEP`, o mesmo defeito deu um log de
-6,9 KB e 13 falhas limpas.
+**Evidence:** `updatesupervisor-red.log` with 7,400,271,872 bytes and `/tmp` at
+100 % (2026-12-03). With `SURR_STEP`, the same defect gave a 6.9 KB log and 13
+clean failures.

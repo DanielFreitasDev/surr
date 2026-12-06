@@ -1,43 +1,44 @@
 ---
-name: Quem derruba a sessão do portal tem de ser um caminho só
-description: dois detectores da mesma falha se atropelavam; derrubar tem um dono só, reabrir passa pela mesma guarda active||opening.
+name: Whoever tears down the portal session has to be a single path
+description: two detectors of the same failure trampled each other; tearing down has a single owner, reopening goes through the same active||opening guard.
 type: project
 category: decision
 date: 2026-08-31
 ---
-<!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
+<!-- Migrated from the old LEARNING.md on 2026-11-30 (plan 0.2, F1.4), with the original text preserved below. -->
 
-### 2026-08-31 — Quem derruba a sessão do portal tem de ser um caminho só
+### 2026-08-31 — Whoever tears down the portal session has to be a single path
 
-**Categoria:** Decisões de arquitetura
+**Category:** Architecture decisions
 
-**Problema/Contexto:** Há dois detectores para a morte da sessão de colagem: o
-vigia do portal (reiniciou → refaz) e o `EisInjector::disconnected` (o descritor
-morreu → refaz, com espera de 2 s, 4 s, 8 s e teto de três tentativas). Enquanto
-o vigia desistia sozinho — o `open()` dele voltava cedo porque `active` ficava
-preso em true na sessão morta —, os dois nunca se encontravam. Ao consertar isso
-(o vigia passou a fechar antes de reabrir), eles começaram a se atropelar: o
-vigia refazia a sessão em 1,5 s, a tentativa do EIS acordava em 2 s e **fechava
-a sessão boa** para abrir outra, e cada derrubada alimentava a tentativa
-seguinte. Um reinício do portal virou quatro sessões em 14 s, terminando em
+**Problem/Context:** There are two detectors for the death of the paste session:
+the portal watcher (restarted → redo) and `EisInjector::disconnected` (the
+descriptor died → redo, with a wait of 2 s, 4 s, 8 s and a cap of three
+attempts). While the watcher gave up on its own — its `open()` returned early
+because `active` got stuck at true on the dead session —, the two never met.
+When that was fixed (the watcher now closes before reopening), they began to
+trample each other: the watcher redid the session in 1.5 s, the EIS attempt woke
+up at 2 s and **closed the good session** to open another, and each teardown fed
+the next attempt. One portal restart became four sessions in 14 s, ending in
 
 ```
-surr.inject: EIS caiu 3 vezes; desistindo da colagem automática
+surr.inject: EIS dropped 3 times; giving up automatic paste
 ```
 
-— notificação de erro na cara do usuário, com a colagem voltando a funcionar no
-segundo seguinte.
+— an error notification in the user's face, with pasting working again in the
+following second.
 
-**Solução ou insight:** O `close()` saiu da tentativa adiada e foi para o
-instante da desconexão, que é onde a informação existe: o descritor morreu, logo
-a sessão morreu. A parte adiada virou só `open()`, e a guarda `active || opening`
-decide — se outro caminho já refez, o pedido vira o silêncio que deve ser.
-A regra: **derrubar tem um dono só; reabrir pode ter vários, desde que todos
-passem pela mesma guarda.**
+**Solution or insight:** `close()` left the deferred attempt and went to the
+instant of the disconnection, which is where the information exists: the
+descriptor died, therefore the session died. The deferred part became just
+`open()`, and the `active || opening` guard decides — if another path has
+already redone it, the request becomes the silence it should be. The rule:
+**tearing down has a single owner; reopening can have several, as long as they
+all go through the same guard.**
 
-**Por que importa:** É o preço de ter dois detectores para a mesma falha, e o
-conflito não aparece nem no caminho feliz nem no de erro — só reiniciando o
-portal com o daemon vivo e **contando as sessões** no log. Dois consertos
-corretos, cada um defensável sozinho, produziram um defeito novo; e ele se
-manifesta como erro visível ao usuário justamente quando tudo, no fundo,
-funcionou.
+**Why it matters:** It is the price of having two detectors for the same
+failure, and the conflict shows up neither on the happy path nor on the error
+path — only when restarting the portal with the daemon alive and **counting the
+sessions** in the log. Two correct fixes, each defensible alone, produced a new
+defect; and it shows up as an error visible to the user precisely when,
+underneath, everything worked.

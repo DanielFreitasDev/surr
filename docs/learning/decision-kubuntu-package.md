@@ -1,37 +1,38 @@
 ---
-name: Distribuir o motor no Kubuntu e testar o pacote em instalação limpa
-description: O motor do .deb usa a CPU genérica, o APT precisa dos módulos carregados em execução e o teste do processo órfão precisa de init no contêiner.
+name: Distributing the engine on Kubuntu and testing the package on a clean install
+description: The .deb's engine uses the generic CPU, APT needs the modules loaded at runtime and the orphan process test needs an init in the container.
 type: project
 category: decision
 date: 2026-12-01
 ---
 
-O primeiro binário distribuído atende ao Kubuntu 26.04 amd64. O APT instala
-as bibliotecas do próprio Plasma e o lançador com o app-id já usado pelo
-portal. A revisão Debian permite atualizar o pacote na release do aplicativo.
+The first distributed binary targets Kubuntu 26.04 amd64. APT installs
+Plasma's own libraries and the launcher with the app-id already used by the
+portal. The Debian revision allows updating the package on the application's
+release.
 
-**CPU.** No build de desenvolvimento, o cache da ggml trazia `GGML_NATIVE=ON`
-e o Ninja passava `-march=native`. Num binário para download isso permitiria
-instruções presentes apenas no processador de quem compilou. No build de
-distribuição, o cache confirmou `GGML_NATIVE`, AVX2, AVX512 e FMA desligados
-pelo modo `TRANSCRIBE_X86_CONSERVATIVE` da biblioteca. O Vulkan continua
-habilitado. Os caminhos de recuo de dados apontam para a instalação.
+**CPU.** In the development build, ggml's cache had `GGML_NATIVE=ON` and Ninja
+passed `-march=native`. In a binary for download, that would allow instructions
+present only on the processor of whoever compiled it. In the distribution
+build, the cache confirmed `GGML_NATIVE`, AVX2, AVX512 and FMA turned off by the
+library's `TRANSCRIBE_X86_CONSERVATIVE` mode. Vulkan stays enabled. The data
+fallback paths point to the installation.
 
-**Teste em contêiner.** Com `sleep` como PID 1, o teste `engineorphan` falhou
-depois de dois segundos. O `ps` mostrou o motor no estado `Z` com pai 1.
-O motor já havia saído, mas o PID continuava visível ao `kill -0` do teste.
-Com um init que recolhe os processos filhos, o mesmo teste passou em 0,42 s.
-Por isso o workflow usa `docker run --init` para executar a suíte.
+**Container test.** With `sleep` as PID 1, the `engineorphan` test failed after
+two seconds. `ps` showed the engine in state `Z` with parent 1. The engine had
+already exited, but the PID was still visible to the test's `kill -0`. With an
+init that reaps child processes, the same test passed in 0.42 s. That is why
+the workflow uses `docker run --init` to run the suite.
 
-**APT na integração contínua.** No primeiro build do GitHub, os índices
-padrão por HTTP falharam e o APT ficou sem candidato até para o compilador.
-O espelho oficial `azure.archive.ubuntu.com` serviu os índices por HTTPS.
-O contêiner mínimo ainda não tinha o pacote de certificados. O APT da imagem
-de teste usa as raízes públicas do executor para o TLS e as chaves da imagem
-Ubuntu para a assinatura do arquivo. O próprio `.deb` depende de
-`ca-certificates` para os serviços de transcrição e os downloads de modelos.
+**APT in continuous integration.** On the first GitHub build, the default
+indexes over HTTP failed and APT was left with no candidate even for the
+compiler. The official mirror `azure.archive.ubuntu.com` served the indexes
+over HTTPS. The minimal container did not yet have the certificates package.
+The test image's APT uses the runner's public roots for TLS and the Ubuntu
+image's keys for the archive signature. The `.deb` itself depends on
+`ca-certificates` for the transcription services and the model downloads.
 
-**Aplicação.** Antes de publicar, instale o pacote em uma segunda imagem com
-`--no-install-recommends`. O `dpkg-shlibdeps` calcula dependências ELF,
-mas não enxerga os módulos que o QML importa nem o driver SQLite que o Qt
-carrega na execução. [Receita e validação](../PACKAGING.md)
+**Application.** Before publishing, install the package in a second image with
+`--no-install-recommends`. `dpkg-shlibdeps` computes ELF dependencies, but does
+not see the modules that the QML imports nor the SQLite driver that Qt loads at
+runtime. [Recipe and validation](../PACKAGING.md)

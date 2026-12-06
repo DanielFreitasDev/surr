@@ -1,46 +1,48 @@
 ---
-name: Nenhuma notificação do surr aparecia, da 0.1 à 0.8
-description: o KNotification procura knotifications6/<componente>.notifyrc e, sem componente, usa o nome do app ("Surr", o do D-Bus); o arquivo é o surr.notifyrc e o Linux diferencia maiúsculas. Sem evento achado, o KDE descarta a notificação sem aviso. Achado na prova humana da atualização.
+name: No surr notification appeared, from 0.1 to 0.8
+description: KNotification looks for knotifications6/<component>.notifyrc and, with no component, uses the app name ("Surr", the D-Bus one); the file is surr.notifyrc and Linux is case-sensitive. With no event found, KDE drops the notification without a warning. Found in the human proof of the update.
 type: project
 category: bug
 date: 2026-12-03
 ---
-Toda notificação do surr nasce no `newNotification()` de
-`src/ui/Notifications.h`, que põe o componente `surr` e um evento do enum
-`NotificationEvent`. Nunca crie um `KNotification` à mão.
+Every surr notification is born in `newNotification()` in
+`src/ui/Notifications.h`, which sets the `surr` component and an event from the
+`NotificationEvent` enum. Never create a `KNotification` by hand.
 
-**Problema/Contexto:** na prova humana da 0.9 (2026-12-03), o daemon achou a
-versão nova às 15:39:58 e o aviso não apareceu. No mesmo segundo, o log dizia
-`kf.notifications: No event config could be found for event id "update" under
-notifyrc file for app "Surr"`. O KNotification procura o evento em
-`knotifications6/<componente>.notifyrc`; sem componente, usa
-`QCoreApplication::applicationName()`, que é "Surr" desde o primeiro commit,
-porque monta o nome do D-Bus (`br.com.cepify.Surr`). O arquivo instalado é o
-`surr.notifyrc`. Sem o evento, o `Action` sai vazio e o KNotification se
-fecha sem mandar nada ao Plasma, nem aviso na tela.
+**Problem/Context:** in the human proof of 0.9 (2026-12-03), the daemon found
+the new version at 15:39:58 and the notice did not appear. In the same second,
+the log said `kf.notifications: No event config could be found for event id
+"update" under notifyrc file for app "Surr"`. KNotification looks for the event
+in `knotifications6/<component>.notifyrc`; with no component, it uses
+`QCoreApplication::applicationName()`, which has been "Surr" since the first
+commit, because it builds the D-Bus name (`br.com.cepify.Surr`). The installed
+file is `surr.notifyrc`. Without the event, the `Action` comes out empty and
+KNotification closes without sending anything to Plasma, not even an on-screen
+notice.
 
-**Por que importa:** nenhum aviso do surr jamais apareceu: atalho
-indisponível, colagem automática que caiu, download de modelo que falhou. E,
-na 0.9, nem o aviso de versão nova nem o resultado da atualização, que o
-pedido exige. O log da unidade só mostra o aviso quando uma notificação é
-pedida, e todas são raras: em 30 dias de log, nenhuma linha antes desta.
+**Why it matters:** no surr notice ever appeared: unavailable shortcut,
+automatic paste that dropped, a failed model download. And, in 0.9, neither the
+new-version notice nor the update result, which the request requires. The
+unit's log only shows the warning when a notification is requested, and all of
+them are rare: in 30 days of log, not a single line before this one.
 
-**Como aplicar:**
+**How to apply:**
 
-- Evento novo: seção `[Event/<id>]` no `data/surr.notifyrc`, valor no
-  `NotificationEvent` e linha no `NotificationsTest`. O teste confere cada
-  evento pelo `KNotifyConfig` (API pública, só lê o arquivo, sem D-Bus) e
-  reprova `new KNotification`, `KNotification::event` ou um `KNotification`
-  declarado fora do `Notifications.h`.
-- Experimento de notificação fora dos testes: num barramento isolado e **sem
-  ativação**. O `dbus-run-session` comum ativa o
-  `org.kde.plasma.Notifications.service` (`plasma_waitforname`), que herda o
-  pipe da saída e trava o `$(...)` por minutos. Uma configuração própria sem
-  `<servicedir>` faz o pedido falhar na hora, e nada aparece na tela.
+- New event: a `[Event/<id>]` section in `data/surr.notifyrc`, a value in
+  `NotificationEvent` and a line in `NotificationsTest`. The test checks each
+  event through `KNotifyConfig` (public API, only reads the file, no D-Bus) and
+  fails on `new KNotification`, `KNotification::event` or a `KNotification`
+  declared outside `Notifications.h`.
+- A notification experiment outside the tests: on an isolated bus and **with no
+  activation**. A plain `dbus-run-session` activates
+  `org.kde.plasma.Notifications.service` (`plasma_waitforname`), which inherits
+  the output pipe and hangs the `$(...)` for minutes. A configuration of your
+  own without `<servicedir>` makes the request fail right away, and nothing
+  shows on screen.
 
-**Evidência:** programa mínimo contra o KNotifications 6.24, no barramento
-isolado (2026-12-03). Com o app "Surr" sem componente, os eventos
-`notification`, `error` e `update` não são achados. Com o componente `surr`,
-ou com o app "surr", os três são achados. O `NotificationsTest` foi provado
-vermelho sem o componente, com uma notificação feita à mão e com um evento
-que falta no `notifyrc`.
+**Evidence:** minimal program against KNotifications 6.24, on the isolated bus
+(2026-12-03). With the app "Surr" and no component, the events `notification`,
+`error` and `update` are not found. With the `surr` component, or with the app
+"surr", all three are found. `NotificationsTest` was proved red without the
+component, with a hand-made notification and with an event missing from the
+`notifyrc`.

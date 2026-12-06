@@ -1,38 +1,37 @@
 ---
-name: "GETRAN" saía G-Tran/GTRAN: o Vocabulário não chegava à Groq
-description: o Vocabulário só ia como hotwords ao servidor próprio; na Groq vai como prompt com ponto final, e o TextReplacer garante a grafia.
+name: '"GETRAN" came out as G-Tran/GTRAN: the Vocabulary did not reach Groq'
+description: the Vocabulary only went as hotwords to the own server; on Groq it goes as a prompt with a final period, and the TextReplacer guarantees the spelling.
 type: project
 category: bug
 date: 2026-11-04
 ---
-<!-- Migrado do LEARNING.md antigo em 2026-11-30 (plano 0.2, F1.4), com o texto original preservado abaixo. -->
+<!-- Migrated from the old LEARNING.md on 2026-11-30 (plan 0.2, F1.4), with the original text preserved below. -->
 
-### 2026-11-04 — "GETRAN" saía G-Tran/GTRAN: o Vocabulário não chegava à Groq
+### 2026-11-04 — "GETRAN" came out as G-Tran/GTRAN: the Vocabulary did not reach Groq
 
-**Categoria:** Bugs e soluções
+**Category:** Bugs and solutions
 
-**Problema/Contexto:** O usuário dita o nome do projeto "GETRAN" e recebe
-`G-Tran`, `gtran`, `GTRAN` ou `G-TRAN`. O campo **Vocabulário** existia para
-isso, mas só aparecia com o Whisper próprio e só virava `hotwords`, campo
-exclusivo daquele servidor. Com a Groq nada era enviado: o
-`Options::prompt` existia no `OpenAiCompatibleProvider`, e ninguém o
-preenchia.
+**Problem/Context:** The user dictates the project name "GETRAN" and gets
+`G-Tran`, `gtran`, `GTRAN` or `G-TRAN`. The **Vocabulary** field existed for
+exactly this, but it only appeared with the own Whisper server and only became
+`hotwords`, a field exclusive to that server. With Groq nothing was sent:
+`Options::prompt` existed in `OpenAiCompatibleProvider`, and nobody filled it.
 
-**Solução ou insight:** Duas camadas.
+**Solution or insight:** Two layers.
 
-- Na Groq, o Vocabulário vai como `prompt`, **com ponto final acrescentado**
-  (o motivo está na entrada de *Abordagens que NÃO funcionaram*).
-- **Substituições** (`TextReplacer`, em `surr_core`): uma regra por linha,
-  `G-Tran, GTRAN, Getran = GETRAN`, palavra inteira, sem diferenciar
-  maiúsculas, aplicada no `finished` do provider, antes da máquina de estados.
-  É o que garante o resultado nos dois serviços. Ela é lida do `Settings` a
-  cada ciclo, sem cópia guardada, então o `reloadSettings` basta e o
-  `applyLiveSettings()` não precisa saber dela.
+- On Groq, the Vocabulary goes as `prompt`, **with a final period added**
+  (the reason is in the entry under *Approaches that did NOT work*).
+- **Replacements** (`TextReplacer`, in `surr_core`): one rule per line,
+  `G-Tran, GTRAN, Getran = GETRAN`, whole word, case-insensitive, applied in the
+  provider's `finished`, before the state machine. It is what guarantees the
+  result on both services. It is read from `Settings` on every cycle, with no
+  stored copy, so `reloadSettings` is enough and `applyLiveSettings()` does not
+  need to know about it.
 
-A sonda `surr-probe-transcribe <wav> groq "<vocabulário>"` imprime `texto`
-(o que a API devolveu) e `corrigido` (depois das regras do `surrrc`). É o
-jeito de medir os dois sem precisar ditar.
+The `surr-probe-transcribe <wav> groq "<vocabulary>"` probe prints `text` (what
+the API returned) and `corrected` (after the `surrrc` rules). It is the way to
+measure both without having to dictate.
 
-**Por que importa:** Campo que só funciona num dos serviços, sem aviso
-nenhum no outro, é o mesmo padrão de falha silenciosa do resto do projeto: a
-configuração existe, o usuário a preenche, e nada acontece.
+**Why it matters:** A field that only works on one of the services, with no
+warning at all on the other, is the same silent-failure pattern as the rest of
+the project: the setting exists, the user fills it in, and nothing happens.

@@ -1,13 +1,13 @@
 /*
- * Página Pós-processamento, com o backend e o "post" falsos: o que a pessoa
- * escolheu no campo Modelo não pode mudar sozinho.
+ * The Post-processing page, with a fake backend and "post": what the person
+ * chose in the Model field must not change by itself.
  *
- * Até a 0.8.0, o campo era um combo editável do Qt, que troca o texto pelo
- * item atual da lista quando a lista muda; como o campo gravava tudo o que
- * mudava, "Buscar a lista de modelos" trocava o modelo escolhido pelo
- * primeiro da lista e o gravava no rascunho
- * (docs/learning/gotcha-editable-combo-replaces-text.md). Cada caso fica
- * vermelho se isso voltar.
+ * Until 0.8.0, the field was a Qt editable combo, which replaces the text with
+ * the current list item when the list changes; since the field saved everything
+ * that changed, "Fetch the model list" replaced the chosen model with the
+ * first one in the list and saved it in the draft
+ * (docs/learning/gotcha-editable-combo-replaces-text.md). Each case turns red
+ * if that comes back.
  */
 import QtQuick
 import QtTest
@@ -17,7 +17,7 @@ Item {
     width: 900
     height: 1600
 
-    // O rascunho da janela: v() lê, setV() grava e muda a revisão.
+    // The window draft: v() reads, setV() writes and bumps the revision.
     QtObject {
         id: backend
         property int revision: 0
@@ -44,7 +44,7 @@ Item {
         signal surrModelInstalled(string ollamaName)
         property var providers: [{ id: "ollama", name: "Ollama (local)", baseUrl: "http://localhost:11434/v1",
                                    local: true, custom: false, needsKey: false, defaultModel: "", modelHint: "" }]
-        property var prompts: [{ id: "natural", name: "Ditado natural" }]
+        property var prompts: [{ id: "natural", name: "Natural dictation" }]
         property var models: []
         property string modelsError: ""
         property var testResult: ({})
@@ -56,7 +56,7 @@ Item {
         function keySource(provider, revision) { return "" }
         function saveKey(provider, key) {}
         function clearKey(provider) {}
-        // A lista chega com outro modelo em primeiro lugar.
+        // The list arrives with another model first.
         function listModels(provider) { models = ["gemma4:12b-it-qat", "nemotron-3.5-bolt:e4b", "surr-ditado:e2b"] }
         function promptText(id) { return "" }
         function savePrompt(id, name, text) {}
@@ -73,24 +73,24 @@ Item {
     }
 
     TestCase {
-        name: "PosProcessamento"
+        name: "PostProcessing"
         when: windowShown
 
-        function modelo() { return backend.draft["PostProcess.ollama/model"] }
+        function model() { return backend.draft["PostProcess.ollama/model"] }
 
-        function test_abrirNaoMudaOModelo() {
+        function test_openingDoesNotChangeTheModel() {
             wait(100)
-            compare(modelo(), "surr-ditado:e2b")
-            compare(backend.revision, 0, "abrir a página não pode sujar o rascunho")
+            compare(model(), "surr-ditado:e2b")
+            compare(backend.revision, 0, "opening the page must not dirty the draft")
         }
 
-        function test_listaNaoTrocaOModeloEscolhido() {
+        function test_listDoesNotReplaceTheChosenModel() {
             post.listModels("ollama")
             wait(100)
-            compare(modelo(), "surr-ditado:e2b")
-            post.models = ["outro-modelo"]
+            compare(model(), "surr-ditado:e2b")
+            post.models = ["another-model"]
             wait(100)
-            compare(modelo(), "surr-ditado:e2b")
+            compare(model(), "surr-ditado:e2b")
         }
     }
 }

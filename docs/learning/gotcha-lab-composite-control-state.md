@@ -1,28 +1,29 @@
 ---
-name: No laboratório, o estado de um controle composto se simula no filho
-description: hover no meio do segmentado pega a opção marcada (sem fundo de hover, de propósito) e foco forçado na raiz não acende anel; mire a opção que recebe o mouse e o Tab.
+name: In the lab, a composite control's state is simulated on the child
+description: hover in the middle of the segmented control hits the checked option (no hover background, on purpose) and forced focus on the root does not light a ring; aim at the option that receives the mouse and the Tab.
 type: project
 category: gotcha
 date: 2026-12-02
 ---
-Foto de estado de um controle feito de vários botões (o `Segmented`) simula o
-estado no filho que o recebe, não na raiz.
+A state photo of a control made of several buttons (the `Segmented`) simulates
+the state on the child that receives it, not on the root.
 
-**Problema/Contexto:** no `tools/design/tst_components_lab.qml`, o hover e o
-foco do segmentado saíam iguais ao repouso, e a revisão "olho fresco" da 0.7
-apontou como defeito do componente.
+**Problem/Context:** in `tools/design/tst_components_lab.qml`, the segmented
+control's hover and focus came out the same as at rest, and the 0.7 "fresh eye"
+review flagged it as a component defect.
 
-**Causa:** o laboratório levava o mouse ao meio do controle, que é a opção já
-marcada, e ela, por desenho, não ganha fundo de hover. E dava o foco à raiz
-(um `Item`), que não desenha anel: o anel é da opção (`visualFocus`), e o Tab
-leva o foco ao botão da opção marcada (`focusPolicy` forte só nela).
+**Cause:** the lab moved the mouse to the middle of the control, which is the
+option already checked, and by design it gets no hover background. And it gave
+focus to the root (an `Item`), which draws no ring: the ring belongs to the
+option (`visualFocus`), and Tab takes the focus to the checked option's button
+(a strong `focusPolicy` only on it).
 
-**Solução:** no segmentado, o hover vai na primeira opção (não marcada) e o
-foco no botão da opção marcada. Os dois temas mostram o fundo de hover e o anel
-(`build-design/f7/segmentado/`).
+**Solution:** on the segmented control, hover goes on the first (unchecked)
+option and focus on the checked option's button. Both themes show the hover
+background and the ring (`build-design/f7/segmentado/`).
 
-**Como aplicar:** antes de chamar de defeito um estado que não aparece na
-foto, confira se a simulação acerta o filho que o recebe na janela de verdade.
-Controle composto novo no laboratório ganha o mesmo cuidado.
+**How to apply:** before calling a state that does not show up in the photo a
+defect, check that the simulation hits the child that receives it in the real
+window. A new composite control in the lab gets the same care.
 
-**Evidência:** `2949594`.
+**Evidence:** `2949594`.

@@ -749,8 +749,8 @@ msgid "Testing only: does not talk to the portal (no shortcut and no pasting)."
 msgstr "Só para teste: não fala com o portal (sem atalho e sem colagem)."
 
 #: src/main.cpp:108
-msgid "With --settings: opens on this page (historico, arquivo, modelos…)."
-msgstr "Com --settings: abre nesta página (historico, arquivo, modelos…)."
+msgid "With --settings: opens on this page (history, file, models…)."
+msgstr "Com --settings: abre nesta página (history, file, models…)."
 
 #: src/main.cpp:109
 msgctxt "@info:shell value name"
@@ -758,8 +758,8 @@ msgid "page"
 msgstr "página"
 
 #: src/main.cpp:113
-msgid "With --preview: capsule style (classica, aurora, ilha…)."
-msgstr "Com --preview: estilo da cápsula (classica, aurora, ilha…)."
+msgid "With --preview: capsule style (classic, aurora, island…)."
+msgstr "Com --preview: estilo da cápsula (classic, aurora, island…)."
 
 #: src/main.cpp:114
 msgctxt "@info:shell value name"
@@ -1116,7 +1116,7 @@ msgid "Apply"
 msgstr "Aplicar"
 
 #: src/qml/Settings.qml:776 src/qml/components/ConfirmDialog.qml:143
-#: src/qml/pages/PageFile.qml:161 src/qml/pages/PageModels.qml:215
+#: src/qml/pages/PageFile.qml:161 src/qml/pages/PageModels.qml:217
 #: src/qml/pages/PagePostProcess.qml:239
 msgctxt "@action:button"
 msgid "Cancel"
@@ -1339,7 +1339,7 @@ msgid "Color code, in hexadecimal"
 msgstr "Código da cor, em hexadecimal"
 
 #: src/qml/components/ConfirmDialog.qml:21 src/qml/pages/PageHistory.qml:341
-#: src/qml/pages/PageModels.qml:223 src/qml/pages/PageModels.qml:250
+#: src/qml/pages/PageModels.qml:225 src/qml/pages/PageModels.qml:252
 msgctxt "@action:button"
 msgid "Delete"
 msgstr "Apagar"
@@ -1533,8 +1533,8 @@ msgid "Third-party components"
 msgstr "Componentes de terceiros"
 
 #: src/qml/pages/PageApp.qml:278
-msgid "transcribe.cpp and ggml (MIT); Silero VAD (MIT); Whisper models (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); FLEURS test clips (CC-BY 4.0). Details in docs/TERCEIROS.md."
-msgstr "transcribe.cpp e ggml (MIT); Silero VAD (MIT); modelos Whisper (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); clipes de teste do FLEURS (CC-BY 4.0). Detalhes em docs/TERCEIROS.md."
+msgid "transcribe.cpp and ggml (MIT); Silero VAD (MIT); Whisper models (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); FLEURS test clips (CC-BY 4.0). Details in docs/THIRD-PARTY.md."
+msgstr "transcribe.cpp e ggml (MIT); Silero VAD (MIT); modelos Whisper (Apache 2.0), Parakeet (CC-BY 4.0, NVIDIA), Qwen3-ASR (Apache 2.0); clipes de teste do FLEURS (CC-BY 4.0). Detalhes em docs/THIRD-PARTY.md."
 
 #: src/qml/pages/PageAudio.qml:11
 msgid "The microphone and the notification sounds."
@@ -2320,24 +2320,24 @@ msgstr "bom também no processador"
 msgid "Error rate: %1"
 msgstr "Taxa de erro: %1"
 
-#: src/qml/pages/PageModels.qml:191
+#: src/qml/pages/PageModels.qml:193
 msgid "License %1 · %2"
 msgstr "Licença %1 · %2"
 
-#: src/qml/pages/PageModels.qml:192
+#: src/qml/pages/PageModels.qml:194
 msgid "License %1"
 msgstr "Licença %1"
 
-#: src/qml/pages/PageModels.qml:207
+#: src/qml/pages/PageModels.qml:209
 msgctxt "@action:button"
 msgid "Download"
 msgstr "Baixar"
 
-#: src/qml/pages/PageModels.qml:248
+#: src/qml/pages/PageModels.qml:250
 msgid "Delete the model?"
 msgstr "Apagar o modelo?"
 
-#: src/qml/pages/PageModels.qml:249
+#: src/qml/pages/PageModels.qml:251
 msgid "\"%1\" is removed from the disk. To use it again, you will have to download it again."
 msgstr "\"%1\" sai do disco. Para usar de novo, será preciso baixar outra vez."
 

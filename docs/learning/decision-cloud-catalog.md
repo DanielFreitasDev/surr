@@ -1,48 +1,50 @@
 ---
-name: A Transcrição tem Local e Nuvem, e a Nuvem é um catálogo
-description: Desde a 0.8, provedor da nuvem é dado (transcription.json) e só dois formatos são código; chave emprestada entre Transcrição e Pós só no endereço oficial; servidor local entra como Personalizado.
+name: Transcription has Local and Cloud, and the Cloud is a catalog
+description: Since 0.8, a cloud provider is data (transcription.json) and only two formats are code; a key borrowed between Transcription and Post-processing only at the official address; a local server enters as Custom.
 type: project
 category: decision
 date: 2026-12-03
 ---
-A Transcrição tem duas modalidades: **Local** (o `surr-engine`) e **Nuvem**
-(provedor, chave e modelo à escolha). Provedor é uma entrada no
-`src/core/catalog/transcription.json`; o código só conhece o formato
-multipart da OpenAI e o da Deepgram (`CloudProvider`).
+Transcription has two modes: **Local** (`surr-engine`) and **Cloud** (provider,
+key and model of your choice). A provider is an entry in
+`src/core/catalog/transcription.json`; the code only knows OpenAI's multipart
+format and Deepgram's (`CloudProvider`).
 
-**Problema/Contexto:** até a 0.7 havia três cartões fixos (Groq, Whisper
-próprio, Local), feitos para o uso pessoal do Daniel. Com o projeto público, ele
-pediu em 2026-12-03 uma estrutura "genérica, flexível e extensível", sem
-limitar provedores nem modelos (`docs/plan/0.8-CLOUD.md`). Escolhas dele,
-perguntadas: fases 1 e 2 (catálogo e provedores no formato da OpenAI;
-Deepgram e ElevenLabs direto), **chave emprestada com a opção de separar**,
-**servidor no próprio computador dentro de Nuvem, como "Personalizado"**.
+**Problem/Context:** until 0.7 there were three fixed cards (Groq, Own Whisper
+server, Local), made for Daniel's personal use. With the project public, he
+asked on 2026-12-03 for a "generic, flexible and extensible" structure, without
+limiting providers or models (`docs/plan/0.8-CLOUD.md`). His choices, when
+asked: phases 1 and 2 (catalog and providers in OpenAI's format; Deepgram and
+ElevenLabs directly), **borrowed key with the option to separate it**,
+**a server on the computer itself inside Cloud, as "Custom"**.
 
-**Por que assim:**
-- Catálogo em dados: provedor novo não mexe na estrutura; a ElevenLabs, a
-  xAI e a Mistral fogem do padrão só em nomes, e viraram dado, não classe.
-- Uma classe por provedor foi descartada: repetiria o mesmo envio, o prazo e
-  a tradução de erros em cada uma.
-- Catálogo baixado da internet foi descartado: uma lista remota poderia
-  desviar a chave do usuário para outro host.
-- Juntar os catálogos da Transcrição e do Pós-processamento num só ficou para
-  depois: o Pós funciona e não precisava mudar; a chave emprestada dá o
-  mesmo ganho (digitar uma vez) sem refazer o Pós.
+**Why this way:**
+- A catalog in data: a new provider does not touch the structure; ElevenLabs,
+  xAI and Mistral deviate from the standard only in names, and became data, not
+  a class.
+- One class per provider was discarded: it would repeat the same sending, the
+  deadline and the error translation in each one.
+- A catalog downloaded from the internet was discarded: a remote list could
+  divert the user's key to another host.
+- Merging the Transcription and Post-processing catalogs into one was left for
+  later: Post-processing works and did not need to change; the borrowed key
+  gives the same gain (typing once) without redoing Post-processing.
 
-**Como aplicar:**
-- Chave: a própria de cada tela vence; sem ela, a do mesmo provedor na outra
-  tela, **só** se o Pós-processamento estiver no endereço oficial. A
-  emprestada nunca volta emprestada; Personalizado e servidor próprio nunca
-  emprestam. Chave só por https, ou http para o próprio computador.
-- Contrato: `Transcription/provider` segue com padrão `groq`; Groq e servidor
-  próprio seguem em `groqModel`, `cepifyBaseUrl`, `groq.apiKey` e
-  `cepify.apiKey`; os novos em `Transcription.<id>/model|baseUrl` e
+**How to apply:**
+- Key: each screen's own key wins; without it, the same provider's key on the
+  other screen, **only** if Post-processing is on the official address. A
+  borrowed key never comes back borrowed; Custom and the own server never lend.
+  A key only over https, or http to the computer itself.
+- Contract: `Transcription/provider` keeps the `groq` default; Groq and the own
+  server stay in `groqModel`, `cepifyBaseUrl`, `groq.apiKey` and
+  `cepify.apiKey`; the new ones in `Transcription.<id>/model|baseUrl` and
   `stt.<id>.apiKey`.
-- Arquivo e retranscrição usam o modelo e o Vocabulário da configuração,
-  como o ditado (antes iam no modelo padrão e sem Vocabulário).
+- File and retranscription use the model and the Vocabulary from the
+  configuration, like dictation (before they went on the default model and
+  without Vocabulary).
 
-**Evidência:** `tests/CloudProviderTest.cpp` (o pedido de cada provedor contra
-um servidor falso) e `tests/CloudSetupTest.cpp` (chaves e configuração), os
-dois provados vermelhos com o defeito plantado; ditado de ponta a ponta com o
-Personalizado num servidor falso local (`'copied'`, WER 0%); chamadas reais na
-Groq e no servidor próprio com os clipes FLEURS pt-BR, em 2026-12-03.
+**Evidence:** `tests/CloudProviderTest.cpp` (each provider's request against a
+fake server) and `tests/CloudSetupTest.cpp` (keys and configuration), both
+proved red with the defect planted; end-to-end dictation with Custom on a local
+fake server (`'copied'`, WER 0%); real calls to Groq and the own server with
+the FLEURS pt-BR clips, on 2026-12-03.

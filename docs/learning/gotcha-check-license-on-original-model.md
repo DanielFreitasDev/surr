@@ -1,32 +1,33 @@
 ---
-name: A licença de um modelo se confere no repositório do modelo original
-description: a handy-computer declarou apache-2.0 para o Whisper Large v3 Turbo até 2026-10-16; a OpenAI publica o Turbo em MIT. O surr copiou o erro do catálogo do Handy até a 0.5.
+name: A model's license is checked on the original model's repository
+description: handy-computer declared apache-2.0 for Whisper Large v3 Turbo until 2026-10-16; OpenAI publishes the Turbo under MIT. surr copied the error from Handy's catalog until 0.5.
 type: project
 category: gotcha
 date: 2026-12-02
 ---
-A licença de um modelo se confere no repositório do modelo original, não no
-de quem converteu: o metadado da conversão pode estar errado.
+A model's license is checked on the original model's repository, not on the
+converter's: the conversion's metadata may be wrong.
 
-**Problema/Contexto:** até a 0.5, o catálogo, o README e o
-`docs/THIRD-PARTY.md` diziam que o Whisper
-Large v3 Turbo é Apache 2.0. É MIT: o `openai/whisper-large-v3-turbo` declara
-`license: mit`, e o `LICENSE` atual da cópia da `handy-computer` é o MIT da
-OpenAI. Na revisão que o surr fixou (`5eaf945c`, julho de 2026), a página da
-`handy-computer` dizia apache-2.0; ela corrigiu em 2026-10-16
-("Correct license metadata", commit `c70af6f8`). O Whisper Large v3, sem o
-Turbo, é mesmo Apache 2.0.
+**Problem/Context:** until 0.5, the catalog, the README and
+`docs/THIRD-PARTY.md` said that Whisper Large v3 Turbo is Apache 2.0. It is MIT:
+`openai/whisper-large-v3-turbo` declares `license: mit`, and the current
+`LICENSE` of the `handy-computer` copy is OpenAI's MIT. In the revision that
+surr pinned (`5eaf945c`, July 2026), the `handy-computer` page said apache-2.0;
+it corrected it on 2026-10-16 ("Correct license metadata", commit `c70af6f8`).
+Whisper Large v3, without the Turbo, really is Apache 2.0.
 
-**Por que importa:** a licença diz o que se pode redistribuir e com qual
-atribuição, e o surr redistribui cópias desde a 0.6. Quem converte e quantiza
-herda a licença do original; o metadado da conversão pode estar errado.
+**Why it matters:** the license says what can be redistributed and with what
+attribution, and surr has redistributed copies since 0.6. Whoever converts and
+quantizes inherits the original's license; the conversion's metadata may be
+wrong.
 
-**Como aplicar:** modelo novo no catálogo ou numa cópia se confere na página
-do modelo original (`model_info(...).card_data.license` pela API, e o arquivo
-`LICENSE`), não só na de quem converteu. Divergência se anota no TERCEIROS.
+**How to apply:** a new model in the catalog or in a copy is checked on the
+original model's page (`model_info(...).card_data.license` through the API, and
+the `LICENSE` file), not only on the converter's. A divergence is noted in
+THIRD-PARTY.
 
-**Evidência:** em 2026-12-02, pela API do Hub: `openai/whisper-large-v3-turbo`
+**Evidence:** on 2026-12-02, through the Hub's API: `openai/whisper-large-v3-turbo`
 → `mit`; `openai/whisper-large-v3` → `apache-2.0`;
-`handy-computer/whisper-large-v3-turbo-gguf` → `apache-2.0` na revisão
-`5eaf945c` e `mit` na `18ada752`. As outras quatro origens conferem com o
-original (apache-2.0 e cc-by-4.0).
+`handy-computer/whisper-large-v3-turbo-gguf` → `apache-2.0` at revision
+`5eaf945c` and `mit` at `18ada752`. The other four origins match the original
+(apache-2.0 and cc-by-4.0).

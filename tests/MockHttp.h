@@ -10,9 +10,9 @@
 #include <QUrl>
 
 /**
- * Servidor HTTP falso para os testes de rede: grava cada pedido (método,
- * caminho, cabeçalhos, corpo) e responde o que o teste programou para aquele
- * caminho, com atraso opcional. Sem dependências além do Qt Network.
+ * Fake HTTP server for the network tests: records each request (method,
+ * path, headers, body) and answers what the test programmed for that path,
+ * with an optional delay. No dependencies beyond Qt Network.
  */
 class MockHttp : public QObject
 {
@@ -20,18 +20,18 @@ public:
     struct Request {
         QByteArray method;
         QByteArray path;
-        QHash<QByteArray, QByteArray> headers; ///< nomes em minúsculas
+        QHash<QByteArray, QByteArray> headers; ///< names in lowercase
         QByteArray body;
     };
     struct Response {
         int status = 200;
         QByteArray body;
         int delayMs = 0;
-        /// Vira o cabeçalho Location (redirecionamento), quando preenchido.
+        /// Becomes the Location header (redirect) when set.
         QByteArray location = {};
     };
     QList<Request> requests;
-    QHash<QByteArray, QList<Response>> routes; ///< caminho (sem query) → respostas em ordem
+    QHash<QByteArray, QList<Response>> routes; ///< path (without query) → responses in order
 
     MockHttp()
     {

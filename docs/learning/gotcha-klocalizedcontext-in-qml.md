@@ -1,22 +1,24 @@
 ---
-name: i18n no QML da janela exige o KLocalizedContext
-description: os componentes do Kirigami Addons chamam i18ndc; sem KLocalizedContext no motor QML vira ReferenceError.
+name: i18n in the window's QML requires the KLocalizedContext
+description: Kirigami Addons components call i18ndc; without a KLocalizedContext on the QML engine it becomes a ReferenceError.
 type: project
 category: gotcha
 date: 2026-11-30
 ---
-**Problema/Contexto:** ao trocar a janela para Kirigami + FormCard, a página
-carregava com `ReferenceError: i18ndc is not defined`.
+**Problem/Context:** when switching the window to Kirigami + FormCard, the page
+loaded with `ReferenceError: i18ndc is not defined`.
 
-**Causa:** os componentes do Kirigami Addons usam `i18ndc()` internamente. Essas
-funções só existem no motor QML depois de
+**Cause:** Kirigami Addons components use `i18ndc()` internally. Those functions
+only exist in the QML engine after
 `engine->rootContext()->setContextObject(new KLocalizedContext(engine))`.
 
-**Solução:** `SettingsWindow` instala o `KLocalizedContext` antes de carregar o
-`Settings.qml`.
+**Solution:** `SettingsWindow` installs the `KLocalizedContext` before loading
+`Settings.qml`. (The code now does this through
+`KLocalization::setupLocalizedContext(engine)`, in `SettingsWindow.cpp` and
+`OverlayController.cpp`.)
 
-**Como aplicar:** qualquer `QQuickView`/`QQmlEngine` novo que use componente do
-KDE precisa do mesmo; o check `qml` (instantâneos sem aviso) pega a falta.
+**How to apply:** any new `QQuickView`/`QQmlEngine` that uses a KDE component
+needs the same; the `qml` check (snapshots with no warning) catches its absence.
 
-**Evidência:** `surr-snapshot` falhava com o aviso; passou depois da linha
+**Evidence:** `surr-snapshot` failed with the warning; it passed after the line
 (`1886673`).

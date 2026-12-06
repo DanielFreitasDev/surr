@@ -1,17 +1,17 @@
 surr-ditado-e2b
 https://huggingface.co/Daniel178452/surr-ditado-e2b
 
-Este modelo é uma versão modificada do Gemma 4 E2B, do Google, distribuído
-sob a Licença Apache 2.0 (google/gemma-4-E2B-it-qat-q4_0-unquantized e
-google/gemma-4-E2B-it-qat-q4_0-gguf, no Hugging Face). A licença está no
-arquivo LICENSE.
+This model is a modified version of Gemma 4 E2B, by Google, distributed under
+the Apache License 2.0 (google/gemma-4-E2B-it-qat-q4_0-unquantized and
+google/gemma-4-E2B-it-qat-q4_0-gguf, on Hugging Face). The license is in the
+LICENSE file.
 
-Modificação, feita pelo projeto surr (https://github.com/DanielFreitasDev/surr)
-em dezembro de 2026: ajuste fino LoRA (posto 32) para o pós-processamento de
-ditado em português do Brasil, gravado no arquivo Q4_0 oficial do Google com
-as escalas do treino para quantização (QAT) e arredondamento estocástico;
-3,40% dos pesos mudaram de degrau. O processo e os programas estão em
-tools/finetune/ no repositório do surr.
+Modification, made by the surr project (https://github.com/DanielFreitasDev/surr)
+in December 2026: LoRA fine-tuning (rank 32) for the post-processing of
+Brazilian Portuguese dictation, written into Google's official Q4_0 file with
+the quantization-aware training (QAT) scales and stochastic rounding; 3.40% of
+the weights changed step. The process and the programs are in tools/finetune/
+in the surr repository.
 
-Os dados de treino vieram do gemma4:12b (Apache 2.0) e de um programa do
-projeto surr que desfaz a escrita. Nenhum texto do Claude entrou no treino.
+The training data came from gemma4:12b (Apache 2.0) and from a surr project
+program that undoes the writing. No Claude text went into the training.

@@ -1,28 +1,28 @@
 /*
- * Laboratório da cápsula: renderiza cada estilo em cada fase, em PNG, lendo o
- * QML direto de src/qml/capsules — sem compilar nada.
+ * Capsule lab: renders every style in every phase, to PNG, reading the
+ * QML straight from src/qml/capsules — nothing to build beyond the runner.
  *
- *   cd <pasta-de-saída>
- *   QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
- *       -input <repo>/tools/capsules/tst_lab.qml [Laboratorio::test_estilo:<id>]
+ *   cd <output-dir>
+ *   QT_QPA_PLATFORM=offscreen "${BUILD:-build-dev}/bin/surr-qmltest" \
+ *       -input <repo>/tools/capsules/tst_lab.qml [Lab::test_style:<id>]
  *
- * Sem o filtro, renderiza todos os estilos. Por software (offscreen) os
- * efeitos de GPU somem (MultiEffect não desenha); para vê-los, o mesmo
- * comando dentro de
+ * Without the filter, it renders every style. In software (offscreen) the GPU
+ * effects disappear (MultiEffect does not draw); to see them, the same
+ * command inside
  *   xvfb-run -a -s "-screen 0 1920x1200x24" env QT_QPA_PLATFORM=xcb …
  *
- * Qualquer aviso do QML reprova o estilo. Os arquivos saem na pasta atual:
- * <estilo>-<fundo>-<n>-<fase>-tema-<tema>.png (a cápsula clara e a escura,
- * cada uma sobre papel de parede escuro e claro), mais a miniatura parada da
- * galeria, os tamanhos Pequeno e Grande (gravando e no erro), a cápsula em
- * cima e o erro longo (elide), nos dois temas.
+ * Any QML warning fails the style. The files go to the current folder:
+ * <style>-<backdrop>-<n>-<phase>-theme-<theme>.png (the light and the dark
+ * capsule, each over a dark and a light wallpaper), plus the still thumbnail
+ * of the gallery, the Small and Large sizes (recording and in error), the
+ * capsule at the top and the long error (elide), in both themes.
  */
 import QtQuick
 import QtQuick.Shapes
 import QtTest
 import "../../src/qml/capsules"
 import "../../src/qml/capsules/Styles.js" as Styles
-import "../design/capture.js" as Captura
+import "../design/capture.js" as Capture
 
 Item {
     id: lab
@@ -40,7 +40,7 @@ Item {
             GradientStop { position: 1; color: lab.light ? "#f6efe7" : "#0f1d33" }
         }
 
-        // Duas manchas de cor, como num papel de parede.
+        // Two color blobs, like on a wallpaper.
         Repeater {
             model: [
                 { x: 0.22, y: 0.3, r: 160, c: "#7c5cff" },
@@ -79,7 +79,7 @@ Item {
 
     TestCase {
         id: test
-        name: "Laboratorio"
+        name: "Lab"
         when: windowShown
 
         function init() {
@@ -93,13 +93,13 @@ Item {
             lab.light = false
         }
 
-        function test_estilo_data() {
+        function test_style_data() {
             return Styles.styles.map(st => ({ tag: st.id, id: st.id }))
         }
 
-        // A foto inteira também por software em escala 2 (tools/design/capture.js).
+        // The whole shot, in software at scale 2 as well (tools/design/capture.js).
         function shoot(name) {
-            Captura.whole(test, stage, pixelFrame, Screen.devicePixelRatio).save(name + ".png")
+            Capture.whole(test, stage, pixelFrame, Screen.devicePixelRatio).save(name + ".png")
         }
 
         function enter(state, message) {
@@ -110,26 +110,26 @@ Item {
             wait(650)
         }
 
-        function test_estilo(row) {
+        function test_style(row) {
             capsule.styleId = row.id
             const phases = [
-                [1, "1-preparando", ""],
-                [2, "2-gravando", ""],
-                [3, "3-transcrevendo", ""],
-                [4, "4-pronto", ""],
-                [5, "5-erro", "A Groq recusou a chave de API."],
-                [6, "6-carregando-modelo", ""],
-                [7, "7-refinando", ""],
-                [8, "8-aviso", "Não ouvi fala"]
+                [1, "1-preparing", ""],
+                [2, "2-recording", ""],
+                [3, "3-transcribing", ""],
+                [4, "4-done", ""],
+                [5, "5-error", "Groq rejected the API key."],
+                [6, "6-loading-model", ""],
+                [7, "7-refining", ""],
+                [8, "8-notice", "No speech detected"]
             ]
-            for (const theme of ["escuro", "claro"]) {
-                capsule.themeChoice = theme === "claro" ? "light" : "dark"
-                const tag = "-tema-" + theme
+            for (const theme of ["dark", "light"]) {
+                capsule.themeChoice = theme
+                const tag = "-theme-" + theme
                 for (const light of [false, true]) {
                     lab.light = light
                     for (const [state, name, message] of phases) {
                         enter(state, message)
-                        shoot(row.id + (light ? "-claro-" : "-escuro-") + name + tag)
+                        shoot(row.id + (light ? "-light-" : "-dark-") + name + tag)
                     }
                     capsule.state = 0
                     wait(300)
@@ -137,37 +137,37 @@ Item {
             }
             lab.light = false
 
-            // Cabe na janela da cápsula, com a folga do lado da tela.
+            // Fits the capsule window, with the margin on the screen side.
             const item = capsule.styleItem
-            verify(item, "o estilo carregou")
+            verify(item, "the style loaded")
             verify(item.implicitWidth > 0 && item.implicitWidth <= Styles.canvas.width - 2 * Styles.canvas.pad,
-                   "largura " + item.implicitWidth)
+                   "width " + item.implicitWidth)
             verify(item.implicitHeight > 0 && item.implicitHeight <= Styles.canvas.height - 2 * Styles.canvas.pad,
-                   "altura " + item.implicitHeight)
+                   "height " + item.implicitHeight)
 
-            for (const theme of ["escuro", "claro"]) {
-                capsule.themeChoice = theme === "claro" ? "light" : "dark"
-                lab.light = theme === "claro"
-                const tag = "-tema-" + theme
-                enter(5, "Não foi possível falar com o servidor: o tempo se esgotou depois de 30 segundos sem nenhuma resposta.")
-                shoot(row.id + "-5b-erro-longo" + tag)
+            for (const theme of ["dark", "light"]) {
+                capsule.themeChoice = theme
+                lab.light = theme === "light"
+                const tag = "-theme-" + theme
+                enter(5, "Could not reach the server: the request timed out after 30 seconds without any response.")
+                shoot(row.id + "-5b-long-error" + tag)
 
                 capsule.live = false
                 enter(2, "")
-                shoot(row.id + "-galeria-parada" + tag)
+                shoot(row.id + "-gallery-still" + tag)
                 capsule.live = true
 
                 for (const size of ["small", "large"]) {
                     capsule.sizeId = size
                     enter(2, "")
-                    shoot(row.id + "-tamanho-" + size + tag)
-                    enter(5, "A Groq recusou a chave de API.")
-                    shoot(row.id + "-tamanho-" + size + "-erro" + tag)
+                    shoot(row.id + "-size-" + size + tag)
+                    enter(5, "Groq rejected the API key.")
+                    shoot(row.id + "-size-" + size + "-error" + tag)
                 }
                 capsule.sizeId = "medium"
                 capsule.placement = "top"
                 enter(2, "")
-                shoot(row.id + "-em-cima" + tag)
+                shoot(row.id + "-top" + tag)
                 capsule.placement = "bottom"
                 capsule.state = 0
                 wait(300)
@@ -176,6 +176,6 @@ Item {
         }
     }
 
-    // A moldura da foto inteira (tools/design/capture.js): vazia, não desenha nada.
+    // The frame of the whole shot (tools/design/capture.js): empty, draws nothing.
     Item { id: pixelFrame }
 }

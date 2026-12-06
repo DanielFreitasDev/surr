@@ -1,76 +1,87 @@
-.TH SURR 1 "2026-12-03" "surr" "Comandos do usuário"
-.SH NOME
-surr \- ditado por voz para KDE Plasma 6 no Wayland
-.SH SINOPSE
+.TH SURR 1 "2026-12-06" "surr" "User Commands"
+.SH NAME
+surr \- push-to-talk voice dictation for KDE Plasma 6 on Wayland
+.SH SYNOPSIS
 .B surr
 .RB [ \-\-settings | \-\-history | \-\-preview ]
 .PP
 .B surr \-\-transcribe
-.I arquivo
-.RI [ opções ]
+.I file
+.RI [ options ]
 .PP
 .B surr
 .RB { \-\-start | \-\-stop | \-\-toggle | \-\-cancel | \-\-status }
-.SH DESCRIÇÃO
-Sem argumentos, abre o aplicativo na bandeja do Plasma. Por padrão,
-segurar Pause inicia a gravação. Soltar a tecla envia o áudio ao serviço de
-transcrição escolhido. Autorize a colagem na bandeja para receber o texto
-no aplicativo em que o cursor estava.
-.SH OPÇÕES
+.SH DESCRIPTION
+With no arguments, starts the app in the Plasma system tray. By default,
+holding Pause starts recording. Releasing the key sends the audio to the
+chosen transcription service. Authorize pasting from the tray to get the text
+in the app where the cursor was.
+.PP
+The interface is available in English, Brazilian Portuguese and Spanish;
+choose it under Settings \(-> App \(-> Interface language, or leave it on
+System to follow the language of Plasma.
+.SH OPTIONS
 .TP
 .B \-\-settings
-Abre as configurações de microfone, serviço, modelos locais e colagem.
+Opens the settings for the microphone, the service, local models and pasting.
+.TP
+.BI \-\-page " page"
+With \fB\-\-settings\fR, opens that page: transcription, models, dictation,
+capsule, vocabulary, postprocess, history, file, audio, paste or app.
 .TP
 .B \-\-history
-Abre o histórico para consultar, ouvir ou copiar um ditado anterior.
+Opens the history to look up, play or copy an earlier dictation.
 .TP
 .B \-\-preview
-Mostra os estados da cápsula de gravação.
+Shows the states of the recording capsule.
 .TP
 .BR \-\-start ", " \-\-stop ", " \-\-toggle ", " \-\-cancel ", " \-\-status
-Controlam o ditado do surr que já está rodando. Respectivamente, iniciam,
-encerram, alternam ou cancelam a gravação, ou consultam o estado atual.
-Use \fB\-\-start \-\-post-process\fR para refinar esse ditado.
+Control the dictation of the surr that is already running: start, stop,
+toggle or cancel the recording, or print the current state.
+Use \fB\-\-start \-\-post-process\fR to refine that dictation.
 .TP
-.BI \-\-transcribe " arquivo"
-Transcreve um arquivo de áudio ou vídeo. O texto vai para a saída padrão.
+.BI \-\-transcribe " file"
+Transcribes an audio or video file. The text goes to standard output.
 .TP
-.BI \-\-output " saída"
-Grava a transcrição no arquivo indicado. A extensão determina o formato
-entre txt, md, srt e vtt.
+.BI \-\-output " output"
+Writes the transcription to the given file. The extension picks the format
+among txt, md, srt and vtt.
 .TP
-.BI \-\-provider " serviço"
-Escolhe o serviço para esse arquivo: local, ou um provedor da nuvem (groq,
-openai, openrouter, mistral, xai, together, deepinfra, deepgram, elevenlabs,
-cepify para o servidor Whisper próprio, custom para o personalizado). Sem a
-opção, vale o da página Transcrição.
+.BI \-\-provider " service"
+Picks the service for this file: local, or a cloud provider (groq, openai,
+openrouter, mistral, xai, together, deepinfra, deepgram, elevenlabs, cepify
+for your own Whisper server, custom for a custom one). Without the option, the
+one on the Transcription page is used.
 .TP
-.BI \-\-model " modelo"
-Escolhe o modelo: um modelo local já baixado, com \fB\-\-provider local\fR, ou
-o de um provedor da nuvem.
+.BI \-\-model " model"
+Picks the model: a local model already downloaded, with
+\fB\-\-provider local\fR, or one of the cloud provider's.
+.TP
+.BI \-\-language " code"
+The language of the speech, as an ISO-639-1 code (pt, en, es…).
 .TP
 .B \-\-help
-Lista as opções disponíveis e termina.
+Lists the available options and exits.
 .TP
 .B \-\-version
-Mostra a versão do aplicativo e termina.
-.SH EXEMPLO
+Shows the version of the app and exits.
+.SH EXAMPLE
 .EX
-surr \-\-transcribe aula.mp4 \-\-provider local \-\-output aula.srt
+surr \-\-transcribe lecture.mp4 \-\-provider local \-\-output lecture.srt
 .EE
-.SH ATUALIZAÇÃO
-Instalado pelo pacote, o surr procura versões novas a cada hora e avisa;
-a atualização só começa quando você pede, na notificação, na bandeja ou em
-Configurações \(-> Aplicativo, onde a verificação também pode ser desligada.
-Ele instala só o que a chave do projeto assinou, pede a senha de
-administrador e volta sozinho à versão anterior se a nova não subir. Uma
-atualização interrompida é desfeita no boot seguinte pela unidade
-\fIsurr-atualizacao-recuperar.service\fR.
-.SH ARQUIVOS
-Com os caminhos XDG padrão, a configuração fica em \fI~/.config/surrrc\fR.
-Histórico, gravações e modelos ficam em \fI~/.local/share/surr/\fR.
-A transação de uma atualização fica em \fI/var/lib/surr/atualizacao/\fR até
-ser confirmada ou desfeita.
-.SH CÓDIGOS DE SAÍDA
-Na transcrição de arquivo, 0 indica sucesso, 1 indica falha e 2 indica
-erro nos argumentos.
+.SH UPDATES
+Installed from the package, surr checks for new versions every hour and tells
+you; the update only starts when you ask for it, in the notification, in the
+tray or under Settings \(-> App, where the check can also be turned off.
+It only installs what the project's key signed, asks for the administrator
+password and goes back to the previous version on its own if the new one does
+not start. An interrupted update is undone on the next boot by the
+\fIsurr-atualizacao-recuperar.service\fR unit.
+.SH FILES
+With the standard XDG paths, the settings live in \fI~/.config/surrrc\fR.
+History, recordings and models live in \fI~/.local/share/surr/\fR.
+The transaction of an update lives in \fI/var/lib/surr/atualizacao/\fR until
+it is confirmed or undone.
+.SH EXIT STATUS
+When transcribing a file, 0 means success, 1 means failure and 2 means a
+problem with the arguments.
