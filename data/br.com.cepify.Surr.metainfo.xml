@@ -99,6 +99,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.10.1" date="2026-12-28">
+      <description>
+        <p>Fix for saving the post-processing key.</p>
+        <p xml:lang="pt_BR">Correção para salvar a chave do pós-processamento.</p>
+        <p xml:lang="es">Corrección para guardar la clave del posprocesamiento.</p>
+        <ul>
+          <li>The Save key button shows up again in Post-processing; without it, a new key could not be saved and the provider answered with an authentication error</li>
+          <li xml:lang="pt_BR">O botão Salvar a chave volta a aparecer no Pós-processamento; sem ele, não dava para salvar uma chave nova, e o provedor respondia com erro de autenticação</li>
+          <li xml:lang="es">El botón para guardar la clave vuelve a aparecer en Posprocesamiento; sin él, no se podía guardar una clave nueva y el proveedor respondía con un error de autenticación</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.10.0" date="2026-12-06">
       <description>
         <p>The interface in three languages.</p>

@@ -213,13 +213,13 @@ puts it in its real position for a few seconds, before you apply.
 
 ### Kubuntu 26.04 LTS · Intel or AMD 64-bit (amd64)
 
-**[Download surr 0.10.0 for Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.10.0/surr_0.10.0-1_amd64.deb)**
+**[Download surr 0.10.1 for Kubuntu (.deb)](https://github.com/DanielFreitasDev/surr/releases/download/v0.10.1/surr_0.10.1-1_amd64.deb)**
 
 Open a terminal in the folder where you saved the file and install it with APT.
 It fetches the dependencies and registers Surr in the Plasma application menu.
 
 ```bash
-sudo apt install ./surr_0.10.0-1_amd64.deb
+sudo apt install ./surr_0.10.1-1_amd64.deb
 ```
 
 Open **Surr** from the application menu in a **Plasma (Wayland)** session. It
@@ -237,7 +237,7 @@ session** if it is on, quit from the tray and run `sudo apt remove surr`.
 Your history, recordings and settings stay in your user account.
 
 The release also provides the complete source code, the SHA-256 sum and
-instructions for verifying the package's origin. [Version 0.10.0 files](https://github.com/DanielFreitasDev/surr/releases/tag/v0.10.0)
+instructions for verifying the package's origin. [Version 0.10.1 files](https://github.com/DanielFreitasDev/surr/releases/tag/v0.10.1)
 
 <details>
 <summary>I already use Surr built into <code>~/.local</code>. How do I migrate?</summary>

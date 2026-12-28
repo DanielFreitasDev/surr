@@ -1,3 +1,11 @@
+surr (0.10.1-1) resolute; urgency=medium
+
+  * "Save key" shows up again in Settings → Post-processing when a key is
+    typed or pasted. Without it, a new key could not be saved, and the
+    provider answered with an authentication error (HTTP 401).
+
+ -- Daniel Freitas <109252529+DanielFreitasDev@users.noreply.github.com>  Mon, 28 Dec 2026 16:41:14 -0300
+
 surr (0.10.0-1) resolute; urgency=medium
 
   * The interface speaks English, Brazilian Portuguese and Spanish: pick
