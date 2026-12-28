@@ -23,6 +23,7 @@ written in English (they were pt-BR until 2026-12-06).
 - [The window did not follow Plasma's theme change](docs/learning/bug-window-ignored-live-theme-change.md) — the app name changed after the `QApplication`; Kirigami read colors that nobody reread. Final name before it.
 - [A value computed in the getter never reaches the disk through the draft](docs/learning/bug-getter-computed-value-never-saved.md) — `cloudProvider` came from `provider`; passing through Local and applying saved nothing, and the Cloud went back to Groq. Write in the source's setter.
 - [No surr notification appeared, from 0.1 to 0.8](docs/learning/bug-notifications-never-appeared.md) — with no component, KNotification looks for `Surr.notifyrc` (the app name); the file is `surr.notifyrc`. Every notification is born in `newNotification()`.
+- ["Save key" never appeared in Post-processing](docs/learning/bug-save-key-button-never-appeared.md) — a row shown from its children's `visible` never comes back: in QML it reads false inside a hidden parent.
 
 ## Environment, dependency and library gotchas
 

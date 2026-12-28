@@ -8,6 +8,10 @@
  * first one in the list and saved it in the draft
  * (docs/learning/gotcha-editable-combo-replaces-text.md). Each case turns red
  * if that comes back.
+ *
+ * And the key can always be saved: up to 0.10.0, "Save key" never showed up
+ * once the row of buttons had been hidden
+ * (docs/learning/bug-save-key-button-never-appeared.md).
  */
 import QtQuick
 import QtTest
@@ -52,10 +56,11 @@ Item {
         property int keysRevision: 0
         property var surrModels: [{ id: "surr-ditado-e2b", name: "surr-ditado", description: "", ollamaName: "surr-ditado:e2b",
                                     installed: true, state: "idle", message: "", progress: 0 }]
-        function hasKey(provider, revision) { return false }
-        function keySource(provider, revision) { return "" }
-        function saveKey(provider, key) {}
-        function clearKey(provider) {}
+        property string savedKey: ""
+        function hasKey(provider, revision) { return savedKey !== "" }
+        function keySource(provider, revision) { return savedKey !== "" ? "own" : "" }
+        function saveKey(provider, key) { savedKey = key; keysRevision++ }
+        function clearKey(provider) { savedKey = ""; keysRevision++ }
         // The list arrives with another model first.
         function listModels(provider) { models = ["gemma4:12b-it-qat", "nemotron-3.5-bolt:e4b", "surr-ditado:e2b"] }
         function promptText(id) { return "" }
@@ -91,6 +96,48 @@ Item {
             post.models = ["another-model"]
             wait(100)
             compare(model(), "surr-ditado:e2b")
+        }
+
+        function find(item, matches) {
+            if (matches(item)) return item
+            for (var i = 0; i < item.children.length; ++i) {
+                const found = find(item.children[i], matches)
+                if (found) return found
+            }
+            return null
+        }
+        function keyField() { return find(page, function (i) { return i.echoMode === TextInput.Password }) }
+        function button(label) { return find(page, function (i) { return i.text === label && i.clicked !== undefined }) }
+
+        function test_keyCanBeSaved_data() {
+            return [
+                { tag: "no key yet", saved: "", removeFirst: false },
+                { tag: "replacing the saved key", saved: "old-key", removeFirst: false },
+                { tag: "after removing the key", saved: "old-key", removeFirst: true }
+            ]
+        }
+        function test_keyCanBeSaved(data) {
+            const field = keyField()
+            const save = button("Save key")
+            const remove = button("Remove key")
+            verify(field && save && remove)
+            field.text = ""
+            post.savedKey = data.saved
+            post.keysRevision++
+            compare(save.visible, false, "nothing typed, nothing to save")
+            if (data.saved !== "") tryCompare(remove, "visible", true)
+            if (data.removeFirst) {
+                remove.clicked()
+                tryCompare(remove, "visible", false)
+            }
+
+            field.text = "new-key"
+            tryCompare(save, "visible", true)
+            compare(remove.visible, false)
+            save.clicked()
+            compare(post.savedKey, "new-key")
+            compare(field.text, "")
+            tryCompare(remove, "visible", true)
         }
     }
 }

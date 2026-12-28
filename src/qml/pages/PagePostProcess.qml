@@ -96,7 +96,10 @@ SurrPage {
                 },
                 Flow {
                     Layout.fillWidth: true
-                    visible: saveKey.visible || removeKey.visible
+                    // Never from the buttons' own `visible`: inside a hidden row
+                    // it always reads false, and the row never came back
+                    // (docs/learning/bug-save-key-button-never-appeared.md).
+                    visible: keyField.text !== "" || post.hasKey(page.providerId, post.keysRevision)
                     spacing: Kirigami.Units.smallSpacing
                     ActionButton {
                         id: saveKey
